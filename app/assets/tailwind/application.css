@@ -1002,3 +1002,158 @@ html[data-page-loading] .page-loading > span {
 .recent-checkins:has(> li) + [data-recent-checkins-empty] { display: none; }
 /* El resultado se aparta del borde redondeado (y la barra de gestos) del teléfono. */
 .scan-viewer[data-fullscreen] [data-checkin-scanner-target="card"] { bottom: max(env(safe-area-inset-bottom), 12px); }
+/* El mapa del hotel (room_maps/show, hotel_map_controller): el plano trazado del PDF con los colores de la app.
+   Los cuartos se pintan por data-state como sus baldosas en el tablero (rosa mujeres, azul hombres, índigo un
+   matrimonio) o, con data-mode="compania", por el tono de su compañía (--hue). Lo que está encima de los cuartos
+   (pasillos, referencias, el punto verde) va a tamaño fijo en la pantalla: el controlador lo escala al acercar,
+   y data-zoom (far, mid, near) decide qué se lee a cada distancia. */
+.hotel-map {
+  --map-ground: oklch(98.5% 0.004 150);
+  --map-garden: oklch(93.5% 0.03 150);
+  --map-deck: oklch(93% 0.006 258);
+  --map-walk: oklch(84% 0.008 258);
+  --map-green: oklch(70% 0.1 150);
+  --map-water: oklch(80% 0.09 225);
+  --map-building: oklch(46% 0.07 258);
+  --map-brown: oklch(58% 0.07 50);
+  --map-chapel: oklch(83% 0.12 85);
+  --map-room: oklch(91% 0.014 258);
+  --map-room-off: oklch(95% 0.006 258);
+  --map-room-adult: oklch(84% 0.02 258);
+  --map-label: var(--color-ink-900);
+  /* En oklab y no en oklch: mezclar el rosa con el fondo verdoso en oklch pasaba por el naranja. */
+  --map-mix: 58%;
+  background: var(--map-ground);
+}
+.dark .hotel-map {
+  --map-ground: oklch(23% 0.03 262);
+  --map-garden: oklch(28% 0.035 165);
+  --map-deck: oklch(29% 0.025 262);
+  --map-walk: oklch(37% 0.03 260);
+  --map-green: oklch(45% 0.08 150);
+  --map-water: oklch(48% 0.08 225);
+  --map-building: oklch(40% 0.06 258);
+  --map-brown: oklch(42% 0.06 50);
+  --map-chapel: oklch(55% 0.1 85);
+  --map-room: oklch(35% 0.03 260);
+  --map-room-off: oklch(28% 0.025 262);
+  --map-room-adult: oklch(45% 0.03 258);
+  --map-mix: 62%;
+}
+.hotel-map[data-dragging] { cursor: grabbing; }
+.hotel-map svg { overflow: hidden; }
+.hotel-map-ground { fill: var(--map-ground); }
+.hotel-map-layer { stroke-width: 1.2; stroke-linejoin: round; }
+.hotel-map-layer[data-layer="garden"] { fill: var(--map-garden); stroke: var(--map-garden); }
+.hotel-map-layer[data-layer="deck"] { fill: var(--map-deck); stroke: var(--map-deck); }
+.hotel-map-layer[data-layer="gray"] { fill: var(--map-walk); stroke: var(--map-walk); }
+.hotel-map-layer[data-layer="green"] { fill: var(--map-green); stroke: var(--map-green); }
+.hotel-map-layer[data-layer="water"] { fill: var(--map-water); stroke: var(--map-water); }
+.hotel-map-layer[data-layer="navy"] { fill: var(--map-building); stroke: var(--map-building); }
+.hotel-map-layer[data-layer="brown"] { fill: var(--map-brown); stroke: var(--map-brown); }
+.hotel-map-layer[data-layer="amber"] { fill: var(--map-chapel); stroke: var(--map-chapel); }
+.hotel-map-area-label { font: 700 11px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; text-anchor: middle; fill: var(--color-ink-500); }
+.hotel-map-hatch-bg { fill: var(--map-room-off); }
+.hotel-map-hatch-line { stroke: var(--map-room); stroke-width: 2.5; }
+
+.hotel-map-room {
+  fill: var(--map-room);
+  stroke: var(--map-ground);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+  outline: none;
+  transition: fill 200ms var(--ease-fluid), opacity 200ms var(--ease-fluid);
+}
+.hotel-map-swatch { width: 14px; height: 14px; flex: none; }
+.hotel-map-swatch .hotel-map-room { cursor: default; stroke: var(--color-line); stroke-width: 1px; }
+.hotel-map-room[data-state="M"] { fill: color-mix(in oklab, var(--color-cat-rose) var(--map-mix), var(--map-ground)); }
+.hotel-map-room[data-state="H"] { fill: color-mix(in oklab, var(--color-cat-blue) var(--map-mix), var(--map-ground)); }
+.hotel-map-room[data-state="mixed"] { fill: color-mix(in oklab, var(--color-cat-indigo) var(--map-mix), var(--map-ground)); }
+.hotel-map-room[data-state="off"] { fill: var(--map-room-off); stroke: var(--map-walk); stroke-dasharray: 3 2; }
+.hotel-map-room[data-state="unused"] { fill: url(#hotel-map-hatch); opacity: .75; }
+.hotel-map-room[data-state="pending"] { fill: url(#hotel-map-hatch); stroke: var(--color-cat-amber); stroke-dasharray: 4 2; }
+.hotel-map-swatch .hotel-map-room[data-state="unused"],
+.hotel-map-swatch .hotel-map-room[data-state="pending"] { fill: var(--map-room-off); }
+.hotel-map-room[data-issue] { stroke: var(--color-cat-amber-solid); stroke-width: 2.5px; }
+.hotel-map[data-mode="compania"] .hotel-map-room:is([data-state="M"], [data-state="H"], [data-state="mixed"]) { fill: var(--map-room-adult); }
+.hotel-map[data-mode="compania"] .hotel-map-room[data-company] { fill: oklch(74% 0.12 calc(var(--hue) * 1deg)); }
+.dark .hotel-map[data-mode="compania"] .hotel-map-room[data-company] { fill: oklch(52% 0.11 calc(var(--hue) * 1deg)); }
+.hotel-map-room:focus-visible { stroke: var(--color-primary-500); stroke-width: 3px; }
+.hotel-map-room.is-selected { stroke: var(--color-ink-900); stroke-width: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .hotel-map-room:not(.is-selected):hover { stroke: var(--color-ink-700); stroke-width: 2px; }
+}
+
+.hotel-map-numbers text {
+  font: 700 8.5px var(--font-sans);
+  text-anchor: middle;
+  fill: var(--map-label);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-fluid);
+}
+.hotel-map-numbers text:is([data-state="unused"], [data-state="off"], [data-state="pending"]) { fill: var(--color-ink-500); }
+.hotel-map[data-zoom="near"] .hotel-map-numbers text { opacity: 1; }
+
+.hotel-map-hallway { cursor: pointer; outline: none; }
+.hotel-map-hallway text {
+  font: 800 14px var(--font-sans);
+  text-anchor: middle;
+  fill: var(--map-label);
+  paint-order: stroke;
+  stroke: var(--map-ground);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.hotel-map[data-zoom="far"] .hotel-map-hallway text { font-size: 11px; stroke-width: 3px; }
+.hotel-map-hallway:focus-visible text { fill: var(--color-primary-600); }
+.hotel-map-place { cursor: pointer; }
+.hotel-map-place circle, .hotel-map-emergency circle { stroke: var(--map-ground); stroke-width: 2px; }
+.hotel-map-place[data-kind="amenity"] circle { fill: var(--color-cat-amber-solid); }
+.hotel-map-place[data-kind="service"] circle { fill: var(--color-cat-blue-solid); }
+.hotel-map-place[data-kind="salon"] circle { fill: var(--color-cat-rose-solid); }
+.hotel-map-emergency circle { fill: var(--color-cat-green-solid); }
+.hotel-map-place text, .hotel-map-emergency text {
+  font: 800 10px var(--font-sans);
+  text-anchor: middle;
+  fill: white;
+  pointer-events: none;
+}
+.hotel-map-place.is-selected circle { stroke: var(--color-ink-900); stroke-width: 3px; }
+.hotel-map-marker-body { transition: transform 200ms var(--ease-fluid); }
+/* De lejos (el hotel entero en el teléfono), las referencias quedan como puntos: el número no se leería. */
+.hotel-map[data-zoom="far"] .hotel-map-marker-body { transform: scale(.5); }
+.hotel-map[data-zoom="far"] .hotel-map-marker-body text { opacity: 0; }
+
+/* El punto verde: una gota con la punta en el centro del cuarto, para no tapar su número. */
+.hotel-map-pin { pointer-events: none; }
+.hotel-map-pin-drop { fill: var(--color-cat-green-solid); stroke: white; stroke-width: 2.5px; stroke-linejoin: round; filter: drop-shadow(0 2px 3px oklch(20% 0.03 260 / .3)); }
+.hotel-map-pin-eye { fill: white; }
+.hotel-map-pin-ring { fill: var(--color-cat-green); opacity: .35; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .hotel-map-pin-ring { animation: hotel-map-ping 1.8s var(--ease-fluid) infinite; }
+}
+@keyframes hotel-map-ping {
+  from { transform: scale(.7); opacity: .55; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+
+/* El número de una referencia en la lista de abajo y en el panel, del color de su punto en el mapa. */
+.hotel-map-place-badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: var(--text-meta);
+  font-weight: 800;
+  color: white;
+  background: var(--color-cat-amber-solid);
+}
+.hotel-map-place-badge[data-kind="service"] { background: var(--color-cat-blue-solid); }
+.hotel-map-place-badge[data-kind="salon"] { background: var(--color-cat-rose-solid); }
+.hotel-map-place-badge[data-kind="emergency"] { background: var(--color-cat-green-solid); }
+.hotel-map-place-badge-lg { width: 44px; height: 44px; font-size: var(--text-title); }

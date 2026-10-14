@@ -1,0 +1,22 @@
+require "test_helper"
+
+class HotelMapTest < ActiveSupport::TestCase
+  test "every room of the hotel layout has its place on the plan, except the unconfirmed 165" do
+    layout = YAML.load_file(Hallway::LAYOUT_FILE).fetch("hallways").values.flat_map { |numbers| Hallway.parse_numbers(numbers) }
+    map = HotelMap.current
+
+    assert_empty layout.reject { |number| map.include?(number) }
+    assert_equal layout.sort, map.rooms.map(&:number).sort
+    assert_not map.include?("165")
+  end
+
+  test "the plan has its layers, hallways and references" do
+    map = HotelMap.current
+
+    assert_equal HotelMap::LAYERS, map.layers.keys
+    assert_equal YAML.load_file(Hallway::LAYOUT_FILE).fetch("hallways").keys.sort, map.hallways.keys.sort
+    assert map.places.all? { |place| HotelMap::PLACE_KINDS.key?(place.kind) }
+    assert map.block(map.blocks.first.code)
+    assert_match(/\A\h{12}\z/, map.version)
+  end
+end

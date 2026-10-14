@@ -1,0 +1,32 @@
+<%# Lo que va encima de los cuartos a tamaño fijo en la pantalla (hotel_map_controller los escala al acercar):
+    el nombre de cada pasillo, las referencias del hotel y las zonas de emergencia. Cada uno se dibuja alrededor
+    de 0,0 y data-x/data-y dicen dónde va. Cacheado con la versión del plano. %>
+<g class="hotel-map-markers">
+  <% map.hallways.each do |name, (x, y)| %>
+    <g class="hotel-map-hallway" data-marker data-x="<%= x %>" data-y="<%= y %>" transform="translate(<%= x %> <%= y %>)"
+       data-hallway-label="<%= name %>" role="button" tabindex="0" aria-label="Pasillo <%= name %>"
+       data-action="click->hotel-map#zoomHallway keydown.enter->hotel-map#zoomHallway">
+      <text y="5"><%= name %></text>
+    </g>
+  <% end %>
+  <% map.emergency.each do |zone| %>
+    <g class="hotel-map-emergency" data-marker data-x="<%= zone["x"] %>" data-y="<%= zone["y"] %>" transform="translate(<%= zone["x"] %> <%= zone["y"] %>)">
+      <title>Zona de emergencia <%= zone["code"] %></title>
+      <g class="hotel-map-marker-body">
+        <circle r="10" />
+        <text y="4"><%= zone["code"] %></text>
+      </g>
+    </g>
+  <% end %>
+  <% map.places.each do |place| %>
+    <g class="hotel-map-place" data-marker data-x="<%= place.x %>" data-y="<%= place.y %>" transform="translate(<%= place.x %> <%= place.y %>)"
+       data-kind="<%= place.kind %>" data-place="<%= place.code %>" data-name="<%= place.name %>" data-kind-label="<%= place.kind_label %>"
+       role="button" tabindex="-1" aria-label="<%= place.code %> · <%= place.name %>" data-action="click->hotel-map#selectPlace">
+      <title><%= place.code %> · <%= place.name %></title>
+      <g class="hotel-map-marker-body">
+        <circle r="11" />
+        <text y="4"><%= place.code %></text>
+      </g>
+    </g>
+  <% end %>
+</g>

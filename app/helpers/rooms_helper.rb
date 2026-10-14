@@ -81,6 +81,21 @@ module RoomsHelper
     genders.size == 1 ? genders.first : :mixed
   end
 
+  # Cómo se pinta un cuarto en el mapa del hotel (data-state; los colores, en .hotel-map de application.css):
+  # como su baldosa en el tablero, y «unused» si el plano lo tiene pero el hotel configurado no.
+  def map_room_state(tile)
+    return "unused" unless tile
+    return (tile.room.purpose_fuera_de_uso? ? "off" : "empty") if tile.count.zero?
+
+    tile.gender || "mixed"
+  end
+
+  # El tono de una compañía en «Por compañía»: el ángulo áureo reparte 25 compañías sin que dos seguidas se
+  # parezcan.
+  def map_company_hue(number)
+    ((number.to_i * 137.508) % 360).round
+  end
+
   def hallway_gender_chip(gender)
     case gender
     when "M", "H" then render(ChipComponent.new(label: Hallway::GENDER_LABELS[gender], tone: GENDER_TONES[gender]))
