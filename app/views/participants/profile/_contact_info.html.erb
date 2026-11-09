@@ -37,15 +37,12 @@
         </button>
         <%= render "participants/profile/account_dialog", participant: participant %>
       <% elsif can_reset_account_of?(participant) %>
-        <%= button_to participant_account_path(participant), method: :patch, form_class: "w-full sm:w-auto",
-              form: { data: { turbo_confirm: "¿Restablecer la contraseña de #{participant.full_name}?",
-                              turbo_confirm_detail: "La actual deja de servir, se cierran sus sesiones y le llega a #{participant.user.email_address} un enlace para elegir otra.",
-                              turbo_confirm_button: "Sí, restablecer" } },
-              data: { account_action: "reset" },
-              class: button_classes(:secondary, size: :sm, extra: "w-full sm:w-auto whitespace-nowrap") do %>
+        <button type="button" data-action="click->dialog#open" data-dialog-name="account" data-account-action="reset"
+                class="<%= button_classes(:secondary, size: :sm, extra: "w-full sm:w-auto whitespace-nowrap") %>">
           <%= icon "rotate-ccw-key", class: "w-4 h-4" %>
           Restablecer contraseña
-        <% end %>
+        </button>
+        <%= render "participants/profile/account_dialog", participant: participant, reset: true %>
       <% end %>
     </div>
   <% end %>
