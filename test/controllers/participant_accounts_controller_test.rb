@@ -130,8 +130,13 @@ class ParticipantAccountsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@admin)
 
     get participant_path(@juan)
-    assert_select "button[data-dialog-name='account']", 0
-    assert_select "[data-contact-account] form[action='#{participant_account_path(@juan)}'] button", text: /Restablecer contraseña/
+    assert_select "button[data-account-action='create']", 0
+    assert_select "[data-contact-account] button[data-account-action='reset']", text: /Restablecer contraseña/
+    assert_select "dialog[data-dialog-name='account'] form[action='#{participant_account_path(@juan)}']" do
+      assert_select "input[name='_method'][value='patch']"
+      assert_select "[data-email-choice='ficha']", text: /juan@fsy.com/
+      assert_select "input[name='email_choice'][value='ficha'][checked]"
+    end
 
     assert_no_difference -> { User.count } do
       post participant_account_path(@juan), params: { email_address: "otro@fsy.com", email_address_confirmation: "otro@fsy.com" }
@@ -185,6 +190,36 @@ class ParticipantAccountsControllerTest < ActionDispatch::IntegrationTest
     assert_not account.authenticate("Joven1234!")
     assert_equal 0, account.sessions.count
     assert_equal "reset", AuditLog.order(:created_at).last.action
+  end
+
+  test "resetting to another email moves the account and the ficha to it, and the link goes there" do
+    account = User.create!(email_address: "viejo@fsy.com", password: "Joven1234!", participant: @juan)
+    @juan.update!(email_address: "viejo@fsy.com")
+    sign_in_as(@admin)
+
+    assert_enqueued_email_with PasswordsMailer, :invitation, args: ->(args) { args.first.email_address == "nuevo@fsy.com" } do
+      patch participant_account_path(@juan), params: { email_choice: "otro", email_address: " Nuevo@FSY.com ",
+                                                       email_address_confirmation: "nuevo@fsy.com" }
+    end
+
+    assert_equal "nuevo@fsy.com", account.reload.email_address
+    assert_equal "nuevo@fsy.com", @juan.reload.email_address
+    assert_not account.authenticate("Joven1234!")
+    assert_match(/de viejo@fsy.com a nuevo@fsy.com/, AuditLog.order(:created_at).last.summary)
+  end
+
+  test "resetting to a mistyped or taken email changes nothing" do
+    account = User.create!(email_address: "juan@fsy.com", password: "Joven1234!", participant: @juan)
+    sign_in_as(@admin)
+
+    [ [ "nuevo@fsy.com", "nuevo@fsy.con" ], [ @admin.email_address, @admin.email_address ] ].each do |email, confirmation|
+      assert_no_enqueued_emails do
+        patch participant_account_path(@juan), params: { email_choice: "otro", email_address: email, email_address_confirmation: confirmation }
+      end
+      assert_match(/No se restableció/, flash[:alert])
+      assert_equal "juan@fsy.com", account.reload.email_address
+      assert account.authenticate("Joven1234!"), "the old password still works"
+    end
   end
 
   test "the emailed link lets the new account choose its password, only once" do

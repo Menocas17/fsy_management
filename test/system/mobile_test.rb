@@ -121,6 +121,25 @@ class MobileTest < ApplicationSystemTestCase
     within("[data-contact-email]") { assert_text "andrea.nueva@gmail.com" }
   end
 
+  test "resetting the password can send the link to another email" do
+    sign_in_as(@admin)
+    visit participant_path(@andrea)
+
+    click_on "Restablecer contraseña"
+    within "dialog[data-dialog-name='account']" do
+      assert_text "andrea.chavarria.martinez@gmail.com"
+      assert_no_field "Correo electrónico"
+      choose "A otro correo"
+      fill_in "Correo electrónico", with: "andrea.nueva@gmail.com"
+      fill_in "Confirmar el correo", with: "andrea.nueva@gmail.com"
+      click_on "Sí, restablecer"
+    end
+
+    assert_text "andrea.nueva@gmail.com un enlace"
+    assert_equal "andrea.nueva@gmail.com", @andrea.reload.user.email_address
+    within("[data-contact-email]") { assert_text "andrea.nueva@gmail.com" }
+  end
+
   test "pulling down from the top reloads the page" do
     sign_in_as(@admin)
     emulate_phone
