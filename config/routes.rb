@@ -102,6 +102,7 @@ Rails.application.routes.draw do
       get :agenda
       get :badges, path: "gafetes"
       get :birthdays, path: "cumpleaneros"
+      get :bishops, path: "obispos"
       get :inventory, path: "inventario"
       get :labels, path: "etiquetas"
       get :trainings, path: "capacitaciones"

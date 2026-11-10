@@ -19,6 +19,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{agenda_reports_path}']"
     assert_select "a[href='#{badges_reports_path}']"
     assert_select "a[href='#{birthdays_reports_path}']"
+    assert_select "a[href='#{bishops_reports_path}']"
     assert_select "a[href='#{trainings_reports_path}'][target=_blank]", 1, "el PDF de asistencia a capacitaciones vive aquí"
     assert_select "a[href='#{agenda_trainings_path}']:not([target])"
     assert_select "a[href='#{new_participant_import_path}']"
@@ -33,6 +34,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       badges_reports_path => "gafetes",
       birthdays_reports_path => "cumpleaneros",
       birthdays_reports_path(scope: "jovenes") => "cumpleaneros-jovenes",
+      bishops_reports_path => "obispos",
       badges_reports_path(scope: "staff") => "gafetes-staff",
       badges_reports_path(company: @company.id) => "gafetes-compania-3" }.each do |path, stem|
       get path
@@ -70,6 +72,9 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to reports_path
 
     get birthdays_reports_path
+    assert_redirected_to reports_path
+
+    get bishops_reports_path
     assert_redirected_to reports_path
   end
 
