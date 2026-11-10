@@ -48,6 +48,8 @@
             { title: "Cumpleañeros", text: "Quiénes cumplen años en #{SpanishDates.month(Rails.configuration.x.event_start_on)} y, aparte, durante la semana del FSY, con la edad que cumplen.",
               icon: "cake", url: birthdays_reports_path,
               extras: [ [ "Solo jóvenes", birthdays_reports_path(scope: "jovenes") ] ] },
+            { title: "Obispos de los consejeros", text: "Cada obispo con su correo y los consejeros que tiene, con su compañía, barrio y teléfono. Al final, los que no tienen obispo registrado.",
+              icon: "church", url: bishops_reports_path },
             { title: "Gafetes para lanyard", text: "Dos etiquetas por persona: el frente con su nombre y compañía, y el QR de su ficha para pegar detrás.",
               icon: "id-card", url: badges_reports_path,
               extras: [ [ "Solo jóvenes", badges_reports_path(scope: "jovenes") ],
