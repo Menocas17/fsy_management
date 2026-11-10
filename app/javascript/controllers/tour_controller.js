@@ -26,6 +26,10 @@ export default class extends Controller {
   static values = { url: String, autostart: Boolean, home: String, owner: String };
 
   connect() {
+    // En la vista previa de Turbo (la copia guardada que pinta mientras llega la página) no se dibuja: la página
+    // real la reemplaza enseguida y un toque en el foco de la copia se perdía con ella. Al llegar, se conecta otra vez.
+    if (document.documentElement.hasAttribute('data-turbo-preview')) return;
+
     this.onClick = this.click.bind(this);
     this.onSubmit = this.submit.bind(this);
     this.onSubmitEnd = this.submitEnd.bind(this);
