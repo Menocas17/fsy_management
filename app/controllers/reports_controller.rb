@@ -1,6 +1,6 @@
 class ReportsController < ApplicationController
   before_action :require_reports_access!
-  before_action :require_participant_reports!, only: %i[participants rooms agenda badges birthdays]
+  before_action :require_participant_reports!, only: %i[participants rooms agenda badges birthdays bishops]
   skip_before_action :require_reports_access!, only: %i[trainings expenses expenses_workbook]
   # La rendición la ven quienes ven Finanzas (el área, el director de logística y la dirección).
   before_action :require_finance_viewer!, only: %i[expenses expenses_workbook]
@@ -28,6 +28,10 @@ class ReportsController < ApplicationController
 
   def birthdays
     send_report BirthdaysReport.new(scope: params[:scope])
+  end
+
+  def bishops
+    send_report BishopsReport.new
   end
 
   def trainings

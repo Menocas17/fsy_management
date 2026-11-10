@@ -42,6 +42,9 @@ export default class extends Controller {
     this.loadOutline();
     this.onScroll = () => this.scheduleTrack();
     this.viewportTarget.addEventListener('scroll', this.onScroll, { passive: true });
+    // Al terminar un salto (o si la persona lo interrumpe), la página vuelve a seguir al scroll.
+    this.onScrollEnd = () => { this.jumpingTo = null; this.trackCurrent(); };
+    this.viewportTarget.addEventListener('scrollend', this.onScrollEnd);
     this.onResize = () => { clearTimeout(this.resizeTimer); this.resizeTimer = setTimeout(() => this.relayout(), 200); };
     window.addEventListener('resize', this.onResize);
     this.closeOutline = (event) => {
@@ -56,6 +59,7 @@ export default class extends Controller {
     this.observer?.disconnect();
     this.thumbObserver?.disconnect();
     this.viewportTarget.removeEventListener('scroll', this.onScroll);
+    this.viewportTarget.removeEventListener('scrollend', this.onScrollEnd);
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('click', this.closeOutline);
     clearTimeout(this.resizeTimer);
@@ -268,6 +272,9 @@ export default class extends Controller {
     if (!this.pdf) return;
     const page = Math.min(Math.max(number, 1), this.pdf.numPages);
     const shell = this.shells[page - 1];
+    // El scroll suave pasa por las páginas de en medio: sin esto, trackCurrent marcaba (y guardaba) la de
+    // origen hasta llegar, y quien salía del lector en ese momento volvía a la página equivocada.
+    this.jumpingTo = behavior === 'smooth' ? page : null;
     this.viewportTarget.scrollTo({ top: shell.offsetTop - 12, behavior });
     this.currentPage = page;
     this.updateIndicators();
@@ -287,6 +294,10 @@ export default class extends Controller {
     const line = this.viewportTarget.scrollTop + this.viewportTarget.clientHeight / 3;
     const shell = this.shells.find((candidate) => candidate.offsetTop + candidate.offsetHeight > line) || this.shells.at(-1);
     const page = Number(shell.dataset.page);
+    if (this.jumpingTo) {
+      if (page !== this.jumpingTo) return;
+      this.jumpingTo = null;
+    }
     if (page === this.currentPage) return;
     this.currentPage = page;
     this.updateIndicators();
