@@ -9,7 +9,21 @@ class InstallSheetTest < ApplicationSystemTestCase
   IPHONE_INSTAGRAM = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 390.0.0.0".freeze
   ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36".freeze
 
+  # El Chrome de la prueba también avisa de verdad que la app se puede instalar (la hoja registra el service
+  # worker), y ese aviso pisaba el que simula cada prueba: su userChoice nunca se resuelve sin nadie que toque, y la
+  # mitad de las veces la hoja esperaba para siempre. Se descarta en toda página antes de que cargue la app.
+  IGNORE_REAL_INSTALL_PROMPT = <<~JS.freeze
+    window.addEventListener('beforeinstallprompt', (event) => {
+      if (event instanceof BeforeInstallPromptEvent) event.stopImmediatePropagation();
+    }, true);
+  JS
+
+  setup do
+    @ignore_prompt = cdp("Page.addScriptToEvaluateOnNewDocument", source: IGNORE_REAL_INSTALL_PROMPT)["identifier"]
+  end
+
   teardown do
+    cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: @ignore_prompt) if @ignore_prompt
     cdp("Emulation.clearDeviceMetricsOverride")
     cdp("Emulation.setTouchEmulationEnabled", enabled: false)
     cdp("Emulation.setUserAgentOverride", userAgent: "")
