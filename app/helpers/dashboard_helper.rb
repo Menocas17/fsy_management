@@ -57,7 +57,7 @@ module DashboardHelper
       # Las capacitaciones son del staff: al joven solo le queda el inicio del evento.
       trainings = (Current.user&.participant&.joven? ? [] : next_trainings).map do |training|
         { key: "training-#{training.held_on}", eyebrow: "Capacitación", title: SpanishDates.long(training.held_on),
-          meta: "#{training.name} · #{training.held_on.year}", days: days_until(training.held_on),
+          meta: [ training.name, training.location.presence ].compact.join(" · "), days: days_until(training.held_on),
           icon: "graduation-cap", tone: :amber,
           url: agenda_training_path(training, return_to: return_here) }
       end
@@ -102,7 +102,7 @@ module DashboardHelper
     when :my_company then my_company_link
     when :participants then participants_path
     when :staff then staff_participants_path
-    when :infirmary then infirmary_visits_path if user.infirmary_viewer?
+    when :infirmary then infirmary_visits_path if user.infirmary_viewer? && (user.infirmary_operator? || !user.company_hidden?)
     when :night_attendance then night_attendance_nav_item&.dig(:url)
     when :checkins then checkins_path if user.checkin_registrar?
     when :inventories then inventories_path if user.inventory_member?

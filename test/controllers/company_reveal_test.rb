@@ -28,6 +28,40 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "José Martínez"
   end
 
+  test "with the companies closed the counselor can't reach them through infirmary, trainings, assignments or QRs" do
+    sign_in_as(@counselor)
+    training = Training.create!(name: "Primera capacitación", held_on: Date.current)
+
+    [ infirmary_visits_path, new_infirmary_visit_path(q: "Juan"), infirmary_chart_path(participants(:juan)),
+      agenda_trainings_path, agenda_training_path(training), trainings_reports_path(training: training.id),
+      new_participant_assignment_path(participants(:juan)), new_participant_assignment_path(@partner) ].each do |path|
+      get path
+      assert_redirected_to my_company_path, "#{path} debería estar cerrado"
+    end
+
+    get participant_qr_path(participants(:juan))
+    assert_response :forbidden
+    get participant_qr_path(participants(:maria))
+    assert_response :success
+
+    get agenda_path
+    assert_select "a[href='#{agenda_trainings_path}']", false
+    get dashboard_path
+    assert_not_includes css_select("nav a, dialog[data-dialog-name='mas'] a").map { |link| link.text.squish }, "Enfermería"
+  end
+
+  test "with the companies closed infirmary stays with whoever runs it" do
+    area = LogisticsArea.create!(name: "Salud", nursing: true)
+    nurse = Participant.create!(first_name: "Marta", last_name: "Ruiz", age: 40, gender: "M", rol: "logistica",
+                                stake: "bello_horizonte", shirt_number: "m", logistics_area: area)
+    sign_in_as(User.create!(email_address: "marta@fsy.com", password: "Enfermera1!", participant: nurse))
+
+    get infirmary_visits_path
+    assert_response :success
+    get infirmary_chart_path(participants(:juan))
+    assert_response :success
+  end
+
   test "with the companies closed the counselor can't reach their jóvenes or partner by another door" do
     sign_in_as(@counselor)
 

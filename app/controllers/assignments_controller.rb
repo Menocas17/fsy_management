@@ -5,6 +5,7 @@ class AssignmentsController < ApplicationController
   allow_jovenes only: %i[confirm]
   before_action :set_participant, only: %i[new create]
   before_action :set_assignment, only: %i[update destroy confirm]
+  before_action :require_company_revealed_for_assignee!, only: %i[new create update destroy]
   before_action :require_assign_permission!, except: %i[index confirm]
   before_action :forbid_recipient_removal!, only: :destroy
   before_action :require_delegator!, only: :index
@@ -15,10 +16,12 @@ class AssignmentsController < ApplicationController
     @everyone = Current.user.full_access? && params[:de] != "mi"
     # joins(:participant): las de un consejero en reserva no salen (default_scope de Participant).
     scope = (@everyone ? Assignment.all : Assignment.delegated_by(Current.user.participant)).joins(:participant)
+    # Con las compañías cerradas no se listan las delegadas a jóvenes: dirían quién es de la compañía de quién.
+    scope = scope.merge(Participant.staff) if company_hidden_here?
     @counts = scope.group(:status).count
     @status = params[:estado] if STATUS_FILTERS.key?(params[:estado])
-    @assignments = (@status ? scope.where(status: @status) : scope)
-                     .includes(:activity, participant: [ :company, Participant::AVATAR_PRELOAD ]).chronological
+    @pagy, @assignments = pagy((@status ? scope.where(status: @status) : scope)
+                                 .includes(:activity, participant: [ :company, Participant::AVATAR_PRELOAD ]).chronological, limit: 30)
   end
 
   # Quien la recibe dice que la vio y la va a hacer; a quien la delegó le llega el aviso.
@@ -56,8 +59,13 @@ class AssignmentsController < ApplicationController
   end
 
   def update
-    @assignment.update(status: params.dig(:assignment, :status))
-    redirect_back fallback_location: participant_path(@assignment.participant), notice: "Asignación marcada como #{@assignment.status_label.downcase}."
+    status = params.dig(:assignment, :status).to_s
+    # Un estado que no existe (un formulario viejo o alterado) no llega al enum, que respondía con un error 500.
+    if Assignment.statuses.key?(status) && @assignment.update(status: status)
+      redirect_back fallback_location: participant_path(@assignment.participant), notice: "Asignación marcada como #{@assignment.status_label.downcase}."
+    else
+      redirect_back fallback_location: participant_path(@assignment.participant), alert: "No se pudo cambiar el estado de la asignación."
+    end
   end
 
   def destroy
@@ -77,6 +85,14 @@ class AssignmentsController < ApplicationController
     def set_assignment
       @assignment = Assignment.find(params[:id])
       @participant = @assignment.participant
+    end
+
+    # Lo mismo que la ficha (ParticipantsController): con las compañías cerradas, el staff sin acceso total no
+    # delega a jóvenes, y el consejero a nadie más que a sí mismo.
+    def require_company_revealed_for_assignee!
+      return if @participant == Current.user&.participant
+
+      require_company_revealed! if @participant.joven? || Current.user&.participant&.consejero?
     end
 
     def require_assign_permission!
