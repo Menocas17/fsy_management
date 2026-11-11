@@ -4,6 +4,7 @@ class CheckinsController < ApplicationController
   VOID_REASONS = { "otra_persona" => "No era la persona", "escaneo_incorrecto" => "Escaneo incorrecto", "otro" => "Otro" }.freeze
   # Los últimos que se ven bajo el escáner: más empujaría «Finalizar registro» hasta el fondo; el resto, en «Ver todos».
   RECENT_LIMIT = 10
+  MAX_BATCH = 200
 
   before_action :require_checkin_access!
   before_action :require_scan_manager!, only: %i[finish reopen]
@@ -45,7 +46,9 @@ class CheckinsController < ApplicationController
   # Acepta un escaneo o el montón que quedó pendiente sin señal; repetir un envío no duplica nada. En la misma
   # cola van las anulaciones (kind: "void"), en orden: un escaneo y su anulación hechos sin señal llegan juntos.
   def create
-    results = Array(params[:checkins]).map { |scan| scan[:kind] == "void" ? void(scan) : register(scan) }
+    # El teléfono manda de a 50 (checkin_scanner_controller.js); lo que no sea un escaneo bien formado se ignora.
+    scans = Array(params[:checkins]).first(MAX_BATCH).select { |scan| scan.respond_to?(:key?) }
+    results = scans.map { |scan| scan[:kind] == "void" ? void(scan) : register(scan) }
 
     render json: { results: results, arrived: registered_count, total: expected_scope.count }
   end
@@ -90,7 +93,8 @@ class CheckinsController < ApplicationController
     end
 
     def registered_count
-      @training ? @training.attendances.count : Checkin.count
+      # joins(:participant): quien pasó a la reserva no cuenta (default_scope), igual que en el esperado.
+      (@training ? @training.attendances : Checkin).joins(:participant).count
     end
 
     def registered_ids
