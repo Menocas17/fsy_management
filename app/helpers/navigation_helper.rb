@@ -20,6 +20,8 @@ module NavigationHelper
     elsif Current.user&.company_hidden? then HIDDEN_COMPANY_ITEMS
     else []
     end
+    # Enfermería sigue con quien la atiende; al resto del staff se le cierra con las compañías.
+    hidden += [ "Enfermería" ] if Current.user&.company_hidden? && !Current.user.infirmary_operator?
     sections.filter_map do |section|
       items = section[:items].compact.reject { |item| hidden.include?(item[:text]) }.map { |item| item.merge(is_nav: true) }
       section.merge(items: items, active: items.any? { |item| nav_item_active?(**item) }) if items.any?
