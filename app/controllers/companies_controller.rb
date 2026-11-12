@@ -73,8 +73,7 @@ class CompaniesController < ApplicationController
 
   def overview
     @companies = Company.by_number.includes(:auxiliar_company, :counselors)
-    @auxiliar_companies = AuxiliarCompany.includes(:companies, :auxiliars)
-                                         .sort_by { |auxiliar_company| [ auxiliar_company.first_company_number || Float::INFINITY, auxiliar_company.name ] }
+    @auxiliar_companies = AuxiliarCompany.in_company_order(AuxiliarCompany.includes(:companies, :auxiliars))
     @jovenes_counts = Company.jovenes_counts
     @room_counts = Company.room_counts
     @gender_counts = Participant.joven.where.not(company_id: nil).group(:company_id, :gender).count

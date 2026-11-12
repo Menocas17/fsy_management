@@ -130,4 +130,15 @@ class AgendaControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_includes response.body, "Alerta enviada"
   end
+
+  test "on a phone the agenda opens on the day; on a computer, on the week" do
+    get agenda_path, headers: { "Sec-CH-UA-Mobile" => "?1" }
+    assert_select "[data-agenda-view='dia'][aria-current], [data-agenda-view='dia'][aria-selected='true'], [data-agenda-view='dia'][data-active='true']"
+
+    get agenda_path(view: "semana"), headers: { "Sec-CH-UA-Mobile" => "?1" }
+    assert_select "details.agenda-details[data-activity-id='#{@activity.id}']"
+
+    get agenda_path
+    assert_select "details.agenda-details[data-activity-id='#{@activity.id}']"
+  end
 end

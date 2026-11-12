@@ -3,8 +3,10 @@
 # (new/create), y ese aviso lo pueden retirar mientras no llega (destroy).
 class InfirmaryVisitsController < ApplicationController
   PERIODS = { "hoy" => "Hoy", "todas" => "Todas" }.freeze
+  DISCHARGED_LIMIT = 100
 
   before_action :require_infirmary_viewer!
+  before_action :require_infirmary_revealed!
   before_action :require_infirmary_operator!, only: %i[admit discharge]
   before_action :require_admitting_access!, only: %i[new create]
   before_action :set_visit, only: %i[admit discharge destroy]
@@ -16,6 +18,8 @@ class InfirmaryVisitsController < ApplicationController
     @period = PERIODS.key?(params[:periodo]) ? params[:periodo] : "hoy"
     @discharged = InfirmaryVisit.alta.includes(participant: preload).order(discharged_at: :desc)
     @discharged = @discharged.where(discharged_at: Time.zone.today.all_day) if @period == "hoy"
+    # «Todas» crece toda la semana y el tablero se vuelve a pintar con cada cambio: las últimas bastan.
+    @discharged = @discharged.limit(DISCHARGED_LIMIT)
     @attended_today = InfirmaryVisit.admitted_on(Time.zone.today).count
     @attended_total = InfirmaryVisit.where.not(admitted_at: nil).count
   end

@@ -14,6 +14,9 @@ class Inventory < ApplicationRecord
   validates :color, inclusion: { in: COLORS.keys }
 
   before_validation :derive_code_prefix, on: :create
+  # Lo que enfermería dio en cada visita es una salida de estos artículos: borrar el inventario borraba de las
+  # fichas clínicas qué medicamento se dio.
+  before_destroy :keep_clinical_history, prepend: true
 
   scope :by_name, -> { order(:name) }
   # Los inventarios de enfermería: sus artículos son los medicamentos que se pueden dar desde la ficha clínica.
@@ -31,6 +34,13 @@ class Inventory < ApplicationRecord
   alias_attribute :to_s, :name
 
   private
+    def keep_clinical_history
+      return unless movements.where.not(infirmary_note_id: nil).exists?
+
+      errors.add(:base, "tiene medicamentos anotados en fichas de enfermería: no se puede borrar")
+      throw :abort
+    end
+
     # "Medicinas" → MED; si ya existe, MEDI, MEDIC… hasta encontrar uno libre.
     def derive_code_prefix
       return if code_prefix.present?

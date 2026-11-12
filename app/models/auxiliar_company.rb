@@ -13,6 +13,12 @@ class AuxiliarCompany < ApplicationRecord
   scope :for_coordinator, ->(participant) { coordinated_by(participant).includes(memberships: :participant) }
   scope :with_staff, -> { includes(:companies, :auxiliars, :counselors) }
 
+  # En el orden de sus compañías (la de la compañía 1 primero) y, sin compañías, por nombre al final. Devuelve un
+  # arreglo: hace falta tener cargadas las compañías (includes(:companies)).
+  def self.in_company_order(scope = all)
+    scope.sort_by { |auxiliar_company| [ auxiliar_company.first_company_number || Float::INFINITY, auxiliar_company.name ] }
+  end
+
   # Él primero y luego ella, como en el resto de la app.
   def coordinators
     @coordinators ||= Participant.coordinador.order(gender: :desc, first_name: :asc).to_a

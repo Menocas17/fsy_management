@@ -13,14 +13,14 @@
           <% activities.each do |activity| %>
             <details class="group agenda-details" data-activity-id="<%= activity.id %>" <%= "open" if @activity&.id == activity.id && params[:activity_id].present? %>>
               <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden border-l-[3px] <%= activity.styles[:block] %>">
-                <span class="w-12 shrink-0 text-label font-extrabold tabular-nums"><%= activity.starts_at.strftime("%H:%M") %></span>
+                <span class="w-12 shrink-0 text-label font-extrabold tabular-nums text-ink-700"><%= activity.starts_at.strftime("%H:%M") %></span>
                 <span class="min-w-0 flex-1">
-                  <span class="block text-body font-bold"><%= activity.title %></span>
+                  <span class="block text-body font-bold text-ink-900"><%= activity.title %></span>
                   <span class="block text-label font-semibold text-ink-500">
                     <%= [ activity.location.presence, activity.time_range ].compact.join(" · ") %>
                   </span>
                 </span>
-                <%= icon "chevron-down", class: "w-4 h-4 shrink-0 transition-transform group-open:rotate-180" %>
+                <%= icon "chevron-down", class: "w-4 h-4 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
               </summary>
               <div class="px-4 pt-4 pb-5 bg-surface border-t border-line-soft">
                 <%# Lazy: un frame dentro de un <details> cerrado no es visible, así que se pide al abrirlo.

@@ -266,7 +266,7 @@
                 form: { data: { turbo_confirm: "¿Finalizar el registro?",
                                 turbo_confirm_detail: "Los #{@expected} jóvenes verán su compañía, sus consejeros, su comedor y su cuarto, y les llegará un aviso.",
                                 turbo_confirm_button: "Sí, finalizar" } },
-                class: button_classes(:primary, extra: "w-full sm:w-auto") do %>
+                class: button_classes(@registered.zero? ? :secondary : :primary, extra: "w-full sm:w-auto") do %>
             <%= icon "flag", class: "w-4 h-4" %>
             Finalizar registro
           <% end %>

@@ -32,6 +32,8 @@ module ChartsHelper
     "director" => "Director", "director_logistica" => "Director de logística", "joven" => "Joven"
   }.freeze
 
+  ROLE_ORDER = %w[director coordinador auxiliar consejero director_logistica logistica].freeze
+
   def self.chip(category)
     CATEGORY_CHIP.fetch(category.to_s, CATEGORY_CHIP["neutral"])
   end

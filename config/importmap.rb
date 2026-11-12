@@ -4,7 +4,10 @@ pin "application"
 pin "@hotwired/turbo-rails", to: "turbo.min.js", preload: true
 pin "@hotwired/stimulus", to: "stimulus.min.js"
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"
-pin_all_from "app/javascript/controllers", under: "controllers"
+# Sin preload: los carga lazyLoadControllersFrom cuando hacen falta. El arranque (application, index) sí se precarga.
+pin_all_from "app/javascript/controllers", under: "controllers", preload: false
+pin "controllers/application", preload: true
+pin "controllers", to: "controllers/index.js", preload: true
 # Pesados y de pocas pantallas: sin modulepreload, sus controladores los importan cuando hacen falta.
 pin "apexcharts", preload: false # @7.3.0
 pin "apexcharts/core", to: "apexcharts--core.js", preload: false # @7.3.0

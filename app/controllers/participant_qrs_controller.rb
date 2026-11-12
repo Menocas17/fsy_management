@@ -6,6 +6,10 @@ class ParticipantQrsController < ApplicationController
     participant = Participant.find(params[:participant_id])
     # El joven pide solo el suyo («Mi QR»); el de otro le diría de quién es la ficha.
     return head(:forbidden) if joven_signed_in? && participant != Current.user.participant
+    # Con las compañías cerradas, lo mismo que la ficha: ni jóvenes ni, para el consejero, nadie más.
+    if participant != Current.user.participant && company_hidden_here? && (participant.joven? || Current.user.participant.consejero?)
+      return head(:forbidden)
+    end
 
     render partial: "participants/qr_frame", locals: { participant: participant }
   end

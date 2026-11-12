@@ -52,7 +52,11 @@ class InventoriesController < ApplicationController
 
   def destroy
     name = @inventory.name
-    @inventory.destroy
+    unless @inventory.destroy
+      return redirect_to inventory_path(@inventory),
+                         alert: "No se pudo eliminar: #{@inventory.errors.full_messages.to_sentence.presence || "inténtalo de nuevo"}."
+    end
+
     record_audit!(category: :logistica, action: "destroyed", target: nil,
                   summary: "Eliminó el inventario #{name} y sus artículos")
     redirect_to inventories_path, status: :see_other, notice: "Inventario eliminado."

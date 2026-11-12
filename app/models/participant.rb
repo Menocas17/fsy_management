@@ -65,6 +65,16 @@ class Participant < ApplicationRecord
     WARD_LABELS.fetch(ward.to_s, ward.to_s.titleize)
   end
 
+  # El nombre de la estaca sin «Estaca» ni «Distrito», con sus tildes: «Las Américas» (titleize las perdía).
+  def self.stake_short_name(stake)
+    STAKE_LABELS[stake.to_s]&.sub(/\A(Estaca|Distrito) /, "") || stake.to_s.titleize
+  end
+
+  # Las estacas para un selector: [[«Las Américas», "las_americas"], …].
+  def self.stake_options
+    stakes.keys.map { |key| [ stake_short_name(key), key ] }
+  end
+
   # El staff puede venir de una estaca que no participa: se elige «Otra» y se escriben a mano.
   OTHER_STAKE = "otra".freeze
   enum :shirt_number, { xs: 0, s: 1, m: 2, l: 3, xl: 4 }
@@ -102,7 +112,15 @@ class Participant < ApplicationRecord
   # iguales desde los dos lados: aquí al editar la ficha, y en Membership al asignarlo desde la compañía.
   validate :counselor_slot_free, if: -> { consejero? && company_id.present? &&
                                           (will_save_change_to_company_id? || will_save_change_to_rol? || will_save_change_to_gender?) }
+  # El auxiliar ocupa la plaza de su género en su compañía auxiliar: si cambia de género, la otra tiene que estar libre
+  # (sin esto, el índice único de la base respondía con un error 500).
+  validate :auxiliar_slot_free, if: -> { auxiliar? && persisted? && will_save_change_to_gender? }
+  # Quien deja de ser consejero por otro rol del staff ya no es de esa compañía (el joven sí conserva la suya).
+  before_save -> { self.company_id = nil }, if: -> { will_save_change_to_rol? && rol_was == "consejero" && !joven? }
   after_save :sync_counselor_membership, if: -> { saved_change_to_company_id? || saved_change_to_rol? }
+  # Y quien deja de ser auxiliar suelta su plaza en la compañía auxiliar: si no, quedaba ocupada por alguien que ya
+  # no aparecía y no se podía asignar a otro («Ya hay auxiliar hombre»).
+  after_save -> { memberships.where(role: :auxiliar).destroy_all }, if: -> { saved_change_to_rol? && !auxiliar? }
 
   # Cédula: se guarda en mayúsculas y sin guiones ni espacios (001-010190-0001A → 0010101900001A), así
   # la misma cédula escrita de dos formas es la misma. formatted_identity_document le devuelve los guiones.
@@ -304,7 +322,7 @@ class Participant < ApplicationRecord
   end
 
   def stake_name
-    stake&.titleize || other_stake.presence
+    (self.class.stake_short_name(stake) if stake) || other_stake.presence
   end
 
   def ward_name
@@ -377,7 +395,7 @@ class Participant < ApplicationRecord
   end
 
   def self.stake_count
-    group(:stake).count.transform_keys { |stake| stake&.titleize || "Otras estacas" }
+    group(:stake).count.transform_keys { |stake| stake ? stake_short_name(stake) : "Otras estacas" }
   end
 
   def self.role_count
@@ -475,6 +493,16 @@ class Participant < ApplicationRecord
 
       errors.add(:base, "#{taken.associable.name} ya tiene #{gender == 'M' ? 'consejera' : 'consejero'}: #{taken.participant.full_name}. " \
                         "Quítalo primero desde la compañía.")
+    end
+
+    def auxiliar_slot_free
+      taken = Membership.where(role: :auxiliar, gender: Participant.genders[gender]).where.not(participant_id: id)
+                        .where(associable_type: "AuxiliarCompany", associable_id: memberships.where(role: :auxiliar).select(:associable_id))
+                        .includes(:participant).first
+      return unless taken
+
+      errors.add(:base, "#{taken.associable.name} ya tiene coordinador auxiliar #{gender == 'M' ? 'mujer' : 'hombre'}: #{taken.participant.full_name}. " \
+                        "Quítalo primero desde la compañía auxiliar.")
     end
 
     def sync_counselor_membership

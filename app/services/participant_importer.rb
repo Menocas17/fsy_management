@@ -132,7 +132,7 @@ class ParticipantImporter
       values[:rol] = @role if @role
       values[:rol] ||= @default_role if @default_role
       evaluation = ImportRowEvaluator.new(values).evaluate
-      participant = evaluation.clean? && evaluation.apply!
+      participant = evaluation.clean? && evaluation.apply!(reevaluate: false)
       if participant
         @import.rows.create!(row_number: number, values: values, status: :imported, participant: participant)
       else

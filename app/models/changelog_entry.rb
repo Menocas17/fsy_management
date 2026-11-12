@@ -16,8 +16,16 @@ class ChangelogEntry
     @roles = Array(roles).map(&:to_s)
   end
 
+  # El archivo se lee una vez por proceso y versión (su fecha de modificación), no en cada página.
   def self.all(file = FILE)
-    YAML.safe_load_file(file, permitted_classes: [ Date ]).to_a.map { |attrs| new(**attrs.symbolize_keys) }
+    @loaded ||= {}
+    key = [ file.to_s, File.mtime(file) ]
+    @loaded = { key => parse(file) } unless @loaded.key?(key)
+    @loaded[key]
+  end
+
+  def self.parse(file)
+    YAML.safe_load_file(file, permitted_classes: [ Date ]).to_a.map { |attrs| new(**attrs.symbolize_keys) }.freeze
   end
 
   # Las que le tocan a una persona; la cuenta sin ficha (el superadmin) las ve todas, como en la campanita.
