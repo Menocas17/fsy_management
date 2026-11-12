@@ -1,0 +1,18 @@
+<%# El aviso de las opciones del menú que dirección todavía no abre (CompanyReveal, NavigationHelper#nav_lock_for).
+    locked_access_controller le pone el título y el texto de la opción tocada. %>
+<% lock = NavigationHelper::NAV_LOCKS[Current.user.company_hidden? ? :companies : :jovenes] %>
+<dialog id="locked-access-dialog" aria-labelledby="locked-access-title" aria-describedby="locked-access-text"
+        data-controller="locked-access" data-action="click->locked-access#clickOutside"
+        class="app-dialog p-0 rounded-card shadow-lg backdrop:bg-ink-900/55 max-w-sm w-[calc(100%-2rem)] m-auto bg-surface text-ink-900">
+  <form method="dialog" class="p-6 text-center">
+    <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full <%= Tones.tint(:amber) %>">
+      <%= icon "lock-keyhole", class: "size-7" %>
+    </div>
+    <h2 id="locked-access-title" data-locked-title class="mb-2 text-title font-bold text-ink-900 text-balance"><%= lock[:title] %></h2>
+    <p id="locked-access-text" data-locked-text class="mb-6 text-body text-ink-500 text-pretty"><%= lock[:text] %></p>
+    <button value="ok" autofocus
+            class="w-full h-11 px-4 rounded-control bg-primary-600 text-body font-semibold text-white hover:bg-primary-700 active:scale-[0.97] transition cursor-pointer">
+      Entendido
+    </button>
+  </form>
+</dialog>

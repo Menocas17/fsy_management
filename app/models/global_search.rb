@@ -24,12 +24,12 @@ class GlobalSearch
     @query.length >= MIN_LENGTH
   end
 
-  # Con las compañías cerradas (User#company_hidden?), el staff sin acceso total no encuentra jóvenes ni compañías,
-  # ni estacas o barrios (llevan a la lista de jóvenes).
+  # Con los jóvenes cerrados (User#jovenes_hidden?), el staff sin acceso total no encuentra jóvenes, ni estacas o
+  # barrios (llevan a la lista de jóvenes); con las compañías cerradas (User#company_hidden?), tampoco compañías.
   def people
     @people ||= begin
       scope = Participant.search_full_name(@query).includes(:company, Participant::AVATAR_PRELOAD).order(:first_name, :last_name)
-      group(@user.company_hidden? ? scope.staff : scope)
+      group(@user.jovenes_hidden? ? scope.staff : scope)
     end
   end
 
@@ -51,7 +51,7 @@ class GlobalSearch
 
   # Estacas y barrios por su nombre: [:stake | :ward, clave, nombre].
   def places
-    return @places ||= Group.new([], 0) if @user.company_hidden?
+    return @places ||= Group.new([], 0) if @user.jovenes_hidden?
 
     @places ||= begin
       term = self.class.normalize(@query)
