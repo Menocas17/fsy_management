@@ -12,7 +12,8 @@
 #   3. Firewall: solo SSH, 80 y 443.
 #   4. Un swap de 2 GB: el colchón para los picos de memoria (fotos, migraciones).
 #   5. Actualizaciones de seguridad automáticas.
-#   6. El respaldo diario de la base a R2 (backup.sh), que queda listo en cuanto se llene /etc/fsy-backup.env.
+#   6. El respaldo de la base a R2 (backup.sh): diario, y cada hora en la semana del evento. Queda listo en cuanto
+#      se llene /etc/fsy-backup.env.
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then
@@ -79,8 +80,18 @@ export BACKUP_BUCKET=fsy-management-respaldos
 ENV
   chmod 600 /etc/fsy-backup.env
 fi
-# A las 3:00 de Nicaragua (UTC-6).
-echo '0 9 * * * root /usr/local/bin/fsy-backup >> /var/log/fsy-backup.log 2>&1' > /etc/cron.d/fsy-backup
+# La semana del evento, un respaldo cada hora (fechas UTC, las dos incluidas). En un servidor que ya tenía el
+# archivo se agregan al final, sin tocar las llaves.
+if ! grep -q BACKUP_HOURLY_FROM /etc/fsy-backup.env; then
+  cat >> /etc/fsy-backup.env <<'ENV'
+# Respaldo cada hora entre estas fechas (UTC, AAAA-MM-DD, las dos incluidas): la semana del evento.
+export BACKUP_HOURLY_FROM=2027-01-10
+export BACKUP_HOURLY_UNTIL=2027-01-17
+ENV
+fi
+# Cada hora en punto; backup.sh decide si toca: siempre a las 3:00 de Nicaragua (9:00 UTC) y, en la semana del
+# evento, todas las horas.
+echo '0 * * * * root /usr/local/bin/fsy-backup --programado >> /var/log/fsy-backup.log 2>&1' > /etc/cron.d/fsy-backup
 
 echo
 echo "Listo. Falta llenar /etc/fsy-backup.env con las llaves del bucket de respaldos."
