@@ -1,6 +1,7 @@
 # Los dos interruptores de Configuración con los que dirección abre al staff sin acceso total lo que se arma antes
 # del evento. Los mueven el superadmin, el matrimonio director y los coordinadores (User#company_reveal_manager?).
-# Viven en AppSetting, sin tabla.
+# Viven en AppSetting, sin tabla. El coordinador auxiliar no los espera: ve las compañías de su rama y sus jóvenes
+# desde antes (User#staff_without_full_access?).
 #
 # - Compañías (open?): las compañías, el staff y el organigrama completo; cada consejero sabe quién es su
 #   compañero(a) y el número de su compañía. Cerradas (User#company_hidden?), el consejero solo sabe que ya tiene
@@ -50,7 +51,7 @@ module CompanyReveal
   def self.announce_jovenes!(sender:, sender_name:)
     Alert.create!(title: "¡Ya puedes conocer a tus jóvenes!",
                   body: "Dirección abrió los jóvenes: ya ves sus nombres y fichas, el Conteo y los cuartos.",
-                  audience: :por_roles, target_roles: %w[consejero auxiliar], priority: :importante,
+                  audience: :por_roles, target_roles: %w[consejero], priority: :importante,
                   sender: sender, sender_name: sender_name, link_path: "/mi-compania")
   end
 

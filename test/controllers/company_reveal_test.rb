@@ -170,13 +170,13 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     get company_night_attendance_path(@company)
     assert_redirected_to my_company_path
 
-    # Después los jóvenes: les llega otro aviso a consejeros y coordinadores auxiliares.
+    # Después los jóvenes: les llega otro aviso a los consejeros.
     sign_in_as(users(:one))
     assert_difference -> { Alert.where(audience: :por_roles).count } => 1, -> { AuditLog.where(action: "staff_jovenes_opened").count } => 1 do
       patch jovenes_reveal_settings_path, params: { abrir: "1" }
     end
     assert CompanyReveal.jovenes_open?
-    assert_equal %w[consejero auxiliar], Alert.where(audience: :por_roles).last.target_roles
+    assert_equal %w[consejero], Alert.where(audience: :por_roles).last.target_roles
 
     sign_in_as(@counselor)
     get participant_path(participants(:juan))
@@ -309,18 +309,29 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_includes nav, "Staff"
   end
 
-  test "with the companies closed the auxiliar doesn't open their branch either" do
+  test "with everything closed the coordinador auxiliar still sees their branch, its companies and jóvenes" do
     auxiliar_company = AuxiliarCompany.create!(name: "Auxiliar Alfa")
     @company.update!(auxiliar_company: auxiliar_company)
     auxiliar = Participant.create!(first_name: "Byron", last_name: "Prueba", age: 30, gender: "H", rol: "auxiliar",
                                    stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m")
     Membership.create!(associable: auxiliar_company, participant: auxiliar)
-    sign_in_as(User.create!(email_address: "byron@fsy.com", password: "Auxiliar1!", participant: auxiliar))
+    user = User.create!(email_address: "byron@fsy.com", password: "Auxiliar1!", participant: auxiliar)
+    assert_not user.company_hidden?
+    assert_not user.jovenes_hidden?
+    sign_in_as(user)
 
-    get auxiliar_company_path(auxiliar_company)
-    assert_redirected_to dashboard_path
-    get my_company_path
-    assert_redirected_to dashboard_path
+    [ auxiliar_company_path(auxiliar_company), companies_path, company_path(@company), participants_path,
+      participant_path(participants(:juan)), company_night_attendance_path(@company) ].each do |path|
+      get path
+      assert_response :success, "#{path} debería abrir para el coordinador auxiliar"
+    end
+    get company_path(@company)
+    assert_includes response.body, "Compañía 12"
+    assert_includes response.body, "Juan Pérez"
+
+    get dashboard_path
+    assert_select "[data-nav-locked]", false
+    assert_select "dialog#locked-access-dialog", false
   end
 
   test "full access sees every company and joven with the companies closed" do
