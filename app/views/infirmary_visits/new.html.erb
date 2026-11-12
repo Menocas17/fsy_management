@@ -60,7 +60,7 @@
             <%= form.label :reason_detail, "Qué pasó", class: field_label_classes %>
             <%= form.text_area :reason_detail, rows: 3, maxlength: 1000, class: field_textarea_classes,
                   placeholder: "Mareo y dolor de cabeza después del almuerzo…" %>
-            <p class="mt-1.5 text-label text-ink-500">Lo leen enfermería, sus consejeros, su auxiliar y la dirección.</p>
+            <p class="mt-1.5 text-label text-ink-500">Lo leen enfermería, sus consejeros, su coordinador auxiliar y la dirección.</p>
           </div>
           <button type="submit" data-turbo-submits-with="Guardando…" class="<%= button_classes(:primary, extra: "w-full") %>">
             <% if operator %>

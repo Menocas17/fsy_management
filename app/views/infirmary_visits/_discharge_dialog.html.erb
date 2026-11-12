@@ -5,7 +5,7 @@
   <%= form_with url: discharge_infirmary_visit_path(visit), method: :patch, class: "p-5 md:p-6 flex flex-col gap-4", data: { discharge_form: visit.id } do %>
     <div>
       <h2 id="discharge-title-<%= visit.id %>" class="text-title font-extrabold text-ink-900">Dar de alta a <%= visit.participant.full_name %></h2>
-      <p class="mt-1 text-label font-semibold text-ink-500">Si se va a casa o al hospital, se avisa a sus consejeros y auxiliares.</p>
+      <p class="mt-1 text-label font-semibold text-ink-500">Si se va a casa o al hospital, se avisa a sus consejeros y coordinadores auxiliares.</p>
     </div>
     <fieldset class="flex flex-col gap-2">
       <legend class="sr-only">¿Cómo salió?</legend>

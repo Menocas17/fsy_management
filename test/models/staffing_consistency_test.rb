@@ -21,7 +21,7 @@ class StaffingConsistencyTest < ActiveSupport::TestCase
 
   test "an auxiliar can't switch to a gender whose place is taken, and it says why" do
     assert_not @man.update(gender: "M")
-    assert_match(/ya tiene auxiliar mujer: Esther/, @man.errors.full_messages.to_sentence)
+    assert_match(/ya tiene coordinador auxiliar mujer: Esther/, @man.errors.full_messages.to_sentence)
 
     @woman.memberships.destroy_all
     assert @man.update(gender: "M")

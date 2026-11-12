@@ -59,7 +59,7 @@ class InfirmaryVisitsController < ApplicationController
       name = @participant.full_name
       if @visit.adentro?
         record_audit!(category: :enfermeria, action: "created", target: @participant, summary: "Ingresó a #{name} a enfermería (#{@visit.reason_label.downcase})")
-        notice = @visit.care_team.any? ? "#{name} quedó en enfermería. Se avisó a sus consejeros y auxiliares." : "#{name} quedó en enfermería."
+        notice = @visit.care_team.any? ? "#{name} quedó en enfermería. Se avisó a sus consejeros y coordinadores auxiliares." : "#{name} quedó en enfermería."
       else
         record_audit!(category: :enfermeria, action: "created", target: @participant, summary: "Avisó que lleva a #{name} a enfermería (#{@visit.reason_label.downcase})")
         notice = "Enfermería ya sabe que llevas a #{name}. Le confirman la entrada al llegar."
@@ -81,7 +81,7 @@ class InfirmaryVisitsController < ApplicationController
 
     record_audit!(category: :enfermeria, action: "updated", target: @visit.participant,
                   summary: "Confirmó la entrada de #{@visit.participant.full_name} a enfermería")
-    redirect_back_or_to infirmary_chart_path(@visit.participant), notice: "Entrada confirmada. Se avisó a sus consejeros y auxiliares."
+    redirect_back_or_to infirmary_chart_path(@visit.participant), notice: "Entrada confirmada. Se avisó a sus consejeros y coordinadores auxiliares."
   end
 
   def discharge

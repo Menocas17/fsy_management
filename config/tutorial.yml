@@ -34,10 +34,10 @@ chart_announce:
   text: "Toca «Llevar a enfermería»."
 announce_reason:
   title: Elige el motivo
-  text: "Toca por qué lo llevas. Abajo puedes escribir qué pasó: lo leen enfermería, sus consejeros, su auxiliar y la dirección."
+  text: "Toca por qué lo llevas. Abajo puedes escribir qué pasó: lo leen enfermería, sus consejeros, su coordinador auxiliar y la dirección."
 announce_form:
   title: Avisa que lo llevas
-  text: "Toca el botón. En la semana, enfermería ya lo espera y su auxiliar se entera."
+  text: "Toca el botón. En la semana, enfermería ya lo espera y su coordinador auxiliar se entera."
   result_title: "Práctica: enfermería no recibió nada"
   result: "Así se avisa. Queda «En camino» y puedes retirar el aviso si al final no van. Enfermería te avisa si sale a su casa o al hospital, nunca el detalle clínico."
 center_qr:

@@ -24,7 +24,7 @@ module SearchesHelper
   def search_row(kind, record)
     case kind
     when "personas"
-      { title: record.full_name, meta: [ record.role_label, record.company&.name ].compact.join(" · "),
+      { title: record.full_name, meta: [ record.role_label, company_label_for(record) ].compact.join(" · "),
         url: participant_path(record), participant: record, chip: record.joven? ? [ "Joven", :green ] : [ "Staff", :amber ] }
     when "companias"
       if record.is_a?(AuxiliarCompany)
