@@ -27,7 +27,7 @@
             <span class="inline-flex items-center px-3 py-1 rounded-full bg-cat-blue/15 text-cat-blue-ink text-xs font-semibold whitespace-nowrap"><%= pluralize(jovenes_total, "joven", plural: "jóvenes") %></span>
           </div>
           <p class="mt-1 text-body font-medium text-ink-500">
-            <%= [ numbers && "Compañías #{numbers}", "#{counselor_total} de #{counselor_capacity} consejeros", "#{@auxiliars.size} de 2 auxiliares" ].compact.join(" · ") %>
+            <%= [ numbers && "Compañías #{numbers}", "#{counselor_total} de #{counselor_capacity} consejeros", "#{@auxiliars.size} de 2 coordinadores auxiliares" ].compact.join(" · ") %>
           </p>
         </div>
       </div>
@@ -56,8 +56,8 @@
       </section>
 
       <section class="<%= card_classes("p-6") %>">
-        <%= section_heading "Auxiliares", "user-check" %>
-        <p class="mb-2 text-meta font-bold tracking-[.07em] uppercase text-ink-500">Auxiliares · <%= @auxiliars.size %>/2</p>
+        <%= section_heading "Coordinadores auxiliares", "user-check" %>
+        <p class="mb-2 text-meta font-bold tracking-[.07em] uppercase text-ink-500">Coordinadores auxiliares · <%= @auxiliars.size %>/2</p>
         <div class="space-y-2">
           <% %w[H M].each do |gender| %>
             <%= render "companies/leader_slot", person: @auxiliars.find { |auxiliar| auxiliar.gender == gender }, role: "auxiliar", gender: gender %>

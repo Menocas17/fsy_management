@@ -81,7 +81,7 @@
                       class: "text-body font-bold text-ink-900 hover:underline" %>
               </td>
               <td class="px-4 py-3 text-label font-medium text-ink-700">
-                <%= person.role_label %><%= " · #{person.company&.name || person.logistics_area&.name}" if person.company || person.logistics_area %>
+                <%= person.role_label %><%= " · #{company_label_for(person) || person.logistics_area&.name}" if person.company || person.logistics_area %>
               </td>
               <% @trainings.each do |training| %>
                 <td class="px-3 py-3 text-center">

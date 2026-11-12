@@ -4,7 +4,7 @@ module RoomsHelper
   RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :spill, :issue, keyword_init: true)
 
   KIND_LABELS = {
-    jovenes: "Jóvenes", consejeros: "Consejeros", coordinacion: "Coordinación y auxiliares",
+    jovenes: "Jóvenes", consejeros: "Consejeros", coordinacion: "Coordinación y coord. auxiliares",
     direccion: "Matrimonio director", logistica: "Matrimonio de logística", comite_logistica: "Comité de logística",
     staff: "Staff", mixto: "Jóvenes y adultos"
   }.freeze

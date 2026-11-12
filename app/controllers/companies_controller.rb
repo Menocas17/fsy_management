@@ -6,7 +6,7 @@ class CompaniesController < ApplicationController
   before_action :require_company_staffing!, only: %i[assign_staff remove_staff]
 
   FIELD_LABELS = { "number" => "número", "nickname" => "nombre elegido", "auxiliar_company_id" => "compañía auxiliar", "dining_hall" => "comedor" }.freeze
-  ROLE_LABELS = { "consejero" => "consejero", "auxiliar" => "auxiliar", "participant" => "joven" }.freeze
+  ROLE_LABELS = { "consejero" => "consejero", "auxiliar" => "coordinador auxiliar", "participant" => "joven" }.freeze
 
   def index
     @companies = Company.by_number.includes(:auxiliar_company, counselors: Participant::AVATAR_PRELOAD).search(params[:query])

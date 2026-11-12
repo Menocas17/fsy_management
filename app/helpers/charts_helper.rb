@@ -28,7 +28,7 @@ module ChartsHelper
 
   # Etiquetas de la gráfica de roles; el orden sigue a los roles más numerosos.
   ROLE_CHART_LABELS = {
-    "consejero" => "Consejero", "logistica" => "Logística", "auxiliar" => "Auxiliar", "coordinador" => "Coordinador",
+    "consejero" => "Consejero", "logistica" => "Logística", "auxiliar" => "Coord. auxiliar", "coordinador" => "Coordinador",
     "director" => "Director", "director_logistica" => "Director de logística", "joven" => "Joven"
   }.freeze
 

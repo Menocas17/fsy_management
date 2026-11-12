@@ -55,7 +55,7 @@
               <span class="min-w-0 flex-1">
                 <span class="block text-body font-bold text-ink-900 truncate"><%= person.full_name %></span>
                 <span class="block text-label font-semibold text-ink-500">
-                  <%= person.role_label %><%= " · #{person.company&.name || person.logistics_area&.name}" if person.company || person.logistics_area %>
+                  <%= person.role_label %><%= " · #{company_label_for(person) || person.logistics_area&.name}" if person.company || person.logistics_area %>
                 </span>
               </span>
               <% if can_check_in? %>

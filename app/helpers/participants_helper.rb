@@ -14,4 +14,16 @@ module ParticipantsHelper
     digits = number.to_s.gsub(/[^\d+]/, "")
     "tel:#{digits}" if digits.present?
   end
+
+  # La compañía de una ficha como la puede leer quien mira: con las compañías cerradas (User#company_hidden?), el
+  # staff sin acceso total sabe que ya tiene una, pero no cuál (ni su número). nil si no tiene compañía.
+  def company_label_for(participant)
+    return unless participant.company
+
+    company_number_hidden? ? "Ya asignada" : participant.company.name
+  end
+
+  def company_number_hidden?
+    Current.user&.company_hidden? && !practice_mode?
+  end
 end

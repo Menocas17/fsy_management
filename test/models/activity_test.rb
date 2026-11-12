@@ -65,9 +65,9 @@ class ActivityTest < ActiveSupport::TestCase
                                youth_notes: "Llevar gorra")
 
     assert_equal [ "Logística" ], labels_for(activity, "logistica")
-    assert_equal [ "Consejeros y auxiliares" ], labels_for(activity, "consejero")
+    assert_equal [ "Consejeros y coordinadores auxiliares" ], labels_for(activity, "consejero")
     assert_equal [ "Jóvenes" ], labels_for(activity, "joven")
-    assert_equal [ "Logística", "Consejeros y auxiliares", "Jóvenes" ], labels_for(activity, "coordinador")
+    assert_equal [ "Logística", "Consejeros y coordinadores auxiliares", "Jóvenes" ], labels_for(activity, "coordinador")
     assert_equal 3, activity.notes_for(nil).size, "a superadmin reads every note"
   end
 

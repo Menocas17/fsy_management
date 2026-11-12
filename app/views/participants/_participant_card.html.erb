@@ -14,7 +14,7 @@
     </div>
   </div>
   <div class="text-right shrink-0">
-    <p class="text-label font-bold text-ink-900"><%= participant.company&.name || "Sin compañía" %></p>
+    <p class="text-label font-bold text-ink-900"><%= company_label_for(participant) || "Sin compañía" %></p>
     <% if participant.room.present? %>
       <p class="text-meta font-semibold text-ink-500 mt-0.5">Cuarto <%= participant.room %></p>
     <% end %>

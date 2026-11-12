@@ -129,7 +129,7 @@ class ParticipantImporterTest < ActiveSupport::TestCase
 
     assert_equal %w[Ana Luis], beta.auxiliars.map(&:first_name).sort
     texts = import.rows.pending.map { |row| row.issues.first["text"] }
-    assert_equal [ "Auxiliar Beta ya tiene auxiliar hombre: Luis Uno", "La compañía auxiliar «Zeta» no existe" ], texts
+    assert_equal [ "Auxiliar Beta ya tiene coordinador auxiliar hombre: Luis Uno", "La compañía auxiliar «Zeta» no existe" ], texts
   end
 
   test "logística lands in its area by name; an area that doesn't exist or doesn't fit the role waits" do
