@@ -25,8 +25,7 @@ module OrganigramaHelper
     if @show_coordination
       @coordinators = Participant.coordinador.with_attached_avatar.order(:gender, :first_name)
       companies = @show_companies ? { companies: { counselors: Participant::AVATAR_PRELOAD } } : :companies
-      @auxiliar_companies = AuxiliarCompany.includes({ auxiliars: Participant::AVATAR_PRELOAD }, companies)
-                                           .sort_by { |auxiliar_company| [ auxiliar_company.first_company_number || Float::INFINITY, auxiliar_company.name ] }
+      @auxiliar_companies = AuxiliarCompany.in_company_order(AuxiliarCompany.includes({ auxiliars: Participant::AVATAR_PRELOAD }, companies))
       @orphan_companies = @show_companies ? Company.where(auxiliar_company_id: nil).includes(counselors: Participant::AVATAR_PRELOAD).by_number : Company.none
     end
 

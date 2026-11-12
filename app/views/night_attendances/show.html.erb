@@ -1,5 +1,6 @@
 <% content_for :page_h1, true %>
-<% content_for :title, "Conteo" %>
+<%# El título dice de quién es la lista: con «Conteo» la barra del teléfono decía «Conteo / Conteo». %>
+<% content_for :title, "Lista de la #{@company.name}" %>
 <% content_for :eyebrow, @company.name %>
 <%# Cambiar de lista (hombres / mujeres) se mezcla en la página, sin parpadeo ni salto (ver SegmentedToggleComponent). %>
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>

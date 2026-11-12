@@ -68,7 +68,8 @@ ssh deploy@<IP> docker ps     # debe responder sin error
 ```
 
 Crea el usuario `deploy` (el que usa Kamal), instala Docker, abre solo SSH/80/443 en el firewall, crea 2 GB
-de swap, activa las actualizaciones de seguridad automáticas e instala el respaldo diario.
+de swap, activa las actualizaciones de seguridad automáticas e instala el respaldo (diario, y cada hora en la
+semana del evento).
 
 ## 4. Bucket privado para los respaldos
 
@@ -85,6 +86,16 @@ adivine el nombre del archivo, con datos médicos dentro. Los respaldos van a ot
    ```
 
 Se guardan 7 días en el disco del droplet y 30 en R2. El registro queda en `/var/log/fsy-backup.log`.
+
+**Cada cuánto.** El cron llama a `fsy-backup --programado` cada hora y el script decide si toca: siempre el de
+las 3:00 de Nicaragua y, entre `BACKUP_HOURLY_FROM` y `BACKUP_HOURLY_UNTIL` (en `/etc/fsy-backup.env`, fechas
+UTC `AAAA-MM-DD`, las dos incluidas), **uno cada hora**. Vienen puestas para la semana del evento (10 al 17 de
+enero de 2027): con un solo respaldo al día, perder el droplet una noche era perder el día entero de llegadas,
+conteos y notas de enfermería. Si cambian las fechas del evento, cámbialas ahí; `fsy-backup` sin argumentos
+respalda en el momento.
+
+En un servidor que ya estaba preparado, vuelve a correr `setup_server.sh` (es idempotente): instala el script
+nuevo, cambia el cron y agrega las dos fechas al final de `/etc/fsy-backup.env` sin tocar las llaves.
 
 ## 4b. CORS del bucket de fotos (subida directa)
 
@@ -219,6 +230,12 @@ ssh deploy@<IP> 'free -m; docker stats --no-stream'   # memoria y CPU de cada co
 bin/kamal rollback <versión>        # volver a una imagen anterior (bin/kamal app containers las lista)
 ```
 
+Kamal espera hasta 120 segundos a que el contenedor nuevo responda `/up` (`deploy_timeout` en
+`config/deploy.yml`; de fábrica son 30). Antes de atender, el contenedor arranca Rails tres veces
+(`bin/docker-entrypoint`: `db:prepare`, las novedades y miniaturas, y el servidor), y en el droplet de 1 vCPU
+eso puede no caber en 30 (no está medido en el droplet). Si un deploy falla por tiempo, el contenedor anterior sigue atendiendo: se mira
+`bin/kamal app logs` y se vuelve a desplegar.
+
 Las tareas que con Render corrían desde tu máquina contra Neon (crear un superadmin, `datos:reiniciar`) ahora
 corren así, dentro del contenedor.
 
@@ -228,6 +245,93 @@ corren así, dentro del contenedor.
 correrla y los números de referencia están en `script/carga/README.md`. Conviene hacerla con el droplet ya
 desplegado y antes del evento; y no desplegar el lunes en la mañana: un servidor recién arrancado responde
 más lento sus primeros minutos.
+
+## Antes del evento: lo que falta por decidir
+
+Lo que sigue no está aplicado. Son riesgos conocidos, con lo que haría falta para cerrar cada uno.
+
+**1. Enterarse cuando algo falla.** Hoy nadie recibe un aviso si el respaldo falla (solo queda en
+`/var/log/fsy-backup.log`) o si el servidor deja de responder. Dos cosas, las dos gratis:
+
+- DigitalOcean → **Monitoring → Create alert policy**: CPU > 90 % por 5 minutos, memoria > 90 %, disco > 80 %,
+  con aviso por correo.
+- Un chequeo externo de `https://<APP_HOST>/up` cada minuto (DigitalOcean **Uptime**, o cualquier servicio de
+  ese tipo). Para el respaldo, un servicio de «latido» al que `backup.sh` le avise al terminar: si una hora
+  no llega el aviso, manda un correo.
+
+**2. El respaldo no va cifrado.** El volcado lleva los datos médicos y de contacto de menores. El bucket es
+privado y el token solo sirve para ese bucket, pero quien consiga ese token los lee tal cual. Se cierra
+cifrando antes de subir (`rclone crypt` sobre el mismo remoto, o `age` con una llave pública): la llave para
+descifrar se guarda fuera del servidor, y hay que probar una restauración con ella antes del evento.
+
+**3. SSH.** `setup_server.sh` no cambia la configuración de `sshd`. DigitalOcean crea el droplet solo con
+llaves si se eligió así al crearlo, pero el script no lo garantiza. Para dejarlo fijo: en
+`/etc/ssh/sshd_config.d/`, `PasswordAuthentication no` y `PermitRootLogin prohibit-password` (o `no`, entrando
+como `deploy` y usando `sudo`), y `fail2ban` para los intentos repetidos. Compruébalo con
+`ssh -o PubkeyAuthentication=no deploy@<IP>`: tiene que rechazar sin pedir contraseña.
+
+**4. La llave del servidor en el CI.** Si falta el secret `SSH_KNOWN_HOSTS`, el job `deploy` le pregunta la
+llave al propio servidor en cada corrida (`ssh-keyscan`) y confía en lo que conteste. Con el secret puesto
+(la línea de tu `~/.ssh/known_hosts` para esa IP) solo acepta al servidor de verdad. Conviene ponerlo y, más
+adelante, quitar el respaldo de `ssh-keyscan` del workflow.
+
+**5. Un solo droplet.** El respaldo trae la base, no el servidor. Antes del evento, un **snapshot** del droplet
+(DigitalOcean → Snapshots → Take live snapshot): si algo se rompe, se vuelve a ese estado en minutos y encima
+se restaura el último respaldo de la base.
+
+**6. No desplegar durante el evento.** Un merge a `main` despliega solo y reinicia la app. La semana del
+evento, la variable `KAMAL_DEPLOY` del repositorio en `false`; si hace falta un arreglo urgente se despliega a
+mano (`bin/kamal deploy`) en un momento tranquilo.
+
+**7. El correo.** El Apps Script manda unos 100 correos al día. Invitar a todos los jóvenes toma varios días
+(`cuentas:invitar` ya respeta el tope con `LIMITE`), y una alerta crítica «a todos» con correo se queda sin
+cuota a la mitad: los push y la campanita sí les llegan a todos.
+
+### El límite de la caché (64 MB)
+
+`config/cache.yml` le pone a la caché de producción (Solid Cache, que vive en Postgres, en el esquema
+`solid_cache`) un tope de **64 MB**:
+
+```yaml
+production:
+  store_options:
+    # El plan gratis de Neon da 0.5 GB para toda la base; la cache no se puede comer la mitad.
+    max_size: <%= 64.megabytes %>
+```
+
+**De dónde viene.** Es de cuando la base estaba en Neon, cuyo plan gratis daba 0.5 GB para todo. En el droplet
+ese motivo ya no existe: el disco es de 25 GB y la base entera del evento pesa unas decenas de MB.
+
+**Qué guarda la caché.** Los pedazos de página que son iguales para todos (la agenda, las tarjetas de
+Compañías, los líderes y jóvenes de cada compañía, el organigrama), el dibujo de cada QR (pantalla y PDF) y los
+contadores del límite de intentos de entrar. Las cifras del inicio no: esas viven en la memoria de cada
+proceso.
+
+**Qué pasa al llegar al tope.** Nada se rompe: Solid Cache borra lo más viejo para hacer lugar. El efecto es
+de rendimiento. Lo borrado se vuelve a calcular la próxima vez que alguien lo pide, y si el tope queda chico la
+caché borra y recalcula todo el tiempo en vez de servir lo guardado, justo en las páginas más visitadas. Un
+contador del límite de intentos que se borre antes de tiempo solo vuelve a empezar de cero.
+
+**Si 64 MB alcanza.** Probablemente sí: un QR pesa unos pocos KB y son unas 520 fichas (más los artículos de
+inventario), y los pedazos de página llevan su versión en la llave, así que cada cambio deja una entrada
+vieja que nadie vuelve a leer hasta que el tope la saca. Lo que más ocupa son las listas paginadas de las
+compañías y la agenda (una entrada por día y por vista). No está medido con la base del evento.
+
+**Cómo medirlo** (`bin/kamal dbc`):
+
+```sql
+SELECT count(*) AS entradas,
+       pg_size_pretty(sum(byte_size)) AS guardado,
+       pg_size_pretty(pg_total_relation_size('solid_cache.solid_cache_entries')) AS en_disco
+FROM solid_cache.solid_cache_entries;
+```
+
+Si «guardado» se mantiene pegado a 64 MB durante un día normal, el tope se está quedando chico.
+
+**Cómo cambiarlo.** Subir `max_size` en `config/cache.yml` (256 MB es el valor de fábrica de Rails y en el
+droplet no estorba) y desplegar: no hay migración ni se pierde nada. Antes hay que cambiar el comentario, que
+ya no describe la razón. Mientras Render y Neon sigan en uso, el tope tiene que quedarse en 64 MB: el archivo
+es el mismo para los dos.
 
 ## Restaurar un respaldo
 

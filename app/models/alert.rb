@@ -19,16 +19,22 @@ class Alert < ApplicationRecord
     "critica" => "bg-cat-rose/15 text-cat-rose"
   }.freeze
 
+  IMAGE_TYPES = %w[image/jpeg image/png image/webp image/heic image/heif image/gif].freeze
+  IMAGE_MAX = 15.megabytes
+  MAX_IMAGES = 6
+
   validates :title, :body, :sender_name, presence: true
   validates :title, length: { maximum: 120 }
   validate :roles_listed_for_role_alerts
   validate :recipient_named_for_individual_alerts
   validate :recipients_listed_for_people_alerts
   validate :email_only_for_critical
+  validate :images_are_reasonable
 
-  # Every alert leaves its own trace in Historial, whether a person sent it or the agenda did.
-  # (La de bienvenida del tutorial no: es solo de esa persona y no la envió nadie.)
-  after_create :record_in_history, unless: :source_tutorial?
+  # Las alertas que envía una persona (a mano o al cambiar la agenda) dejan su entrada en Historial. Las que
+  # genera la app sola (finanzas, enfermería, conteo, asignaciones, novedades, tutorial) no: lo que las causó ya
+  # tiene su propia entrada, y la segunda («Envió la alerta…» a nombre de «Finanzas») solo hacía ruido.
+  after_create :record_in_history, if: -> { source_manual? || source_agenda? }
   # …suena en los dispositivos suscritos aunque la app esté cerrada…
   after_create_commit :push_to_devices
   # …y refresca la campanita de quien la tenga abierta ahora mismo.
@@ -203,6 +209,16 @@ class Alert < ApplicationRecord
 
     def recipients_listed_for_people_alerts
       errors.add(:recipient_ids, "elige a quiénes va dirigida") if audience_personas? && recipient_ids.blank?
+    end
+
+    def images_are_reasonable
+      return unless images.attached?
+
+      errors.add(:images, "son demasiadas (máximo #{MAX_IMAGES})") if images.size > MAX_IMAGES
+      images.each do |image|
+        errors.add(:images, "deben ser fotos (JPG, PNG, WebP o HEIC)") unless IMAGE_TYPES.include?(image.blob.content_type)
+        errors.add(:images, "no pueden pesar más de #{IMAGE_MAX / 1.megabyte} MB cada una") if image.blob.byte_size > IMAGE_MAX
+      end
     end
 
     def email_only_for_critical

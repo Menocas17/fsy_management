@@ -2,6 +2,9 @@
 # que revisar a mano y quién no tiene cuarto. Lo ve todo el staff; ordenar (RoomPlansController) y configurar
 # el hotel (HallwaysController) es de la dirección y el director de logística.
 class RoomsController < ApplicationController
+  # «Sin cuarto» solo pinta el nombre: antes de ordenar son todas las fichas, y venían con sus columnas jsonb.
+  WITHOUT_ROOM_COLUMNS = %i[id first_name last_name gender].freeze
+
   before_action :require_rooms_viewer!
   before_action :require_company_revealed!
 
@@ -14,7 +17,7 @@ class RoomsController < ApplicationController
     @other_rooms = @occupants.reject { |number, _| hotel_numbers.include?(number) }.sort_by { |number, _| [ number.to_i, number ] }
     @beds = rooms.reject(&:purpose_fuera_de_uso?).sum(&:capacity)
     @sleeping = rooms.sum { |room| @occupants.fetch(room.number, []).size }
-    @without_room = Participant.where(room: [ nil, "" ]).order(:first_name, :last_name).to_a
+    @without_room = Participant.where(room: [ nil, "" ]).order(:first_name, :last_name).select(WITHOUT_ROOM_COLUMNS).to_a
     @issues = @tiles.values.select(&:issue).sort_by { |tile| [ tile.room.hallway.position, tile.room.position ] }
   end
 

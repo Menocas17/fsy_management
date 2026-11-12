@@ -4,6 +4,8 @@ class ReportsController < ApplicationController
   skip_before_action :require_reports_access!, only: %i[trainings expenses expenses_workbook]
   # La rendición la ven quienes ven Finanzas (el área, el director de logística y la dirección).
   before_action :require_finance_viewer!, only: %i[expenses expenses_workbook]
+  # La asistencia a una capacitación la imprime cualquiera del staff, salvo el consejero con las compañías cerradas.
+  before_action :require_counselor_company_revealed!, only: :trainings
   before_action :require_logistics_reports!, only: %i[inventory labels]
 
   def index

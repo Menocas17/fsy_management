@@ -380,124 +380,101 @@ module Authorization
                              identity_document gender stake ward other_stake other_ward bishop_name bishop_email
                              rol company_id logistics_area_id].freeze
 
+    # El filtro de casi todos los require_…!: sin permiso, de vuelta a una página que sí puede abrir, con el porqué.
+    def deny_unless(allowed, fallback, message)
+      redirect_to fallback, alert: message unless allowed
+    end
+
     def require_finance_viewer!
-      redirect_to dashboard_path, alert: "Finanzas es del área de Finanzas y la dirección" unless can_view_finances?
+      deny_unless(can_view_finances?, dashboard_path, "Finanzas es del área de Finanzas y la dirección")
     end
 
     def require_finance_operator!
-      redirect_to finances_path, alert: "Solo el área de Finanzas y el director de logística mueven gastos" unless can_operate_finances?
+      deny_unless(can_operate_finances?, finances_path, "Solo el área de Finanzas y el director de logística mueven gastos")
     end
 
     def require_expense_approver!
-      redirect_to finances_path, alert: "Los gastos los aprueban el matrimonio director y el director de logística" unless can_approve_expenses?
+      deny_unless(can_approve_expenses?, finances_path, "Los gastos los aprueban el matrimonio director y el director de logística")
     end
 
     def require_finance_configurator!
-      redirect_to finances_path, alert: "El presupuesto lo definen el director de logística y la dirección" unless can_configure_finances?
+      deny_unless(can_configure_finances?, finances_path, "El presupuesto lo definen el director de logística y la dirección")
     end
 
     def require_rooms_viewer!
-      redirect_to dashboard_path, alert: "Los cuartos son solo para el staff" unless can_view_rooms?
+      deny_unless(can_view_rooms?, dashboard_path, "Los cuartos son solo para el staff")
     end
 
     def require_rooms_manager!
-      redirect_to rooms_path, alert: "Los cuartos los ordenan la dirección y el director de logística" unless can_manage_rooms?
+      deny_unless(can_manage_rooms?, rooms_path, "Los cuartos los ordenan la dirección y el director de logística")
     end
 
     def require_infirmary_viewer!
-      redirect_to dashboard_path, alert: "Enfermería es solo para el staff" unless can_view_infirmary?
+      deny_unless(can_view_infirmary?, dashboard_path, "Enfermería es solo para el staff")
     end
 
     def require_infirmary_operator!
-      redirect_to infirmary_visits_path, alert: "Solo enfermería y la dirección ingresan, dan de alta y escriben la ficha clínica" unless can_operate_infirmary?
+      deny_unless(can_operate_infirmary?, infirmary_visits_path, "Solo enfermería y la dirección ingresan, dan de alta y escriben la ficha clínica")
     end
 
     def require_logistics_areas_access!
-      redirect_to dashboard_path, alert: "Las áreas de logística las administra el director de logística" unless can_manage_logistics_areas?
+      deny_unless(can_manage_logistics_areas?, dashboard_path, "Las áreas de logística las administra el director de logística")
     end
 
     def require_checkin_access!
-      unless can_check_in?
-        redirect_to dashboard_path, alert: "El registro de llegadas es del comité de registro"
-      end
+      deny_unless(can_check_in?, dashboard_path, "El registro de llegadas es del comité de registro")
     end
 
     def require_inventory_access!
-      unless can_view_inventory?
-        redirect_to dashboard_path, alert: "No estás autorizado para ver el inventario"
-      end
+      deny_unless(can_view_inventory?, dashboard_path, "No estás autorizado para ver el inventario")
     end
 
     def require_inventory_management!
-      unless can_manage_inventories?
-        redirect_to inventories_path, alert: "Solo la dirección de logística puede crear o cambiar inventarios"
-      end
+      deny_unless(can_manage_inventories?, inventories_path, "Solo la dirección de logística puede crear o cambiar inventarios")
     end
 
     def require_reports_access!
-      unless can_view_reports?
-        redirect_to dashboard_path, alert: "No estás autorizado para ver los reportes"
-      end
+      deny_unless(can_view_reports?, dashboard_path, "No estás autorizado para ver los reportes")
     end
 
     def require_logistics_reports!
-      unless can_view_logistics_reports?
-        redirect_to reports_path, alert: "No estás autorizado para ver este reporte"
-      end
+      deny_unless(can_view_logistics_reports?, reports_path, "No estás autorizado para ver este reporte")
     end
 
     def require_participant_reports!
-      unless can_view_participant_reports?
-        redirect_to reports_path, alert: "No estás autorizado para ver este reporte"
-      end
+      deny_unless(can_view_participant_reports?, reports_path, "No estás autorizado para ver este reporte")
     end
 
     def require_participant_import!
-      unless can_import_participants?
-        redirect_to dashboard_path, alert: "No estás autorizado para cargar participantes"
-      end
+      deny_unless(can_import_participants?, dashboard_path, "No estás autorizado para cargar participantes")
     end
 
     def require_participant_create!
-      unless can_create_participants?
-        redirect_to dashboard_path, alert: "No estás autorizado para registrar participantes"
-      end
+      deny_unless(can_create_participants?, dashboard_path, "No estás autorizado para registrar participantes")
     end
 
     def require_participant_edit!
-      unless can_edit_participant?(@participant)
-        redirect_to participants_path, alert: "No estás autorizado para editar este registro"
-      end
+      deny_unless(can_edit_participant?(@participant), participants_path, "No estás autorizado para editar este registro")
     end
 
     def require_participant_delete!
-      unless can_delete_participant?(@participant)
-        redirect_to participants_path, alert: "No estas autorizado para borrar registros"
-      end
+      deny_unless(can_delete_participant?(@participant), participants_path, "No estás autorizado para borrar registros")
     end
 
     def require_agenda_manager!
-      unless can_manage_agenda?
-        redirect_to agenda_path, alert: "No estás autorizado para editar la agenda"
-      end
+      deny_unless(can_manage_agenda?, agenda_path, "No estás autorizado para editar la agenda")
     end
 
     def require_alert_manager!
-      unless can_manage_alerts?
-        redirect_to notifications_path, alert: "No estás autorizado para enviar alertas"
-      end
+      deny_unless(can_manage_alerts?, notifications_path, "No estás autorizado para enviar alertas")
     end
 
     def require_staff_manager!
-      unless Current.user&.admin_or_staff_manager?
-        redirect_to dashboard_path, alert: "Acceso no autorizado"
-      end
+      deny_unless(Current.user&.admin_or_staff_manager?, dashboard_path, "Acceso no autorizado")
     end
 
     def require_full_company_access!
-      unless full_company_access?
-        redirect_to companies_path, alert: "No estás autorizado para realizar esta acción"
-      end
+      deny_unless(full_company_access?, companies_path, "No estás autorizado para realizar esta acción")
     end
 
     def require_company_edit!
