@@ -98,6 +98,11 @@ aliases:
   logs: app logs -f
   dbc: app exec --interactive --reuse "bin/rails dbconsole --include-password"
 
+# Cuánto espera Kamal a que el contenedor nuevo responda /up (de fábrica, 30 segundos). Antes de atender, el
+# contenedor arranca Rails tres veces (bin/docker-entrypoint: db:prepare, novedades y miniaturas, y el
+# servidor), y en el droplet de 1 vCPU, con la versión anterior todavía corriendo, eso puede pasar de 30.
+deploy_timeout: 120
+
 # Los assets con huella de la versión anterior siguen disponibles mientras se cambia de contenedor.
 asset_path: /rails/public/assets
 
