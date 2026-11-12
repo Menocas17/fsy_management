@@ -6,8 +6,17 @@ class PasswordsController < ApplicationController
   before_action :set_user_by_token, only: %i[ edit update ]
   # El enlace del correo se puede abrir con la sesión abierta: es quien pidió cambiarla, no hay a dónde mandarlo.
   before_action :redirect_if_authenticated, only: %i[ new create ]
-  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_password_path, alert: "Intenta de nuevo más tarde" }
-  rate_limit to: 10, within: 3.minutes, only: :update, name: "update",
+  # Por cuenta (el correo que pide el enlace, o el enlace mismo) y no solo por IP: en una capacitación o en el
+  # hotel decenas de personas eligen su contraseña a la vez desde la misma red. El tope por IP queda alto.
+  rate_limit to: 5, within: 3.minutes, only: :create, name: "account",
+             by: -> { "#{request.remote_ip}:#{Digest::SHA256.hexdigest(params[:email_address].to_s.strip.downcase)}" },
+             with: -> { redirect_to new_password_path, alert: "Intenta de nuevo más tarde" }
+  rate_limit to: 100, within: 3.minutes, only: :create, name: "ip",
+             with: -> { redirect_to new_password_path, alert: "Intenta de nuevo más tarde" }
+  rate_limit to: 10, within: 3.minutes, only: :update, name: "update-link",
+             by: -> { "#{request.remote_ip}:#{Digest::SHA256.hexdigest(params[:token].to_s)}" },
+             with: -> { redirect_to new_session_path, alert: "Intenta de nuevo más tarde" }
+  rate_limit to: 300, within: 3.minutes, only: :update, name: "update-ip",
              with: -> { redirect_to new_session_path, alert: "Intenta de nuevo más tarde" }
 
   def new

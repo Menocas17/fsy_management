@@ -16,7 +16,7 @@ module RoomsHelper
     "M" => "bg-cat-indigo/15 text-cat-indigo-ink border-cat-indigo/30",
     "H" => "bg-cat-blue/15 text-cat-blue-ink border-cat-blue/30",
     mixed: "bg-cat-teal/15 text-cat-teal-ink border-cat-teal/30",
-    empty: "bg-sunken text-ink-500 border-line-soft",
+    empty: "bg-surface text-ink-700 border-line",
     off: "bg-canvas text-ink-300 border-dashed border-line"
   }.freeze
   GENDER_TONES = { "M" => :indigo, "H" => :blue }.freeze

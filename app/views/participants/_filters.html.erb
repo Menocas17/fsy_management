@@ -30,7 +30,7 @@
         row_class: "lg:flex lg:items-start lg:gap-2 lg:overflow-x-auto lg:p-0.5 lg:-m-0.5 lg:pb-1.5" } do %>
     <%= filter_field "Estaca / Distrito", "stake" do %>
       <%= f.select :stake,
-            options_for_select(Participant.stakes.keys.map { |key| [ key.titleize, key ] }, params[:stake]),
+            options_for_select(Participant.stake_options, params[:stake]),
             { include_blank: "Estaca / Distrito" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por estaca o distrito" }, data: { action: "change->auto-submit#changed" } %>
     <% end %>
     <%= filter_field "Barrio / Rama", "ward" do %>

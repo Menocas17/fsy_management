@@ -25,8 +25,12 @@
   </div>
 
   <div class="mt-5 pt-4 border-t border-line-soft">
-    <h3 class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Obispo o presidente de rama</h3>
-    <div>
+    <% bishop = participant.bishop_name.present? || participant.bishop_email.present? %>
+    <h3 class="<%= "mb-3" if bishop %> text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Obispo o presidente de rama</h3>
+    <% unless bishop %>
+      <p class="mt-1.5 text-body text-ink-500" data-bishop-empty>Sin registrar.</p>
+    <% end %>
+    <div class="<%= "hidden" unless bishop %>">
       <%= info_row "Nombre", "church", participant.bishop_name %>
       <%= info_row "Correo", "mail", participant.bishop_email, href: participant.bishop_email.presence && "mailto:#{participant.bishop_email}" %>
     </div>

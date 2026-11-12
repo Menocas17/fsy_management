@@ -373,4 +373,16 @@ class ParticipantsControllerTest < ActionDispatch::IntegrationTest
       }.merge(attrs))
     end
   end
+
+  test "a ficha without second contact or bishop says so in one line instead of rows of dashes" do
+    sign_in_as(users(:one))
+    joven = participants(:juan)
+    joven.update!(emergency_contact_name: "Ana Pérez", emergency_contact_number: "8888 0000")
+
+    get participant_path(joven)
+
+    assert_select "[data-emergency-contact='1'] [data-emergency-empty]", 0
+    assert_select "[data-emergency-contact='2'] [data-emergency-empty]", text: "Sin registrar."
+    assert_select "[data-bishop-empty]", text: "Sin registrar."
+  end
 end

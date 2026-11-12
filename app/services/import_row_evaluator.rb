@@ -74,8 +74,10 @@ class ImportRowEvaluator
   end
 
   # Crea la ficha y la asigna a su compañía o compañía auxiliar. Solo sin problemas que bloqueen.
-  def apply!
-    evaluate
+  # reevaluate: false cuando quien llama acaba de evaluarla (la carga masiva): revisarla otra vez repetía, fila
+  # por fila, todas las consultas contra la base.
+  def apply!(reevaluate: true)
+    evaluate if reevaluate || participant.nil?
     return false if blocking?
 
     Participant.transaction do
