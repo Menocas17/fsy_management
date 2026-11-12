@@ -72,7 +72,7 @@ class NightAttendancesController < ApplicationController
     end
 
     def require_night_attendance_viewer!
-      redirect_to dashboard_path, alert: "El conteo es de dirección, coordinadores y auxiliares" unless can_view_night_attendance?
+      redirect_to dashboard_path, alert: "El conteo es de dirección, coordinadores y coordinadores auxiliares" unless can_view_night_attendance?
     end
 
     def set_company

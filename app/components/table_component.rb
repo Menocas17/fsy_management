@@ -20,7 +20,7 @@ class TableComponent < ViewComponent::Base
   end
 
   def company_name(participant)
-    participant.company&.name.presence || "—"
+    helpers.company_label_for(participant).presence || "—"
   end
 
   def header_cell_classes

@@ -17,7 +17,7 @@ class Activity < ApplicationRecord
   # Which role reads which note.
   ROLE_NOTES = {
     logistics_notes: { label: "Logística", roles: %w[logistica director_logistica], icon: "truck" },
-    counselors_notes: { label: "Consejeros y auxiliares", roles: %w[consejero auxiliar], icon: "user-check" },
+    counselors_notes: { label: "Consejeros y coordinadores auxiliares", roles: %w[consejero auxiliar], icon: "user-check" },
     youth_notes: { label: "Jóvenes", roles: %w[joven], icon: "users" }
   }.freeze
 

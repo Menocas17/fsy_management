@@ -1,7 +1,7 @@
 <%# Asignar auxiliares es cosa de la coordinación; el auxiliar solo renombra su rama. %>
 <% staffing = can_edit_auxiliar_company_staffing?(auxiliar_company) %>
 <section id="lideres" class="<%= card_classes("p-6 min-w-0") %>">
-  <%= section_heading "Auxiliares", "user-check" %>
+  <%= section_heading "Coordinadores auxiliares", "user-check" %>
   <p class="-mt-2 mb-5 text-label font-medium text-ink-500">Los cambios se guardan al instante · 1 hombre y 1 mujer. Los consejeros se asignan en cada compañía.</p>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -14,10 +14,10 @@
 
   <% if staffing && auxiliars.size < 2 %>
     <%= form_with url: assign_staff_auxiliar_company_path(auxiliar_company), method: :post, class: "mt-5 pt-5 border-t border-line-soft" do |form| %>
-      <%= form.label :participant_id, "Agregar auxiliar", class: field_label_classes %>
+      <%= form.label :participant_id, "Agregar coordinador auxiliar", class: field_label_classes %>
       <div class="flex flex-col sm:flex-row gap-3">
         <%= form.select :participant_id, candidates.map { |candidate| [ "#{candidate.full_name} · #{Participant::GENDER_LABELS[candidate.gender]}", candidate.id ] },
-              { prompt: candidates.any? ? "Selecciona un auxiliar disponible…" : "No hay auxiliares disponibles" },
+              { prompt: candidates.any? ? "Selecciona un coordinador auxiliar disponible…" : "No hay coordinadores auxiliares disponibles" },
               required: true, disabled: candidates.none?, class: "#{field_select_classes} sm:flex-1" %>
         <%= tag.button type: "submit", disabled: candidates.none?,
               class: button_classes do %>
@@ -25,7 +25,7 @@
           Asignar
         <% end %>
       </div>
-      <p class="mt-2 text-label font-medium text-ink-500">Solo aparecen auxiliares sin compañía auxiliar que llenan un espacio vacante.</p>
+      <p class="mt-2 text-label font-medium text-ink-500">Solo aparecen coordinadores auxiliares sin compañía auxiliar que llenan un espacio vacante.</p>
     <% end %>
   <% end %>
 </section>

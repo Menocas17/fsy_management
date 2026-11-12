@@ -19,7 +19,7 @@ class AuxiliarCompaniesControllerTest < ActionDispatch::IntegrationTest
     card = css_select("[data-auxiliar-company-card='Auxiliar Alfa']").first.text.squish
     assert_includes card, "1 Compañías 1/2 Consejeros 1 Jóvenes"
     assert_includes card, "Luis Prueba"
-    assert_includes card, "Falta auxiliar"
+    assert_includes card, "Falta coordinador auxiliar"
   end
 
   test "show lists its companies, coordination and auxiliares" do
