@@ -112,13 +112,26 @@ class User < ApplicationRecord
     full_access_by_role?
   end
 
-  # Staff sin acceso total mientras dirección no abra las compañías (CompanyReveal): no ve compañías ni jóvenes.
-  # El consejero, además, ve la suya en cifras y no sabe quién es su compañero(a). Con acceso total, aunque sea
-  # dado a dedo, ve todo como siempre; el joven tiene sus propias reglas (JovenAccess, company_coming_soon?).
+  # Staff sin acceso total mientras dirección no abra las compañías (CompanyReveal.open?): no ve compañías, ni su
+  # número, ni el organigrama completo. El consejero, además, ve la suya en cifras y no sabe quién es su
+  # compañero(a). Con acceso total, aunque sea dado a dedo, ve todo como siempre; el joven tiene sus propias
+  # reglas (JovenAccess, company_coming_soon?).
   def company_hidden?
     return @company_hidden if defined?(@company_hidden)
 
-    @company_hidden = participant&.staff_member? && !full_access? && !CompanyReveal.open? || false
+    @company_hidden = staff_without_full_access? && !CompanyReveal.open? || false
+  end
+
+  # Lo mismo con los jóvenes (CompanyReveal.jovenes_open?): sus nombres y fichas, el Conteo, los cuartos y
+  # enfermería. Con las compañías cerradas, también cerrados.
+  def jovenes_hidden?
+    return @jovenes_hidden if defined?(@jovenes_hidden)
+
+    @jovenes_hidden = staff_without_full_access? && !CompanyReveal.jovenes_open? || false
+  end
+
+  def staff_without_full_access?
+    participant&.staff_member? && !full_access? || false
   end
 
   # El consejero con las compañías cerradas: tampoco abre el staff, fichas ajenas ni el escáner, donde saldría

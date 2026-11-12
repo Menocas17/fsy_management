@@ -75,7 +75,7 @@
           <div class="grid grid-cols-2 gap-2">
             <% @rooms.each do |room, genders| %>
               <% gender = genders.keys.one? ? genders.keys.first : nil %>
-              <% link = can_view_rooms? && @hotel_rooms.include?(room) %>
+              <% link = can_view_rooms? && !@jovenes_locked && @hotel_rooms.include?(room) %>
               <%= content_tag(link ? :a : :div, href: (room_path(room, return_to: request.fullpath) if link),
                     title: gender ? "Cuarto de #{Hallway::GENDER_LABELS[gender].downcase}" : "Cuarto con hombres y mujeres",
                     class: "flex items-center justify-between gap-2 px-3 py-2.5 rounded-tile border #{RoomsHelper::TILE_TONES.fetch(gender || :mixed)}#{" hover:brightness-95 dark:hover:brightness-110 transition" if link}",
@@ -107,6 +107,7 @@
           <%= render IconTileComponent.new(icon: "users", tone: :green) %>
           <h2 class="text-title font-bold text-ink-900">Participantes · <%= @jovenes_total %></h2>
         </div>
+        <% unless @jovenes_locked %>
         <%= form_with url: company_path(@company), method: :get, role: "search", class: "relative w-full sm:w-[240px]",
               data: { turbo_frame: "company_participants", turbo_action: "advance", controller: "auto-submit" } do |form| %>
           <%= icon "search", class: "w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
@@ -114,6 +115,7 @@
                 placeholder: "Buscar en la compañía…", aria: { label: "Buscar jóvenes de la compañía" },
                 class: "w-full h-9 pl-9 pr-3 rounded-control bg-canvas border border-line text-body text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500",
                 data: { action: "input->auto-submit#typed" } %>
+        <% end %>
         <% end %>
       </div>
       <% if @practice_jovenes.any? %>
@@ -137,6 +139,10 @@
           </ul>
         </div>
       <% end %>
+      <% if @jovenes_locked %>
+        <%= render EmptyStateComponent.new(title: "Nombres ocultos por ahora", icon: "eye-off", tone: :amber, name: "jovenes-locked",
+              text: "Dirección todavía no abre los jóvenes. Podrás ver sus nombres y fichas cuando te dé acceso.") %>
+      <% else %>
       <%= turbo_frame_tag "company_participants" do %>
         <%# @participants como parte de la llave: una consulta da cuántos son y su última edición (la página,
             sin cargarlos); si nada cambió, la lista sale de la caché sin cargar ni dibujar sus fotos. El día va en
@@ -144,6 +150,7 @@
         <% cache [ "company-jovenes", @company.id, request.fullpath, @pagy.count, @participants, Date.current, phone_hint? ] do %>
           <%= render "companies/participants", participants: @participants, pagy: @pagy %>
         <% end %>
+      <% end %>
       <% end %>
     </section>
   </div>

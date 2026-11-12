@@ -102,7 +102,7 @@ module DashboardHelper
     when :my_company then my_company_link
     when :participants then participants_path
     when :staff then staff_participants_path
-    when :infirmary then infirmary_visits_path if user.infirmary_viewer? && (user.infirmary_operator? || !user.company_hidden?)
+    when :infirmary then infirmary_visits_path if user.infirmary_viewer? && (user.infirmary_operator? || !user.jovenes_hidden?)
     when :night_attendance then night_attendance_nav_item&.dig(:url)
     when :checkins then checkins_path if user.checkin_registrar?
     when :inventories then inventories_path if user.inventory_member?
