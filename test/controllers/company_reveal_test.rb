@@ -28,6 +28,44 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "José Martínez"
   end
 
+  test "with the companies closed the counselor knows they have a company, but not its number" do
+    sign_in_as(@counselor)
+
+    get company_path(@company)
+    assert_select "h1", text: "Mi compañía"
+    assert_not_includes response.body, "Compañía 12"
+    assert_not_includes response.body, "Los Valientes"
+
+    get myprofile_participants_path
+    assert_response :success
+    assert_includes response.body, "Ya asignada"
+    assert_not_includes response.body, "Compañía 12"
+
+    get participant_qr_path(participants(:maria))
+    assert_response :success
+    assert_includes response.body, "Compañía ya asignada"
+    assert_not_includes response.body, "Compañía 12"
+  end
+
+  test "with the companies closed the rest of the staff doesn't see a counselor's company number either" do
+    area = LogisticsArea.create!(name: "Tecnología")
+    logistics = Participant.create!(first_name: "Sergio", last_name: "Prueba", age: 30, gender: "H", rol: "logistica",
+                                    stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m", logistics_area: area)
+    sign_in_as(User.create!(email_address: "sergio@fsy.com", password: "Logistica1!", participant: logistics))
+
+    [ participant_path(@partner), staff_participants_path, search_path(q: "José") ].each do |path|
+      get path
+      assert_response :success
+      assert_not_includes response.body, "Compañía 12", "#{path} no debería mostrar el número"
+    end
+    get participant_path(@partner)
+    assert_includes response.body, "Ya asignada"
+
+    CompanyReveal.open!
+    get participant_path(@partner)
+    assert_includes response.body, "Compañía 12"
+  end
+
   test "with the companies closed the counselor can't reach their jóvenes or partner by another door" do
     sign_in_as(@counselor)
 

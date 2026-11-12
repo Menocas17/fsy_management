@@ -10,7 +10,7 @@ class ImportRowEvaluator
   # Los roles en femenino, como vienen en muchas planillas.
   ROLE_ALIASES = {
     "directora" => "director", "coordinadora" => "coordinador", "consejera" => "consejero",
-    "directora de logistica" => "director_logistica", "jovenes" => "joven",
+    "directora de logistica" => "director_logistica", "coordinadora auxiliar" => "auxiliar", "jovenes" => "joven",
     # El rol registrador ya no existe: quien registra es de logística, con la bandera Registro en su área.
     "registrador" => "logistica", "registradora" => "logistica",
     # El archivo de la Iglesia: «Tipo: Participante» es un joven.
@@ -186,11 +186,11 @@ class ImportRowEvaluator
         end
       when "auxiliar"
         if auxiliar_company == :missing
-          add("Auxiliar sin compañía auxiliar: se puede aprobar y asignarlo después", blocking: false)
+          add("Coordinador auxiliar sin compañía auxiliar: se puede aprobar y asignarlo después", blocking: false)
         elsif auxiliar_company.nil?
           add("La compañía auxiliar «#{values[:auxiliar_company] || values[:company_number]}» no existe", blocking: true)
         else
-          check_slot(auxiliar_company, "#{auxiliar_company.name} ya tiene auxiliar #{participant.gender == 'M' ? 'mujer' : 'hombre'}")
+          check_slot(auxiliar_company, "#{auxiliar_company.name} ya tiene coordinador auxiliar #{participant.gender == 'M' ? 'mujer' : 'hombre'}")
         end
       end
     end

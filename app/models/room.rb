@@ -9,7 +9,7 @@ class Room < ApplicationRecord
 
   PURPOSE_LABELS = {
     "auto" => "Jóvenes o consejeros", "direccion" => "Matrimonio director", "logistica" => "Matrimonio de logística",
-    "coordinacion" => "Coordinación y auxiliares", "comite_logistica" => "Comité de logística", "fuera_de_uso" => "Fuera de uso"
+    "coordinacion" => "Coordinación y coord. auxiliares", "comite_logistica" => "Comité de logística", "fuera_de_uso" => "Fuera de uso"
   }.freeze
   DEFAULT_CAPACITY = 4
   MAX_CAPACITY = 12

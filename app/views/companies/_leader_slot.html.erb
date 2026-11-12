@@ -1,6 +1,6 @@
 <%
   gender_label = Participant::GENDER_LABELS[gender]
-  role_label = role == "consejero" ? (gender == "M" ? "Consejera" : "Consejero") : "Auxiliar"
+  role_label = role == "consejero" ? (gender == "M" ? "Consejera" : "Consejero") : (gender == "M" ? "Coordinadora auxiliar" : "Coordinador auxiliar")
   remove_url = local_assigns[:remove_url]
 %>
 <% if person %>
@@ -26,7 +26,7 @@
     </span>
     <div>
       <p class="text-body font-semibold text-ink-500">Vacante</p>
-      <p class="text-label font-semibold text-ink-500"><%= role == "consejero" ? "Consejero" : "Auxiliar" %> · <%= gender_label %></p>
+      <p class="text-label font-semibold text-ink-500"><%= role == "consejero" ? "Consejero" : "Coordinador auxiliar" %> · <%= gender_label %></p>
     </div>
   </div>
 <% end %>

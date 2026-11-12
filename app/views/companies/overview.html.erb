@@ -89,7 +89,7 @@
           <p class="px-3 py-2 rounded-inner bg-sunken text-label font-bold text-ink-700">
             <% if auxiliar_company %>
               <%= link_to auxiliar_company.name, auxiliar_company, class: "hover:underline" %>
-              <span class="block font-semibold text-ink-500">Auxiliares: <%= auxiliar_company.auxiliars.map(&:full_name).join(", ").presence || "sin asignar" %></span>
+              <span class="block font-semibold text-ink-500">Coordinadores auxiliares: <%= auxiliar_company.auxiliars.map(&:full_name).join(", ").presence || "sin asignar" %></span>
             <% else %>
               Sin compañía auxiliar
             <% end %>
@@ -135,7 +135,7 @@
               <td colspan="7" class="px-3 py-2 text-label font-bold text-ink-700">
                 <% if auxiliar_company %>
                   <%= link_to auxiliar_company.name, auxiliar_company, class: "hover:underline" %>
-                  <span class="font-semibold text-ink-500">· Auxiliares: <%= auxiliar_company.auxiliars.map(&:full_name).join(", ").presence || "sin asignar" %></span>
+                  <span class="font-semibold text-ink-500">· Coordinadores auxiliares: <%= auxiliar_company.auxiliars.map(&:full_name).join(", ").presence || "sin asignar" %></span>
                 <% else %>
                   Sin compañía auxiliar
                 <% end %>

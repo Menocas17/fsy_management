@@ -21,7 +21,7 @@ class Participant < ApplicationRecord
   enum :rol, { director: 0, coordinador: 1, auxiliar: 2, consejero: 3, logistica: 5, joven: 6, director_logistica: 7 }
 
   ROLE_LABELS = {
-    "director" => "Director", "coordinador" => "Coordinador", "auxiliar" => "Auxiliar", "consejero" => "Consejero",
+    "director" => "Director", "coordinador" => "Coordinador", "auxiliar" => "Coordinador auxiliar", "consejero" => "Consejero",
     "logistica" => "Logística", "director_logistica" => "Director de logística", "joven" => "Joven"
   }.freeze
   enum :stake, { bello_horizonte: 0, las_americas: 1, villa_flor: 2, puerto_cabezas: 3 }
