@@ -7,12 +7,21 @@ class PushNotificationJob < ApplicationJob
 
   PRIORITY_PREFIX = { "critica" => "🔴 ", "importante" => "🟠 " }.freeze
 
-  def perform(alert_id)
+  # Cada envío es una petición al servidor de push del teléfono. Una alerta a todos son cientos: en un solo job
+  # ocupaba un hilo durante minutos (y un fallo a la mitad dejaba al resto sin aviso). Se reparte en tandas.
+  BATCH = 50
+
+  def perform(alert_id, subscription_ids = nil)
     alert = Alert.find_by(id: alert_id)
     return if alert.nil?
 
-    subscriptions = PushSubscription.where(user: alert.push_recipients).includes(:user)
-    subscriptions.find_each { |subscription| deliver(subscription, alert) }
+    if subscription_ids.nil?
+      ids = PushSubscription.where(user: alert.push_recipients).pluck(:id)
+      return ids.each_slice(BATCH) { |slice| self.class.perform_later(alert_id, slice) } if ids.size > BATCH
+
+      subscription_ids = ids
+    end
+    PushSubscription.where(id: subscription_ids).each { |subscription| deliver(subscription, alert) }
   end
 
   # Un aviso a un dispositivo. Devuelve nil si salió, o por qué no (también lo usa la prueba de Configuración,

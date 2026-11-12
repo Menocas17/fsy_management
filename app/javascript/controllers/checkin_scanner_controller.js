@@ -391,6 +391,7 @@ export default class extends Controller {
 
     this.sending = true
     const sending = this.queue.slice(0, 50)
+    let problem = null
 
     try {
       const response = await fetch(this.syncUrlValue, {
@@ -398,7 +399,17 @@ export default class extends Controller {
         headers: { "Content-Type": "application/json", "X-CSRF-Token": this.csrfToken },
         body: JSON.stringify({ checkins: sending })
       })
-      if (!response.ok) throw new Error(response.status)
+      // La sesión venció (la respuesta es la página de entrar) o el servidor no aceptó el envío: la cola se queda,
+      // pero quien registra tiene que saberlo, o sigue escaneando con «N sin sincronizar» sin entender por qué.
+      const json = (response.headers.get("Content-Type") || "").includes("json")
+      if (response.redirected || (response.ok && !json)) {
+        problem = "Tu sesión se cerró: vuelve a entrar para sincronizar lo pendiente."
+        throw new Error("session")
+      }
+      if (!response.ok) {
+        if ([ 401, 403, 422 ].includes(response.status)) problem = "No se pudo sincronizar: recarga la página o vuelve a entrar."
+        throw new Error(response.status)
+      }
 
       const body = await response.json()
       const sent = new Set(sending.map((scan) => scan.client_token))
@@ -406,12 +417,38 @@ export default class extends Controller {
       this.writeStore(this.queueKey, this.queue)
 
       if (typeof body.arrived === "number") this.setArrived(body.arrived)
+      this.reportRejected(sending, body.results || [])
     } catch (error) {
       // Sin señal o servidor caído: la cola se queda y se reintenta sola.
+      if (problem) this.say(problem, true)
     } finally {
       this.sending = false
       this.paintPending()
     }
+  }
+
+  // Lo que el servidor no aceptó (el registro ya no estaba activo, o no conoce a la persona): el teléfono ya lo
+  // había mostrado en verde con su padrón guardado. Se deshace aquí y se avisa, en vez de perderlo en silencio.
+  reportRejected(sending, results) {
+    const byToken = new Map(sending.map((scan) => [ scan.client_token, scan ]))
+    const rejected = results.filter((result) => [ "closed", "unknown" ].includes(result.status) && byToken.get(result.client_token)?.kind !== "void")
+    if (rejected.length === 0) return
+
+    const names = []
+    for (const result of rejected) {
+      const person = this.roster[byToken.get(result.client_token).participant_id]
+      if (!person) continue
+      person.arrived = false
+      names.push(person.name)
+    }
+    this.writeStore(this.rosterKey, this.roster)
+    this.lastCode = null
+
+    const closed = rejected.some((result) => result.status === "closed")
+    const who = names.length === 1 ? names[0] : `${rejected.length} personas`
+    const why = closed ? "este registro ya no está activo" : "el servidor no reconoce el gafete"
+    this.show({ tone: "unknown", title: `No se registró a ${who}`, detail: `${why[0].toUpperCase()}${why.slice(1)}.` }, [ 200, 80, 200 ])
+    this.say(`No se registró a ${who}: ${why}.`, true)
   }
 
   paintPending() {

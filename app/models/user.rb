@@ -277,7 +277,7 @@ class User < ApplicationRecord
   end
 
   def full_name
-    participant&.full_name || "Super Administrado"
+    participant&.full_name || "Super Administrador"
   end
 
   def rol

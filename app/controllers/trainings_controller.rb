@@ -2,6 +2,8 @@
 # borrarlas es de quien edita la agenda, y marcar a mano, del mismo comité que registra llegadas.
 class TrainingsController < ApplicationController
   before_action :require_agenda_manager!, except: %i[index show]
+  # La lista del staff dice de qué compañía es cada consejero: con las compañías cerradas, el consejero no la abre.
+  before_action :require_counselor_company_revealed!, only: %i[index show]
   before_action :set_training, only: %i[show edit update destroy]
 
   def index

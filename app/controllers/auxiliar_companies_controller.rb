@@ -8,8 +8,7 @@ class AuxiliarCompaniesController < ApplicationController
   FIELD_LABELS = { "name" => "nombre" }.freeze
 
   def index
-    @auxiliar_companies = AuxiliarCompany.includes(auxiliars: Participant::AVATAR_PRELOAD, companies: :counselors)
-                                         .sort_by { |auxiliar_company| [ auxiliar_company.first_company_number || Float::INFINITY, auxiliar_company.name ] }
+    @auxiliar_companies = AuxiliarCompany.in_company_order(AuxiliarCompany.includes(auxiliars: Participant::AVATAR_PRELOAD, companies: :counselors))
     @jovenes_counts = Participant.joven.joins(:company).where.not(companies: { auxiliar_company_id: nil })
                                  .group("companies.auxiliar_company_id").count
   end
@@ -55,15 +54,24 @@ class AuxiliarCompaniesController < ApplicationController
   end
 
   def destroy
-    @auxiliar_company.destroy
+    unless @auxiliar_company.destroy
+      return redirect_to auxiliar_company_path(@auxiliar_company),
+                         alert: "No se pudo eliminar: #{@auxiliar_company.errors.full_messages.to_sentence.presence || "inténtalo de nuevo"}."
+    end
+
     record_audit!(category: :companias, action: "destroyed", target: @auxiliar_company,
                   summary: "Eliminó la compañía auxiliar #{@auxiliar_company.name}")
     redirect_to auxiliar_companies_path, status: :see_other, notice: "Compañía auxiliar eliminada."
   end
 
   def assign_staff
-    @membership = @auxiliar_company.memberships.build(membership_params)
-    if @membership.save
+    # Solo uno de los que ofrece la página (load_staff_options): auxiliar, del género que falta y sin otra rama.
+    load_staff_options
+    candidate = @auxiliar_candidates.find_by(id: membership_params[:participant_id])
+    return redirect_to edit_auxiliar_company_path(@auxiliar_company, anchor: "lideres"), alert: "Esa persona no se puede asignar a esta compañía auxiliar." unless candidate
+
+    @membership = @auxiliar_company.memberships.build(participant: candidate)
+    if save_membership(@membership)
       record_audit!(category: :companias, action: "assigned_staff", target: @auxiliar_company,
                     summary: "Asignó a #{@membership.participant.full_name} en la compañía auxiliar #{@auxiliar_company.name}")
       redirect_to edit_auxiliar_company_path(@auxiliar_company, anchor: "lideres"), notice: "Personal asignado."
@@ -74,13 +82,24 @@ class AuxiliarCompaniesController < ApplicationController
 
   def remove_staff
     membership = @auxiliar_company.memberships.includes(:participant).find(params[:membership_id])
-    membership.destroy
+    unless membership.destroy
+      return redirect_to edit_auxiliar_company_path(@auxiliar_company, anchor: "lideres"), alert: "No se pudo quitar a #{membership.participant.full_name}."
+    end
+
     record_audit!(category: :companias, action: "removed_staff", target: @auxiliar_company,
                   summary: "Removió a #{membership.participant.full_name} de la compañía auxiliar #{@auxiliar_company.name}")
     redirect_to edit_auxiliar_company_path(@auxiliar_company, anchor: "lideres"), notice: "Personal removido."
   end
 
   private
+    # Dos pestañas asignando el mismo lugar a la vez: la validación pasa en las dos y la base frena a la segunda.
+    def save_membership(membership)
+      membership.save
+    rescue ActiveRecord::RecordNotUnique
+      membership.errors.add(:base, "Ese lugar se acaba de ocupar. Recarga la página.")
+      false
+    end
+
     def set_auxiliar_company
       @auxiliar_company = AuxiliarCompany.find(params[:id])
     end

@@ -54,7 +54,7 @@ class Hallway < ApplicationRecord
   end
 
   def self.layout_name
-    YAML.load_file(LAYOUT_FILE).fetch("name")
+    @layout_name ||= YAML.load_file(LAYOUT_FILE).fetch("name")
   end
 
   def gender_label

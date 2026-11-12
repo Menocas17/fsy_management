@@ -3,7 +3,9 @@ class AgendaController < ApplicationController
   # The agenda only ever shows the days of the event: there is nowhere else to navigate to. A joven's starts on
   # Monday; the staff's on Sunday (día 0).
   def show
-    @view = params[:view] == "dia" ? "dia" : "semana"
+    # En el teléfono se abre en el día (el de hoy durante el evento): la semana son decenas de actividades en un
+    # solo scroll. En la computadora, la cuadrícula de la semana.
+    @view = params[:view].presence_in(%w[dia semana]) || (helpers.phone_hint? ? "dia" : "semana")
     @days = event_days
     @selected_day = (parse_date(params[:date]) || default_day).clamp(@days.first, @days.last)
     @previous_day = @selected_day - 1 if @selected_day > @days.first
