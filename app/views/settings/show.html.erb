@@ -37,42 +37,73 @@
     </section>
 
     <% if Current.user.company_reveal_manager? %>
-      <%# Dirección abre o cierra las compañías al staff (CompanyReveal). Abrirla pide confirmar: avisa a los consejeros. %>
+      <%# Dirección abre al staff sin acceso total lo que se arma antes del evento, en dos pasos (CompanyReveal): las
+          compañías (compañero(a) y número) y después los jóvenes. Abrir pide confirmar: avisa a los consejeros. %>
       <% revealed = CompanyReveal.open? %>
-      <% last_change = CompanyReveal.last_change %>
+      <% jovenes_revealed = CompanyReveal.jovenes_open? %>
       <% counselors = Participant.consejero.count %>
+      <% switches = [
+           { key: "companias", path: company_reveal_settings_path, on: revealed, available: true,
+             title: "Compañero(a) y número de compañía",
+             text: "El staff ve las compañías, el staff y el organigrama completo; cada consejero, quién es su compañero(a) y el número de su compañía.",
+             confirm: { turbo_confirm: "¿Abrir las compañías?", turbo_confirm_button: "Abrir compañías",
+                        turbo_confirm_detail: "Los #{counselors} consejeros verán a su compañero(a) y el número de su compañía. Les llegará un aviso." },
+             last_change: CompanyReveal.last_change },
+           { key: "jovenes", path: jovenes_reveal_settings_path, on: jovenes_revealed, available: revealed,
+             title: "Jóvenes",
+             text: revealed ? "El staff ve los nombres, fotos y fichas de los jóvenes, el Conteo, los cuartos y enfermería." :
+                              "Se abren después de las compañías.",
+             confirm: { turbo_confirm: "¿Abrir los jóvenes?", turbo_confirm_button: "Abrir jóvenes",
+                        turbo_confirm_detail: "El staff verá los nombres, fotos y fichas de los jóvenes. A consejeros y coordinadores auxiliares les llegará un aviso." },
+             last_change: CompanyReveal.last_jovenes_staff_change }
+         ] %>
       <section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" id="settings-companies" aria-labelledby="settings-companies-title">
         <h2 id="settings-companies-title" class="<%= card_heading %>">
           <%= icon "building-2", class: "w-[17px] h-[17px]" %>
           Compañías de los consejeros
         </h2>
-        <div class="flex items-center justify-between gap-4">
-          <div class="min-w-0">
-            <p class="text-body font-semibold text-ink-900">Mostrar compañero(a) y jóvenes</p>
-            <p class="mt-0.5 text-label leading-relaxed text-ink-500">
-              El staff ve las compañías y los jóvenes, y cada consejero quién es su compañero(a) y los nombres y fichas de los jóvenes de su compañía.
-            </p>
-          </div>
-          <%= button_to company_reveal_settings_path, method: :patch, params: { abrir: revealed ? "0" : "1" },
-                form: { data: (revealed ? {} : { turbo_confirm: "¿Abrir las compañías?",
-                                                 turbo_confirm_detail: "Los #{counselors} consejeros verán a su compañero(a) y los nombres, fotos y fichas de sus jóvenes. Les llegará un aviso.",
-                                                 turbo_confirm_button: "Abrir compañías" }) },
-                role: "switch", aria: { checked: revealed, label: "Compañías de los consejeros: #{revealed ? "cerrar" : "abrir"}" },
-                class: "relative shrink-0 w-[42px] h-6 rounded-full cursor-pointer transition-colors #{revealed ? "bg-primary-600" : "bg-line"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" do %>
-            <span class="absolute top-[2px] left-[2px] size-5 rounded-full bg-white shadow-sm <%= "translate-x-[18px]" if revealed %>"></span>
+        <p class="-mt-1 mb-2 text-label leading-relaxed text-ink-500">
+          Lo que ve el staff sin acceso total. Mientras algo esté cerrado, sus opciones siguen en el menú con un candado y avisan que todavía no está abierto.
+        </p>
+        <div class="divide-y divide-line-soft">
+          <% switches.each do |switch| %>
+            <div class="py-4 last:pb-0" data-reveal-switch="<%= switch[:key] %>">
+              <div class="flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-body font-semibold <%= switch[:available] ? "text-ink-900" : "text-ink-500" %>"><%= switch[:title] %></p>
+                  <p class="mt-0.5 text-label leading-relaxed text-ink-500"><%= switch[:text] %></p>
+                </div>
+                <% if switch[:available] %>
+                  <%= button_to switch[:path], method: :patch, params: { abrir: switch[:on] ? "0" : "1" },
+                        form: { data: (switch[:on] ? {} : switch[:confirm]) },
+                        role: "switch", aria: { checked: switch[:on], label: "#{switch[:title]}: #{switch[:on] ? "cerrar" : "abrir"}" },
+                        class: "relative shrink-0 w-[42px] h-6 rounded-full cursor-pointer transition-colors #{switch[:on] ? "bg-primary-600" : "bg-line"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" do %>
+                    <span class="absolute top-[2px] left-[2px] size-5 rounded-full bg-white shadow-sm <%= "translate-x-[18px]" if switch[:on] %>"></span>
+                  <% end %>
+                <% else %>
+                  <span role="switch" aria-checked="false" aria-disabled="true" aria-label="<%= switch[:title] %>: primero abre las compañías"
+                        class="relative shrink-0 w-[42px] h-6 rounded-full bg-line opacity-50 cursor-not-allowed">
+                    <span class="absolute top-[2px] left-[2px] size-5 rounded-full bg-white shadow-sm"></span>
+                  </span>
+                <% end %>
+              </div>
+              <% if switch[:last_change] %>
+                <p class="mt-2 text-label font-semibold text-ink-500">Último cambio: <%= switch[:last_change].actor_name %> · <%= SpanishDates.short_with_time(switch[:last_change].created_at) %></p>
+              <% end %>
+            </div>
           <% end %>
         </div>
-        <p class="mt-4 flex items-start gap-2 rounded-tile px-3 py-2.5 text-label font-semibold <%= revealed ? Tones.tint(:green) : Tones.tint(:amber) %>" data-company-reveal-state="<%= revealed ? "abiertas" : "cerradas" %>">
-          <%= icon(revealed ? "eye" : "eye-off", class: "size-4 shrink-0 mt-0.5") %>
-          <% if revealed %>
-            Abiertas: el staff ve las compañías y los jóvenes, y los consejeros a su compañero(a) y a sus jóvenes.
+        <p class="mt-4 flex items-start gap-2 rounded-tile px-3 py-2.5 text-label font-semibold <%= jovenes_revealed ? Tones.tint(:green) : Tones.tint(:amber) %>"
+           data-company-reveal-state="<%= jovenes_revealed ? "abiertas" : (revealed ? "solo-companias" : "cerradas") %>">
+          <%= icon(jovenes_revealed ? "eye" : "eye-off", class: "size-4 shrink-0 mt-0.5") %>
+          <% if jovenes_revealed %>
+            Todo abierto: el staff ve las compañías y los jóvenes, y los consejeros a su compañero(a) y a sus jóvenes.
+          <% elsif revealed %>
+            Compañías abiertas, jóvenes cerrados: los consejeros saben quién es su compañero(a) y su número de compañía, y ven cuántos jóvenes tienen, sin nombres.
           <% else %>
-            Cerradas: solo el acceso total ve las compañías y los jóvenes. Los consejeros saben que su compañero(a) ya está asignado y ven su compañía en cifras (cuántos jóvenes, su comedor, estacas y barrios), sin nombres.
+            Cerradas: solo el acceso total ve las compañías y los jóvenes. Los consejeros saben que su compañero(a) ya está asignado y ven su compañía en cifras (cuántos jóvenes, su comedor, estacas y barrios), sin nombres ni número.
           <% end %>
         </p>
-        <% if last_change %>
-          <p class="mt-2 text-label font-semibold text-ink-500">Último cambio: <%= last_change.actor_name %> · <%= SpanishDates.short_with_time(last_change.created_at) %></p>
-        <% end %>
       </section>
     <% end %>
 

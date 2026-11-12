@@ -16,8 +16,8 @@ class AssignmentsController < ApplicationController
     @everyone = Current.user.full_access? && params[:de] != "mi"
     # joins(:participant): las de un consejero en reserva no salen (default_scope de Participant).
     scope = (@everyone ? Assignment.all : Assignment.delegated_by(Current.user.participant)).joins(:participant)
-    # Con las compañías cerradas no se listan las delegadas a jóvenes: dirían quién es de la compañía de quién.
-    scope = scope.merge(Participant.staff) if company_hidden_here?
+    # Con los jóvenes cerrados no se listan las delegadas a jóvenes: dirían quién es de la compañía de quién.
+    scope = scope.merge(Participant.staff) if jovenes_hidden_here?
     @counts = scope.group(:status).count
     @status = params[:estado] if STATUS_FILTERS.key?(params[:estado])
     @pagy, @assignments = pagy((@status ? scope.where(status: @status) : scope)
@@ -87,12 +87,12 @@ class AssignmentsController < ApplicationController
       @participant = @assignment.participant
     end
 
-    # Lo mismo que la ficha (ParticipantsController): con las compañías cerradas, el staff sin acceso total no
-    # delega a jóvenes, y el consejero a nadie más que a sí mismo.
+    # Lo mismo que la ficha (ParticipantsController): con los jóvenes cerrados, el staff sin acceso total no
+    # delega a jóvenes; con las compañías cerradas, el consejero a nadie más que a sí mismo.
     def require_company_revealed_for_assignee!
       return if @participant == Current.user&.participant
 
-      require_company_revealed! if @participant.joven? || Current.user&.participant&.consejero?
+      require_participant_revealed!(@participant)
     end
 
     def require_assign_permission!

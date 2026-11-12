@@ -24,6 +24,10 @@ class CompaniesController < ApplicationController
     # En el tutorial, los jóvenes de práctica aparecen aparte, en la compañía de quien lo hace.
     @practice_jovenes = practice_mode? && practice_company == @company ? Participant.practice_jovenes_for(@company) : []
     @jovenes_total = @company.participants.count
+    # Con los jóvenes cerrados (CompanyReveal), la compañía se ve con su personal, pero sus jóvenes solo en número.
+    @jovenes_locked = jovenes_hidden_here?
+    return if @jovenes_locked
+
     @pagy, @participants = pagy(@company.participants
                                         .with_attached_avatar
                                         .search_by_name(params[:query])
