@@ -11,9 +11,12 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Las pruebas parten con las compañías abiertas a los consejeros (CompanyReveal), como estaban antes del
-    # interruptor; las que prueban la compañía cerrada la cierran ellas mismas.
-    setup { CompanyReveal.open! }
+    # Las pruebas parten con las compañías y los jóvenes abiertos al staff (CompanyReveal), como estaban antes de
+    # los interruptores; las que prueban lo cerrado lo cierran ellas mismas.
+    setup do
+      CompanyReveal.open!
+      CompanyReveal.open_jovenes!
+    end
 
     # Add more helper methods to be used by all tests here...
   end

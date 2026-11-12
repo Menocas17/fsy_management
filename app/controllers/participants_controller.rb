@@ -1,7 +1,7 @@
 class ParticipantsController < ApplicationController
   allow_jovenes only: %i[myprofile show edit update]
   before_action :set_participant, only: %i[show edit update destroy]
-  before_action :require_company_revealed!, only: :index
+  before_action :require_jovenes_revealed!, only: :index
   before_action :require_counselor_company_revealed!, only: :staff
   before_action :require_company_revealed_for_participant!, only: %i[show edit update]
   before_action :require_own_ficha_for_jovenes!, only: %i[show edit update]
@@ -132,12 +132,12 @@ class ParticipantsController < ApplicationController
     redirect_to dashboard_path, alert: JovenAccess::NOTICE if joven_signed_in? && @participant != Current.user.participant
   end
 
-  # Con las compañías cerradas (CompanyRevealGate), el staff sin acceso total no abre fichas de jóvenes, y el
-  # consejero ninguna ajena.
+  # Con los jóvenes cerrados (CompanyRevealGate), el staff sin acceso total no abre fichas de jóvenes; con las
+  # compañías cerradas, el consejero ninguna ajena.
   def require_company_revealed_for_participant!
     return if @participant == Current.user&.participant
 
-    require_company_revealed! if @participant.joven? || Current.user&.participant&.consejero?
+    require_participant_revealed!(@participant)
   end
 
   def participant_params

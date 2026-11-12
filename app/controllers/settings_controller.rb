@@ -1,7 +1,7 @@
 class SettingsController < ApplicationController
   allow_jovenes only: %i[show simple_mode]
   before_action :require_scan_manager!, only: :scan_windows
-  before_action :require_company_reveal_manager!, only: :company_reveal
+  before_action :require_company_reveal_manager!, only: %i[company_reveal jovenes_reveal]
   before_action :require_superadmin!, only: :view_as_access
   # Tiene su propio aviso viendo como otro (abajo).
   skip_before_action :block_writes_while_viewing_as, only: :simple_mode
@@ -38,15 +38,36 @@ class SettingsController < ApplicationController
     if open != CompanyReveal.open?
       open ? CompanyReveal.open! : CompanyReveal.close!
       record_audit!(category: :companias, action: open ? "companies_opened" : "companies_closed", target: nil,
-                    summary: open ? "Abrió las compañías a los consejeros: ven a su compañero(a) y a sus jóvenes" :
-                                    "Cerró las compañías a los consejeros: solo ven su compañía en cifras")
+                    summary: open ? "Abrió las compañías al staff: los consejeros ven a su compañero(a) y el número de su compañía" :
+                                    "Cerró las compañías y los jóvenes al staff: los consejeros solo ven su compañía en cifras")
       if open
         sender = Current.user.participant
         CompanyReveal.announce!(sender: sender, sender_name: sender&.full_name || "Dirección")
       end
     end
-    notice = open ? "Compañías abiertas: los consejeros ya ven a su compañero(a) y a sus jóvenes." :
+    notice = open ? "Compañías abiertas: los consejeros ya ven a su compañero(a) y el número de su compañía." :
                     "Compañías cerradas: los consejeros solo ven su compañía en cifras."
+    redirect_to settings_path(anchor: "settings-companies"), notice: notice
+  end
+
+  # Abrir o cerrar al staff los jóvenes (CompanyReveal.jovenes_open?): va después de las compañías.
+  def jovenes_reveal
+    open = params[:abrir] == "1"
+    if open && !CompanyReveal.open?
+      return redirect_to(settings_path(anchor: "settings-companies"), alert: "Primero abre las compañías.")
+    end
+
+    if open != CompanyReveal.jovenes_open?
+      open ? CompanyReveal.open_jovenes! : CompanyReveal.close_jovenes!
+      record_audit!(category: :companias, action: open ? "staff_jovenes_opened" : "staff_jovenes_closed", target: nil,
+                    summary: open ? "Abrió los jóvenes al staff: ven sus nombres y fichas, el Conteo y los cuartos" :
+                                    "Cerró los jóvenes al staff: solo ven cuántos tiene cada compañía")
+      if open
+        sender = Current.user.participant
+        CompanyReveal.announce_jovenes!(sender: sender, sender_name: sender&.full_name || "Dirección")
+      end
+    end
+    notice = open ? "Jóvenes abiertos: el staff ya ve sus nombres y fichas." : "Jóvenes cerrados: el staff solo ve cuántos tiene cada compañía."
     redirect_to settings_path(anchor: "settings-companies"), notice: notice
   end
 

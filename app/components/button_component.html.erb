@@ -34,6 +34,15 @@
     <% end %>
     <span><%= @text %></span>
   </span>
+<% elsif @is_nav && locked? %>
+  <%# Sigue en el menú, con candado: al tocarlo avisa que dirección todavía no lo abre. %>
+  <button type="button" class="<%= styles %> w-full text-left text-ink-500 hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-muted/60 dark:hover:text-ink-900 cursor-pointer" <%= tag.attributes(data: lock_data) %>>
+    <% if @lucide_icon %>
+      <%= helpers.icon(@lucide_icon, class: "w-[19px] h-[19px] shrink-0") %>
+    <% end %>
+    <span class="flex-1"><%= @text %><span class="sr-only"> (cerrado por ahora)</span></span>
+    <%= helpers.icon("lock", class: "w-3.5 h-3.5 shrink-0 text-ink-300") %>
+  </button>
 <% elsif @is_nav %>
   <%= link_to @url, class: "#{styles} #{active_classes}", aria: { current: (active? ? "page" : nil) } do %>
     <% if @lucide_icon %>

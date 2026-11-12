@@ -156,12 +156,75 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert CompanyReveal.open?
     assert_equal [ "consejero" ], Alert.where(audience: :por_roles).last.target_roles
 
+    # Las compañías primero: compañero(a) y número, pero los jóvenes siguen cerrados.
+    assert_not CompanyReveal.jovenes_open?
     sign_in_as(@counselor)
     get company_path(@company)
     assert_select "[data-company-hidden]", false
     assert_includes response.body, "José Martínez"
+    assert_includes response.body, "Compañía 12"
+    assert_select "[data-empty-state='jovenes-locked']"
+    assert_not_includes response.body, "Juan Pérez"
+    get participant_path(participants(:juan))
+    assert_redirected_to my_company_path
+    get company_night_attendance_path(@company)
+    assert_redirected_to my_company_path
+
+    # Después los jóvenes: les llega otro aviso a consejeros y coordinadores auxiliares.
+    sign_in_as(users(:one))
+    assert_difference -> { Alert.where(audience: :por_roles).count } => 1, -> { AuditLog.where(action: "staff_jovenes_opened").count } => 1 do
+      patch jovenes_reveal_settings_path, params: { abrir: "1" }
+    end
+    assert CompanyReveal.jovenes_open?
+    assert_equal %w[consejero auxiliar], Alert.where(audience: :por_roles).last.target_roles
+
+    sign_in_as(@counselor)
     get participant_path(participants(:juan))
     assert_response :success
+    get company_path(@company)
+    assert_select "[data-empty-state='jovenes-locked']", false
+    assert_includes response.body, "Juan Pérez"
+  end
+
+  test "the jóvenes switch waits for the companies, and closing the companies closes it too" do
+    sign_in_as(users(:one))
+    get settings_path
+    assert_select "[data-reveal-switch='jovenes'] [aria-disabled='true']"
+
+    patch jovenes_reveal_settings_path, params: { abrir: "1" }
+    assert_redirected_to settings_path(anchor: "settings-companies")
+    assert_not CompanyReveal.jovenes_open?
+
+    CompanyReveal.open!
+    CompanyReveal.open_jovenes!
+    patch company_reveal_settings_path, params: { abrir: "0" }
+    assert_not CompanyReveal.jovenes_open?
+    CompanyReveal.open!
+    assert_not CompanyReveal.jovenes_open?, "reabrir las compañías no reabre los jóvenes"
+  end
+
+  test "with everything closed the counselor's menu keeps its options, locked, and they warn instead of opening" do
+    sign_in_as(@counselor)
+    get dashboard_path
+
+    locked = css_select("dialog[data-dialog-name='mas'] [data-nav-locked]").map { |item| item["data-nav-locked"] }
+    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Compañías", "Jóvenes" ], locked
+    assert_select "nav[aria-label='Navegación principal'] button[data-nav-locked='Staff']"
+    assert_select "nav[aria-label='Navegación principal'] button[data-nav-locked='Jóvenes']"
+    assert_select "dialog#locked-access-dialog", text: /Dirección abrirá las compañías/
+    assert_select "[data-nav-locked='Compañías'][data-locked-access-title-value='Las compañías aún están cerradas']"
+  end
+
+  test "with the companies open and the jóvenes closed only the jóvenes stay locked" do
+    CompanyReveal.open!
+    sign_in_as(@counselor)
+    get dashboard_path
+
+    locked = css_select("dialog[data-dialog-name='mas'] [data-nav-locked]").map { |item| item["data-nav-locked"] }
+    assert_equal [ "Conteo", "Enfermería", "Jóvenes" ], locked
+    assert_select "[data-nav-locked='Jóvenes'][data-locked-access-title-value='Los jóvenes aún están cerrados']"
+    assert_select "dialog[data-dialog-name='mas'] a[href='#{scan_path}']"
+    assert_select "dialog[data-dialog-name='mas'] a[href='#{companies_path}']"
   end
 
   test "closing them again sends no alert" do
@@ -270,15 +333,27 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_select "[data-company-hidden]", false
   end
 
-  test "opening the companies gives logística its pages back" do
+  test "opening the companies and then the jóvenes gives logística its pages back" do
     CompanyReveal.open!
     logistics = Participant.create!(first_name: "Sergio", last_name: "Prueba", age: 30, gender: "H", rol: "logistica",
                                     stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m")
     sign_in_as(User.create!(email_address: "sergio@fsy.com", password: "Logistica1!", participant: logistics))
 
-    [ participants_path, participant_path(participants(:juan)), companies_path, company_path(@company) ].each do |path|
+    [ companies_path, company_path(@company) ].each do |path|
       get path
       assert_response :success, "#{path} debería abrir con las compañías abiertas"
+    end
+    [ participants_path, participant_path(participants(:juan)) ].each do |path|
+      get path
+      assert_redirected_to dashboard_path, "#{path} sigue cerrado con los jóvenes cerrados"
+    end
+    get search_path(q: "Juan")
+    assert_not_includes response.body, "Juan Pérez"
+
+    CompanyReveal.open_jovenes!
+    [ participants_path, participant_path(participants(:juan)) ].each do |path|
+      get path
+      assert_response :success, "#{path} debería abrir con los jóvenes abiertos"
     end
     get search_path(q: "Juan")
     assert_includes response.body, "Juan Pérez"

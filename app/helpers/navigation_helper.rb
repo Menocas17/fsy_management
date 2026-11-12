@@ -16,16 +16,35 @@ module NavigationHelper
     sections = Current.user&.participant&.joven? ? joven_nav_sections : staff_nav_sections
     # Cada quien ve solo lo que puede abrir: un módulo sin acceso no aparece en gris, se omite. "Mi perfil"
     # vive en el menú de cuenta de la barra superior; un grupo que queda sin opciones se omite entero.
-    hidden = if Current.user&.counselor_company_hidden? then HIDDEN_COMPANY_ITEMS_FOR_COUNSELORS
-    elsif Current.user&.company_hidden? then HIDDEN_COMPANY_ITEMS
-    else []
-    end
-    # Enfermería sigue con quien la atiende; al resto del staff se le cierra con las compañías.
-    hidden += [ "Enfermería" ] if Current.user&.company_hidden? && !Current.user.infirmary_operator?
+    # Lo que dirección todavía no abre (CompanyReveal) sí se queda, con candado: al tocarlo lo avisa (nav_lock_for).
     sections.filter_map do |section|
-      items = section[:items].compact.reject { |item| hidden.include?(item[:text]) }.map { |item| item.merge(is_nav: true) }
+      items = section[:items].compact.map { |item| item.merge(is_nav: true, locked: nav_lock_for(item[:text])) }
       section.merge(items: items, active: items.any? { |item| nav_item_active?(**item) }) if items.any?
     end
+  end
+
+  # Qué avisa una opción cerrada por dirección (CompanyReveal): lo que dicen el diálogo y el candado.
+  NAV_LOCKS = {
+    companies: { title: "Las compañías aún están cerradas",
+                 text: "Todavía no puedes entrar aquí. Dirección abrirá las compañías y te llegará un aviso en cuanto te dé acceso." },
+    jovenes: { title: "Los jóvenes aún están cerrados",
+               text: "Todavía no puedes ver a los jóvenes. Dirección los abrirá y te llegará un aviso en cuanto te dé acceso." }
+  }.freeze
+
+  # Las opciones que dirección abre en dos pasos: las compañías (y, para el consejero, el staff y el escáner, donde
+  # saldría su compañero(a)) y luego los jóvenes (su lista, los cuartos, el Conteo y enfermería, salvo para quien
+  # la atiende). Devuelve el aviso de NAV_LOCKS o nil si está abierta.
+  def nav_lock_for(text)
+    user = Current.user
+    return unless user
+
+    key = case text
+    when "Compañías" then :companies if user.company_hidden?
+    when "Staff", "Escanear gafete" then :companies if user.counselor_company_hidden?
+    when "Jóvenes", "Cuartos", "Conteo" then :jovenes if user.jovenes_hidden?
+    when "Enfermería" then :jovenes if user.jovenes_hidden? && !user.infirmary_operator?
+    end
+    key && (user.company_hidden? ? NAV_LOCKS[:companies] : NAV_LOCKS.fetch(key))
   end
 
   # El joven no abre los módulos del staff (JovenAccess): su menú es su inicio, su compañía y la agenda.
@@ -87,13 +106,6 @@ module NavigationHelper
     ]
   end
 
-  # Lo que el staff sin acceso total no abre mientras dirección no abra las compañías (CompanyReveal): ahí
-  # saldrían compañías o jóvenes. El organigrama se queda: les muestra solo la rama de logística.
-  HIDDEN_COMPANY_ITEMS = [ "Jóvenes", "Compañías", "Cuartos", "Conteo" ].freeze
-  # El consejero, además, no abre el staff: ahí saldría su compañero(a). El organigrama sí, solo la parte de
-  # arriba (OrganigramaController); su compañía en cifras sigue en «Mi compañía».
-  HIDDEN_COMPANY_ITEMS_FOR_COUNSELORS = [ *HIDDEN_COMPANY_ITEMS, "Staff" ].freeze
-
   # Modo simple (User#simple_mode?): en el teléfono la barra inferior reemplaza al menú lateral.
   def simple_mode?
     Current.user&.simple_mode? || false
@@ -121,7 +133,7 @@ module NavigationHelper
       return { text: "Mi compañía", url: company_path(company), icon: "building-2" } if company
     when "auxiliar"
       auxiliar_company = participant.auxiliar_scope[:auxiliar_company]
-      return { text: "Compañías", url: auxiliar_company_path(auxiliar_company), icon: "building-2" } if auxiliar_company && !Current.user.company_hidden?
+      return { text: "Compañías", url: auxiliar_company_path(auxiliar_company), icon: "building-2", locked: nav_lock_for("Compañías") } if auxiliar_company
     when "director_logistica"
       return { text: "Logística", url: logistics_areas_path, icon: "layout-grid", active_paths: [ logistics_areas_path ] }
     when "logistica"
@@ -166,15 +178,13 @@ module NavigationHelper
     in_bar = simple_bar_items.map { |item| URI.parse(item[:url]).path }
     in_bar << checkins_path if simple_center == :checkin
     items = nav_items.reject { |item| in_bar.include?(URI.parse(item[:url]).path) }
-                     .map { |item| { text: item[:text], url: item[:url], icon: item[:lucide_icon] } }
+                     .map { |item| { text: item[:text], url: item[:url], icon: item[:lucide_icon], locked: item[:locked] } }
     only = if Current.user.full_access? then FULL_ACCESS_MORE_ITEMS
     elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
     end
     items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
-    # El gafete abre una ficha: el consejero con la compañía cerrada no tiene a dónde ir con él.
-    return items if Current.user.counselor_company_hidden?
-
-    [ { text: "Escanear gafete", url: scan_path, icon: "scan-qr-code" }, *items ]
+    # El gafete abre una ficha: el consejero con la compañía cerrada lo ve con candado.
+    [ { text: "Escanear gafete", url: scan_path, icon: "scan-qr-code", locked: nav_lock_for("Escanear gafete") }, *items ]
   end
 
   # «Más» del joven: lo suyo (su perfil, los manuales y configuración), no las listas del staff. Los avisos los

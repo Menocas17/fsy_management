@@ -100,6 +100,7 @@
       </div>
     </div>
     <%= render "shared/confirmation_modal"%>
+    <%= render "shared/locked_access_dialog" if Current.user&.jovenes_hidden? %>
     <%# Instalar la app (install_controller.js): sube sola en el navegador del teléfono; va antes del tutorial,
         que espera a que se cierre. %>
     <%= render "shared/install_sheet" %>
