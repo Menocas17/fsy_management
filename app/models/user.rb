@@ -130,8 +130,10 @@ class User < ApplicationRecord
     @jovenes_hidden = staff_without_full_access? && !CompanyReveal.jovenes_open? || false
   end
 
+  # A quienes alcanzan los dos interruptores: el staff sin acceso total. El coordinador auxiliar queda fuera: arma
+  # las compañías de su rama con sus jóvenes, así que las ve desde antes (con sus permisos de siempre).
   def staff_without_full_access?
-    participant&.staff_member? && !full_access? || false
+    participant&.staff_member? && !participant.auxiliar? && !full_access? || false
   end
 
   # El consejero con las compañías cerradas: tampoco abre el staff, fichas ajenas ni el escáner, donde saldría
