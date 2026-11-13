@@ -54,7 +54,7 @@
              text: revealed ? "El staff ve los nombres, fotos y fichas de los jóvenes, el Conteo, los cuartos y enfermería." :
                               "Se abren después de las compañías.",
              confirm: { turbo_confirm: "¿Abrir los jóvenes?", turbo_confirm_button: "Abrir jóvenes",
-                        turbo_confirm_detail: "El staff verá los nombres, fotos y fichas de los jóvenes. A consejeros y coordinadores auxiliares les llegará un aviso." },
+                        turbo_confirm_detail: "El staff verá los nombres, fotos y fichas de los jóvenes. A los consejeros les llegará un aviso." },
              last_change: CompanyReveal.last_jovenes_staff_change }
          ] %>
       <section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" id="settings-companies" aria-labelledby="settings-companies-title">
@@ -63,7 +63,7 @@
           Compañías de los consejeros
         </h2>
         <p class="-mt-1 mb-2 text-label leading-relaxed text-ink-500">
-          Lo que ve el staff sin acceso total. Mientras algo esté cerrado, sus opciones siguen en el menú con un candado y avisan que todavía no está abierto.
+          Lo que ve el staff sin acceso total (los coordinadores auxiliares ven su rama desde antes). Mientras algo esté cerrado, sus opciones siguen en el menú con un candado y avisan que todavía no está abierto.
         </p>
         <div class="divide-y divide-line-soft">
           <% switches.each do |switch| %>
