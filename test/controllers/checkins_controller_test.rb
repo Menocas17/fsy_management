@@ -291,6 +291,71 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert @joven.reload.arrived?
   end
 
+  test "full access sees the training's progress by group, and every scan or void updates it live" do
+    training = Training.create!(name: "Primeros auxilios", held_on: Date.current)
+    ScanWindow.activate!(ScanWindow.for(training))
+    counselor = participants(:maria)
+    logistics = Participant.create!(first_name: "Sergio", last_name: "Logística", age: 30, gender: "H", rol: "logistica",
+                                    stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m")
+    reserved = Participant.create!(first_name: "Rita", last_name: "Reserva", age: 26, gender: "M", rol: "consejero",
+                                   stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m")
+    reserved.reserve!
+    counselors = Participant.consejero.count
+
+    get checkins_path(training_id: training.id)
+    assert_select "[data-staff-progress]"
+    assert_select "turbo-cable-stream-source[signed-stream-name='#{Turbo::StreamsChannel.signed_stream_name([ training, :staff_progress ])}']"
+    assert_select "[data-progress-group='consejeros'] [data-progress-attended]", text: "0"
+    assert_select "[data-progress-group='consejeros'] [data-progress-expected]", text: counselors.to_s
+    assert_select "[data-progress-group='logistica'] [data-progress-missing]", text: /Sergio Logística/
+    assert_not_includes css_select("[data-staff-progress]").text, "Rita", "los de reserva no cuentan"
+
+    streams = perform_enqueued_jobs do
+      capture_turbo_stream_broadcasts([ training, :staff_progress ]) do
+        post register_checkins_path(training_id: training.id), as: :json, params: { checkins: [
+          { participant_id: counselor.id, client_token: "c1" }, { participant_id: logistics.id, client_token: "l1" } ] }
+      end
+    end
+    assert_equal 1, streams.size, "una actualización por tanda"
+    assert_equal [ "replace", "staff_progress" ], [ streams.first["action"], streams.first["target"] ]
+    card = Nokogiri::HTML(streams.first.to_html)
+    assert_equal "1", card.at("[data-progress-group='consejeros'] [data-progress-attended]").text
+    assert_includes card.at("[data-progress-group='logistica']").text, "Ya vinieron todos"
+
+    assert_turbo_stream_broadcasts [ training, :staff_progress ], count: 1 do
+      perform_enqueued_jobs do
+        post register_checkins_path(training_id: training.id), as: :json, params: { checkins: [
+          { kind: "void", client_token: "v", target_token: "l1", participant_id: logistics.id, reason: "otro" } ] }
+      end
+    end
+    # Escanear de nuevo a quien ya estaba no cambia nada: no se transmite.
+    again = perform_enqueued_jobs do
+      capture_turbo_stream_broadcasts([ training, :staff_progress ]) do
+        post register_checkins_path(training_id: training.id), as: :json, params: { checkins: [ { participant_id: counselor.id, client_token: "c2" } ] }
+      end
+    end
+    assert_empty again
+  end
+
+  test "only full access sees the training's progress, and the arrival has none" do
+    training = Training.create!(name: "Primeros auxilios", held_on: Date.current)
+    ScanWindow.activate!(ScanWindow.for(training))
+    area = LogisticsArea.create!(name: "Registro", checkin: true)
+    registrar = Participant.create!(first_name: "Rosa", last_name: "Registro", age: 30, gender: "M", rol: "logistica",
+                                    stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m", logistics_area: area)
+    sign_in_as(User.create!(email_address: "rosa@fsy.com", password: "Registro1!", participant: registrar))
+
+    get checkins_path(training_id: training.id)
+    assert_response :success
+    assert_select "[data-staff-progress]", false
+    assert_select "turbo-cable-stream-source[signed-stream-name='#{Turbo::StreamsChannel.signed_stream_name([ training, :staff_progress ])}']", false
+
+    sign_in_as(users(:one))
+    ScanWindow.activate!(ScanWindow.arrival)
+    get checkins_path
+    assert_select "[data-staff-progress]", false
+  end
+
   test "voiding a training attendance only touches that training" do
     training = Training.create!(name: "Primeros auxilios", held_on: Date.current)
     ScanWindow.activate!(ScanWindow.for(training))

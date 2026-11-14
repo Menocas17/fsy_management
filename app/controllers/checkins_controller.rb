@@ -49,6 +49,8 @@ class CheckinsController < ApplicationController
     # El teléfono manda de a 50 (checkin_scanner_controller.js); lo que no sea un escaneo bien formado se ignora.
     scans = Array(params[:checkins]).first(MAX_BATCH).select { |scan| scan.respond_to?(:key?) }
     results = scans.map { |scan| scan[:kind] == "void" ? void(scan) : register(scan) }
+    # Una sola actualización del avance por tanda, aunque el teléfono mande 50 escaneos que tenía sin señal.
+    broadcast_staff_progress if @training && results.any? { |result| %w[registered voided].include?(result[:status]) }
 
     render json: { results: results, arrived: registered_count, total: expected_scope.count }
   end
@@ -110,6 +112,12 @@ class CheckinsController < ApplicationController
     def broadcast_recent(record)
       Turbo::StreamsChannel.broadcast_prepend_later_to(recent_stream, target: "recent_checkins",
                                                        partial: "checkins/record", locals: { record: record, voidable: true })
+    end
+
+    # El avance por grupo de la capacitación (checkins/_staff_progress) a quien lo tenga abierto (solo acceso total).
+    def broadcast_staff_progress
+      Turbo::StreamsChannel.broadcast_replace_later_to([ @training, :staff_progress ], target: "staff_progress",
+                                                       partial: "checkins/staff_progress", locals: { training: @training })
     end
 
     def registrations
