@@ -209,7 +209,11 @@
 
     <div class="flex flex-col gap-5 min-w-0">
     <% if staff_progress %>
-      <%= render "checkins/staff_progress", training: @training %>
+      <%# El contenedor no se reemplaza con las actualizaciones en vivo: la pantalla grande sigue abierta. %>
+      <div class="group/expand staff-progress-frame" data-controller="expand-panel"
+           data-action="keydown.esc@window->expand-panel#close">
+        <%= render "checkins/staff_progress", training: @training %>
+      </div>
     <% end %>
 
     <section class="<%= card_classes("p-5 md:p-6") %>">

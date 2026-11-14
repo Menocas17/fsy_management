@@ -309,6 +309,8 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-progress-group='consejeros'] [data-progress-expected]", text: counselors.to_s
     assert_select "[data-progress-group='logistica'] [data-progress-missing]", text: /Sergio Logística/
     assert_not_includes css_select("[data-staff-progress]").text, "Rita", "los de reserva no cuentan"
+    # El botón de pantalla grande vive en la tarjeta; el contenedor que se amplía queda fuera del reemplazo en vivo.
+    assert_select "[data-controller~='expand-panel'] > #staff_progress [data-expand-toggle][data-action='expand-panel#toggle']"
 
     streams = perform_enqueued_jobs do
       capture_turbo_stream_broadcasts([ training, :staff_progress ]) do
@@ -320,7 +322,7 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "replace", "staff_progress" ], [ streams.first["action"], streams.first["target"] ]
     card = Nokogiri::HTML(streams.first.to_html)
     assert_equal "1", card.at("[data-progress-group='consejeros'] [data-progress-attended]").text
-    assert_includes card.at("[data-progress-group='logistica']").text, "Ya vinieron todos"
+    assert_includes card.at("[data-progress-group='logistica']").text, "Completo"
 
     assert_turbo_stream_broadcasts [ training, :staff_progress ], count: 1 do
       perform_enqueued_jobs do
