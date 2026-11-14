@@ -101,6 +101,10 @@ class Participant < ApplicationRecord
   before_validation -> { self[:age] = age_on(Date.current) }, if: -> { birth_date.present? }
   # Con una estaca de las que participan no quedan los nombres escritos a mano, y sin estaca no hay barrio.
   before_validation :tidy_stake_and_ward
+  # Estaca y barrio escritos a mano, y el obispo, en una sola forma (PlaceName): «San Judas Ward» → «Barrio San
+  # Judas», «Obispo guillermo torres» → «Guillermo Torres», «N/A» → vacío. Solo lo que cambia: una ficha vieja
+  # se limpia con datos:normalizar_lugares, no al editar otra cosa.
+  before_validation :normalize_place_names
 
   after_save :sync_membership_gender
 
@@ -455,6 +459,13 @@ class Participant < ApplicationRecord
       elsif birth_date && birth_date > Date.current
         errors.add(:birth_date, "no puede ser en el futuro")
       end
+    end
+
+    def normalize_place_names
+      self.other_stake = PlaceName.stake(other_stake) if other_stake_changed?
+      self.other_ward = PlaceName.ward(other_ward) if other_ward_changed?
+      self.bishop_name = PlaceName.bishop_name(bishop_name) if bishop_name_changed?
+      self.bishop_email = PlaceName.email(bishop_email) if bishop_email_changed?
     end
 
     def tidy_stake_and_ward

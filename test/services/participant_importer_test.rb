@@ -187,7 +187,7 @@ class ParticipantImporterTest < ActiveSupport::TestCase
     luis = import.rows.pending.sole
     assert_equal "Luis", luis.values["first_name"]
     assert luis.blocking?, "a joven from a stake that doesn't take part waits"
-    assert_match "Estaca León Nicaragua", luis.issues.first["text"]
+    assert_match "«León»", luis.issues.first["text"]
   end
 
   test "the counselors' upload makes every row a counselor, who may come from another stake" do
@@ -197,7 +197,7 @@ class ParticipantImporterTest < ActiveSupport::TestCase
     luis = Participant.find_by!(first_name: "Luis")
 
     assert luis.consejero?
-    assert_equal [ nil, "Estaca León Nicaragua", "Barrio Sutiava", Date.new(2009, 8, 5) ],
+    assert_equal [ nil, "León", "Barrio Sutiava", Date.new(2009, 8, 5) ],
                  [ luis.stake, luis.other_stake, luis.other_ward, luis.birth_date ]
   end
 
