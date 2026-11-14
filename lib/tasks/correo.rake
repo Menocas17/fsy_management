@@ -14,4 +14,39 @@ namespace :correo do
     via = ActionMailer::Base.delivery_method == :apps_script ? "el Apps Script" : SmtpMail.settings[:address]
     puts "Enviado a #{destino} por #{via}."
   end
+
+  desc "Cruza el Excel del formulario de confirmación de correo con los consejeros: bin/rails 'correo:confirmar[archivo.xlsx]' (APLICAR=1 para guardarlo)"
+  task :confirmar, [ :archivo ] => :environment do |_, args|
+    abort "Indica el archivo: bin/rails 'correo:confirmar[respuestas.xlsx]'" if args[:archivo].blank?
+    abort "No existe el archivo #{args[:archivo]}" unless File.exist?(args[:archivo])
+
+    database = ActiveRecord::Base.connection_db_config.configuration_hash
+    puts "Base: #{database[:host] || "local"} / #{database[:database]} (#{Rails.env})", ""
+
+    confirmations = begin
+      EmailConfirmations.new(args[:archivo])
+    rescue EmailConfirmations::UnreadableFile => error
+      abort error.message
+    end
+
+    puts "#{confirmations.results.size} respuestas (la última de cada persona).", ""
+    confirmations.by_status.each do |status, results|
+      puts "#{EmailConfirmations::STATUSES.fetch(status)} (#{results.size}):"
+      results.each do |result|
+        who = result.participant ? result.participant.full_name : "—"
+        line = format("  fila %-3d %-34s → %-36s %s", result.row.number, result.row.name.truncate(34), result.row.email, who)
+        line += "  (#{result.detail})" if result.detail
+        puts line
+      end
+      puts ""
+    end
+
+    if confirmations.changes.empty?
+      puts "No hay correos que cambiar."
+    elsif ENV["APLICAR"] == "1"
+      puts "Listo: #{confirmations.run} correos cambiados (quedan en Historial)."
+    else
+      puts "#{confirmations.changes.size} correos cambiarían. No se guardó nada. Para guardarlo: APLICAR=1 bin/rails 'correo:confirmar[#{args[:archivo]}]'"
+    end
+  end
 end
