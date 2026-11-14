@@ -114,7 +114,7 @@ class ParticipantTest < ActiveSupport::TestCase
   test "staff may come from a stake that doesn't take part, written by hand; jóvenes may not" do
     maria = participants(:maria)
     assert maria.update(stake: Participant::OTHER_STAKE, other_stake: "Estaca Managua Sur", other_ward: "Barrio Altamira")
-    assert_equal [ nil, nil, "Estaca Managua Sur", "Barrio Altamira" ], [ maria.stake, maria.ward, maria.stake_name, maria.ward_name ]
+    assert_equal [ nil, nil, "Managua Sur", "Barrio Altamira" ], [ maria.stake, maria.ward, maria.stake_name, maria.ward_name ]
     assert_equal Participant::OTHER_STAKE, maria.stake_choice
 
     maria.update!(stake: "las_americas", ward: "las_mercedes")

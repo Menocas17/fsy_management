@@ -44,6 +44,35 @@ namespace :datos do
     end
   end
 
+  desc "Muestra (y con APLICAR=1 guarda) la estaca y el barrio en español y el obispo con un solo nombre por persona"
+  task normalizar_lugares: :environment do
+    database = ActiveRecord::Base.connection_db_config.configuration_hash
+    puts "Base: #{database[:host] || "local"} / #{database[:database]} (#{Rails.env})", ""
+
+    cleanup = PlaceNameCleanup.new
+    { other_stake: "Estaca escrita a mano", other_ward: "Barrio escrito a mano", bishop_email: "Correo del obispo" }.each do |field, label|
+      rows = cleanup.summary(field)
+      next if rows.empty?
+
+      puts "#{label} (#{rows.sum(&:last)} fichas):"
+      rows.each { |before, after, count| puts format("  %4d  %s → %s", count, before.presence || "(vacío)", after.presence || "(vacío)") }
+      puts ""
+    end
+    if cleanup.merged_bishops.any?
+      puts "Obispos (#{cleanup.merged_bishops.size} con más de una forma o que cambian de forma):"
+      cleanup.merged_bishops.each { |name, variants| puts "  #{name}  ←  #{variants.join(" | ")}" }
+      puts ""
+    end
+
+    if cleanup.changes.empty?
+      puts "No hay nada que normalizar."
+    elsif ENV["APLICAR"] == "1"
+      puts "Listo: #{cleanup.run} fichas normalizadas."
+    else
+      puts "#{cleanup.changes.size} fichas cambiarían. No se guardó nada. Para guardarlo: APLICAR=1 bin/rails datos:normalizar_lugares"
+    end
+  end
+
   desc "Borra todo como datos:reiniciar y carga la foto db/seed_data/evento.json, exactamente como quedó (conserva superadmins)"
   task sembrar: :environment do
     confirm_wipe!("sembrar", "SEMBRAR",

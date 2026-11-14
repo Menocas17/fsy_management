@@ -1,7 +1,7 @@
 # Los obispos de los consejeros y qué consejeros tiene cada uno, para escribirles o pedirles una recomendación.
 # Solo consejeros fuera de la reserva (el default_scope ya los deja fuera). El nombre del obispo es texto libre
-# (contact_info.bishop_name): «Obispo Pérez» y «obispo  perez» son el mismo, agrupados sin tildes ni mayúsculas,
-# y se muestra la forma más escrita. Los consejeros sin obispo van al final, para completarlos.
+# (contact_info.bishop_name): «Obispo Torres», «guillermo torres» y «Guillermo José Torres Molina» son el mismo
+# (BishopDirectory), y se muestra la forma más completa. Los consejeros sin obispo van al final, para completarlos.
 class BishopsReport < ApplicationReport
   filename_stem "obispos"
 
@@ -64,19 +64,13 @@ class BishopsReport < ApplicationReport
 
     # [{ name:, email:, counselors: }], ordenados por el nombre del obispo.
     def groups
-      @groups ||= counselors.select { |person| person.bishop_name.present? }
-                            .group_by { |person| ImportRowEvaluator.normalize(person.bishop_name) }
-                            .map { |key, people| { key: key, name: most_written(people.map { _1.bishop_name.squish }),
-                                                   email: most_written(people.filter_map { _1.bishop_email.presence&.strip }),
-                                                   counselors: people } }
-                            .sort_by { |group| group[:key] }
+      @groups ||= BishopDirectory.new(counselors).groups.map do |group|
+        { name: group.name, email: group.email, counselors: group.people }
+      end
     end
 
+    # «N/A» o «ninguno» cuentan como sin obispo.
     def without_bishop
-      @without_bishop ||= counselors.select { |person| person.bishop_name.blank? }
-    end
-
-    def most_written(values)
-      values.tally.max_by { |value, count| [ count, value ] }&.first
+      @without_bishop ||= counselors.select { |person| PlaceName.bishop_name(person.bishop_name).blank? }
     end
 end
