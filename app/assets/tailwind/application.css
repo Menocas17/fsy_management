@@ -871,6 +871,20 @@ html[data-page-loading] .page-loading > span {
   aspect-ratio: auto;
 }
 .scan-viewer:not([data-fullscreen]) [data-fullscreen-only] { display: none; }
+/* «Pantalla grande» del avance de la capacitación (expand_panel_controller.js): una capa fija sobre todo, para
+   proyectarla; en pantalla completa de verdad, la misma, sin el fondo negro del navegador. */
+.staff-progress-frame[data-expanded] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  padding: max(env(safe-area-inset-top), 16px) 16px max(env(safe-area-inset-bottom), 16px);
+  background: var(--color-canvas);
+}
+@media (min-width: 768px) {
+  .staff-progress-frame[data-expanded] { padding: 32px; }
+}
+.staff-progress-frame:fullscreen { background: var(--color-canvas); }
 /* «Últimos registrados» se llena solo (CheckinsController#broadcast_recent): nunca más de 10 (RECENT_LIMIT) y,
    con una fila, sin el estado vacío. */
 .recent-checkins > li:nth-child(n + 11) { display: none; }
