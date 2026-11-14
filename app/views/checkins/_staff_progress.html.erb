@@ -1,0 +1,50 @@
+<%# Cuántos consejeros y cuántos de logística ya marcaron su asistencia a la capacitación (Training#progress), con
+    quién falta. Solo para acceso total (checkins/index). Se reemplaza entera por Turbo Streams cada vez que alguien
+    se registra o se anula su registro (CheckinsController#broadcast_staff_progress), así que no depende de quién mira. %>
+<section id="staff_progress" class="<%= card_classes("p-5 md:p-6") %>" data-staff-progress
+         data-controller="details-memory" data-details-memory-key-value="staff-progress-<%= training.id %>">
+  <%= section_heading "Avance de la capacitación", "chart-column", tone: :indigo do %>
+    <span class="shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap text-label font-bold text-cat-green-ink" title="Se actualiza solo con cada escaneo">
+      <span class="size-2 rounded-full bg-cat-green-solid motion-safe:animate-pulse" aria-hidden="true"></span>
+      En vivo
+    </span>
+  <% end %>
+
+  <% groups = training.progress %>
+  <% if groups.any? %>
+    <ul class="space-y-5">
+      <% groups.each do |group| %>
+        <% done = group[:attended] == group[:expected] %>
+        <li data-progress-group="<%= group[:label].parameterize %>">
+          <div class="mb-2 flex items-baseline justify-between gap-3">
+            <span class="text-body font-bold text-ink-900"><%= group[:label] %></span>
+            <span class="text-label font-semibold text-ink-500 tabular-nums">
+              <span class="text-title font-extrabold text-ink-900" data-progress-attended><%= group[:attended] %></span>
+              de <span data-progress-expected><%= group[:expected] %></span> · <%= group[:percent] %> %
+            </span>
+          </div>
+          <div class="h-3 rounded-full overflow-hidden bg-canvas" role="progressbar" aria-label="<%= group[:label] %> registrados"
+               aria-valuemin="0" aria-valuemax="<%= group[:expected] %>" aria-valuenow="<%= group[:attended] %>">
+            <div class="h-full rounded-full transition-[width] duration-500 <%= done ? "bg-cat-green-solid" : "bg-cat-indigo-solid" %>"
+                 style="width: <%= group[:percent] %>%"></div>
+          </div>
+          <% if group[:missing].any? %>
+            <details class="group/missing mt-2" data-memory="<%= group[:label].parameterize %>">
+              <summary class="inline-flex items-center gap-1 text-label font-bold text-primary-600 dark:text-primary-300 cursor-pointer list-none">
+                Faltan <%= group[:missing].size %>
+                <%= icon "chevron-down", class: "size-3.5 transition-transform group-open/missing:rotate-180" %>
+              </summary>
+              <p class="mt-2 text-label leading-relaxed text-ink-700" data-progress-missing><%= group[:missing].join(", ") %></p>
+            </details>
+          <% else %>
+            <p class="mt-2 inline-flex items-center gap-1 text-label font-bold text-cat-green-ink">
+              <%= icon "circle-check-big", class: "size-3.5" %> Ya vinieron todos
+            </p>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-body text-ink-500">No hay consejeros ni logística en el staff todavía.</p>
+  <% end %>
+</section>

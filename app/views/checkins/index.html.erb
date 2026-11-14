@@ -5,6 +5,9 @@
 <% back_to_origin "Inicio", dashboard_path %>
 <% open = @window.open? %>
 <%= turbo_stream_from recent_stream if open %>
+<%# El avance por grupo de la capacitación, en vivo, solo para acceso total (checkins/_staff_progress). %>
+<% staff_progress = @training && Current.user.full_access? %>
+<%= turbo_stream_from @training, :staff_progress if staff_progress %>
 <%= render PageComponent.new(width: :page,
             data: (open ? { controller: "checkin-scanner",
                             checkin_scanner_roster_url_value: checkins_roster_path(training_id: @training&.id, return_to: params[:return_to].presence),
@@ -204,6 +207,11 @@
       </section>
     <% end %>
 
+    <div class="flex flex-col gap-5 min-w-0">
+    <% if staff_progress %>
+      <%= render "checkins/staff_progress", training: @training %>
+    <% end %>
+
     <section class="<%= card_classes("p-5 md:p-6") %>">
       <%= section_heading @training ? "Últimos en llegar" : "Últimos registrados", "clipboard-check", tone: :green do %>
         <%= link_to "Ver todos", registered_checkins_path(training_id: @training&.id), data: { all_checkins: true },
@@ -227,6 +235,7 @@
         <% end %>
       <% end %>
     </section>
+    </div>
   </div>
 
   <%# Finalizar el registro de llegadas abre a los jóvenes su compañía (CompanyReveal) y les avisa. Se puede
