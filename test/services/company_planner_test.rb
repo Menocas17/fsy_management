@@ -74,6 +74,27 @@ class CompanyPlannerTest < ActiveSupport::TestCase
     assert_equal [ young.map(&:id).sort, old.map(&:id).sort ], women
   end
 
+  test "rebuilding never piles a big ward above its fair share, even when it costs a pair elsewhere" do
+    # 7 de un barrio en 3 compañías: el reparto justo es 3 (7 ÷ 3, hacia arriba), nunca 4 en una.
+    7.times { |index| joven(15, %w[M H][index % 2], ward: "ducuali") }
+    8.times { |index| joven(15, %w[M H][index % 2], ward: WARDS[index % 4]) }
+
+    plan = CompanyPlanner.new(mode: "todos", companies: 3).call
+    assert_equal 3, plan.buckets.first.fair_share["ducuali"]
+    assert_operator plan.buckets.map { |bucket| bucket.members.count { _1.ward == "ducuali" } }.max, :<=, 3
+  end
+
+  test "the fair share leaves out the companies with a counselor of that ward" do
+    Participant.create!(first_name: "Con", last_name: "Sejero", age: 30, shirt_number: "m", gender: "H", rol: "consejero",
+                        stake: "bello_horizonte", ward: "ducuali", company: @first)
+    5.times { |index| joven(15, %w[M H][index % 2], ward: "ducuali") }
+    5.times { |index| joven(15, %w[M H][index % 2], ward: WARDS[index % 3]) }
+
+    plan = CompanyPlanner.new(mode: "todos", companies: 3).call
+    assert_equal 3, plan.buckets.first.fair_share["ducuali"], "5 entre las 2 compañías sin su consejero"
+    assert_equal 0, plan.counselor_ward_conflicts
+  end
+
   test "rebuilding keeps jóvenes away from a counselor of their ward when it can" do
     Participant.create!(first_name: "Con", last_name: "Sejero", age: 30, shirt_number: "m", gender: "H", rol: "consejero",
                         stake: "bello_horizonte", ward: "ducuali", company: @first)

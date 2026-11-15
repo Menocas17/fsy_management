@@ -51,8 +51,11 @@
     <section class="grid grid-cols-3 gap-3 md:gap-4" aria-label="Resumen de la propuesta">
       <%= render StatTileComponent.new(value: rebuild ? @plan.moves.size : @plan.placed_count, label: rebuild ? "Jóvenes que cambian" : "Jóvenes por ubicar",
             short_label: rebuild ? "Cambian" : "Por ubicar", icon: "users", tone: :green, value_data: { figure: "movidos" }) %>
-      <%= render StatTileComponent.new(value: @plan.repeated_wards, label: "Comparten barrio en su compañía", short_label: "Mismo barrio",
-            icon: "map-pin", tone: :amber, hint: "Con muchos de un barrio, algunos se repiten sí o sí.", value_data: { figure: "barrio" }) %>
+      <% top_ward, top_count, top_bucket = @plan.top_ward %>
+      <%= render StatTileComponent.new(value: top_count || 1, label: "Máximo de un mismo barrio en una compañía", short_label: "Mismo barrio",
+            icon: "map-pin", tone: :amber,
+            hint: top_ward ? "#{Participant.ward_label(top_ward)}, en la #{top_bucket.name}. Con muchos de un barrio, alguno se repite sí o sí." : "Ningún barrio se repite en una compañía.",
+            value_data: { figure: "barrio" }) %>
       <%= render StatTileComponent.new(value: @plan.counselor_ward_conflicts, label: "Con un consejero de su barrio", short_label: "Consejero",
             icon: "triangle-alert", tone: :rose, value_data: { figure: "consejero" }) %>
     </section>
@@ -89,8 +92,9 @@
             <% if arriving.positive? %>
               <%= render ChipComponent.new(label: rebuild ? "#{arriving} cambian" : "+#{arriving} sin compañía", tone: :primary) %>
             <% end %>
-            <% if bucket.repeated_wards.positive? %>
-              <%= render ChipComponent.new(label: "#{bucket.repeated_wards} comparten barrio", tone: :amber) %>
+            <% ward, count = bucket.top_ward %>
+            <% if ward %>
+              <%= render ChipComponent.new(label: "#{count} · #{Participant.ward_label(ward)}", tone: :amber) %>
             <% end %>
             <% if bucket.counselor_ward_conflicts.positive? %>
               <%= render ChipComponent.new(label: "#{bucket.counselor_ward_conflicts} con consejero de su barrio", tone: :rose) %>
