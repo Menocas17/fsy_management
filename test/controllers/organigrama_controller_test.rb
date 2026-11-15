@@ -27,6 +27,14 @@ class OrganigramaControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href^='#{company_path(@company)}?return_to=']", text: /Ver compañía/
   end
 
+  test "the consejeros asistentes hang from coordination, not from a branch" do
+    create_participant("Ana", "consejero_asistente", "M")
+    get organigrama_path
+
+    assert_select "[data-org-chart-target='viewport'] [data-node='coordinacion'] + ul [data-node='asistentes']", text: /Ana Prueba/
+    assert_select "[data-node='auxiliar'] [data-node='asistentes']", false
+  end
+
   test "general view heads both branches with the director couple inside the pan and zoom canvas" do
     get organigrama_path
 

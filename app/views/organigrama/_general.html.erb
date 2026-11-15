@@ -1,7 +1,7 @@
 <%
   logistics = @logistics.any? || @logistics_directors.any?
   # The logistica view never loads the company branch, so guard before touching those.
-  company_branch = @show_coordination && (@coordinators.any? || @auxiliar_companies.any? || @orphan_companies.any?)
+  company_branch = @show_coordination && (@coordinators.any? || @auxiliar_companies.any? || @orphan_companies.any? || @assistants.any?)
   # «arriba» (el consejero con las compañías cerradas): las compañías auxiliares sin sus compañías.
   bare = !@show_companies
   branches = company_branch || logistics
@@ -34,7 +34,7 @@
                     <% if company_branch %>
                       <li>
                         <%= render "organigrama/coordination_node", coordinators: @coordinators %>
-                        <% if @auxiliar_companies.any? || @orphan_companies.any? %>
+                        <% if @auxiliar_companies.any? || @orphan_companies.any? || @assistants.any? %>
                           <ul>
                             <%# Companies start collapsed: each auxiliary company opens its own branch, or the toolbar opens them all. %>
                             <% @auxiliar_companies.each do |auxiliar_company| %>
@@ -59,6 +59,9 @@
                                   <% end %>
                                 </ul>
                               </li>
+                            <% end %>
+                            <% if @assistants.any? %>
+                              <li><%= render "organigrama/assistants_node", assistants: @assistants %></li>
                             <% end %>
                           </ul>
                         <% end %>
@@ -164,6 +167,9 @@
                       <% end %>
                     </div>
                   </div>
+                <% end %>
+                <% if @assistants.any? %>
+                  <%= render "organigrama/assistants_node", assistants: @assistants %>
                 <% end %>
               </div>
             </div>

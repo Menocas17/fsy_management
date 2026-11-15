@@ -14,7 +14,8 @@ module OrganigramaHelper
   # Los datos de organigrama/_general, cargados desde la vista (dentro de su bloque de caché) para que una
   # visita con la caché llena no consulte nada de esto. Ambas ramas cuelgan de la pareja de directores; la
   # vista de logística deja solo esa rama, y «arriba» (el consejero con las compañías cerradas) quita las compañías
-  # y sus consejeros pero deja la coordinación y las compañías auxiliares.
+  # y sus consejeros pero deja la coordinación, las compañías auxiliares y los consejeros asistentes (que cuelgan de
+  # coordinación porque cubren en cualquier compañía, y no dicen ninguna).
   def load_general_organigrama
     @directors = Participant.director.with_attached_avatar.order(:gender, :first_name)
     @jovenes_counts = Participant.jovenes.where.not(company_id: nil).group(:company_id).count
@@ -26,6 +27,7 @@ module OrganigramaHelper
       @coordinators = Participant.coordinador.with_attached_avatar.order(:gender, :first_name)
       companies = @show_companies ? { companies: { counselors: Participant::AVATAR_PRELOAD } } : :companies
       @auxiliar_companies = AuxiliarCompany.in_company_order(AuxiliarCompany.includes({ auxiliars: Participant::AVATAR_PRELOAD }, companies))
+      @assistants = Participant.consejero_asistente.with_attached_avatar.order(:gender, :first_name, :last_name)
       @orphan_companies = @show_companies ? Company.where(auxiliar_company_id: nil).includes(counselors: Participant::AVATAR_PRELOAD).by_number : Company.none
     end
 
