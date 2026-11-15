@@ -37,6 +37,20 @@ class CompanyPlansControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "rebuilding from oldest to youngest keeps the order through preview and apply" do
+    sign_in_as(users(:one))
+
+    get company_plan_path(modo: "todos", companias: 2, orden: "desc")
+    assert_response :success
+    assert_select "select[name=orden] option[selected][value=desc]"
+    assert_select "form:has([data-company-plan-action='aplicar']) input[name=orden][value=desc]"
+
+    post company_plan_path, params: { modo: "todos", companias: 2, orden: "desc", huella: CompanyPlanner.fingerprint }
+    assert_match "de mayor a menor edad", AuditLog.where(category: :companias).last.summary
+    # juan (20 años) es el mayor: con «de mayor a menor» queda en la compañía 1.
+    assert_equal @first.id, participants(:juan).reload.company_id
+  end
+
   test "if something changed since the preview, it shows the new one instead of applying" do
     sign_in_as(users(:one))
 

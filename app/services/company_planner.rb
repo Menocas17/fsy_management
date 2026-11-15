@@ -7,9 +7,10 @@
 # - pendientes (el de siempre): solo los jóvenes sin compañía, en las compañías que ya hay, sin mover a nadie. Cada
 #   uno va a donde el sugeridor lo pondría, sin pasar del tamaño parejo (todos los jóvenes entre todas las compañías).
 # - todos: rehace el reparto entero en `companies` compañías y crea las que falten (numeradas después de la última).
-#   Ordena a las mujeres por edad y las corta en tantos tramos como compañías, lo mismo a los hombres, y la compañía 1
-#   recibe el tramo más joven de cada uno; después intercambia jóvenes del mismo género entre compañías cercanas
-#   mientras baje el costo, sobre todo para separar a los del mismo barrio.
+#   Ordena a las mujeres por edad (y fecha de nacimiento) y las corta en tantos tramos como compañías, lo mismo a los
+#   hombres, y la compañía 1 recibe el tramo más joven de cada uno (o el mayor, con order: "desc"); después intercambia
+#   jóvenes del mismo género entre compañías cercanas mientras baje el costo, sobre todo para separar a los del mismo
+#   barrio. Lo prueba en TRIALS órdenes de intercambio y se queda con el de menor costo.
 #
 # «Reordenar» es otra semilla: cambia el orden en que se reparten e intercambian. La misma semilla da siempre la
 # misma propuesta, y la primera (sin semilla) va en el orden natural.
@@ -24,7 +25,10 @@ class CompanyPlanner
 
   W = CompanySuggester
 
-  Member = Struct.new(:id, :name, :age, :gender, :ward, :company_id, keyword_init: true)
+  # Hacia dónde crecen las edades: asc = la compañía 1 recibe a los más jóvenes; desc = a los mayores.
+  ORDERS = %w[asc desc].freeze
+
+  Member = Struct.new(:id, :name, :age, :birth_date, :gender, :ward, :company_id, keyword_init: true)
 
   # Una compañía de la propuesta: la que ya existe (company) o la que se crearía (solo number).
   class Bucket
@@ -61,11 +65,12 @@ class CompanyPlanner
   end
 
   class Plan
-    attr_reader :mode, :seed, :buckets, :placed, :unplaced, :warnings
+    attr_reader :mode, :seed, :order, :buckets, :placed, :unplaced, :warnings
 
-    def initialize(mode:, seed:, buckets:, placed:, unplaced:, warnings:)
+    def initialize(mode:, seed:, buckets:, placed:, unplaced:, warnings:, order: "asc")
       @mode = mode
       @seed = seed
+      @order = order
       @buckets = buckets
       @placed = placed
       @unplaced = unplaced
@@ -133,15 +138,16 @@ class CompanyPlanner
     Company.any? ? Company.count : [ (Participant.joven.count / TARGET_SIZE.to_f).ceil, 1 ].max
   end
 
-  def initialize(mode: "pendientes", seed: nil, companies: nil)
+  def initialize(mode: "pendientes", seed: nil, companies: nil, order: "asc")
     @mode = MODES.include?(mode.to_s) ? mode.to_s : "pendientes"
+    @order = ORDERS.include?(order.to_s) ? order.to_s : "asc"
     @seed = seed&.to_i
     @company_count = companies.to_i.positive? ? companies.to_i : nil
   end
 
   def call
     @members = self.class.jovenes.map do |joven|
-      Member.new(id: joven.id, name: joven.full_name, age: joven.age, gender: joven.gender, ward: joven.ward, company_id: joven.company_id)
+      Member.new(id: joven.id, name: joven.full_name, age: joven.age, birth_date: joven.birth_date, gender: joven.gender, ward: joven.ward, company_id: joven.company_id)
     end
     @companies = Company.by_number.to_a
     @counselor_wards = Membership.where(associable_type: "Company", role: "consejero").joins(:participant)
@@ -172,7 +178,7 @@ class CompanyPlanner
         buckets
       end
       buckets = attempts.min_by { |candidate| candidate.sum(&:cost) }
-      Plan.new(mode: @mode, seed: @seed, buckets: buckets, placed: pending, unplaced: [], warnings: [])
+      Plan.new(mode: @mode, seed: @seed, order: @order, buckets: buckets, placed: pending, unplaced: [], warnings: [])
     end
 
     # Como el sugeridor: una compañía todavía sin jóvenes no tiene edad, y pesa AGE_UNKNOWN.
@@ -186,34 +192,46 @@ class CompanyPlanner
       end
     end
 
-    # Todo de nuevo: tramos de edad por género y después intercambios entre compañías cercanas.
+    # Todo de nuevo: tramos de edad por género y después intercambios entre compañías cercanas. Prueba TRIALS
+    # órdenes de intercambio (el primero, sin semilla, el natural) y se queda con el de menor costo.
     def rebuild
       count = @company_count || self.class.default_company_count
       warnings = []
       kept = @companies.first(count)
       last_number = @companies.filter_map(&:number).max || 0
-      buckets = kept.map { |company| Bucket.new(company: company, counselor_wards: @counselor_wards[company.id]) }
-      buckets += (1..(count - kept.size)).map { |offset| Bucket.new(number: last_number + offset) } if count > kept.size
       left_empty = @companies.drop(count)
       warnings << "#{left_empty.map(&:name).to_sentence(two_words_connector: " y ", last_word_connector: " y ")} " \
                   "#{left_empty.one? ? "queda" : "quedan"} sin jóvenes." if left_empty.any?
 
-      rng = random
       middle = @members.filter_map(&:age).sort.then { |ages| ages[ages.size / 2] }
       women = @members.select { |member| member.gender == "M" }
       men = @members.select { |member| member.gender == "H" }
       others = @members - women - men
-      deal(women, buckets, middle, rng, larger_first: true)
-      deal(men, buckets, middle, rng, larger_first: false)
-      deal(others, buckets, middle, rng, larger_first: true) if others.any?
-      improve(buckets, rng)
-      Plan.new(mode: @mode, seed: @seed, buckets: buckets, placed: @members, unplaced: [], warnings: warnings)
+      attempts = Array.new(TRIALS) do |index|
+        buckets = kept.map { |company| Bucket.new(company: company, counselor_wards: @counselor_wards[company.id], members: []) }
+        buckets += (1..(count - kept.size)).map { |offset| Bucket.new(number: last_number + offset, members: []) } if count > kept.size
+        # Los tramos se reparten en el orden pedido: de mayor a menor, la compañía 1 recibe el tramo de los mayores.
+        ordered = @order == "desc" ? buckets.reverse : buckets
+        rng = random(index)
+        shuffle = !@seed.nil? || index.positive?
+        deal(women, ordered, middle, rng, shuffle, larger_first: true)
+        deal(men, ordered, middle, rng, shuffle, larger_first: false)
+        deal(others, ordered, middle, rng, shuffle, larger_first: true) if others.any?
+        improve(ordered, rng, shuffle)
+        buckets
+      end
+      buckets = attempts.min_by { |candidate| candidate.sum(&:cost) }
+      Plan.new(mode: @mode, seed: @seed, order: @order, buckets: buckets, placed: @members, unplaced: [], warnings: warnings)
     end
 
-    # Por edad, en tramos parejos: el más joven a la compañía 1. Si no se reparten exacto, los tramos con uno de más
-    # van al principio para un género y al final para el otro, así las compañías quedan del mismo tamaño.
-    def deal(members, buckets, middle, rng, larger_first:)
-      sorted = members.sort_by { |member| [ member.age || middle || 0, (@seed ? rng.rand : 0), member.name ] }
+    # Por edad, en tramos parejos: el más joven al primero de `buckets`. Dentro de una misma edad manda la fecha de
+    # nacimiento (el que cumple después es más joven), así el corte entre dos compañías no queda a la suerte. Si no se
+    # reparten exacto, los tramos con uno de más van al principio para un género y al final para el otro, así las
+    # compañías quedan del mismo tamaño.
+    def deal(members, buckets, middle, rng, shuffle, larger_first:)
+      sorted = members.sort_by do |member|
+        [ member.age || middle || 0, -(member.birth_date&.jd || 0), (shuffle ? rng.rand : 0), member.name ]
+      end
       base, extra = sorted.size.divmod(buckets.size)
       sizes = Array.new(buckets.size) { |index| base + ((larger_first ? index < extra : index >= buckets.size - extra) ? 1 : 0) }
       buckets.zip(sizes).each { |bucket, size| bucket.members.concat(sorted.shift(size)) }
@@ -222,12 +240,12 @@ class CompanyPlanner
     # Intercambia dos jóvenes del mismo género entre compañías cercanas (REACH) cuando baja el costo de las dos.
     # Mismo género: el balance no cambia. El costo se calcula por diferencia (Tally), no compañía entera: son
     # cientos de miles de pruebas, y en el 0.1 de CPU de Render cada milisegundo aquí son diez allá.
-    def improve(buckets, rng)
+    def improve(buckets, rng, shuffle)
       tallies = buckets.to_h { |bucket| [ bucket, Tally.new(bucket) ] }
       PASSES.times do
         swapped = false
         pairs = (0...buckets.size).flat_map { |index| (1..REACH).filter_map { |step| [ index, index + step ] if index + step < buckets.size } }
-        pairs.shuffle!(random: rng) if @seed
+        pairs.shuffle!(random: rng) if shuffle
         pairs.each do |first, second|
           left, right = tallies[buckets[first]], tallies[buckets[second]]
           left.bucket.members.dup.each do |a|
@@ -309,6 +327,6 @@ class CompanyPlanner
     end
 
     def empty_plan(warning)
-      Plan.new(mode: @mode, seed: @seed, buckets: [], placed: [], unplaced: @members.select { |member| member.company_id.nil? }, warnings: [ warning ])
+      Plan.new(mode: @mode, seed: @seed, order: @order, buckets: [], placed: [], unplaced: @members.select { |member| member.company_id.nil? }, warnings: [ warning ])
     end
 end
