@@ -109,7 +109,7 @@ class Tutorial
     def own_steps
       case @participant.rol
       when "consejero" then practice_company ? [ step(:own_company, dashboard_path, target: "[data-tour='own']", action: :tap) ] : []
-      when "auxiliar" then practice_company ? [ step(:own_branch, dashboard_path, target: "[data-tour='own']", action: :tap) ] : []
+      when "auxiliar", "consejero_asistente" then practice_company ? [ step(:own_branch, dashboard_path, target: "[data-tour='own']", action: :tap) ] : []
       when "logistica"
         [ step(:own_area, dashboard_path, target: "[data-tour='own']") ]
       else [ step(:own_companies, dashboard_path, target: "[data-tour='own']") ]

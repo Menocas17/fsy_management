@@ -27,7 +27,7 @@ module DashboardHelper
     return nil if participant.nil?
 
     case participant.rol.to_s
-    when "auxiliar"
+    when "auxiliar", "consejero_asistente"
       # Con las compañías cerradas (CompanyReveal) no tiene compañía que abrir.
       return nil if Current.user.company_hidden?
 

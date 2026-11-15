@@ -103,13 +103,14 @@ class InfirmaryVisit < ApplicationRecord
     DISPOSITION_LABELS[disposition.to_s]
   end
 
-  # Quienes lo cuidan: los consejeros de su compañía y los auxiliares de su rama. A ellos les llega el aviso y
-  # ellos (además de enfermería y la dirección) leen las notas.
+  # Quienes lo cuidan: los consejeros de su compañía y los auxiliares y consejeros asistentes de su rama. A ellos
+  # les llega el aviso y ellos (además de enfermería y la dirección) leen las notas.
   def care_team
     company = participant.company
     return [] if company.nil?
 
-    (company.counselors.to_a + (company.auxiliar_company&.auxiliars.to_a)).uniq
+    branch = company.auxiliar_company
+    (company.counselors.to_a + branch&.auxiliars.to_a + branch&.assistant_counselors.to_a).uniq
   end
 
   private
