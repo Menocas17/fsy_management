@@ -37,8 +37,13 @@
         <%= form.label :companias, "Compañías", class: field_label_classes %>
         <%= form.number_field :companias, value: @plan.buckets.size, min: 1, max: 200, class: "#{field_input_classes} w-28" %>
       </div>
+      <div class="grow sm:grow-0">
+        <%= form.label :orden, "Edades", class: field_label_classes %>
+        <%= form.select :orden, [ [ "De menor a mayor", "asc" ], [ "De mayor a menor", "desc" ] ], { selected: @plan.order },
+              class: "#{field_select_classes} w-full sm:w-52" %>
+      </div>
       <%= form.submit "Ver propuesta", class: button_classes(:secondary) %>
-      <p class="basis-full text-label text-ink-500">Rehace el reparto de todos los jóvenes. Si pides más compañías de las que hay, se crean las que faltan (sin auxiliar ni comedor todavía); si pides menos, las últimas quedan sin jóvenes.</p>
+      <p class="basis-full text-label text-ink-500">Rehace el reparto de todos los jóvenes. <%= @plan.order == "desc" ? "La compañía 1 recibe a los mayores y la última a los más jóvenes." : "La compañía 1 recibe a los más jóvenes y la última a los mayores." %> Si pides más compañías de las que hay, se crean las que faltan (sin auxiliar ni comedor todavía); si pides menos, las últimas quedan sin jóvenes.</p>
     <% end %>
   <% end %>
 

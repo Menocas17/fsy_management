@@ -73,6 +73,26 @@ class Training < ApplicationRecord
     end.to_h
   end
 
+  # Los grupos de la barra de progreso de la página de Registro (checkins/_staff_progress), en este orden.
+  PROGRESS_GROUPS = [ "Consejeros", "Logística" ].freeze
+
+  # [{ label:, attended:, expected:, percent:, missing: [nombres] }] de PROGRESS_GROUPS, sin los grupos sin nadie.
+  # Los de reserva no cuentan (default_scope), ni como esperados ni como presentes.
+  def progress
+    present_ids = attendances.joins(:participant).pluck(:participant_id).to_set
+    people = self.class.expected.where(rol: PROGRESS_GROUPS.flat_map { ROLE_GROUPS.fetch(_1) })
+                                .order(:first_name, :last_name).select(:id, :first_name, :last_name, :rol).to_a
+
+    PROGRESS_GROUPS.filter_map do |label|
+      group = people.select { |person| ROLE_GROUPS.fetch(label).include?(person.rol) }
+      next if group.empty?
+
+      attended = group.count { |person| present_ids.include?(person.id) }
+      { label: label, attended: attended, expected: group.size, percent: (attended * 100.0 / group.size).floor,
+        missing: group.reject { |person| present_ids.include?(person.id) }.map(&:full_name) }
+    end
+  end
+
   def scan_window
     ScanWindow.for(self)
   end
