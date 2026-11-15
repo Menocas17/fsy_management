@@ -41,12 +41,43 @@ class AuxiliarCompaniesControllerTest < ActionDispatch::IntegrationTest
     get edit_auxiliar_company_path(@auxiliar_company)
 
     assert_response :success
-    assert_select "select#participant_id option[value='#{free_woman.id}']"
-    assert_select "select#participant_id option", text: /Pedro Prueba/, count: 0
+    assert_select "select#participant_id_auxiliar option[value='#{free_woman.id}']"
+    assert_select "select#participant_id_auxiliar option", text: /Pedro Prueba/, count: 0
 
     post assign_staff_auxiliar_company_path(@auxiliar_company), params: { participant_id: free_woman.id }
     assert_redirected_to edit_auxiliar_company_path(@auxiliar_company, anchor: "lideres")
     assert_equal "Asignó a Ana Prueba en la compañía auxiliar Auxiliar Alfa", AuditLog.recent.first.summary
+  end
+
+  test "consejeros asistentes are assigned to the auxiliary company, one man and one woman, apart from the auxiliares" do
+    assistant = create_staff("Rosa", "consejero_asistente", "M")
+    taken = create_staff("Otro", "consejero_asistente", "H")
+    AuxiliarCompany.create!(name: "Auxiliar Beta").memberships.create!(participant: taken)
+
+    get edit_auxiliar_company_path(@auxiliar_company)
+    assert_select "select#participant_id_consejero_asistente option[value='#{assistant.id}']"
+    assert_select "select#participant_id_consejero_asistente option", { text: /Otro Prueba/, count: 0 }, "ya tiene otra rama"
+    assert_select "select#participant_id_auxiliar option", text: /Rosa Prueba/, count: 0
+
+    post assign_staff_auxiliar_company_path(@auxiliar_company), params: { participant_id: assistant.id }
+    assert_equal [ assistant ], @auxiliar_company.reload.assistant_counselors.to_a
+    assert_equal [ @auxiliar ], @auxiliar_company.auxiliars.to_a, "no ocupa el lugar del coordinador auxiliar"
+
+    get auxiliar_company_path(@auxiliar_company)
+    assert_select "[data-leader-slot='consejero_asistente-M']", text: /Rosa Prueba/
+
+    second = create_staff("Lía", "consejero_asistente", "M")
+    membership = @auxiliar_company.memberships.build(participant: second)
+    assert_not membership.valid?, "1 mujer por rama"
+    assert_includes membership.errors.full_messages.to_sentence, "Ya hay consejero asistente mujer"
+  end
+
+  test "a consejero asistente who changes role lets go of their place in the auxiliary company" do
+    assistant = create_staff("Rosa", "consejero_asistente", "M")
+    @auxiliar_company.memberships.create!(participant: assistant)
+
+    assistant.update!(rol: "consejero")
+    assert_empty @auxiliar_company.reload.assistant_counselors
   end
 
   test "the form doesn't ask for coordinators: both look after every auxiliary company" do

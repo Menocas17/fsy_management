@@ -27,6 +27,16 @@ class OrganigramaControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href^='#{company_path(@company)}?return_to=']", text: /Ver compañía/
   end
 
+  test "a consejero asistente shows in their auxiliary company; one without a branch hangs from coordination" do
+    @auxiliar_company.memberships.create!(participant: create_participant("Ana", "consejero_asistente", "M"))
+    create_participant("Beto", "consejero_asistente", "H")
+    get organigrama_path
+
+    assert_select "[data-org-chart-target='viewport'] [data-node='auxiliar'] [data-node='asistentes-rama']", text: /Ana Prueba/
+    assert_select "[data-org-chart-target='viewport'] [data-node='coordinacion'] + ul [data-node='asistentes']", text: /Beto Prueba/
+    assert_select "[data-org-chart-target='viewport'] [data-node='asistentes']", text: /Ana Prueba/, count: 0
+  end
+
   test "general view heads both branches with the director couple inside the pan and zoom canvas" do
     get organigrama_path
 

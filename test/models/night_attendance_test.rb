@@ -51,7 +51,7 @@ class NightAttendanceTest < ActiveSupport::TestCase
     assert_equal Date.new(2027, 1, 15), NightAttendance.default_night(Time.zone.local(2027, 2, 1, 12))
   end
 
-  test "the 10 pm check sends one consolidated alert, once per night, to auxiliares, coordinators and directors" do
+  test "the 10 pm check sends one consolidated alert, once per night, to auxiliares, consejeros asistentes, coordinators and directors" do
     NightAttendance.new(company: @company, night_on: @night, gender: "H")
                    .record({ @juan.id => { status: "presente" }, @pedro.id => { status: "ausente", absence_reason: "enfermeria" } }, taken_by: nil)
     other = Company.create!(number: 4)
@@ -67,7 +67,7 @@ class NightAttendanceTest < ActiveSupport::TestCase
     assert_match "Compañía 3 · hombres: Pedro Prueba (Enfermería)", alert.body
     assert_match "Compañía 3 · mujeres: sin pasar", alert.body
     assert_match "Compañía 4 · mujeres: sin pasar", alert.body
-    assert_equal %w[auxiliar coordinador director], alert.target_roles
+    assert_equal %w[auxiliar consejero_asistente coordinador director], alert.target_roles
     assert alert.source_asistencia?
   end
 

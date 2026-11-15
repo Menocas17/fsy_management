@@ -131,7 +131,7 @@ module NavigationHelper
     when "consejero"
       company = participant.counselor_scope.first
       return { text: "Mi compañía", url: company_path(company), icon: "building-2" } if company
-    when "auxiliar"
+    when "auxiliar", "consejero_asistente"
       auxiliar_company = participant.auxiliar_scope[:auxiliar_company]
       return { text: "Compañías", url: auxiliar_company_path(auxiliar_company), icon: "building-2", locked: nav_lock_for("Compañías") } if auxiliar_company
     when "director_logistica"

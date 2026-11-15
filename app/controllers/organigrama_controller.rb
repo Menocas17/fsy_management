@@ -18,7 +18,7 @@ class OrganigramaController < ApplicationController
       @jovenes_counts = Participant.jovenes.where.not(company_id: nil).group(:company_id).count
       @my_companies = Company.where(id: my_company_ids)
                              .includes(counselors: Participant::AVATAR_PRELOAD,
-                                       auxiliar_company: { auxiliars: Participant::AVATAR_PRELOAD })
+                                       auxiliar_company: { auxiliars: Participant::AVATAR_PRELOAD, assistant_counselors: Participant::AVATAR_PRELOAD })
                              .by_number
     else
       # Todo el evento y la rama de logística son lo mismo para todos: van en caché con esta versión, y sus
@@ -37,7 +37,7 @@ class OrganigramaController < ApplicationController
         [ participant.company_id ].compact
       when "coordinador"
         Company.where(auxiliar_company_id: AuxiliarCompany.coordinated_by(participant).select(:id)).pluck(:id)
-      when "consejero", "auxiliar"
+      when "consejero", "auxiliar", "consejero_asistente"
         participant.companies.pluck(:id) +
           Company.where(auxiliar_company_id: participant.auxiliar_companies.select(:id)).pluck(:id)
       else

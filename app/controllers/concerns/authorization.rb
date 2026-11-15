@@ -32,8 +32,8 @@ module Authorization
   # Participantes ---------------------------------------------------------------
   # La cadena de mando: el director de logística manda sobre su comité, logística con la bandera Registro sobre
   # los jóvenes,
-  # el auxiliar sobre los jóvenes de su rama, el consejero sobre los de su compañía y el consejero asistente sobre
-  # los de todas. Todos sobre su propia ficha.
+  # el auxiliar y el consejero asistente sobre los jóvenes de su rama y el consejero sobre los de su compañía. Todos
+  # sobre su propia ficha.
   # Un joven de práctica (tutorial) no lo edita, borra ni asigna nadie: solo se mira.
   def can_edit_participant?(participant)
     return false if Current.user.nil? || participant.nil? || participant.practice?
@@ -46,9 +46,8 @@ module Authorization
     case actor.rol.to_s
     when "director_logistica" then participant.logistica? || participant.director_logistica?
     when "logistica"          then Current.user.checkin_member? && participant.joven?
-    when "auxiliar"           then participant.joven? && actor.auxiliar_scope[:companies].map(&:id).include?(participant.company_id)
+    when "auxiliar", "consejero_asistente" then participant.joven? && actor.auxiliar_scope[:companies].map(&:id).include?(participant.company_id)
     when "consejero"          then participant.joven? && actor.counselor_scope.map(&:id).include?(participant.company_id)
-    when "consejero_asistente" then participant.joven? && actor.care_company_ids.include?(participant.company_id)
     else false
     end
   end
@@ -86,7 +85,7 @@ module Authorization
     return :none if actor.nil?
 
     case actor.rol.to_s
-    when "auxiliar"  then actor.auxiliar_scope[:companies].include?(company) ? :branch : :none
+    when "auxiliar", "consejero_asistente" then actor.auxiliar_scope[:companies].include?(company) ? :branch : :none
     when "consejero" then actor.counselor_scope.include?(company) ? :name : :none
     else :none
     end
@@ -100,13 +99,14 @@ module Authorization
     %i[full branch].include?(company_edit_level(company))
   end
 
-  # El auxiliar solo renombra su propia compañía auxiliar; coordinadores y auxiliares los asigna quien tiene acceso total.
+  # El auxiliar (y el consejero asistente) solo renombra su propia compañía auxiliar; coordinadores, auxiliares y
+  # consejeros asistentes los asigna quien tiene acceso total.
   def auxiliar_company_edit_level(auxiliar_company)
     return :none if Current.user.nil? || auxiliar_company.nil?
     return :full if full_company_access?
 
     actor = Current.user.participant
-    actor&.auxiliar? && actor.auxiliar_companies.include?(auxiliar_company) ? :name : :none
+    actor&.branch_staff? && actor.auxiliar_companies.include?(auxiliar_company) ? :name : :none
   end
 
   def can_edit_auxiliar_company?(auxiliar_company)
@@ -161,15 +161,14 @@ module Authorization
 
   # Qué lista de esta compañía le toca pasar a quien entra, o nil: el consejero, la de su género en su
   # compañía; el auxiliar, la de su género en las compañías de su rama (cuando falta el consejero); el consejero
-  # asistente, la de su género en cualquiera.
+  # asistente, igual que el auxiliar.
   def night_attendance_gender_for(company)
     actor = Current.user&.participant
     return if actor.nil? || company.nil? || actor.gender.blank?
 
     in_reach = case actor.rol.to_s
     when "consejero" then actor.counselor_scope.include?(company)
-    when "auxiliar"  then actor.auxiliar_scope[:companies].include?(company)
-    when "consejero_asistente" then true
+    when "auxiliar", "consejero_asistente" then actor.auxiliar_scope[:companies].include?(company)
     else false
     end
     actor.gender if in_reach
@@ -260,7 +259,7 @@ module Authorization
     can_operate_infirmary? || (visit.announced_by_id.present? && visit.announced_by_id == Current.user&.participant_id)
   end
 
-  # Si quien entra cuida a este joven: es consejero de su compañía, auxiliar de su rama o consejero asistente
+  # Si quien entra cuida a este joven: es consejero de su compañía, o auxiliar o consejero asistente de su rama
   # (Participant#care_company_ids). El tablero lo pregunta por cada tarjeta, así que las compañías a su cargo se
   # buscan una vez por página.
   def infirmary_care_team?(joven)
@@ -346,8 +345,8 @@ module Authorization
   end
 
   # Assignments follow the same chain of command as the companies: the director couple and the coordinators
-  # reach everybody, an auxiliar reaches their branch, a consejero their own company, a consejero asistente any
-  # company, and the logistics director their own team.
+  # reach everybody, an auxiliar reaches their branch, a consejero their own company, a consejero asistente
+  # their branch (like the auxiliar), and the logistics director their own team.
   def can_assign_to?(participant)
     return false if Current.user.nil? || participant.nil? || participant.practice?
     return true if full_company_access?
@@ -358,13 +357,11 @@ module Authorization
     case actor.rol.to_s
     when "director_logistica"
       participant.logistica? || participant.director_logistica?
-    when "auxiliar"
+    when "auxiliar", "consejero_asistente"
       scope = actor.auxiliar_scope
       scope[:companies].map(&:id).include?(participant.company_id) || scope[:counselors].include?(participant)
     when "consejero"
       actor.counselor_scope.map(&:id).include?(participant.company_id)
-    when "consejero_asistente"
-      actor.care_company_ids.include?(participant.company_id)
     else
       false
     end

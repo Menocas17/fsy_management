@@ -1,5 +1,6 @@
 <%
   auxiliars = auxiliar_company.auxiliars.sort_by { |auxiliar| auxiliar.gender == "H" ? 0 : 1 }
+  assistants = auxiliar_company.assistant_counselors.sort_by { |assistant| assistant.gender == "H" ? 0 : 1 }
   numbers = auxiliar_company.company_numbers_label
   # Sin sus compañías (el consejero con las compañías cerradas): ni cuáles son, ni el enlace, ni el desplegable.
   bare = local_assigns.fetch(:bare, false)
@@ -24,6 +25,19 @@
       <p class="text-label font-semibold text-ink-500">Sin coordinadores auxiliares asignados</p>
     <% end %>
   </div>
+  <% if assistants.any? %>
+    <div class="mt-2.5 pt-2 border-t border-line-soft" data-node="asistentes-rama">
+      <p class="text-meta font-bold tracking-[.08em] uppercase text-ink-500">Consejeros asistentes</p>
+      <div class="mt-1.5 space-y-1.5">
+        <% assistants.each do |assistant| %>
+          <div class="flex items-center gap-2">
+            <%= render(AvatarComponent.new(participant: assistant, size: :sm)) %>
+            <p class="text-label font-semibold text-ink-700"><%= assistant.full_name %></p>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
   <% unless bare %>
     <%= link_to auxiliar_company_path(auxiliar_company, return_to: return_here),
           class: "mt-2.5 pt-2 flex items-center gap-1 border-t border-line-soft text-meta font-bold text-primary-600 dark:text-primary-300 hover:underline" do %>

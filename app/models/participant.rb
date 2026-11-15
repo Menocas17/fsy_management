@@ -18,9 +18,9 @@ class Participant < ApplicationRecord
   # solo el módulo Reserva (ReservesController, acceso total) los carga, con Participant.in_reserve.
   default_scope { where(practice: false, reserved_at: nil) }
 
-  # consejero_asistente: el comodín que cubre donde haga falta (reemplaza a un consejero en cualquier compañía). No
-  # está en ninguna compañía ni rama: cuida a los jóvenes de todas como el auxiliar a los de su rama (care_company_ids),
-  # sin editar compañías ni su personal, y con las compañías cerradas no las ve, como el resto del staff.
+  # consejero_asistente: cubre donde falte un consejero en las compañías de su rama. Se asigna a una compañía
+  # auxiliar como el coordinador auxiliar (1 hombre y 1 mujer por rama) y tiene sus mismos permisos sobre esa rama
+  # (auxiliar_scope); lo único distinto es que con las compañías cerradas no las ve, como el resto del staff.
   enum :rol, { director: 0, coordinador: 1, auxiliar: 2, consejero: 3, logistica: 5, joven: 6, director_logistica: 7,
                consejero_asistente: 8 }
 
@@ -123,13 +123,15 @@ class Participant < ApplicationRecord
                                           (will_save_change_to_company_id? || will_save_change_to_rol? || will_save_change_to_gender?) }
   # El auxiliar ocupa la plaza de su género en su compañía auxiliar: si cambia de género, la otra tiene que estar libre
   # (sin esto, el índice único de la base respondía con un error 500).
-  validate :auxiliar_slot_free, if: -> { auxiliar? && persisted? && will_save_change_to_gender? }
+  validate :branch_slot_free, if: -> { branch_staff? && persisted? && will_save_change_to_gender? }
   # Quien deja de ser consejero por otro rol del staff ya no es de esa compañía (el joven sí conserva la suya).
   before_save -> { self.company_id = nil }, if: -> { will_save_change_to_rol? && rol_was == "consejero" && !joven? }
   after_save :sync_counselor_membership, if: -> { saved_change_to_company_id? || saved_change_to_rol? }
   # Y quien deja de ser auxiliar suelta su plaza en la compañía auxiliar: si no, quedaba ocupada por alguien que ya
   # no aparecía y no se podía asignar a otro («Ya hay auxiliar hombre»).
+  # Lo mismo el consejero asistente, y quien pasa de uno al otro: la plaza era del rol que tenía.
   after_save -> { memberships.where(role: :auxiliar).destroy_all }, if: -> { saved_change_to_rol? && !auxiliar? }
+  after_save -> { memberships.where(role: :consejero_asistente).destroy_all }, if: -> { saved_change_to_rol? && !consejero_asistente? }
 
   # Cédula: se guarda en mayúsculas y sin guiones ni espacios (001-010190-0001A → 0010101900001A), así
   # la misma cédula escrita de dos formas es la misma. formatted_identity_document le devuelve los guiones.
@@ -185,8 +187,13 @@ class Participant < ApplicationRecord
   def practice_company
     case rol
     when "consejero" then counselor_scope.first
-    when "auxiliar"  then auxiliar_scope[:companies].first
+    when "auxiliar", "consejero_asistente" then auxiliar_scope[:companies].first
     end
+  end
+
+  # Los que son de una compañía auxiliar y no de una compañía: el coordinador auxiliar y el consejero asistente.
+  def branch_staff?
+    auxiliar? || consejero_asistente?
   end
 
   # La reserva: solo los consejeros entran. Al entrar dejan su compañía (su lugar en el personal queda libre),
@@ -364,7 +371,7 @@ class Participant < ApplicationRecord
     where(rol: rol).includes(:user, :logistics_area, :auxiliar_companies).order(:id).min_by do |participant|
       in_place = case rol.to_s
       when "consejero" then participant.counselor_scope.any?
-      when "auxiliar"  then participant.auxiliar_companies.any?
+      when "auxiliar", "consejero_asistente" then participant.auxiliar_companies.any?
       when "logistica" then participant.logistics_area.present?
       when "joven"     then participant.company_id.present?
       else true
@@ -433,7 +440,7 @@ class Participant < ApplicationRecord
     AuxiliarCompany.for_coordinator(self)
   end
 
-  # 2) Auxiliar: the AuxiliarCompany it belongs to, its standard Companies, and
+  # 2) Auxiliar (y consejero asistente): the AuxiliarCompany it belongs to, its standard Companies, and
   #    the counselors staffed in those companies.
   #    Los permisos lo consultan varias veces por página: se calcula una vez por objeto (reload lo vuelve a armar).
   def auxiliar_scope
@@ -445,12 +452,11 @@ class Participant < ApplicationRecord
   end
 
   # Las compañías de cuyos jóvenes cuida (fichas, Conteo, Enfermería, asignaciones): el consejero la suya, el auxiliar
-  # las de su rama y el consejero asistente todas, porque cubre donde haga falta. nil para los demás roles.
+  # y el consejero asistente las de su rama. nil para los demás roles.
   def care_company_ids
     @care_company_ids ||= case rol
     when "consejero" then counselor_scope.map(&:id)
-    when "auxiliar" then auxiliar_scope[:companies].map(&:id)
-    when "consejero_asistente" then Company.ids
+    when "auxiliar", "consejero_asistente" then auxiliar_scope[:companies].map(&:id)
     end
   end
 
@@ -522,13 +528,13 @@ class Participant < ApplicationRecord
                         "Quítalo primero desde la compañía.")
     end
 
-    def auxiliar_slot_free
-      taken = Membership.where(role: :auxiliar, gender: Participant.genders[gender]).where.not(participant_id: id)
-                        .where(associable_type: "AuxiliarCompany", associable_id: memberships.where(role: :auxiliar).select(:associable_id))
+    def branch_slot_free
+      taken = Membership.where(role: rol, gender: Participant.genders[gender]).where.not(participant_id: id)
+                        .where(associable_type: "AuxiliarCompany", associable_id: memberships.where(role: rol).select(:associable_id))
                         .includes(:participant).first
       return unless taken
 
-      errors.add(:base, "#{taken.associable.name} ya tiene coordinador auxiliar #{gender == 'M' ? 'mujer' : 'hombre'}: #{taken.participant.full_name}. " \
+      errors.add(:base, "#{taken.associable.name} ya tiene #{role_label.downcase} #{gender == 'M' ? 'mujer' : 'hombre'}: #{taken.participant.full_name}. " \
                         "Quítalo primero desde la compañía auxiliar.")
     end
 
