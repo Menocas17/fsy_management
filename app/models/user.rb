@@ -160,7 +160,7 @@ class User < ApplicationRecord
   # que administra su propio comité. Un miembro raso de logística no administra a nadie.
   # Quien puede delegar asignaciones (Authorization#can_assign_to?) y seguirlas en /asignaciones.
   def assignment_delegator?
-    full_access? || %w[director_logistica auxiliar consejero].include?(participant&.rol.to_s)
+    full_access? || %w[director_logistica auxiliar consejero consejero_asistente].include?(participant&.rol.to_s)
   end
 
   def admin_or_staff_manager?
@@ -280,7 +280,7 @@ class User < ApplicationRecord
   # El panel de la asistencia nocturna: dirección, coordinadores, auxiliares y el director de logística.
   # Pasarla es de los consejeros (y del auxiliar, si falta el consejero): Authorization#night_attendance_gender_for.
   def night_attendance_viewer?
-    full_access? || participant&.auxiliar? || participant&.director_logistica? || false
+    full_access? || participant&.auxiliar? || participant&.consejero_asistente? || participant&.director_logistica? || false
   end
 
   def reports_viewer?

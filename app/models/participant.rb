@@ -18,11 +18,16 @@ class Participant < ApplicationRecord
   # solo el módulo Reserva (ReservesController, acceso total) los carga, con Participant.in_reserve.
   default_scope { where(practice: false, reserved_at: nil) }
 
-  enum :rol, { director: 0, coordinador: 1, auxiliar: 2, consejero: 3, logistica: 5, joven: 6, director_logistica: 7 }
+  # consejero_asistente: el comodín que cubre donde haga falta (reemplaza a un consejero en cualquier compañía). No
+  # está en ninguna compañía ni rama: cuida a los jóvenes de todas como el auxiliar a los de su rama (care_company_ids),
+  # sin editar compañías ni su personal, y con las compañías cerradas no las ve, como el resto del staff.
+  enum :rol, { director: 0, coordinador: 1, auxiliar: 2, consejero: 3, logistica: 5, joven: 6, director_logistica: 7,
+               consejero_asistente: 8 }
 
   ROLE_LABELS = {
     "director" => "Director", "coordinador" => "Coordinador", "auxiliar" => "Coordinador auxiliar", "consejero" => "Consejero",
-    "logistica" => "Logística", "director_logistica" => "Director de logística", "joven" => "Joven"
+    "consejero_asistente" => "Consejero asistente", "logistica" => "Logística", "director_logistica" => "Director de logística",
+    "joven" => "Joven"
   }.freeze
   enum :stake, { bello_horizonte: 0, las_americas: 1, villa_flor: 2, puerto_cabezas: 3 }
   # Los nombres del barrio y de su estaca se repiten (Barrio Villa Flor en la Estaca Villa Flor), así que los
@@ -236,7 +241,7 @@ class Participant < ApplicationRecord
   end
 
   scope :jovenes, -> { where(rol: "joven") }
-  scope :staff,   -> { where(rol: [ "logistica", "director_logistica", "coordinador", "director", "consejero", "auxiliar" ]) }
+  scope :staff,   -> { where(rol: [ "logistica", "director_logistica", "coordinador", "director", "consejero", "auxiliar", "consejero_asistente" ]) }
   scope :search_by_name, ->(query) { where("first_name ILIKE :q OR last_name ILIKE :q", q: "%#{query}%") if query.present? }
   # Nombre y apellido juntos, sin importar tildes ni mayúsculas: «ana perez» encuentra a Ana Pérez.
   scope :search_full_name, ->(query) {
@@ -351,7 +356,7 @@ class Participant < ApplicationRecord
   end
 
   # Los roles que el superadmin puede probar con «Ver como».
-  VIEW_AS_ROLES = %w[director coordinador director_logistica logistica auxiliar consejero joven].freeze
+  VIEW_AS_ROLES = %w[director coordinador director_logistica logistica auxiliar consejero consejero_asistente joven].freeze
 
   # Una ficha que muestre bien el rol: primero las que ya tienen cuenta, y entre ellas las que tienen a quién
   # mandar (el consejero su compañía, el auxiliar su rama, logística su área).
@@ -439,7 +444,18 @@ class Participant < ApplicationRecord
     end
   end
 
+  # Las compañías de cuyos jóvenes cuida (fichas, Conteo, Enfermería, asignaciones): el consejero la suya, el auxiliar
+  # las de su rama y el consejero asistente todas, porque cubre donde haga falta. nil para los demás roles.
+  def care_company_ids
+    @care_company_ids ||= case rol
+    when "consejero" then counselor_scope.map(&:id)
+    when "auxiliar" then auxiliar_scope[:companies].map(&:id)
+    when "consejero_asistente" then Company.ids
+    end
+  end
+
   def reload(*)
+    @care_company_ids = nil
     @auxiliar_scope = nil
     @counselor_scope = nil
     super

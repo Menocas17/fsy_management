@@ -13,6 +13,7 @@ class ViewAsControllerTest < ActionDispatch::IntegrationTest
     @branch.memberships.create!(participant: @auxiliar)
     @director = person("Dir", "director", "H")
     @coordinator = person("Cora", "coordinador", "M")
+    @assistant = person("Ana", "consejero_asistente", "M")
     @logistics_director = person("Lalo", "director_logistica", "H")
     @registrar = person("Rita", "logistica", "M", logistics_area: LogisticsArea.create!(name: "Registro", checkin: true))
     @nurse = person("Patricia", "logistica", "M", logistics_area: LogisticsArea.create!(name: "Enfermería", nursing: true))
