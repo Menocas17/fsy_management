@@ -6,19 +6,19 @@ Construida con **Ruby on Rails 8** + **Hotwire** (Turbo + Stimulus) + **Tailwind
 
 ## Stack
 
-| Capa | Tecnología |
-|------|-----------|
-| Lenguaje / Framework | Ruby 4.0.6 / Rails 8.1.3 |
-| Base de datos | PostgreSQL (`pgcrypto`, IDs UUID) |
-| Frontend | Hotwire (Turbo + Stimulus), Import Maps, Tailwind CSS v4 |
-| Componentes | ViewComponent |
-| Iconos / Gráficos | Rails Icons (Lucide), Chartkick |
-| Jobs en background | Solid Queue (BD de cola separada) |
-| Cache / Cable | Solid Cache / Solid Cable (prod), memoria (dev) |
-| Autenticación | `has_secure_password` + sesiones por cookie firmada (concern `Authentication`) |
-| Autorización | concern `Authorization` (por rol) |
-| Deploy | Render (Docker) + Neon + Cloudflare R2 + Brevo, CI/CD GitHub Actions |
-| Tests | Minitest + Capybara/Selenium |
+| Capa                 | Tecnología                                                                     |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Lenguaje / Framework | Ruby 4.0.6 / Rails 8.1.3                                                       |
+| Base de datos        | PostgreSQL (`pgcrypto`, IDs UUID)                                              |
+| Frontend             | Hotwire (Turbo + Stimulus), Import Maps, Tailwind CSS v4                       |
+| Componentes          | ViewComponent                                                                  |
+| Iconos / Gráficos    | Rails Icons (Lucide), Chartkick                                                |
+| Jobs en background   | Solid Queue (BD de cola separada)                                              |
+| Cache / Cable        | Solid Cache / Solid Cable (prod), memoria (dev)                                |
+| Autenticación        | `has_secure_password` + sesiones por cookie firmada (concern `Authentication`) |
+| Autorización         | concern `Authorization` (por rol)                                              |
+| Deploy               | Render (Docker) + Neon + Cloudflare R2 + Brevo, CI/CD GitHub Actions           |
+| Tests                | Minitest + Capybara/Selenium                                                   |
 
 ## Requisitos
 
@@ -29,26 +29,32 @@ Construida con **Ruby on Rails 8** + **Hotwire** (Turbo + Stimulus) + **Tailwind
 ## Puesta en marcha (desarrollo)
 
 **1. Instalar dependencias:**
+
 ```bash
 bundle install
 ```
 
 **2. Crear y preparar las bases de datos** (incluye la BD primaria y la de cola de Solid Queue):
+
 ```bash
 bin/rails db:prepare
 bin/rails db:schema:load:queue   # carga el esquema de Solid Queue (11 tablas)
 ```
+
 > Si el segundo comando falla por que no existe la BD de cola, primero: `bin/rails db:create`.
 
 **3. Arrancar el servidor + Tailwind + worker de cola:**
+
 ```bash
 bin/dev
 ```
+
 > `bin/dev` levanta `web` (rails server), `css` (Tailwind watch) y `worker` (Solid Queue).
 > El worker es **necesario** para que los avatares `preprocessed` (miniaturas) y los emails en
 > background (`deliver_later`) se procesen.
 
 Comandos manuales alternativos:
+
 ```bash
 bin/rails server               # solo web
 bin/rails solid_queue:start    # solo worker de cola
@@ -66,7 +72,7 @@ bin/rubocop --no-server        # lint (Rails Omakase)
 ## Modelos principales
 
 - **Participant** — joven o personal; enums para `rol`, `stake` (estaca), `ward` (barrio), `shirt_number` (talla), `gender` (género); columnas `jsonb` vía `store_accessor` (contacto, responsable, médico) y avatar con variantes (`thumb`/`preview`, preprocesadas). Pertenece a una `Company` opcional y participa en `memberships`.
-- **Company / AuxiliarCompany** — estructura jerárquica: una `AuxiliarCompany` está supervisada por un `Coordinator` (rol del participante) y agrupa *N* `Company` estándar. Cada `Company` pertence a su `AuxiliarCompany` (`auxiliar_company_id`) y se cubre con consejeros/auxiliares.
+- **Company / AuxiliarCompany** — estructura jerárquica: una `AuxiliarCompany` está supervisada por un `Coordinator` (rol del participante) y agrupa _N_ `Company` estándar. Cada `Company` pertence a su `AuxiliarCompany` (`auxiliar_company_id`) y se cubre con consejeros/auxiliares.
 - **Membership** — unión polimórfica (`associable`: `Company` o `AuxiliarCompany`) entre una compañía y un `Participant`. Guarda `role` (derivado de `participant.rol`) y `gender` (copia de `participant.gender`); el índice único `(associable_type, associable_id, role, gender)` impide más de un hombre y una mujer por rol/compañía.
 - **User** — cuenta con `has_secure_password`, vinculada a un `Participant` (opcional). Roles derivados del participante.
 - **Session** — sesión persistente por usuario.
@@ -97,3 +103,5 @@ app/javascript/controllers/      # Stimulus (avatar, confirm, dialog, mobile_men
 render.yaml                # despliegue en Render (Blueprint)
 Procfile.dev               # web + css + worker para desarrollo
 ```
+
+Resize
