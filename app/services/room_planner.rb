@@ -23,7 +23,7 @@ class RoomPlanner
   STAFF_ROOM_FROM = 3
   GENDERS = %w[M H].freeze
   COUNSELOR_ROLES = %w[consejero].freeze
-  COORDINATION_ROLES = %w[coordinador auxiliar].freeze
+  COORDINATION_ROLES = %w[coordinador auxiliar consejero_asistente].freeze
   LOGISTICS_ROLES = %w[logistica].freeze
   COUPLES = { direccion: "director", logistica: "director_logistica" }.freeze
   # El ordenamiento acomoda a todos los roles, sin excepción.

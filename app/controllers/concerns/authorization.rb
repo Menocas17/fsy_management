@@ -32,7 +32,8 @@ module Authorization
   # Participantes ---------------------------------------------------------------
   # La cadena de mando: el director de logística manda sobre su comité, logística con la bandera Registro sobre
   # los jóvenes,
-  # el auxiliar sobre los jóvenes de su rama y el consejero sobre los de su compañía. Todos sobre su propia ficha.
+  # el auxiliar sobre los jóvenes de su rama, el consejero sobre los de su compañía y el consejero asistente sobre
+  # los de todas. Todos sobre su propia ficha.
   # Un joven de práctica (tutorial) no lo edita, borra ni asigna nadie: solo se mira.
   def can_edit_participant?(participant)
     return false if Current.user.nil? || participant.nil? || participant.practice?
@@ -47,6 +48,7 @@ module Authorization
     when "logistica"          then Current.user.checkin_member? && participant.joven?
     when "auxiliar"           then participant.joven? && actor.auxiliar_scope[:companies].map(&:id).include?(participant.company_id)
     when "consejero"          then participant.joven? && actor.counselor_scope.map(&:id).include?(participant.company_id)
+    when "consejero_asistente" then participant.joven? && actor.care_company_ids.include?(participant.company_id)
     else false
     end
   end
@@ -158,7 +160,8 @@ module Authorization
   end
 
   # Qué lista de esta compañía le toca pasar a quien entra, o nil: el consejero, la de su género en su
-  # compañía; el auxiliar, la de su género en las compañías de su rama (cuando falta el consejero).
+  # compañía; el auxiliar, la de su género en las compañías de su rama (cuando falta el consejero); el consejero
+  # asistente, la de su género en cualquiera.
   def night_attendance_gender_for(company)
     actor = Current.user&.participant
     return if actor.nil? || company.nil? || actor.gender.blank?
@@ -166,6 +169,7 @@ module Authorization
     in_reach = case actor.rol.to_s
     when "consejero" then actor.counselor_scope.include?(company)
     when "auxiliar"  then actor.auxiliar_scope[:companies].include?(company)
+    when "consejero_asistente" then true
     else false
     end
     actor.gender if in_reach
@@ -256,18 +260,15 @@ module Authorization
     can_operate_infirmary? || (visit.announced_by_id.present? && visit.announced_by_id == Current.user&.participant_id)
   end
 
-  # Si quien entra cuida a este joven: es consejero de su compañía o auxiliar de su rama. El tablero lo
-  # pregunta por cada tarjeta, así que las compañías a su cargo se buscan una vez por página.
+  # Si quien entra cuida a este joven: es consejero de su compañía, auxiliar de su rama o consejero asistente
+  # (Participant#care_company_ids). El tablero lo pregunta por cada tarjeta, así que las compañías a su cargo se
+  # buscan una vez por página.
   def infirmary_care_team?(joven)
     return false if joven&.company_id.nil?
 
     @infirmary_care_company_ids ||= begin
       actor = Current.user&.participant
-      case actor&.rol.to_s
-      when "consejero" then actor.counselor_scope.map(&:id)
-      when "auxiliar"  then actor.auxiliar_scope[:companies].map(&:id)
-      else []
-      end
+      actor&.care_company_ids || []
     end
     @infirmary_care_company_ids.include?(joven.company_id)
   end
@@ -345,8 +346,8 @@ module Authorization
   end
 
   # Assignments follow the same chain of command as the companies: the director couple and the coordinators
-  # reach everybody, an auxiliar reaches their branch, a consejero their own company, and the logistics
-  # director their own team.
+  # reach everybody, an auxiliar reaches their branch, a consejero their own company, a consejero asistente any
+  # company, and the logistics director their own team.
   def can_assign_to?(participant)
     return false if Current.user.nil? || participant.nil? || participant.practice?
     return true if full_company_access?
@@ -362,6 +363,8 @@ module Authorization
       scope[:companies].map(&:id).include?(participant.company_id) || scope[:counselors].include?(participant)
     when "consejero"
       actor.counselor_scope.map(&:id).include?(participant.company_id)
+    when "consejero_asistente"
+      actor.care_company_ids.include?(participant.company_id)
     else
       false
     end
@@ -507,7 +510,7 @@ module Authorization
       actor = Current.user.participant
       attributes = if full_company_access? || Current.user.checkin_member? || actor&.director_logistica?
         CARE_ATTRIBUTES + IDENTITY_ATTRIBUTES
-      elsif actor&.auxiliar? || actor&.consejero? || editing_self?(actor, target)
+      elsif actor&.auxiliar? || actor&.consejero? || actor&.consejero_asistente? || editing_self?(actor, target)
         CARE_ATTRIBUTES
       else
         []

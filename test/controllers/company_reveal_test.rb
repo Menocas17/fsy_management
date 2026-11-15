@@ -334,6 +334,28 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_select "dialog#locked-access-dialog", false
   end
 
+  test "with the companies closed the consejero asistente doesn't see them, and does once they open" do
+    assistant = Participant.create!(first_name: "Ana", last_name: "Prueba", age: 24, gender: "M", rol: "consejero_asistente",
+                                    stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m")
+    user = User.create!(email_address: "ana@fsy.com", password: "Asistente1!", participant: assistant)
+    assert user.company_hidden?
+    sign_in_as(user)
+
+    [ companies_path, company_path(@company), participants_path, participant_path(participants(:juan)) ].each do |path|
+      get path
+      assert_redirected_to dashboard_path, "#{path} debería estar cerrado para el consejero asistente"
+    end
+    get staff_participants_path
+    assert_response :success
+
+    CompanyReveal.open!
+    CompanyReveal.open_jovenes!
+    [ company_path(@company), participant_path(participants(:juan)), company_night_attendance_path(@company) ].each do |path|
+      get path
+      assert_response :success, "#{path} debería abrir para el consejero asistente"
+    end
+  end
+
   test "full access sees every company and joven with the companies closed" do
     sign_in_as(users(:one))
 
