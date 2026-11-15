@@ -20,19 +20,19 @@ module ChartsHelper
   }.freeze
 
   ROLE_CATEGORY = {
-    "joven" => "green", "consejero" => "amber", "auxiliar" => "blue", "coordinador" => "indigo",
-    "director" => "navy", "logistica" => "rose", "director_logistica" => "teal"
+    "joven" => "green", "consejero" => "amber", "consejero_asistente" => "neutral", "auxiliar" => "blue",
+    "coordinador" => "indigo", "director" => "navy", "logistica" => "rose", "director_logistica" => "teal"
   }.freeze
   STAKE_CATEGORY = { "bello_horizonte" => "blue", "las_americas" => "indigo", "villa_flor" => "green", "puerto_cabezas" => "amber" }.freeze
   GENDER_CATEGORY = { "H" => "blue", "M" => "rose" }.freeze
 
   # Etiquetas de la gráfica de roles; el orden sigue a los roles más numerosos.
   ROLE_CHART_LABELS = {
-    "consejero" => "Consejero", "logistica" => "Logística", "auxiliar" => "Coord. auxiliar", "coordinador" => "Coordinador",
+    "consejero" => "Consejero", "logistica" => "Logística", "auxiliar" => "Coord. auxiliar", "consejero_asistente" => "Cons. asistente", "coordinador" => "Coordinador",
     "director" => "Director", "director_logistica" => "Director de logística", "joven" => "Joven"
   }.freeze
 
-  ROLE_ORDER = %w[director coordinador auxiliar consejero director_logistica logistica].freeze
+  ROLE_ORDER = %w[director coordinador auxiliar consejero consejero_asistente director_logistica logistica].freeze
 
   def self.chip(category)
     CATEGORY_CHIP.fetch(category.to_s, CATEGORY_CHIP["neutral"])

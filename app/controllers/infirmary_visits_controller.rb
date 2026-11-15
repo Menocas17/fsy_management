@@ -116,21 +116,15 @@ class InfirmaryVisitsController < ApplicationController
     end
 
     # A quién puede ingresar (enfermería, a cualquier joven) o llevar (el consejero, a los de su compañía; el
-    # auxiliar, a los de su rama).
+    # auxiliar, a los de su rama; el consejero asistente, a los de todas).
     def reachable_jovenes
       return Participant.jovenes if can_operate_infirmary?
 
-      actor = Current.user.participant
-      company_ids = case actor&.rol.to_s
-      when "consejero" then actor.counselor_scope.map(&:id)
-      when "auxiliar"  then actor.auxiliar_scope[:companies].map(&:id)
-      else []
-      end
-      Participant.jovenes.where(company_id: company_ids)
+      Participant.jovenes.where(company_id: Current.user.participant&.care_company_ids || [])
     end
 
     def require_admitting_access!
-      return if can_operate_infirmary? || %w[consejero auxiliar].include?(Current.user.participant&.rol.to_s)
+      return if can_operate_infirmary? || %w[consejero auxiliar consejero_asistente].include?(Current.user.participant&.rol.to_s)
 
       redirect_to infirmary_visits_path, alert: "Ingresar a enfermería es de enfermería; los consejeros avisan que llevan a sus jóvenes"
     end

@@ -10,7 +10,7 @@ class ImportRowEvaluator
   # Los roles en femenino, como vienen en muchas planillas.
   ROLE_ALIASES = {
     "directora" => "director", "coordinadora" => "coordinador", "consejera" => "consejero",
-    "directora de logistica" => "director_logistica", "coordinadora auxiliar" => "auxiliar", "jovenes" => "joven",
+    "directora de logistica" => "director_logistica", "coordinadora auxiliar" => "auxiliar", "consejera asistente" => "consejero_asistente", "jovenes" => "joven",
     # El rol registrador ya no existe: quien registra es de logística, con la bandera Registro en su área.
     "registrador" => "logistica", "registradora" => "logistica",
     # El archivo de la Iglesia: «Tipo: Participante» es un joven.

@@ -211,7 +211,7 @@ class Tutorial
     end
 
     def role_notes
-      { "consejero" => "consejeros", "auxiliar" => "auxiliares", "logistica" => "logística",
+      { "consejero" => "consejeros", "auxiliar" => "auxiliares", "consejero_asistente" => "consejeros", "logistica" => "logística",
         "director_logistica" => "logística", "joven" => "jóvenes" }.fetch(@participant.rol, "cada rol")
     end
 end
