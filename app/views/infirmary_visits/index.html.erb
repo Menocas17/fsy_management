@@ -5,7 +5,7 @@
   <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% end %>
 <%= turbo_stream_from "infirmary" %>
-<% announcer = !can_operate_infirmary? && %w[consejero auxiliar].include?(Current.user.participant&.rol.to_s) %>
+<% announcer = !can_operate_infirmary? && %w[consejero auxiliar consejero_asistente].include?(Current.user.participant&.rol.to_s) %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
     <span class="inline-flex items-center gap-2">

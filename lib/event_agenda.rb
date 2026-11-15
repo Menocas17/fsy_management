@@ -120,7 +120,7 @@ class EventAgenda
 
   # Solo el personal: los jóvenes no reciben la alerta si cambian.
   STAFF_ONLY = [ STAFF_MEETING ].freeze
-  STAFF_ROLES = %w[director coordinador auxiliar consejero].freeze
+  STAFF_ROLES = %w[director coordinador auxiliar consejero consejero_asistente].freeze
 
   # El estudio de la noche termina cuando se apagan las luces.
   LIGHTS_OUT = [ "Lectura de El Libro de Mormón", BOOK_OF_MORMON ].freeze

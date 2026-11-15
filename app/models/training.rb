@@ -13,7 +13,7 @@ class Training < ApplicationRecord
 
   # Cómo se agrupa el staff al contar quién vino: es lo que se mira para saber a quién hay que llamar.
   ROLE_GROUPS = {
-    "Consejeros" => %w[consejero],
+    "Consejeros" => %w[consejero consejero_asistente],
     "Coordinadores auxiliares" => %w[auxiliar],
     "Logística" => %w[logistica director_logistica],
     "Dirección y coordinación" => %w[director coordinador]

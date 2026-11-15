@@ -84,6 +84,7 @@ class DashboardFacade
     @simple_kpis ||= case @user&.participant&.rol
     when "consejero" then company_kpis(counselor_jovenes, "Mis jóvenes", :my_company)
     when "auxiliar" then company_kpis(auxiliar_jovenes, "Jóvenes a cargo", :my_company)
+    when "consejero_asistente" then company_kpis(Participant.jovenes.where.not(company_id: nil), "Jóvenes", :participants)
     when "coordinador" then company_kpis(Participant.jovenes, "Jóvenes", :participants)
     when "director_logistica" then logistics_director_kpis
     when "logistica" then logistics_kpis
