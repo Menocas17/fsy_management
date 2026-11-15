@@ -1,6 +1,9 @@
 # El reparto de jóvenes en compañías, con los mismos principios (y los mismos pesos) que el sugeridor
 # (CompanySuggester): la edad manda, después el balance de hombres y mujeres, que los de un mismo barrio se repartan
 # en compañías distintas y que nadie quede con un consejero de su barrio; a igualdad, compañías del mismo tamaño.
+# Lo que más cuida de los barrios es que ninguno se amontone: cada barrio tiene su reparto justo (sus jóvenes entre
+# las compañías sin un consejero de ese barrio, hacia arriba; 68 en 27 → 3) y pasarse cuesta OVER_FAIR_SHARE. Tres
+# pesos son propios del reparto, más duros que en el sugeridor: el consejero de su barrio y salirse del rango de edades.
 # Arma una propuesta sin guardar nada; Plan#apply! la guarda en participants.company_id.
 #
 # Dos modos:
@@ -22,6 +25,16 @@ class CompanyPlanner
   PASSES = 8
   # Con qué compañías se intercambia: hasta cinco más allá (las de edad parecida).
   REACH = 5
+  # Por cada joven de un barrio por encima de su reparto justo en una compañía (FairShare): lo que manda es que ningún
+  # barrio se amontone en una compañía. Pesa más que un par de barrio (SAME_WARD) para que, si bajar a un barrio
+  # de 4 a 3 deja un par en otro, igual se haga; y menos que salirse del rango de edades (AGE_OUTSIDE).
+  OVER_FAIR_SHARE = 40
+  # Un joven con un consejero de su barrio. El sugeridor lo pesa 70 porque elige entre pocas compañías; al rehacer el
+  # reparto entero siempre hay otra adonde mandarlo, y amontonar un barrio (OVER_FAIR_SHARE) no lo justifica nunca.
+  COUNSELOR_WARD = 200
+  # Cada año de más cuando una compañía junta más de dos edades seguidas. En el sugeridor pesa 100; aquí casi lo
+  # prohíbe: la edad manda, y separar barrios nunca justifica una compañía de 14 a 16 años.
+  AGE_OUTSIDE = 1_000
 
   W = CompanySuggester
 
@@ -32,13 +45,14 @@ class CompanyPlanner
 
   # Una compañía de la propuesta: la que ya existe (company) o la que se crearía (solo number).
   class Bucket
-    attr_reader :company, :number, :counselor_wards, :members
+    attr_reader :company, :number, :counselor_wards, :members, :fair_share
 
-    def initialize(company: nil, number: nil, counselor_wards: [], members: [])
+    def initialize(company: nil, number: nil, counselor_wards: [], members: [], fair_share: {})
       @company = company
       @number = company&.number || number
       @counselor_wards = counselor_wards
       @members = members
+      @fair_share = fair_share
     end
 
     def new? = company.nil?
@@ -52,16 +66,16 @@ class CompanyPlanner
       ages.empty? ? nil : ages.minmax
     end
 
-    # Los que comparten barrio con otro de la compañía.
-    def repeated_wards
-      members.filter_map(&:ward).tally.values.select { |count| count > 1 }.sum
+    # El barrio que más se repite en la compañía y cuántos son: [barrio, cantidad], o nil si ninguno se repite.
+    def top_ward
+      members.filter_map(&:ward).tally.select { |_, count| count > 1 }.max_by { |ward, count| [ count, ward ] }
     end
 
     def counselor_ward_conflicts
       members.count { |member| member.ward && counselor_wards.include?(member.ward) }
     end
 
-    def cost = CompanyPlanner.cost(members, counselor_wards)
+    def cost = CompanyPlanner.cost(members, counselor_wards, fair_share: fair_share)
   end
 
   class Plan
@@ -80,7 +94,10 @@ class CompanyPlanner
     def score = @score ||= buckets.sum(&:cost)
     def placed_count = placed.size
     def new_companies = buckets.select(&:new?)
-    def repeated_wards = buckets.sum(&:repeated_wards)
+    # La compañía donde más se junta un mismo barrio: [barrio, cantidad, compañía], o nil si en ninguna se repite.
+    def top_ward
+      buckets.filter_map { |bucket| bucket.top_ward&.then { |ward, count| [ ward, count, bucket ] } }.max_by { |_, count, _| count }
+    end
     def counselor_ward_conflicts = buckets.sum(&:counselor_ward_conflicts)
 
     # La compañía de cada joven que la propuesta mueve o ubica.
@@ -103,18 +120,21 @@ class CompanyPlanner
 
   # Lo que pesa una compañía con estos jóvenes (menos es mejor), con los pesos del sugeridor: lejos de la edad del
   # medio y edades de más de dos años seguidos, el desbalance de géneros, cada par del mismo barrio, cada joven con
-  # un consejero de su barrio y, a lo último, lo que se aleja del tamaño parejo.
-  def self.cost(members, counselor_wards, target: nil)
+  # un consejero de su barrio, cada joven de un barrio por encima de su reparto justo (fair_share: barrio → cuántos
+  # caben por compañía) y, a lo último, lo que se aleja del tamaño parejo.
+  def self.cost(members, counselor_wards, target: nil, fair_share: {})
     ages = members.filter_map(&:age).sort
     age = 0
     if ages.any?
       middle = ages[ages.size / 2]
-      age = ages.sum { |value| (value - middle).abs } * W::AGE_FROM_MIDDLE + [ ages.last - ages.first - 1, 0 ].max * W::AGE_OUTSIDE
+      age = ages.sum { |value| (value - middle).abs } * W::AGE_FROM_MIDDLE + [ ages.last - ages.first - 1, 0 ].max * AGE_OUTSIDE
     end
     women = members.count { |member| member.gender == "M" }
     gender = (women - (members.size - women)).abs * W::GENDER_GAP
-    wards = members.filter_map(&:ward).tally.values.sum { |count| count * (count - 1) / 2 } * W::SAME_WARD
-    counselors = members.count { |member| member.ward && counselor_wards.include?(member.ward) } * W::COUNSELOR_WARD
+    tally = members.filter_map(&:ward).tally
+    wards = tally.values.sum { |count| count * (count - 1) / 2 } * W::SAME_WARD
+    wards += tally.sum { |ward, count| [ count - fair_share.fetch(ward, count), 0 ].max } * OVER_FAIR_SHARE
+    counselors = members.count { |member| member.ward && counselor_wards.include?(member.ward) } * COUNSELOR_WARD
     size = target ? (members.size - target).abs * W::SIZE : 0
     age + gender + wards + counselors + size
   end
@@ -168,9 +188,10 @@ class CompanyPlanner
 
       pending = @members.select { |member| member.company_id.nil? }
       cap = (@members.size / @companies.size.to_f).ceil
+      fair = fair_share(@companies)
       attempts = Array.new(TRIALS) do |index|
         buckets = @companies.map do |company|
-          Bucket.new(company: company, counselor_wards: @counselor_wards[company.id],
+          Bucket.new(company: company, counselor_wards: @counselor_wards[company.id], fair_share: fair,
                      members: @members.select { |member| member.company_id == company.id })
         end
         order = @seed.nil? && index.zero? ? pending : pending.shuffle(random: random(index))
@@ -186,7 +207,7 @@ class CompanyPlanner
       open = buckets.select { |bucket| bucket.size < cap }
       open = buckets.select { |bucket| bucket.size == buckets.map(&:size).min } if open.empty?
       open.min_by do |bucket|
-        delta = self.class.cost(bucket.members + [ member ], bucket.counselor_wards) - bucket.cost
+        delta = self.class.cost(bucket.members + [ member ], bucket.counselor_wards, fair_share: bucket.fair_share) - bucket.cost
         delta += W::AGE_UNKNOWN if bucket.members.none?(&:age) && member.age
         [ delta + bucket.size * W::SIZE, bucket.number || 0 ]
       end
@@ -207,9 +228,10 @@ class CompanyPlanner
       women = @members.select { |member| member.gender == "M" }
       men = @members.select { |member| member.gender == "H" }
       others = @members - women - men
+      fair = fair_share(kept, count)
       attempts = Array.new(TRIALS) do |index|
-        buckets = kept.map { |company| Bucket.new(company: company, counselor_wards: @counselor_wards[company.id], members: []) }
-        buckets += (1..(count - kept.size)).map { |offset| Bucket.new(number: last_number + offset, members: []) } if count > kept.size
+        buckets = kept.map { |company| Bucket.new(company: company, counselor_wards: @counselor_wards[company.id], members: [], fair_share: fair) }
+        buckets += (1..(count - kept.size)).map { |offset| Bucket.new(number: last_number + offset, members: [], fair_share: fair) } if count > kept.size
         # Los tramos se reparten en el orden pedido: de mayor a menor, la compañía 1 recibe el tramo de los mayores.
         ordered = @order == "desc" ? buckets.reverse : buckets
         rng = random(index)
@@ -222,6 +244,15 @@ class CompanyPlanner
       end
       buckets = attempts.min_by { |candidate| candidate.sum(&:cost) }
       Plan.new(mode: @mode, seed: @seed, order: @order, buckets: buckets, placed: @members, unplaced: [], warnings: warnings)
+    end
+
+    # El reparto justo de cada barrio: cuántos de sus jóvenes tocan por compañía si se reparten parejo entre las
+    # compañías donde pueden ir (las que no tienen un consejero de ese barrio). 68 de un barrio en 27 compañías → 3.
+    def fair_share(companies, count = companies.size)
+      @members.filter_map(&:ward).tally.to_h do |ward, total|
+        open = count - companies.count { |company| @counselor_wards[company.id].include?(ward) }
+        [ ward, (total / [ open, 1 ].max.to_f).ceil ]
+      end
     end
 
     # Por edad, en tramos parejos: el más joven al primero de `buckets`. Dentro de una misma edad manda la fecha de
@@ -272,6 +303,7 @@ class CompanyPlanner
         ages = bucket.members.filter_map(&:age).sort
         @middle = ages[ages.size / 2]
         @counselors = bucket.counselor_wards
+        @fair_share = bucket.fair_share
       end
 
       def gain(out, into)
@@ -296,18 +328,24 @@ class CompanyPlanner
 
           gone = out.ward ? @wards.fetch(out.ward, 0) - 1 : 0
           added = into.ward ? @wards.fetch(into.ward, 0) : 0
-          (added - gone) * W::SAME_WARD
+          (added - gone) * W::SAME_WARD + (over(into.ward, added + 1) - over(into.ward, added) +
+                                           over(out.ward, gone) - over(out.ward, gone + 1)) * OVER_FAIR_SHARE
+        end
+
+        # Cuántos de ese barrio sobran sobre su reparto justo si la compañía tiene `count`.
+        def over(ward, count)
+          ward ? [ count - @fair_share.fetch(ward, count), 0 ].max : 0
         end
 
         def counselor_gain(out, into)
-          ((@counselors.include?(into.ward) ? 1 : 0) - (@counselors.include?(out.ward) ? 1 : 0)) * W::COUNSELOR_WARD
+          ((@counselors.include?(into.ward) ? 1 : 0) - (@counselors.include?(out.ward) ? 1 : 0)) * COUNSELOR_WARD
         end
 
         def age_gain(out, into)
           return 0 if @middle.nil? || out.age == into.age
 
           distance = ->(age) { age ? (age - @middle).abs : 0 }
-          (distance.(into.age) - distance.(out.age)) * W::AGE_FROM_MIDDLE + (spread_after(out.age, into.age) - spread_after(nil, nil)) * W::AGE_OUTSIDE
+          (distance.(into.age) - distance.(out.age)) * W::AGE_FROM_MIDDLE + (spread_after(out.age, into.age) - spread_after(nil, nil)) * AGE_OUTSIDE
         end
 
         # Los años de más del rango de edades (más de dos años seguidos), si sale una edad y entra otra.
