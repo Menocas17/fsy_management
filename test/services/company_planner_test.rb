@@ -54,6 +54,26 @@ class CompanyPlannerTest < ActiveSupport::TestCase
                  "the same seed gives the same proposal"
   end
 
+  test "rebuilding from oldest to youngest gives company 1 the oldest band" do
+    [ 14, 14, 16, 16, 18, 18 ].each { |age| joven(age, "M"); joven(age, "H") }
+
+    plan = CompanyPlanner.new(mode: "todos", companies: 3, order: "desc").call
+    assert_equal "desc", plan.order
+    assert_equal [ 1, 2, 3 ], plan.buckets.map(&:number)
+    assert_operator plan.buckets.first.age_range.first, :>=, plan.buckets.last.age_range.last
+    assert_equal 18, plan.buckets.first.age_range.first
+  end
+
+  test "within the same age, the birth date decides the cut: whoever turned 15 last goes with the younger band" do
+    born = ->(days) { Date.current - 15.years - days.days }
+    young = [ 10, 40 ].map { |days| joven(nil, "M", birth_date: born.(days)) }
+    old = [ 250, 300 ].map { |days| joven(nil, "M", birth_date: born.(days)) }
+
+    plan = CompanyPlanner.new(mode: "todos", companies: 2).call
+    women = plan.buckets.map { |bucket| bucket.members.select { _1.gender == "M" }.map(&:id).sort }
+    assert_equal [ young.map(&:id).sort, old.map(&:id).sort ], women
+  end
+
   test "rebuilding keeps jóvenes away from a counselor of their ward when it can" do
     Participant.create!(first_name: "Con", last_name: "Sejero", age: 30, shirt_number: "m", gender: "H", rol: "consejero",
                         stake: "bello_horizonte", ward: "ducuali", company: @first)
@@ -95,8 +115,8 @@ class CompanyPlannerTest < ActiveSupport::TestCase
   end
 
   private
-    def joven(age, gender, ward: "la_rotonda", company: nil)
-      Participant.create!(first_name: "J#{SecureRandom.hex(3)}", last_name: "P", age: age, shirt_number: "m", gender: gender,
+    def joven(age, gender, ward: "la_rotonda", company: nil, birth_date: nil)
+      Participant.create!(first_name: "J#{SecureRandom.hex(3)}", last_name: "P", age: age, birth_date: birth_date, shirt_number: "m", gender: gender,
                           rol: "joven", stake: "bello_horizonte", ward: ward, company: company)
     end
 end

@@ -30,7 +30,8 @@ class ParticipantImportRowTest < ActiveSupport::TestCase
     assert row.approve!("Admin")
     assert row.reload.approved?
     assert_equal "Admin", row.resolved_by_name
-    assert_equal [ "Luis", "Bea" ], @company.memberships.includes(:participant).map { |m| m.participant.first_name }
+    # Sin orden: los ids son UUID, así que la base los devuelve en cualquier orden.
+    assert_equal %w[Bea Luis], @company.memberships.includes(:participant).map { |m| m.participant.first_name }.sort
   end
 
   test "a warning can be approved knowingly; discarding keeps it out of the base" do
