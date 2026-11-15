@@ -65,31 +65,36 @@ class AuthorizationChainTest < ActionDispatch::IntegrationTest
 
   # Consejero asistente ----------------------------------------------------------
 
-  test "a consejero asistente cares for the jóvenes of every company, without being in one" do
-    assistant = create_participant(rol: :consejero_asistente, gender: "M")
+  test "a consejero asistente has the auxiliar's reach over their branch, and only their branch" do
+    assistant = create_participant(rol: :consejero_asistente, gender: "H")
+    Membership.create!(associable: @auxiliar_company, participant: assistant)
     sign_in_as_participant(assistant)
 
-    [ @joven, @other_joven ].each do |joven|
-      patch participant_path(joven), params: { participant: { room: "401" } }
-      assert_equal "401", joven.reload.room, "debería editar a los jóvenes de la compañía #{joven.company.number}"
-    end
+    patch participant_path(@joven), params: { participant: { room: "401" } }
+    assert_equal "401", @joven.reload.room
+    patch participant_path(@other_joven), params: { participant: { room: "402" } }
+    refute_equal "402", @other_joven.reload.room, "la otra compañía no es de su rama"
 
     get edit_participant_path(@counselor)
     assert_redirected_to participants_path
 
-    get company_night_attendance_path(@other_company)
+    get company_night_attendance_path(@company)
     assert_response :success
-  end
-
-  test "a consejero asistente doesn't edit companies nor their staffing" do
-    assistant = create_participant(rol: :consejero_asistente, gender: "H")
-    sign_in_as_participant(assistant)
 
     patch company_path(@company), params: { company: { nickname: "Guerreros" } }
-    assert_nil @company.reload.nickname
+    assert_equal "Guerreros", @company.reload.nickname
+    patch company_path(@other_company), params: { company: { nickname: "Otros" } }
+    assert_nil @other_company.reload.nickname
 
-    get edit_auxiliar_company_path(@auxiliar_company)
-    assert_redirected_to @auxiliar_company
+    patch auxiliar_company_path(@auxiliar_company), params: { auxiliar_company: { name: "Auxiliar Omega" } }
+    assert_equal "Auxiliar Omega", @auxiliar_company.reload.name
+  end
+
+  test "a consejero asistente without an auxiliary company reaches no jóvenes" do
+    sign_in_as_participant(create_participant(rol: :consejero_asistente, gender: "M"))
+
+    patch participant_path(@joven), params: { participant: { room: "403" } }
+    refute_equal "403", @joven.reload.room
   end
 
   # Auxiliar -------------------------------------------------------------------

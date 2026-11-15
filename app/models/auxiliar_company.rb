@@ -2,6 +2,8 @@ class AuxiliarCompany < ApplicationRecord
   has_many :companies, dependent: :nullify
   has_many :memberships, as: :associable, dependent: :destroy
   has_many :auxiliars,  -> { where(rol: :auxiliar) },   through: :memberships, source: :participant
+  # Los consejeros asistentes de la rama (1 hombre y 1 mujer): cubren donde falte un consejero en sus compañías.
+  has_many :assistant_counselors, -> { where(rol: :consejero_asistente) }, through: :memberships, source: :participant
   # Counselors are staffed per company, so an auxiliary company sees the counselors and jóvenes of its companies.
   has_many :counselors, through: :companies
   has_many :jovenes, through: :companies, source: :participants

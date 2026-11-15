@@ -2,7 +2,10 @@ class Membership < ApplicationRecord
   belongs_to :associable, polymorphic: true
   belongs_to :participant
 
-  enum :role, { auxiliar: 0, consejero: 1, participant: 2 }
+  # consejero_asistente: como el auxiliar, de la compañía auxiliar (1 hombre y 1 mujer por rama).
+  enum :role, { auxiliar: 0, consejero: 1, participant: 2, consejero_asistente: 3 }
+  # Los que son de la compañía auxiliar (no de una compañía): un hombre y una mujer de cada uno.
+  BRANCH_ROLES = %w[auxiliar consejero_asistente].freeze
 
   before_validation :derive_from_participant
   validate :within_staffing_limit
@@ -36,7 +39,7 @@ class Membership < ApplicationRecord
         .count
 
       if current_count >= staffing_limit
-        errors.add :base, "Esta compañía ya alcanzó su cupo de #{role} (#{staffing_limit})."
+        errors.add :base, "Esta compañía ya alcanzó su cupo de #{role_name} (#{staffing_limit})."
       end
     end
 
@@ -46,7 +49,7 @@ class Membership < ApplicationRecord
       return if participant? || associable.nil? || gender.nil? || !formula_applies? || staffing_limit.infinite?
 
       taken = Membership.where(associable: associable, role: role, gender: gender).where.not(id: id)
-      errors.add(:base, "Ya hay #{role} #{gender == Participant.genders["M"] ? "mujer" : "hombre"} en esta compañía.") if taken.exists?
+      errors.add(:base, "Ya hay #{role_name} #{gender == Participant.genders["M"] ? "mujer" : "hombre"} en esta compañía.") if taken.exists?
     end
 
     # Un consejero es de una sola compañía (su ficha guarda una): nunca queda sentado en dos.
@@ -59,7 +62,11 @@ class Membership < ApplicationRecord
     end
 
     def formula_applies?
-      !associable.is_a?(AuxiliarCompany) || role == "auxiliar"
+      !associable.is_a?(AuxiliarCompany) || BRANCH_ROLES.include?(role)
+    end
+
+    def role_name
+      Participant.role_label(role).downcase
     end
 
     def staffing_limit
@@ -79,6 +86,7 @@ class Membership < ApplicationRecord
       case rol.to_s
       when "auxiliar"   then "auxiliar"
       when "consejero"  then "consejero"
+      when "consejero_asistente" then "consejero_asistente"
       else "participant"
       end
     end
