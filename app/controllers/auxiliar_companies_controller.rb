@@ -65,9 +65,11 @@ class AuxiliarCompaniesController < ApplicationController
   end
 
   def assign_staff
-    # Solo uno de los que ofrece la página (load_staff_options): auxiliar, del género que falta y sin otra rama.
+    # Solo uno de los que ofrece la página (load_staff_options): auxiliar o consejero asistente, del género que le
+    # falta a ese rol y sin otra rama.
     load_staff_options
-    candidate = @auxiliar_candidates.find_by(id: membership_params[:participant_id])
+    candidate = @auxiliar_candidates.find_by(id: membership_params[:participant_id]) ||
+                @assistant_candidates.find_by(id: membership_params[:participant_id])
     return redirect_to edit_auxiliar_company_path(@auxiliar_company, anchor: "lideres"), alert: "Esa persona no se puede asignar a esta compañía auxiliar." unless candidate
 
     @membership = @auxiliar_company.memberships.build(participant: candidate)
@@ -106,18 +108,24 @@ class AuxiliarCompaniesController < ApplicationController
 
     def load_auxiliars
       @auxiliars = @auxiliar_company.auxiliars.with_attached_avatar.order(gender: :desc)
+      @assistants = @auxiliar_company.assistant_counselors.with_attached_avatar.order(gender: :desc)
     end
 
-    # Auxiliares are the auxiliary company's own staff (1 man, 1 woman); counselors are managed per company.
+    # Auxiliares and consejeros asistentes are the auxiliary company's own staff (1 man, 1 woman each); counselors
+    # are managed per company.
     def load_staff_options
       load_auxiliars
       @companies = @auxiliar_company.companies.by_number.includes(:counselors)
-      @auxiliar_membership_ids = @auxiliar_company.memberships.auxiliar.pluck(:participant_id, :id).to_h
-      vacant_genders = %w[H M] - @auxiliars.map(&:gender)
-      @auxiliar_candidates = Participant.auxiliar
-                                        .where(gender: vacant_genders)
-                                        .where.not(id: Membership.where(associable_type: "AuxiliarCompany").auxiliar.select(:participant_id))
-                                        .order(:first_name, :last_name)
+      @auxiliar_membership_ids = @auxiliar_company.memberships.where(role: Membership::BRANCH_ROLES).pluck(:participant_id, :id).to_h
+      @auxiliar_candidates = branch_candidates(:auxiliar, @auxiliars)
+      @assistant_candidates = branch_candidates(:consejero_asistente, @assistants)
+    end
+
+    # Los de ese rol del género que le falta a la rama y que no están en otra.
+    def branch_candidates(rol, seated)
+      Participant.where(rol: rol, gender: %w[H M] - seated.map(&:gender))
+                 .where.not(id: Membership.where(associable_type: "AuxiliarCompany", role: rol).select(:participant_id))
+                 .order(:first_name, :last_name)
     end
 
     # Solo el nombre: los coordinadores son los mismos para todas las ramas (los del rol coordinador).

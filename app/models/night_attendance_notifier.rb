@@ -1,9 +1,9 @@
 # El aviso de la asistencia nocturna: a las 10 pm (NightAttendanceCheckJob), si en alguna compañía falta
 # alguien —su lista no se ha pasado o alguien quedó ausente—, sale un solo aviso con todo junto (aunque
-# falten 20, es un aviso, no 20). Lo reciben los auxiliares, los coordinadores y el matrimonio director, en
+# falten 20, es un aviso, no 20). Lo reciben los auxiliares, los consejeros asistentes, los coordinadores y el matrimonio director, en
 # la campanita y como push, y abre el panel de esa noche.
 module NightAttendanceNotifier
-  RECIPIENT_ROLES = %w[auxiliar coordinador director].freeze
+  RECIPIENT_ROLES = %w[auxiliar consejero_asistente coordinador director].freeze
 
   module_function
 

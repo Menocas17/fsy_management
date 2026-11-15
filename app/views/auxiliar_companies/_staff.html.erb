@@ -1,31 +1,37 @@
-<%# Asignar auxiliares es cosa de la coordinación; el auxiliar solo renombra su rama. %>
+<%# Asignar coordinadores auxiliares y consejeros asistentes es cosa de la coordinación; ellos solo renombran su rama. %>
 <% staffing = can_edit_auxiliar_company_staffing?(auxiliar_company) %>
 <section id="lideres" class="<%= card_classes("p-6 min-w-0") %>">
-  <%= section_heading "Coordinadores auxiliares", "user-check" %>
-  <p class="-mt-2 mb-5 text-label font-medium text-ink-500">Los cambios se guardan al instante · 1 hombre y 1 mujer. Los consejeros se asignan en cada compañía.</p>
+  <%= section_heading "Personal de la rama", "user-check" %>
+  <p class="-mt-2 mb-5 text-label font-medium text-ink-500">Los cambios se guardan al instante · 1 hombre y 1 mujer de cada uno. Los consejeros se asignan en cada compañía.</p>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-    <% %w[H M].each do |gender| %>
-      <% person = auxiliars.find { |auxiliar| auxiliar.gender == gender } %>
-      <%= render "companies/leader_slot", person: person, role: "auxiliar", gender: gender,
-                 remove_url: staffing && person && remove_staff_auxiliar_company_path(auxiliar_company, membership_id: membership_ids[person.id]) %>
-    <% end %>
-  </div>
-
-  <% if staffing && auxiliars.size < 2 %>
-    <%= form_with url: assign_staff_auxiliar_company_path(auxiliar_company), method: :post, class: "mt-5 pt-5 border-t border-line-soft" do |form| %>
-      <%= form.label :participant_id, "Agregar coordinador auxiliar", class: field_label_classes %>
-      <div class="flex flex-col sm:flex-row gap-3">
-        <%= form.select :participant_id, candidates.map { |candidate| [ "#{candidate.full_name} · #{Participant::GENDER_LABELS[candidate.gender]}", candidate.id ] },
-              { prompt: candidates.any? ? "Selecciona un coordinador auxiliar disponible…" : "No hay coordinadores auxiliares disponibles" },
-              required: true, disabled: candidates.none?, class: "#{field_select_classes} sm:flex-1" %>
-        <%= tag.button type: "submit", disabled: candidates.none?,
-              class: button_classes do %>
-          <%= icon "plus", class: "w-4 h-4" %>
-          Asignar
+  <% [ [ "auxiliar", "Coordinadores auxiliares", "coordinador auxiliar", auxiliars, candidates ],
+       [ "consejero_asistente", "Consejeros asistentes", "consejero asistente", assistants, assistant_candidates ] ].each_with_index do |(role, title, singular, people, options), index|
+    plural = title.downcase %>
+    <div class="<%= "mt-6 pt-6 border-t border-line-soft" if index.positive? %>" data-branch-staff="<%= role %>">
+      <p class="mb-2 text-meta font-bold tracking-[.07em] uppercase text-ink-500"><%= title %> · <%= people.size %>/2</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <% %w[H M].each do |gender| %>
+          <% person = people.find { |member| member.gender == gender } %>
+          <%= render "companies/leader_slot", person: person, role: role, gender: gender,
+                     remove_url: staffing && person && remove_staff_auxiliar_company_path(auxiliar_company, membership_id: membership_ids[person.id]) %>
         <% end %>
       </div>
-      <p class="mt-2 text-label font-medium text-ink-500">Solo aparecen coordinadores auxiliares sin compañía auxiliar que llenan un espacio vacante.</p>
-    <% end %>
+
+      <% if staffing && people.size < 2 %>
+        <%= form_with url: assign_staff_auxiliar_company_path(auxiliar_company), method: :post, class: "mt-4" do |form| %>
+          <%= form.label :participant_id, "Agregar #{singular}", for: "participant_id_#{role}", class: field_label_classes %>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <%= form.select :participant_id, options.map { |candidate| [ "#{candidate.full_name} · #{Participant::GENDER_LABELS[candidate.gender]}", candidate.id ] },
+                  { prompt: options.any? ? "Selecciona un #{singular} disponible…" : "No hay #{plural} disponibles" },
+                  id: "participant_id_#{role}", required: true, disabled: options.none?, class: "#{field_select_classes} sm:flex-1" %>
+            <%= tag.button type: "submit", disabled: options.none?, class: button_classes do %>
+              <%= icon "plus", class: "w-4 h-4" %>
+              Asignar
+            <% end %>
+          </div>
+          <p class="mt-2 text-label font-medium text-ink-500">Solo aparecen <%= plural %> sin compañía auxiliar que llenan un espacio vacante.</p>
+        <% end %>
+      <% end %>
+    </div>
   <% end %>
 </section>
