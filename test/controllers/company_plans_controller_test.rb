@@ -51,6 +51,16 @@ class CompanyPlansControllerTest < ActionDispatch::IntegrationTest
     assert_equal @first.id, participants(:juan).reload.company_id
   end
 
+  test "the proposal shows the most repeated ward of each company, not the sum of every ward" do
+    3.times { |index| Participant.create!(first_name: "D#{index}", last_name: "P", age: 15, shirt_number: "m", gender: %w[M H M][index],
+                                          rol: "joven", stake: "bello_horizonte", ward: "ducuali") }
+    sign_in_as(users(:one))
+
+    get company_plan_path(modo: "todos", companias: 1)
+    assert_select "[data-figure='barrio']", text: "3"
+    assert_select "[data-plan-company='1']", text: /3 · Barrio Ducuali/
+  end
+
   test "if something changed since the preview, it shows the new one instead of applying" do
     sign_in_as(users(:one))
 
