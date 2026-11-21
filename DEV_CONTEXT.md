@@ -188,7 +188,7 @@ y se veía un espacio vacío con borde. Se implementó un skeleton con las inici
 ---
 
 ## Tech stack (resumen)
-- **Ruby 4.0.6 + Rails 8.1.3**
+- **Ruby 4.0.10 + Rails 8.1.3**
 - **PostgreSQL** + `pgcrypto` (IDs UUID)
 - **Hotwire** (Turbo + Stimulus), Import Maps, **Tailwind CSS** (`tailwindcss-rails`)
 - **ViewComponent**, **Chartkick**, **Rails Icons (Lucide)**
