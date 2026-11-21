@@ -13,7 +13,7 @@ class AuxiliarCompany < ApplicationRecord
   # Los dos coordinadores cuidan de todas las compañías auxiliares: no se eligen por rama.
   scope :coordinated_by, ->(participant) { participant&.coordinador? ? all : none }
   scope :for_coordinator, ->(participant) { coordinated_by(participant).includes(memberships: :participant) }
-  scope :with_staff, -> { includes(:companies, :auxiliars, :counselors) }
+  scope :with_staff, -> { includes(:auxiliars, :assistant_counselors, companies: :counselors) }
 
   # En el orden de sus compañías (la de la compañía 1 primero) y, sin compañías, por nombre al final. Devuelve un
   # arreglo: hace falta tener cargadas las compañías (includes(:companies)).
@@ -48,12 +48,20 @@ class AuxiliarCompany < ApplicationRecord
     consecutive ? "#{numbers.first}–#{numbers.last}" : numbers.join(", ")
   end
 
+  # Completa solo con todo el 1H/1M asignado: sus coordinadores auxiliares, sus consejeros asistentes y los
+  # consejeros de cada una de sus compañías. Si falta alguien, dice lo primero que falta.
   def staff_status
-    case auxiliars.size
-    when 2.. then :complete
-    when 1 then :missing_auxiliar
-    else :no_auxiliars
+    if auxiliars.empty? then :no_auxiliars
+    elsif !both_genders?(auxiliars) then :missing_auxiliar
+    elsif !both_genders?(assistant_counselors) then :missing_assistant
+    elsif companies.empty? then :no_companies
+    elsif !companies.all? { |company| both_genders?(company.counselors) } then :missing_counselors
+    else :complete
     end
+  end
+
+  def staff_complete?
+    staff_status == :complete
   end
 
   def auxiliar_count
@@ -63,4 +71,9 @@ class AuxiliarCompany < ApplicationRecord
   def counselor_count
     counselors.count
   end
+
+  private
+    def both_genders?(people)
+      (%w[H M] - people.map(&:gender)).empty?
+    end
 end
