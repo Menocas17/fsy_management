@@ -6,7 +6,7 @@ class PlaceNameCleanup
   attr_reader :changes
 
   def initialize
-    @people = Participant.unscoped.where(practice: false).to_a
+    @people = Participant.unscoped.where(practice: false).order(:created_at, :id).to_a
     @changes = {}
     scan
   end
