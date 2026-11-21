@@ -8,7 +8,7 @@ class AuxiliarCompaniesController < ApplicationController
   FIELD_LABELS = { "name" => "nombre" }.freeze
 
   def index
-    @auxiliar_companies = AuxiliarCompany.in_company_order(AuxiliarCompany.includes(auxiliars: Participant::AVATAR_PRELOAD, companies: :counselors))
+    @auxiliar_companies = AuxiliarCompany.in_company_order(AuxiliarCompany.includes(:assistant_counselors, auxiliars: Participant::AVATAR_PRELOAD, companies: :counselors))
     @jovenes_counts = Participant.joven.joins(:company).where.not(companies: { auxiliar_company_id: nil })
                                  .group("companies.auxiliar_company_id").count
   end
