@@ -8,7 +8,7 @@ Construida con **Ruby on Rails 8** + **Hotwire** (Turbo + Stimulus) + **Tailwind
 
 | Capa                 | Tecnología                                                                     |
 | -------------------- | ------------------------------------------------------------------------------ |
-| Lenguaje / Framework | Ruby 4.0.6 / Rails 8.1.3                                                       |
+| Lenguaje / Framework | Ruby 4.0.10 / Rails 8.1.3                                                       |
 | Base de datos        | PostgreSQL (`pgcrypto`, IDs UUID)                                              |
 | Frontend             | Hotwire (Turbo + Stimulus), Import Maps, Tailwind CSS v4                       |
 | Componentes          | ViewComponent                                                                  |
@@ -22,7 +22,7 @@ Construida con **Ruby on Rails 8** + **Hotwire** (Turbo + Stimulus) + **Tailwind
 
 ## Requisitos
 
-- **Ruby 4.0.6** (ver `.ruby-version`)
+- **Ruby 4.0.10** (ver `.ruby-version`)
 - **PostgreSQL** en ejecución
 - Bundler
 
