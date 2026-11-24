@@ -76,6 +76,30 @@ module UiHelper
     end
   end
 
+  # La hora de 1 a 12 con am/pm, en tres listas (hora, minutos, am/pm), y no un time_field, cuyo formato sigue el
+  # idioma del teléfono. Lo que se envía es el campo oculto «HH:MM» de 24 h que time_input_controller.js arma.
+  def time_input(name, value, id: nil, label: nil)
+    hours, minutes = value.to_s.split(":").map(&:to_i) if value.to_s.match?(/\A\d{1,2}:\d{2}\z/)
+    hour12 = hours && ((hours % 12).zero? ? 12 : hours % 12)
+    meridiem = hours && (hours < 12 ? "am" : "pm")
+    minute_options = (0..55).step(5).to_a
+    minute_options = (minute_options | [ minutes ]).sort if minutes
+    part = ->(options, selected, aria, target) do
+      select_tag(nil, options_for_select(options, selected), id: nil, aria: { label: "#{aria}#{" de #{label}" if label}" },
+                 class: "#{field_select_classes} tabular-nums", data: { time_input_target: target, action: "time-input#sync" })
+    end
+
+    tag.div(class: "grid grid-cols-[1fr_auto_1fr_1fr] items-center gap-1.5", data: { controller: "time-input" }) do
+      safe_join([
+        hidden_field_tag(name, value, id: id, data: { time_input_target: "value" }),
+        part.call((1..12).to_a, hour12 || 8, "Hora", "hour"),
+        tag.span(":", class: "text-body font-bold text-ink-500", aria: { hidden: true }),
+        part.call(minute_options.map { |m| [ format("%02d", m), m ] }, minutes || 0, "Minutos", "minute"),
+        part.call(%w[am pm], meridiem || "am", "am o pm", "meridiem")
+      ])
+    end
+  end
+
   # Las pantallas de acceso van siempre en claro y el formulario es todo el contenido: campos algo más altos.
   def auth_input_classes
     "w-full h-11 px-3.5 rounded-control bg-surface border border-line text-body text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-3 focus:ring-primary-500/15 focus:border-primary-500"

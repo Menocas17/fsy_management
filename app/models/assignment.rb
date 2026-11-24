@@ -47,7 +47,7 @@ class Assignment < ApplicationRecord
     if activity
       "#{SpanishDates.long(activity.day)} · #{activity.time_range}"
     elsif starts_at
-      "#{SpanishDates.long(starts_at.to_date)} · #{starts_at.strftime('%H:%M')}"
+      "#{SpanishDates.long(starts_at.to_date)} · #{SpanishDates.clock(starts_at)}"
     end
   end
 

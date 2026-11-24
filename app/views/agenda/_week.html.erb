@@ -27,7 +27,7 @@
           <% agenda_hours.each do |hour| %>
             <div style="height: <%= hour_height %>px"
                  class="border-t border-line-soft first:border-t-0 pr-2 pt-1 text-right">
-              <span class="text-meta font-semibold text-ink-500 tabular-nums"><%= format("%02d:00", hour) %></span>
+              <span class="text-meta font-semibold text-ink-500 tabular-nums"><%= SpanishDates.clock_hour(hour) %></span>
             </div>
           <% end %>
         </div>
@@ -47,7 +47,7 @@
                 <span class="block text-label font-bold leading-tight truncate"><%= activity.title %></span>
                 <%# Una actividad corta no tiene alto para la segunda línea: mejor el título limpio que texto cortado. %>
                 <% if block_height >= 46 %>
-                  <span class="block text-meta font-semibold leading-tight opacity-80 tabular-nums truncate"><%= activity.starts_at.strftime("%H:%M") %><%= " · #{activity.location}" if activity.location.present? %></span>
+                  <span class="block text-meta font-semibold leading-tight opacity-80 tabular-nums truncate"><%= SpanishDates.clock(activity.starts_at) %><%= " · #{activity.location}" if activity.location.present? %></span>
                 <% end %>
               <% end %>
             <% end %>
