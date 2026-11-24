@@ -19,7 +19,7 @@ class AgendaReport < ApplicationReport
         section_title(pdf, SpanishDates.long(day).capitalize)
         table(pdf, [ "Hora", "Actividad", "Lugar", "Categoría", "Dirigida a" ],
               of_the_day.map { |activity| row_for(activity) },
-              widths: { 0 => 78, 2 => 105, 3 => 85 })
+              widths: { 0 => 104, 2 => 105, 3 => 85 })
       end
     end
 
@@ -28,7 +28,7 @@ class AgendaReport < ApplicationReport
         activity.time_range,
         activity.title,
         blank(activity.location),
-        activity.category.to_s.titleize,
+        activity.category_label,
         activity.audience_label
       ]
     end

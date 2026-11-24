@@ -3,7 +3,7 @@
 class Activity < ApplicationRecord
   CATEGORY_LABELS = {
     "devocional" => "Devocional", "comida" => "Comida", "clase" => "Clase o taller",
-    "actividad" => "Actividad", "especial" => "Especial"
+    "actividad" => "Actividad", "especial" => "Especial", "traslado" => "Traslados"
   }.freeze
 
   CATEGORY_STYLES = {
@@ -11,7 +11,8 @@ class Activity < ApplicationRecord
     "comida" => { block: "bg-cat-amber/20 border-cat-amber text-amber-700 dark:text-cat-amber", dot: "bg-cat-amber", pill: "bg-cat-amber/20 text-amber-700 dark:text-cat-amber" },
     "clase" => { block: "bg-cat-indigo/15 border-cat-indigo text-cat-indigo", dot: "bg-cat-indigo", pill: "bg-cat-indigo/15 text-cat-indigo" },
     "actividad" => { block: "bg-cat-green/15 border-cat-green text-green-700 dark:text-cat-green", dot: "bg-cat-green", pill: "bg-cat-green/15 text-green-700 dark:text-cat-green" },
-    "especial" => { block: "bg-cat-rose/15 border-cat-rose text-cat-rose", dot: "bg-cat-rose", pill: "bg-cat-rose/15 text-cat-rose" }
+    "especial" => { block: "bg-cat-rose/15 border-cat-rose text-cat-rose", dot: "bg-cat-rose", pill: "bg-cat-rose/15 text-cat-rose" },
+    "traslado" => { block: "bg-ink-500/15 border-ink-500 text-ink-700", dot: "bg-ink-500", pill: "bg-ink-500/15 text-ink-700" }
   }.freeze
 
   # Which role reads which note.
@@ -26,7 +27,7 @@ class Activity < ApplicationRecord
   has_many :alerts, dependent: :nullify
 
   # El 4 era «Servicio», retirado: en FSY no hay servicio comunitario.
-  enum :category, { devocional: 0, comida: 1, clase: 2, actividad: 3, especial: 5 }, prefix: true
+  enum :category, { devocional: 0, comida: 1, clase: 2, actividad: 3, especial: 5, traslado: 6 }, prefix: true
   enum :audience, { todos: 0, por_roles: 1 }, prefix: true
 
   # The form splits the schedule into a date and two times.
@@ -73,7 +74,7 @@ class Activity < ApplicationRecord
   end
 
   def time_range
-    "#{starts_at.strftime('%H:%M')} – #{ends_at.strftime('%H:%M')}"
+    "#{SpanishDates.clock(starts_at)} – #{SpanishDates.clock(ends_at)}"
   end
 
   # The audit log labels its target by #name.

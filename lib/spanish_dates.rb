@@ -33,6 +33,16 @@ module SpanishDates
     "#{zoned.day} de #{MONTH_NAMES[zoned.month - 1]}, #{zoned.strftime('%H:%M')}"
   end
 
+  # «8:30 am», «12:00 pm», «12:15 am»: la agenda lleva las horas de 1 a 12 con am/pm.
+  def clock(time)
+    time.strftime("%-l:%M %P")
+  end
+
+  # «8 am»: la regla de horas de la cuadrícula semanal (hour de 0 a 23).
+  def clock_hour(hour)
+    "#{(hour % 12).zero? ? 12 : hour % 12} #{hour < 12 ? 'am' : 'pm'}"
+  end
+
   def range(first_day, last_day)
     if first_day.month == last_day.month
       "#{first_day.day} – #{last_day.day} de #{month(first_day)}, #{last_day.year}"
