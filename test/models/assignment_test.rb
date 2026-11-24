@@ -12,7 +12,7 @@ class AssignmentTest < ActiveSupport::TestCase
 
     assert assignment.from_agenda?
     assert_equal "Servicio comunitario", assignment.display_title
-    assert_equal "Martes 12 de enero · 10:00 – 12:30", assignment.when_label
+    assert_equal "Martes 12 de enero · 10:00 am – 12:30 pm", assignment.when_label
     assert_equal "La Rotonda", assignment.place
   end
 
@@ -26,7 +26,7 @@ class AssignmentTest < ActiveSupport::TestCase
                                    location: "Auditorio")
 
     assert_not assignment.from_agenda?
-    assert_equal "Lunes 11 de enero · 06:30", assignment.when_label
+    assert_equal "Lunes 11 de enero · 6:30 am", assignment.when_label
     assert_equal "Auditorio", assignment.place
   end
 

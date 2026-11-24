@@ -35,12 +35,12 @@
             <p class="<%= hint %>">Del <%= Activity.event_days.first.day %> al <%= Activity.event_days.last.day %> de <%= SpanishDates.month(Activity.event_days.last) %>. El <%= Activity.event_days.first.day %> es solo del staff: los jóvenes no lo ven.</p>
           </div>
           <div>
-            <%= form.label :start_time, "Inicio", class: field_label_classes %>
-            <%= form.time_field :start_time, required: true, class: field_input_classes %>
+            <span class="<%= field_label_classes %>">Inicio</span>
+            <%= time_input form.field_name(:start_time), form.object.start_time, id: form.field_id(:start_time), label: "inicio" %>
           </div>
           <div>
-            <%= form.label :end_time, "Fin", class: field_label_classes %>
-            <%= form.time_field :end_time, required: true, class: field_input_classes %>
+            <span class="<%= field_label_classes %>">Fin</span>
+            <%= time_input form.field_name(:end_time), form.object.end_time, id: form.field_id(:end_time), label: "fin" %>
           </div>
           <div class="sm:col-span-2">
             <%= form.label :description, "Descripción", class: field_label_classes %>
