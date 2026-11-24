@@ -12,7 +12,24 @@ class ActivityTest < ActiveSupport::TestCase
     assert activity.save
     assert_equal Time.zone.parse("#{@day} 10:00"), activity.starts_at
     assert_equal 150, activity.duration_minutes
-    assert_equal "10:00 – 12:30", activity.time_range
+    assert_equal "10:00 am – 12:30 pm", activity.time_range
+  end
+
+  test "the agenda reads hours from 1 to 12 with am/pm" do
+    activity = build_activity(start_time: "00:15", end_time: "13:05")
+    activity.valid?
+
+    assert_equal "12:15 am – 1:05 pm", activity.time_range
+    assert_equal "12 pm", SpanishDates.clock_hour(12)
+    assert_equal "12 am", SpanishDates.clock_hour(0)
+    assert_equal "7 pm", SpanishDates.clock_hour(19)
+  end
+
+  test "a transfer is its own grey type" do
+    activity = create_activity(category: :traslado)
+
+    assert_equal "Traslados", activity.category_label
+    assert_includes activity.styles[:dot], "bg-ink-500"
   end
 
   test "refuses an end time that is not after the start" do
