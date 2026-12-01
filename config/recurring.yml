@@ -17,3 +17,8 @@ production:
   night_attendance_check:
     class: NightAttendanceCheckJob
     schedule: "0 22 * * * America/Managua"
+  # La agenda: 5 minutos antes de que termine cada actividad se avisa qué sigue (ActivityReminder). Fuera de los
+  # días del evento no hace ni una consulta.
+  activity_reminders:
+    class: ActivityReminderJob
+    schedule: every minute
