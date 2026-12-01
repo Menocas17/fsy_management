@@ -1,0 +1,55 @@
+<%# Las personas de una alerta «Personas específicas»: el mismo buscador de los responsables de la agenda
+    (participant-picker), que al elegir a alguien marca esa opción. Busca por nombre, rol o barrio. %>
+<%
+  selected = Participant.where(id: alert.recipient_ids).order(:first_name, :last_name)
+  chip_classes = "inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-control bg-sunken border border-line-soft"
+%>
+<div data-controller="participant-picker" data-participant-picker-check-value="alert_audience_personas">
+  <%# Un valor vacío para que quitar a todos mande una lista vacía. %>
+  <%= hidden_field_tag "alert[recipient_ids][]", "", id: nil %>
+
+  <label for="alert-recipient-search" class="sr-only">Buscar personas</label>
+  <div class="relative">
+    <%= icon "search", class: "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
+    <input type="search" id="alert-recipient-search" autocomplete="off" placeholder="Busca por nombre, rol o barrio…"
+           data-participant-picker-target="query"
+           data-action="input->participant-picker#filter keydown->participant-picker#keydown"
+           class="<%= field_input_classes %> pl-10">
+  </div>
+  <p class="<%= hint %>" data-participant-picker-target="status" role="status" aria-live="polite"></p>
+
+  <ul class="mt-1.5 max-h-56 overflow-y-auto rounded-control border border-line divide-y divide-line-soft"
+      data-participant-picker-target="results" hidden>
+    <% alert_recipient_options.each do |person, detail| %>
+      <li data-participant-picker-target="option" data-id="<%= person.id %>" data-search="<%= "#{person.full_name} #{detail}" %>" hidden>
+        <button type="button" data-action="participant-picker#add" data-id="<%= person.id %>" data-name="<%= person.full_name %>" data-role="<%= detail %>"
+                class="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-muted cursor-pointer transition">
+          <span class="text-body font-semibold text-ink-900"><%= person.full_name %></span>
+          <span class="text-label font-semibold text-ink-500 text-right"><%= detail %></span>
+        </button>
+      </li>
+    <% end %>
+  </ul>
+
+  <div class="mt-2.5 rounded-tile border border-dashed border-line px-3 py-3">
+    <p class="text-meta font-bold tracking-[.07em] uppercase text-ink-500">Seleccionadas</p>
+    <p class="mt-1.5 text-label text-ink-500" data-participant-picker-target="empty" <%= "hidden" if selected.any? %>>
+      Nadie seleccionado todavía.
+    </p>
+    <div class="mt-2 flex flex-wrap gap-2" data-participant-picker-target="selected">
+      <% selected.each do |person| %>
+        <span class="<%= chip_classes %>" data-picked data-id="<%= person.id %>">
+          <span class="text-label font-bold text-ink-900" data-name><%= person.full_name %></span>
+          <span class="text-meta font-semibold text-ink-500" data-role><%= alert_recipient_detail(person) %></span>
+          <%= hidden_field_tag "alert[recipient_ids][]", person.id, id: nil %>
+          <button type="button" data-action="participant-picker#remove" aria-label="Quitar a <%= person.full_name %>"
+                  class="relative w-6 h-6 after:absolute after:-inset-2.5 rounded-inner flex items-center justify-center text-ink-500 hover:text-cat-rose-ink hover:bg-cat-rose/10 cursor-pointer transition">
+            <%= icon "x", class: "w-3.5 h-3.5" %>
+          </button>
+        </span>
+      <% end %>
+    </div>
+  </div>
+
+  <template data-participant-picker-target="template"><span class="<%= chip_classes %>" data-picked><span class="text-label font-bold text-ink-900" data-name></span><span class="text-meta font-semibold text-ink-500" data-role></span><input type="hidden" name="alert[recipient_ids][]"><button type="button" data-action="participant-picker#remove" aria-label="Quitar" class="relative w-6 h-6 after:absolute after:-inset-2.5 rounded-inner flex items-center justify-center text-ink-500 hover:text-cat-rose-ink hover:bg-cat-rose/10 cursor-pointer transition"><%= icon "x", class: "w-3.5 h-3.5" %></button></span></template>
+</div>
