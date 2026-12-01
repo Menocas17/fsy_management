@@ -7,6 +7,15 @@
 #   summary: una o dos frases, el cuerpo de la notificación
 #   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app
 #   roles:   opcional; sin roles le llega a todos, con roles solo a esos (participants.rol)
+- id: 2026-12-01-recordatorios-agenda
+  date: 2026-12-01
+  title: Recordatorios de la agenda
+  summary: Durante la semana del FSY, la app te avisará 5 minutos antes de que termine cada actividad y te dirá qué sigue.
+  changes:
+    - Llega a la campanita y como notificación en el teléfono, con la actividad que está por terminar y la siguiente, a qué hora empieza y dónde.
+    - Cada quien recibe lo que le toca según su agenda; si ya no hay más actividades ese día, también te lo dice.
+    - Tocas el aviso y te lleva a la siguiente actividad en la agenda.
+    - Para recibirlo con la app cerrada, activa las notificaciones en Configuración.
 - id: 2026-11-30-videos
   date: 2026-11-30
   title: Videos del FSY
