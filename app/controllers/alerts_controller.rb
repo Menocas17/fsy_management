@@ -17,6 +17,7 @@ class AlertsController < ApplicationController
 
   def create
     @alert = Alert.new(alert_params)
+    @alert.recipient_ids = reachable_recipient_ids(@alert.recipient_ids)
     @alert.sender = Current.user&.participant
     # Same label the audit log uses for an account with no participant.
     @alert.sender_name = Current.user&.participant&.full_name || "Administrador del sistema"
@@ -70,6 +71,15 @@ class AlertsController < ApplicationController
     end
 
     def alert_params
-      params.expect(alert: [ :title, :body, :audience, :priority, :send_email, { target_roles: [], images: [] } ])
+      params.expect(alert: [ :title, :body, :audience, :priority, :send_email, { target_roles: [], recipient_ids: [], images: [] } ])
+    end
+
+    # Solo fichas que quien envía puede elegir en el formulario (helpers.alert_recipient_options): un id
+    # inventado, de la reserva o de un joven mientras los jóvenes siguen cerrados no recibe nada.
+    def reachable_recipient_ids(ids)
+      ids = Array(ids).compact_blank
+      return [] if ids.empty?
+
+      helpers.alert_recipient_scope.where(id: ids).pluck(:id)
     end
 end

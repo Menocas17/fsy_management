@@ -7,6 +7,15 @@
 #   summary: una o dos frases, el cuerpo de la notificación
 #   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app
 #   roles:   opcional; sin roles le llega a todos, con roles solo a esos (participants.rol)
+- id: 2026-11-30-alertas-a-personas
+  date: 2026-11-30
+  title: Alertas a personas específicas
+  summary: En Alertas ya puedes mandar un aviso solo a las personas que elijas, buscándolas por nombre.
+  changes:
+    - En «¿Quién la recibe?» elige «Personas específicas» y búscalas por nombre, rol o barrio; puedes agregar varias y quitarlas antes de enviar.
+    - Solo ellas la reciben, en la campanita y como notificación en el teléfono; si es crítica, también por correo.
+    - En Historial queda a quiénes se envió.
+  roles: [ director, coordinador ]
 - id: 2026-10-14-fsynicaragua
   date: 2026-10-14
   title: La app ahora es fsynicaragua.com
