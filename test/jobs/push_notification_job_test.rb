@@ -21,6 +21,16 @@ class PushNotificationJobTest < ActiveSupport::TestCase
     assert_equal "/alertas/#{alert.id}", payload.dig("options", "data", "path")
   end
 
+  test "every alert reaches the phone with high urgency, whatever its priority in the app" do
+    alert = Alert.create!(title: "Aviso", body: "Texto", sender_name: "Coordinación", audience: :todos, priority: :informativa)
+    sent = capture_sends { PushNotificationJob.new.perform(alert.id) }
+    payload = JSON.parse(sent.first[:message])
+
+    assert_equal "high", sent.first[:urgency]
+    assert_not payload.dig("options", "requireInteraction")
+    assert_no_match(/🔴/, payload["title"])
+  end
+
   test "a critical alert is marked as urgent and insists" do
     alert = Alert.create!(title: "Emergencia", body: "Todos al comedor", sender_name: "Dirección",
                           audience: :todos, priority: :critica)
