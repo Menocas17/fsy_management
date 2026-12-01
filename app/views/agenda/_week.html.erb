@@ -1,11 +1,7 @@
 <%
-  # La altura de la hora manda sobre todo lo demás: el bloque se dibuja a escala, así que el aire de cada
-  # actividad sale de aquí y del recorte de abajo, no de un padding (el alto va fijo en el style y se recortaría).
-  hour_height = 64
-  first_hour = agenda_hours.first
-  offset_for = ->(time) { ((time.hour - first_hour) * 60 + time.min) * hour_height / 60.0 }
-  # Le quitamos 4px para que dos actividades seguidas no se toquen, con un mínimo que alcance para el título.
-  height_for = ->(activity) { [ (activity.duration_minutes * hour_height / 60.0).round - 4, 30 ].max }
+  # La escala de tiempo la calcula AgendaGridLayout: se estira donde hay actividades cortas para que ninguna
+  # se monte sobre la siguiente, igual para todos los días, así que las horas siguen alineadas.
+  layout = AgendaGridLayout.new(days.index_with { |day| activities_by_day.fetch(day, []) }, agenda_hours)
   columns = "grid-template-columns: 56px repeat(#{days.size}, minmax(0, 1fr));"
 %>
 <div class="<%= card_classes("overflow-hidden") %>">
@@ -25,7 +21,7 @@
       <div class="grid" style="<%= columns %>">
         <div>
           <% agenda_hours.each do |hour| %>
-            <div style="height: <%= hour_height %>px"
+            <div style="height: <%= layout.hour_height(hour) %>px"
                  class="border-t border-line-soft first:border-t-0 pr-2 pt-1 text-right">
               <span class="text-meta font-semibold text-ink-500 tabular-nums"><%= SpanishDates.clock_hour(hour) %></span>
             </div>
@@ -34,15 +30,17 @@
 
         <% days.each do |day| %>
           <div class="relative border-l border-line-soft <%= "bg-primary-50/50 dark:bg-primary-700/10" if day == @selected_day && days.size > 1 %>">
-            <% agenda_hours.each do %>
-              <div style="height: <%= hour_height %>px" class="border-t border-line-soft first:border-t-0"></div>
+            <% agenda_hours.each do |hour| %>
+              <div style="height: <%= layout.hour_height(hour) %>px" class="border-t border-line-soft first:border-t-0"></div>
             <% end %>
 
             <% activities_by_day.fetch(day, []).each do |activity| %>
-              <% block_height = height_for.(activity) %>
+              <% block = layout.block(activity) %>
+              <% block_height = block.height %>
+              <%# Dos que coinciden en el tiempo van lado a lado: cada una en su carril, con 4px de margen. %>
               <%= link_to agenda_path(date: day, view: @view, activity_id: activity.id),
-                    style: "top: #{(offset_for.(activity.starts_at) + 2).round}px; height: #{block_height}px;",
-                    class: "absolute left-1 right-1 flex flex-col justify-center gap-0.5 overflow-hidden rounded-control border-l-[3px] px-2.5 py-1.5 #{activity.styles[:block]} #{"ring-2 ring-primary-500" if @activity&.id == activity.id}",
+                    style: "top: #{block.top}px; height: #{block_height}px; left: calc(#{block.lane} * 100% / #{block.lanes} + 4px); width: calc(100% / #{block.lanes} - 8px);",
+                    class: "absolute flex flex-col justify-center gap-0.5 overflow-hidden rounded-control border-l-[3px] px-2.5 py-1.5 #{activity.styles[:block]} #{"ring-2 ring-primary-500" if @activity&.id == activity.id}",
                     data: { activity_id: activity.id, turbo_action: "replace" } do %>
                 <span class="block text-label font-bold leading-tight truncate"><%= activity.title %></span>
                 <%# Una actividad corta no tiene alto para la segunda línea: mejor el título limpio que texto cortado. %>
