@@ -252,10 +252,13 @@ class TutorialTest < ApplicationSystemTestCase
     end
 
     # Toca el centro de lo iluminado, como un dedo: lo que recibe el toque es lo que está ahí.
+    # El toque de CDP va en coordenadas de la pantalla; el rect de Selenium las da desde el inicio de la página, y
+    # en un formulario largo (Alertas) la página ya bajó: se tocaba debajo del botón.
     def tap_target
-      spot = find(".tour-spot", visible: :all).rect
-      x = spot.x + spot.width / 2
-      y = spot.y + spot.height / 2
+      find(".tour-spot", visible: :all)
+      spot = page.evaluate_script("document.querySelector('.tour-spot').getBoundingClientRect().toJSON()")
+      x = spot["x"] + spot["width"] / 2
+      y = spot["y"] + spot["height"] / 2
       cdp("Input.dispatchMouseEvent", type: "mousePressed", x: x, y: y, button: "left", clickCount: 1)
       cdp("Input.dispatchMouseEvent", type: "mouseReleased", x: x, y: y, button: "left", clickCount: 1)
     end
