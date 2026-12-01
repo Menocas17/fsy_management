@@ -1,0 +1,6 @@
+<% content_for :title, "Editar video" %>
+<% content_for :eyebrow, "Videos" %>
+<% back_to @video.title, video_path(@video) %>
+<%= render PageComponent.new(width: :form) do %>
+  <%= render "videos/form", video: @video %>
+<% end %>
