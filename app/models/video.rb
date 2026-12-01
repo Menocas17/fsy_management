@@ -3,7 +3,9 @@
 # portada sacada del mismo video. Se reproducen tal como se subieron: el servidor no los convierte, así que lo
 # que se vea en todos los teléfonos depende de subirlos en MP4 (lo que graban los teléfonos).
 class Video < ApplicationRecord
-  MAX_BYTES = 500.megabytes
+  # La subida directa va a R2 en una sola petición, y R2 no acepta más de 5 GB por petición: 4 GB deja margen.
+  # Más que eso pediría subir por partes (multipart), que Active Storage no hace.
+  MAX_BYTES = 4.gigabytes
   CONTENT_TYPES = %w[video/mp4 video/quicktime video/webm].freeze
   POSTER_MAX_BYTES = 5.megabytes
 
@@ -45,7 +47,7 @@ class Video < ApplicationRecord
       return errors.add(:base, "Elige el archivo del video.") unless file.attached?
 
       errors.add(:base, "El archivo tiene que ser un video MP4, MOV o WebM.") unless CONTENT_TYPES.include?(file.blob.content_type)
-      errors.add(:base, "El video pesa más de #{MAX_BYTES / 1.megabyte} MB.") if file.blob.byte_size > MAX_BYTES
+      errors.add(:base, "El video pesa más de #{MAX_BYTES / 1.gigabyte} GB.") if file.blob.byte_size > MAX_BYTES
     end
 
     def poster_is_an_image
