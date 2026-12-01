@@ -151,6 +151,8 @@ Rails.application.routes.draw do
     patch "manuales/:kind" => "manuals#upload", as: :upload_manual
     delete "manuales/:kind" => "manuals#remove", as: :remove_manual
   end
+  # Videos del FSY (los bailes): los ve todos o solo el staff; los sube el acceso total, directo a R2.
+  resources :videos, path_names: { new: "nuevo", edit: "editar" }
   # «Mi compañía» del joven; al consejero y al auxiliar los lleva a la suya (DashboardHelper#my_company_link).
   get "mi-compania" => "my_companies#show", as: :my_company
   get "instalar-app" => "install_sheets#show", as: :install_sheet
