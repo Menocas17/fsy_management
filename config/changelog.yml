@@ -7,6 +7,14 @@
 #   summary: una o dos frases, el cuerpo de la notificación
 #   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app
 #   roles:   opcional; sin roles le llega a todos, con roles solo a esos (participants.rol)
+- id: 2026-11-30-videos
+  date: 2026-11-30
+  title: Videos del FSY
+  summary: Nueva sección Videos con los bailes del FSY y los videos de la semana, para verlos dentro de la app.
+  changes:
+    - Está en el menú, en Evento › Videos, y en «Más» en el teléfono.
+    - Tocas un video y se reproduce ahí mismo, en pantalla completa si quieres.
+    - La dirección sube los videos; algunos son solo para el staff.
 - id: 2026-11-30-alertas-a-personas
   date: 2026-11-30
   title: Alertas a personas específicas
