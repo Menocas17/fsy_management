@@ -43,6 +43,26 @@ class DirectUploadsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  test "full access also uploads a video, up to its limit; nobody else does" do
+    sign_in_as(users(:one))
+
+    assert_difference "ActiveStorage::Blob.count", 2 do
+      post direct_uploads_path, params: { blob: blob_params(content_type: "video/mp4", byte_size: 400.megabytes) }, as: :json
+      assert_response :success
+      post direct_uploads_path, params: { blob: blob_params(content_type: "video/quicktime", byte_size: 30.megabytes) }, as: :json
+      assert_response :success
+    end
+    post direct_uploads_path, params: { blob: blob_params(content_type: "video/mp4", byte_size: 501.megabytes) }, as: :json
+    assert_response :unprocessable_content
+    post direct_uploads_path, params: { blob: blob_params(content_type: "video/x-msvideo", byte_size: 1.megabyte) }, as: :json
+    assert_response :unprocessable_content
+
+    sign_out
+    sign_in_as(User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: participants(:maria)))
+    post direct_uploads_path, params: { blob: blob_params(content_type: "video/mp4", byte_size: 1.megabyte) }, as: :json
+    assert_response :unprocessable_content
+  end
+
   private
     def blob_params(content_type: "image/jpeg", byte_size: 1234)
       { filename: "foto.jpg", byte_size: byte_size, checksum: Base64.strict_encode64(Digest::MD5.digest("x")), content_type: content_type }

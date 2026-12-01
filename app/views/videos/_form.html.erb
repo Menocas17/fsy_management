@@ -1,0 +1,77 @@
+<%# Subir o editar un video. El archivo se sube a R2 apenas se elige (video_upload_controller.js) y «Guardar» se
+    activa al terminar; al editar, elegir otro archivo es opcional. %>
+<% hint = "mt-1.5 text-label font-medium text-ink-500" %>
+<% new_video = video.new_record? %>
+<%= form_with model: video, id: "video-form", class: "flex flex-col gap-5",
+      data: { controller: "video-upload", video_upload_direct_upload_url_value: direct_uploads_path,
+              video_upload_max_bytes_value: Video::MAX_BYTES, video_upload_required_value: new_video } do |form| %>
+  <% if video.errors.any? %>
+    <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-4 py-3 text-body font-semibold text-cat-rose-ink" role="alert">
+      <% video.errors.full_messages.each do |message| %>
+        <p><%= message %></p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
+    <%= section_heading "Archivo", "clapperboard" %>
+    <div class="flex flex-col gap-3">
+      <img hidden alt="Portada del video" class="w-full max-w-sm aspect-video object-cover rounded-tile bg-sunken" data-video-upload-target="preview">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="<%= button_classes(:secondary) %> cursor-pointer" data-video-upload-target="picker">
+          <%= icon "file-video-camera", class: "w-4 h-4" %>
+          <%= new_video ? "Elegir video" : "Reemplazar video" %>
+          <%= form.file_field :file, accept: "video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm", class: "sr-only",
+                aria: { label: "Archivo del video" }, data: { video_upload_target: "input", action: "change->video-upload#pick" } %>
+        </label>
+        <% unless new_video %>
+          <span class="text-label font-semibold text-ink-500">Actual: <%= video.file.filename %><%= " · #{video.duration_label}" if video.duration_label %></span>
+        <% end %>
+      </div>
+      <div hidden data-video-upload-target="status" class="flex flex-col gap-1.5" role="status" aria-live="polite">
+        <p data-video-upload-target="message" class="text-label font-semibold text-ink-700"></p>
+        <span data-video-upload-target="bar" class="group block h-1.5 rounded-full bg-sunken overflow-hidden">
+          <span data-video-upload-target="fill" class="block h-full rounded-full bg-primary-600 transition-[width] duration-200 group-data-[indeterminate=true]:animate-pulse" style="width: 0%"></span>
+        </span>
+      </div>
+      <p class="<%= hint %>">MP4, MOV o WebM, hasta <%= Video::MAX_BYTES / 1.megabyte %> MB. El MP4 se ve en todos los teléfonos; no cierres la página mientras sube.</p>
+    </div>
+  </section>
+
+  <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
+    <%= section_heading "Datos", "file-text" %>
+    <div class="flex flex-col gap-5">
+      <div>
+        <%= form.label :title, "Título", class: field_label_classes %>
+        <%= form.text_field :title, required: true, maxlength: 120, placeholder: "Ej. Baile de la noche de talentos", class: field_input_classes %>
+      </div>
+      <div>
+        <%= form.label :description, "Descripción (opcional)", class: field_label_classes %>
+        <%= form.text_area :description, rows: 4, maxlength: 2000, placeholder: "Para qué es, cuándo se practica…", class: field_textarea_classes %>
+      </div>
+      <fieldset>
+        <legend class="<%= field_label_classes %>">¿Quién lo ve?</legend>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <% { "todos" => "Jóvenes y staff.", "staff" => "Los jóvenes no lo ven." }.each do |value, detail| %>
+            <label class="flex items-start gap-3 px-4 py-3 rounded-tile border border-line cursor-pointer has-checked:border-primary-500 has-checked:bg-primary-50 dark:has-checked:bg-primary-700/20">
+              <%= form.radio_button :audience, value, class: "mt-1 accent-primary-700" %>
+              <span>
+                <span class="block text-body font-bold text-ink-900"><%= Video::AUDIENCE_LABELS.fetch(value) %></span>
+                <span class="block text-label text-ink-500"><%= detail %></span>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+    </div>
+  </section>
+
+  <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+    <%= link_to "Cancelar", new_video ? videos_path : video_path(video), class: button_classes(:secondary, extra: "sm:flex-none") %>
+    <button type="submit" data-video-upload-target="submit" data-turbo-submits-with="Guardando…"
+            class="<%= button_classes(:primary, extra: "sm:flex-none whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed") %>">
+      <%= icon "check", class: "w-4 h-4" %>
+      Guardar
+    </button>
+  </div>
+<% end %>

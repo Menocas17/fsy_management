@@ -1,0 +1,44 @@
+<%# Un video con el reproductor del navegador: se pide por partes (rangos), así que empieza a verse sin bajarlo
+    entero. Con R2 público sale directo del bucket (storage_url). %>
+<% content_for :title, @video.title %>
+<% content_for :eyebrow, "Videos" %>
+<% back_to "Videos", videos_path %>
+<%= render PageComponent.new(width: :page, data: { video: @video.id }) do |page| %>
+  <% if Current.user.full_access? %>
+    <% page.with_actions do %>
+      <%= link_to edit_video_path(@video), class: button_classes(:secondary) do %>
+        <%= icon "pencil", class: "w-4 h-4" %>
+        Editar
+      <% end %>
+      <%= button_to video_path(@video), method: :delete, class: button_classes(:secondary, extra: "text-cat-rose-ink"),
+            form: { data: { turbo_confirm: "¿Quitar «#{@video.title}»?", turbo_confirm_detail: "Nadie lo podrá ver y el archivo se borra.", turbo_confirm_button: "Sí, quitar" } } do %>
+        <%= icon "trash-2", class: "w-4 h-4" %>
+        Quitar
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <div class="<%= card_classes("overflow-hidden") %>">
+    <%# Un .mov del iPhone suele ser H.264 o HEVC dentro de otro envoltorio: anunciado como mp4, Chrome lo intenta
+        en vez de rendirse antes de probar. %>
+    <% source_type = @video.file.blob.content_type == "video/quicktime" ? "video/mp4" : @video.file.blob.content_type %>
+    <%= tag.video controls: true, playsinline: true, preload: "metadata", class: "block w-full aspect-video bg-black",
+          poster: (url_for(storage_url(@video.poster)) if @video.poster.attached?), data: { video_player: true } do %>
+      <%= tag.source src: url_for(storage_url(@video.file)), type: source_type %>
+      Tu navegador no puede reproducir este video.
+    <% end %>
+    <div class="p-5 md:p-6 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <% if @video.audience_staff? %>
+          <%= render ChipComponent.new(label: "Solo el staff", tone: :indigo, icon: "lock") %>
+        <% end %>
+        <span class="text-label font-semibold text-ink-500">
+          <%= [ @video.duration_label, "Subido por #{@video.uploaded_by_name} el #{@video.created_at.strftime("%d/%m/%Y")}" ].compact.join(" · ") %>
+        </span>
+      </div>
+      <% if @video.description.present? %>
+        <p class="text-body text-ink-700 whitespace-pre-line"><%= @video.description %></p>
+      <% end %>
+    </div>
+  </div>
+<% end %>
