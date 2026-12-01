@@ -1,4 +1,5 @@
 require "test_helper"
+require "rake"
 
 class ChangelogEntryTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
@@ -47,5 +48,23 @@ class ChangelogEntryTest < ActiveSupport::TestCase
     entries = [ entry("e1"), entry("e2", roles: [ "director" ]) ]
     assert_equal [ "e1" ], ChangelogEntry.visible_to(participants(:maria), entries).map(&:id)
     assert_equal [ "e1", "e2" ], ChangelogEntry.visible_to(nil, entries).map(&:id)
+  end
+
+  test "the deploy schedules the announcement for after the old container is gone" do
+    Rails.application.load_tasks unless Rake::Task.task_defined?("novedades:programar")
+
+    assert_enqueued_with(job: ChangelogAnnouncementJob, at: ->(at) { at > 2.minutes.from_now }) do
+      assert_output(/se anuncian en 3 minutos/) { Rake::Task["novedades:programar"].execute }
+    end
+  end
+
+  test "the scheduled job announces what is pending" do
+    newest, previous = ChangelogEntry.all.first(2)
+    AppSetting[ChangelogEntry::ANNOUNCED_KEY] = previous.id
+
+    assert_difference -> { Alert.source_novedades.count }, 1 do
+      ChangelogAnnouncementJob.perform_now
+    end
+    assert_equal newest.id, AppSetting[ChangelogEntry::ANNOUNCED_KEY]
   end
 end

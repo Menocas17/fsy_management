@@ -1,5 +1,5 @@
 # Novedades de la app (ChangelogEntry), la más nueva arriba. Cada entrada se anuncia una sola vez en la
-# campanita al desplegarse (bin/rails novedades:anunciar, desde bin/docker-entrypoint) y queda en /novedades.
+# campanita unos minutos después de desplegarse (bin/rails novedades:programar, desde bin/docker-entrypoint) y queda en /novedades.
 #
 #   id:      único y estable, nunca se cambia (con él se recuerda cuál ya se anunció)
 #   date:    el día en que sale
