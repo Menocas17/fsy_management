@@ -26,7 +26,11 @@ class PushNotificationJob < ApplicationJob
 
   # Un aviso a un dispositivo. Devuelve nil si salió, o por qué no (también lo usa la prueba de Configuración,
   # PushSubscriptionsController#test, para mostrarle a la persona qué contestó el servidor de push).
-  def self.deliver(subscription, message, urgency: "normal")
+  # La urgencia es la señal para el servicio de push del teléfono (Google, Apple), no la prioridad que se ve en la
+  # app: con «normal», Android en reposo y el iPhone retienen el aviso y lo entregan en tanda, a veces hasta que se
+  # vuelve a usar el teléfono. Toda alerta sale «high»; lo que distingue a una crítica (🔴, insistir, vibrar
+  # distinto) va en el payload.
+  def self.deliver(subscription, message, urgency: "high")
     WebPush.payload_send(
       message: message.to_json,
       endpoint: subscription.endpoint,
@@ -60,7 +64,7 @@ class PushNotificationJob < ApplicationJob
 
   private
     def deliver(subscription, alert)
-      self.class.deliver(subscription, payload(alert), urgency: alert.priority_critica? ? "high" : "normal")
+      self.class.deliver(subscription, payload(alert))
     end
 
     def payload(alert)
