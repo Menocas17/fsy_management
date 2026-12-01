@@ -31,7 +31,7 @@ export default class extends Controller {
 
     const file = this.#withType(picked);
     if (!file) return this.#error('Ese archivo no es un video MP4, MOV o WebM.');
-    if (file.size > this.maxBytesValue) return this.#error(`El video pesa más de ${Math.round(this.maxBytesValue / 1048576)} MB.`);
+    if (file.size > this.maxBytesValue) return this.#error(`El video pesa más de ${Math.round(this.maxBytesValue / 1073741824)} GB.`);
 
     this.uploading = true;
     this.#lockSubmit(true);
@@ -42,6 +42,8 @@ export default class extends Controller {
     this.#show('Leyendo el video…', null);
 
     const { duration, poster } = await this.#inspect(file);
+    // Antes de subir, DirectUpload calcula la huella (MD5) del archivo entero: con unos GB tarda un rato sin porcentaje.
+    this.#show('Preparando la subida…', null);
     try {
       const signedId = await this.#upload(file, (percent) => this.#show(`Subiendo… ${percent} %`, percent));
       this.#hidden('file', signedId);

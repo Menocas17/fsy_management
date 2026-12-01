@@ -47,12 +47,12 @@ class DirectUploadsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:one))
 
     assert_difference "ActiveStorage::Blob.count", 2 do
-      post direct_uploads_path, params: { blob: blob_params(content_type: "video/mp4", byte_size: 400.megabytes) }, as: :json
+      post direct_uploads_path, params: { blob: blob_params(content_type: "video/mp4", byte_size: 3.gigabytes) }, as: :json
       assert_response :success
       post direct_uploads_path, params: { blob: blob_params(content_type: "video/quicktime", byte_size: 30.megabytes) }, as: :json
       assert_response :success
     end
-    post direct_uploads_path, params: { blob: blob_params(content_type: "video/mp4", byte_size: 501.megabytes) }, as: :json
+    post direct_uploads_path, params: { blob: blob_params(content_type: "video/mp4", byte_size: 4.gigabytes + 1) }, as: :json
     assert_response :unprocessable_content
     post direct_uploads_path, params: { blob: blob_params(content_type: "video/x-msvideo", byte_size: 1.megabyte) }, as: :json
     assert_response :unprocessable_content
