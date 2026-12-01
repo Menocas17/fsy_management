@@ -1,0 +1,51 @@
+<%# Videos (VideosController): los bailes y lo demás que la dirección sube, en tarjetas con su portada. Se ven en
+    videos/show, con el reproductor del navegador. %>
+<% content_for :title, "Videos" %>
+<% content_for :eyebrow, "Evento" %>
+<% manager = Current.user.full_access? %>
+<%= render PageComponent.new(width: :page, data: { videos: true }) do |page| %>
+  <% page.with_intro do %>
+    Los bailes del FSY y los videos de la semana.
+  <% end %>
+  <% if manager %>
+    <% page.with_actions do %>
+      <%= link_to new_video_path, class: button_classes(:primary) do %>
+        <%= icon "upload", class: "w-4 h-4" %>
+        Subir video
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if @videos.any? %>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" data-videos-list>
+      <% @videos.each do |video| %>
+        <%= link_to video_path(video), class: card_classes("overflow-hidden flex flex-col transition-transform active:scale-[0.98] hover:border-primary-300 dark:hover:border-primary-300"), data: { video_card: video.id } do %>
+          <span class="relative block aspect-video bg-sunken">
+            <%# Sin portada (un video que el navegador no supo abrir al subirlo) queda el fondo y el botón. %>
+            <% if video.poster.attached? %>
+              <%= image_tag storage_url(video.poster), alt: "", loading: "lazy", class: "absolute inset-0 w-full h-full object-cover" %>
+            <% end %>
+            <span class="absolute inset-0 flex items-center justify-center">
+              <span class="size-12 rounded-full bg-primary-700/90 text-white flex items-center justify-center shadow-md"><%= icon "play", class: "size-5 translate-x-0.5" %></span>
+            </span>
+            <% if video.duration_label %>
+              <span class="absolute right-2 bottom-2 px-1.5 py-0.5 rounded-inner bg-ink-900/80 text-white text-meta font-bold tabular-nums"><%= video.duration_label %></span>
+            <% end %>
+          </span>
+          <span class="p-4 flex flex-col gap-1.5">
+            <span class="text-title font-bold text-ink-900 line-clamp-2"><%= video.title %></span>
+            <span class="flex flex-wrap items-center gap-2">
+              <% if video.audience_staff? %>
+                <%= render ChipComponent.new(label: "Solo el staff", tone: :indigo, icon: "lock") %>
+              <% end %>
+              <span class="text-label font-semibold text-ink-500"><%= video.created_at.strftime("%d/%m/%Y") %></span>
+            </span>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <%= render EmptyStateComponent.new(title: "Todavía no hay videos", icon: "clapperboard", name: "videos",
+          text: manager ? "Sube el primero con «Subir video»." : "Cuando la dirección suba los videos, aparecen aquí.") %>
+  <% end %>
+<% end %>
