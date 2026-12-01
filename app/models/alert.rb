@@ -10,7 +10,7 @@ class Alert < ApplicationRecord
 
   enum :audience, { todos: 0, por_roles: 1, individual: 2, personas: 3 }, prefix: true
   enum :priority, { informativa: 0, importante: 1, critica: 2 }, prefix: true
-  enum :source, { manual: 0, agenda: 1, asignacion: 2, finanzas: 3, asistencia: 4, enfermeria: 5, novedades: 6, tutorial: 7 }, prefix: true
+  enum :source, { manual: 0, agenda: 1, asignacion: 2, finanzas: 3, asistencia: 4, enfermeria: 5, novedades: 6, tutorial: 7, recordatorio: 8 }, prefix: true
 
   PRIORITY_LABELS = { "informativa" => "Informativa", "importante" => "Importante", "critica" => "Crítica" }.freeze
   PRIORITY_STYLES = {
@@ -36,7 +36,7 @@ class Alert < ApplicationRecord
   validate :images_are_reasonable
 
   # Las alertas que envía una persona (a mano o al cambiar la agenda) dejan su entrada en Historial. Las que
-  # genera la app sola (finanzas, enfermería, conteo, asignaciones, novedades, tutorial) no: lo que las causó ya
+  # genera la app sola (finanzas, enfermería, conteo, asignaciones, novedades, tutorial, recordatorios de la agenda) no: lo que las causó ya
   # tiene su propia entrada, y la segunda («Envió la alerta…» a nombre de «Finanzas») solo hacía ruido.
   after_create :record_in_history, if: -> { source_manual? || source_agenda? }
   # …suena en los dispositivos suscritos aunque la app esté cerrada…

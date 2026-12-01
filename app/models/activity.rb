@@ -35,6 +35,8 @@ class Activity < ApplicationRecord
 
   before_validation :compose_schedule
   before_validation :keep_staff_days_for_staff
+  # Con otra hora de fin, el recordatorio de «está por terminar» vuelve a tocar (ActivityReminder).
+  before_save -> { self.reminder_sent_at = nil }, if: :will_save_change_to_ends_at?
 
   validates :title, presence: true, length: { maximum: 120 }
   validates :starts_at, :ends_at, presence: true
