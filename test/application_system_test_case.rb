@@ -6,6 +6,25 @@ Capybara.enable_aria_label = true
 # el aviso. Solo alarga lo que de todos modos iba a fallar.
 Capybara.default_max_wait_time = 5
 
+# Entre prueba y prueba Capybara (3.40.0, la última) borra cookies y localStorage con
+# Storage.clearDataForOrigin(origin: "*"), y desde Chrome 158 «* is not a valid URL»: fallaba el teardown de
+# cada prueba y lo guardado por una quedaba para la siguiente. Se borra lo mismo, origen por origen. Quitarlo
+# cuando una versión de Capybara lo arregle.
+module ClearStorageForEachOrigin
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Storage.clearCookies")
+    types = params[:storageTypes].to_s.split(",") - [ "cookies" ]
+    return if types.empty?
+
+    [ Capybara.current_session.server&.base_url, Capybara.app_host ].compact.uniq.each do |origin|
+      super("Storage.clearDataForOrigin", origin: origin, storageTypes: types.join(","))
+    end
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ClearStorageForEachOrigin)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # CHROME_BIN apunta a otro Chrome/Chromium cuando el del sistema no sirve (p. ej. un contenedor sin Chrome).
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |options|
