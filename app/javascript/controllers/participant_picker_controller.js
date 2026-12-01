@@ -11,6 +11,8 @@ const normalize = (text) =>
 // one carries its own hidden field and a button to take them out again.
 export default class extends Controller {
   static targets = ['query', 'option', 'results', 'selected', 'empty', 'template', 'status'];
+  // Opcional: el id de una casilla que se marca al elegir a alguien (en Alertas, «Personas específicas»).
+  static values = { check: String };
 
   connect() {
     this.syncEmptyState();
@@ -56,6 +58,10 @@ export default class extends Controller {
     chip.querySelector('[data-role]').textContent = role;
     chip.querySelector('input').value = id;
     this.selectedTarget.appendChild(chip);
+    if (this.checkValue) {
+      const choice = document.getElementById(this.checkValue);
+      if (choice) choice.checked = true;
+    }
 
     this.queryTarget.value = '';
     this.filter();

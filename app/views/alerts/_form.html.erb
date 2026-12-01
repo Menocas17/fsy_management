@@ -46,14 +46,23 @@
               <span class="block text-label text-ink-500">Marca abajo los roles que deben recibirla.</span>
             </span>
           </label>
-        </div>
-        <div class="mt-4 grid grid-cols-2 gap-2">
-          <% Participant.rols.keys.each do |role| %>
-            <label class="flex items-center gap-2 px-3 py-2 rounded-control border border-line text-label font-semibold text-ink-700 cursor-pointer has-checked:border-primary-500 has-checked:text-primary-700 dark:has-checked:text-primary-300">
-              <%= check_box_tag "alert[target_roles][]", role, alert.target_roles.include?(role), id: "alert_target_roles_#{role}", class: "accent-primary-700" %>
-              <%= Participant.role_label(role) %>
-            </label>
-          <% end %>
+          <div class="grid grid-cols-2 gap-2">
+            <% Participant.rols.keys.each do |role| %>
+              <label class="flex items-center gap-2 px-3 py-2 rounded-control border border-line text-label font-semibold text-ink-700 cursor-pointer has-checked:border-primary-500 has-checked:text-primary-700 dark:has-checked:text-primary-300">
+                <%= check_box_tag "alert[target_roles][]", role, alert.target_roles.include?(role), id: "alert_target_roles_#{role}", class: "accent-primary-700" %>
+                <%= Participant.role_label(role) %>
+              </label>
+            <% end %>
+          </div>
+
+          <label class="mt-1 flex items-start gap-3 px-4 py-3 rounded-tile border border-line cursor-pointer has-checked:border-primary-500 has-checked:bg-primary-50 dark:has-checked:bg-primary-700/20">
+            <%= form.radio_button :audience, "personas", class: "mt-1 accent-primary-700" %>
+            <span>
+              <span class="block text-body font-bold text-ink-900">Personas específicas</span>
+              <span class="block text-label text-ink-500">Búscalas por nombre abajo; solo ellas la reciben.</span>
+            </span>
+          </label>
+          <%= render "alerts/recipient_picker", alert: alert, hint: hint %>
         </div>
       </section>
 
