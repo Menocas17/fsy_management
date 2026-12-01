@@ -114,7 +114,7 @@ conteo_confirm:
   result: "Así queda una lista confirmada. Esta noche la pasas normal; quien está en enfermería ya viene marcado, y a las 10 pm la dirección ve qué listas faltan."
 alert_form:
   title: Enviar una alerta
-  text: "Este es el formulario de verdad: un título, el mensaje y a quién le llega (a todos o solo a ciertos roles)."
+  text: "Este es el formulario de verdad: un título, el mensaje y a quién le llega: a todos, a ciertos roles o a las personas que busques por nombre."
 alert_send:
   title: Envíala
   text: "Toca «Enviar alerta». En el tutorial no le llega a nadie."

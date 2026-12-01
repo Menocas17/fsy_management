@@ -23,6 +23,10 @@ class Alert < ApplicationRecord
   IMAGE_MAX = 15.megabytes
   MAX_IMAGES = 6
 
+  # Cada alerta llega por un solo camino: los roles marcados de más en el formulario no se cuelan en una
+  # alerta a personas (visible_to la mostraría también a esos roles), ni las personas en una por roles.
+  before_validation :keep_only_the_chosen_audience
+
   validates :title, :body, :sender_name, presence: true
   validates :title, length: { maximum: 120 }
   validate :roles_listed_for_role_alerts
@@ -138,7 +142,7 @@ class Alert < ApplicationRecord
   def audience_label
     return "Todos los participantes" if audience_todos?
     return recipient&.full_name.presence || "Una persona" if audience_individual?
-    return Participant.where(id: recipient_ids).map(&:full_name).sort.to_sentence(two_words_connector: " y ", last_word_connector: " y ") if audience_personas?
+    return people_label if audience_personas?
 
     target_roles.map { |role| Participant.role_label(role) }.to_sentence(two_words_connector: " y ", last_word_connector: " y ")
   end
@@ -162,6 +166,25 @@ class Alert < ApplicationRecord
   end
 
   private
+    PEOPLE_NAMED = 4
+
+    # Con muchas personas, la lista entera no cabe en una línea de Historial ni de la tarjeta: se nombran unas
+    # pocas y se cuenta el resto.
+    def people_label
+      names = Participant.where(id: recipient_ids).map(&:full_name).sort
+      return names.to_sentence(two_words_connector: " y ", last_word_connector: " y ") if names.size <= PEOPLE_NAMED + 1
+
+      rest = names.size - PEOPLE_NAMED
+      "#{names.first(PEOPLE_NAMED).join(", ")} y #{rest} personas más"
+    end
+
+    def keep_only_the_chosen_audience
+      self.recipient_ids = Array(recipient_ids).compact_blank.uniq
+      self.target_roles = Array(target_roles).compact_blank
+      self.target_roles = [] if audience_todos? || audience_personas?
+      self.recipient_ids = [] if audience_todos? || audience_por_roles?
+    end
+
     # Las cuentas de las personas a quienes va dirigida (no aplica a las globales).
     def addressed_users
       return User.where(participant_id: recipient_id) if audience_individual?
@@ -175,7 +198,7 @@ class Alert < ApplicationRecord
     end
 
     def roles_listed_for_role_alerts
-      errors.add(:target_roles, "elige al menos un rol") if audience_por_roles? && target_roles.blank?
+      errors.add(:base, "Elige al menos un rol.") if audience_por_roles? && target_roles.blank?
     end
 
     def record_in_history
@@ -208,7 +231,7 @@ class Alert < ApplicationRecord
     end
 
     def recipients_listed_for_people_alerts
-      errors.add(:recipient_ids, "elige a quiénes va dirigida") if audience_personas? && recipient_ids.blank?
+      errors.add(:base, "Elige al menos una persona.") if audience_personas? && recipient_ids.blank?
     end
 
     def images_are_reasonable
