@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" <%= tag.attributes(data: { personal_theme: Current.user&.theme.presence }) %>>
   <head>
     <title><%= content_for(:title) || "Fsy Management" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -20,6 +20,12 @@
           // Sin elección guardada, el teléfono arranca en oscuro y la computadora en claro. Teléfono: pantalla
           // táctil cuyo lado corto mide menos de 768 px (así una ventana angosta en la compu no cuenta, y el
           // teléfono acostado tampoco cambia). Configuración → Modo oscuro guarda la elección en cualquiera.
+          // El tema personal (User::THEMES) luce en claro: la primera vez en cada dispositivo pasa a claro (también
+          // en el teléfono, que si no arranca en oscuro); después manda lo que se elija en Configuración.
+          if (document.documentElement.dataset.personalTheme && !localStorage.getItem('fsy:personal-theme-light')) {
+            localStorage.setItem('fsy:theme', 'light');
+            localStorage.setItem('fsy:personal-theme-light', '1');
+          }
           var theme = localStorage.getItem('fsy:theme');
           var phone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 768;
           if (theme === 'dark' || (theme === null && phone)) {
@@ -60,7 +66,9 @@
   </head>
   <%# overflow-clip y no overflow-hidden: el body no debe desplazarse nunca (solo <main>), y con hidden el
       navegador igual lo corría al enfocar algo fuera de vista, dejando la página cortada sin forma de volver. %>
-  <body class="h-dvh overflow-clip bg-canvas text-ink-900">
+  <%# El tema personal (User::THEMES) va en el <body> y no en <html>: Turbo cambia el body en cada visita, así que
+      quitarlo se ve al instante. %>
+  <body class="h-dvh overflow-clip bg-canvas text-ink-900<%= " theme-#{Current.user.theme}" if Current.user&.theme.present? %>">
     <%# El aviso de que entró una alerta (shared/_alerts_signal): llega a todos y cada campanita pregunta lo suyo. %>
     <% if Current.user&.persisted? %>
       <%= turbo_stream_from "alerts" %>
@@ -101,6 +109,7 @@
     </div>
     <%= render "shared/confirmation_modal"%>
     <%= render "shared/locked_access_dialog" if Current.user&.jovenes_hidden? %>
+    <%= render "shared/theme_greeting" if Current.user&.theme_greeting_pending? && !Current.viewing_as? %>
     <%# Instalar la app (install_controller.js): sube sola en el navegador del teléfono; va antes del tutorial,
         que espera a que se cierre. %>
     <%= render "shared/install_sheet" %>
