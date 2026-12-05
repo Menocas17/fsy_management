@@ -264,6 +264,27 @@ html:not(.dark) .theme-rosa {
   color: oklch(38% 0.12 355);
 }
 
+/* PRUEBA, mientras se elige banner: con ?banner=a en cualquier página (lo guarda el script de la cabeza del layout en
+   localStorage, y ?banner=c lo devuelve) el banner pasa a la opción A, rosa limpio con letra blanca y detalles crema;
+   el resto del tema sigue siendo la C. Cuando se elija, esto se borra o pasa a ser el banner del tema. */
+.rosa-banner-a .theme-rosa {
+  --background-image-hero:
+    radial-gradient(120% 160% at 10% 0%, oklch(72% 0.12 348) 0%, transparent 55%),
+    linear-gradient(155deg, oklch(66% 0.135 349), oklch(57% 0.15 354));
+}
+.rosa-banner-a .theme-rosa .bg-hero {
+  --color-white: #fff;
+  --color-sun: oklch(96% 0.04 85);
+  color: #fff;
+  outline: none;
+}
+.rosa-banner-a .theme-rosa .hero-sunglow {
+  background: radial-gradient(circle, oklch(97% 0.02 350 / 0.22), transparent 62%);
+}
+.rosa-banner-a .theme-rosa [data-banner-wordmark] span {
+  color: oklch(97% 0.02 350);
+}
+
 /* Los pétalos que caen una vez al aceptar el tema rosa (shared/_petals): cada uno con su lugar, giro y ritmo en
    variables; terminan transparentes y no estorban los toques. */
 .petals {

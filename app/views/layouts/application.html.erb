@@ -22,6 +22,10 @@
           // teléfono acostado tampoco cambia). Configuración → Modo oscuro guarda la elección en cualquiera.
           // El tema personal (User::THEMES) luce en claro: la primera vez en cada dispositivo pasa a claro (también
           // en el teléfono, que si no arranca en oscuro); después manda lo que se elija en Configuración.
+          // PRUEBA del banner del tema rosa (application.css, .rosa-banner-a): ?banner=a o ?banner=c lo elige.
+          var bannerParam = new URLSearchParams(location.search).get('banner');
+          if (bannerParam === 'a' || bannerParam === 'c') localStorage.setItem('fsy:rosa-banner', bannerParam);
+          if (localStorage.getItem('fsy:rosa-banner') === 'a') document.documentElement.classList.add('rosa-banner-a');
           if (document.documentElement.dataset.personalTheme && !localStorage.getItem('fsy:personal-theme-light')) {
             localStorage.setItem('fsy:theme', 'light');
             localStorage.setItem('fsy:personal-theme-light', '1');
