@@ -176,35 +176,84 @@
   --color-sun-ink: var(--color-sun);
 }
 
-/* Tema rosa (User::THEMES, la clase theme-rosa en el <body>): la marca pasa del navy a un rosa frambuesa con
-   los mismos pasos de luz, así que todo lo que usa primary-* (menú, botones, encabezados, avatares) cambia sin
-   tocar ninguna vista. En claro el lienzo también toma un rosa muy suave; en oscuro las superficies quedan igual. */
+/* Tema rosa (User::THEMES, la clase theme-rosa en el <body>): un tema propio, todo rosa pastel, aparte de la marca
+   de la app. Solo cambia tokens, así que ninguna vista se toca: la marca (primary-*) pasa a frambuesa, las seis
+   categorías (íconos, cifras, chips) a rosas vecinos que aún se distinguen entre sí, y en claro el lienzo, las
+   superficies y las líneas toman el mismo pastel. El banner es rosa limpio con letra blanca (abajo). --color-danger
+   no cambia: borrar sigue viéndose como borrar. */
 .theme-rosa {
   --color-primary: oklch(38% 0.13 355);
-  --color-primary-50: oklch(97.5% 0.014 350);
+  --color-primary-50: oklch(97% 0.018 350);
   --color-primary-100: oklch(94% 0.032 350);
   --color-primary-300: oklch(80% 0.09 352);
   --color-primary-500: oklch(62% 0.17 355);
   --color-primary-600: oklch(54% 0.17 357);
-  --color-primary-700: oklch(46% 0.15 358);
+  --color-primary-700: oklch(46% 0.15 357);
   --color-primary-800: oklch(38% 0.13 355);
   --color-primary-900: oklch(31% 0.11 355);
   --color-primary-950: oklch(25% 0.09 355);
-  --background-image-primary-gradient: linear-gradient(155deg, oklch(31% 0.11 355), oklch(25% 0.09 355));
-  --background-image-primary-gradient-right: linear-gradient(100deg, oklch(46% 0.15 358), oklch(62% 0.17 355));
-  --background-image-brand-tile: linear-gradient(155deg, oklch(54% 0.17 357), oklch(31% 0.11 355));
-  --background-image-avatar-gradient: linear-gradient(155deg, oklch(54% 0.17 357), oklch(38% 0.13 355));
+  --background-image-primary-gradient: linear-gradient(155deg, oklch(64% 0.13 352), oklch(54% 0.14 356));
+  --background-image-primary-gradient-right: linear-gradient(100deg, oklch(54% 0.17 357), oklch(66% 0.14 352));
+  --background-image-brand-tile: linear-gradient(155deg, oklch(80% 0.09 350), oklch(70% 0.11 354));
+  --background-image-avatar-gradient: linear-gradient(155deg, oklch(64% 0.13 352), oklch(54% 0.14 356));
+  /* El banner en un rosa limpio, sin gris, con la letra blanca encima (abajo). */
   --background-image-hero:
-    radial-gradient(120% 160% at 10% 0%, oklch(48% 0.15 356) 0%, transparent 55%),
-    linear-gradient(155deg, oklch(31% 0.11 355), oklch(25% 0.09 355));
+    radial-gradient(120% 160% at 10% 0%, oklch(72% 0.12 348) 0%, transparent 55%),
+    linear-gradient(155deg, oklch(66% 0.135 349), oklch(57% 0.15 354));
+
+  /* Las categorías, en rosas: frambuesa, lila, rubor, melocotón, malva y fucsia. */
+  --color-cat-blue: oklch(66% 0.14 350);
+  --color-cat-indigo: oklch(64% 0.13 328);
+  --color-cat-green: oklch(68% 0.12 8);
+  --color-cat-amber: oklch(74% 0.11 28);
+  --color-cat-rose: oklch(60% 0.17 0);
+  --color-cat-teal: oklch(70% 0.1 340);
+  --color-cat-blue-solid: oklch(56% 0.16 354);
+  --color-cat-indigo-solid: oklch(54% 0.15 330);
+  --color-cat-green-solid: oklch(56% 0.14 6);
+  --color-cat-amber-solid: oklch(58% 0.13 24);
+  --color-cat-rose-solid: oklch(52% 0.18 0);
+  --color-cat-teal-solid: oklch(55% 0.12 342);
+  --color-cat-blue-ink: oklch(46% 0.15 356);
+  --color-cat-indigo-ink: oklch(45% 0.14 330);
+  --color-cat-green-ink: oklch(47% 0.13 8);
+  --color-cat-amber-ink: oklch(49% 0.12 26);
+  --color-cat-rose-ink: oklch(45% 0.16 0);
+  --color-cat-teal-ink: oklch(46% 0.12 342);
+  --color-sun: oklch(80% 0.1 350);
+  --color-sun-ink: oklch(46% 0.15 356);
+
   accent-color: var(--color-primary-600);
 }
 html:not(.dark) .theme-rosa {
-  --color-canvas: oklch(97% 0.012 350);
-  --color-muted: oklch(96.5% 0.014 350);
-  --color-sunken: oklch(96.5% 0.014 350);
-  --color-line: oklch(91% 0.016 350);
-  --color-line-soft: oklch(94% 0.012 350);
+  --color-canvas: oklch(95% 0.032 350);
+  --color-surface: oklch(99.4% 0.005 350);
+  --color-muted: oklch(94% 0.032 350);
+  --color-sunken: oklch(95.5% 0.025 350);
+  --color-line: oklch(89.5% 0.035 350);
+  --color-line-soft: oklch(92.5% 0.03 350);
+  --color-ink-900: oklch(26% 0.04 355);
+}
+/* En oscuro la letra de las categorías vuelve al tono base, como en el tema de siempre. */
+.dark .theme-rosa {
+  --color-cat-blue-ink: var(--color-cat-blue);
+  --color-cat-indigo-ink: var(--color-cat-indigo);
+  --color-cat-green-ink: var(--color-cat-green);
+  --color-cat-amber-ink: var(--color-cat-amber);
+  --color-cat-rose-ink: var(--color-cat-rose);
+  --color-cat-teal-ink: var(--color-cat-teal);
+  --color-sun-ink: var(--color-sun);
+}
+/* Dentro del banner la letra sigue blanca; el amarillo «sol» choca con el rosa, así que pasa a crema, y su
+   resplandor a un blanco suave. La marca de los perfiles también va en blanco rosado. */
+.theme-rosa .bg-hero {
+  --color-sun: oklch(96% 0.04 85);
+}
+.theme-rosa .hero-sunglow {
+  background: radial-gradient(circle, oklch(97% 0.02 350 / 0.22), transparent 62%);
+}
+.theme-rosa [data-banner-wordmark] span {
+  color: oklch(97% 0.02 350);
 }
 
 /* Los pétalos que caen una vez al aceptar el tema rosa (shared/_petals): cada uno con su lugar, giro y ritmo en
