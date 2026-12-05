@@ -1,0 +1,8 @@
+<%# Los pétalos que caen una vez al aceptar el tema rosa (ThemesController). Siempre los mismos (semilla fija),
+    repartidos a lo ancho; con «reducir movimiento» no se dibujan (application.css). %>
+<div class="petals" aria-hidden="true">
+  <% rng = Random.new(14) %>
+  <% 24.times do %>
+    <span style="--x: <%= rng.rand(0..98) %>vw; --drift: <%= rng.rand(-90..90) %>px; --spin: <%= rng.rand(200..620) %>deg; --size: <%= rng.rand(10..18) %>px; --delay: <%= (rng.rand * 1.4).round(2) %>s; --dur: <%= (2.6 + rng.rand * 1.6).round(2) %>s"></span>
+  <% end %>
+</div>
