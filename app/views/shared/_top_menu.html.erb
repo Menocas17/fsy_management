@@ -51,7 +51,7 @@
               class: "relative ml-1 md:ml-0 flex items-center gap-2.5 rounded-tile after:absolute after:-inset-1.5 md:after:hidden md:py-1.5 md:pl-1.5 md:pr-3 hover:bg-muted transition" do %>
           <%= current_user_avatar_tag(class: "w-8 h-8 md:w-9 md:h-9 text-label md:text-body") %>
           <span class="hidden md:block text-left leading-tight">
-            <span class="block text-body font-bold text-ink-900"><%= Current.user.full_name %></span>
+            <span class="block text-body font-bold text-ink-900"><%= Current.user.full_name %><%= theme_name_flourish %></span>
             <span class="block text-label font-medium text-ink-500"><%= Current.user.role_label %></span>
           </span>
         <% end %>
@@ -67,7 +67,7 @@
             <%= icon "chevron-down", class: "size-[11px] stroke-[3] transition-transform duration-200", data: { dropdown_target: "chevron" } %>
           </span>
           <span class="hidden md:block text-left leading-tight">
-            <span class="block text-body font-bold text-ink-900"><%= Current.user.full_name %></span>
+            <span class="block text-body font-bold text-ink-900"><%= Current.user.full_name %><%= theme_name_flourish %></span>
             <span class="block text-label font-medium text-ink-500"><%= Current.user.role_label %></span>
           </span>
           <%= icon "chevron-down", class: "hidden md:block w-4 h-4 text-ink-500 transition-transform duration-200", data: { dropdown_target: "chevron" } %>
@@ -79,7 +79,7 @@
           <div class="md:hidden flex items-center gap-2.5 mx-1.5 px-3 pt-1.5 pb-3 mb-1.5 border-b border-line-soft">
             <%= current_user_avatar_tag(class: "w-9 h-9 text-body") %>
             <span class="min-w-0 leading-tight">
-              <span class="block text-body font-bold text-ink-900 truncate"><%= Current.user.full_name %></span>
+              <span class="block text-body font-bold text-ink-900 truncate"><%= Current.user.full_name %><%= theme_name_flourish %></span>
               <span class="block text-label font-medium text-ink-500 truncate"><%= Current.user.role_label %></span>
             </span>
           </div>
