@@ -190,15 +190,22 @@
   --color-primary-800: oklch(38% 0.13 355);
   --color-primary-900: oklch(31% 0.11 355);
   --color-primary-950: oklch(25% 0.09 355);
-  --background-image-primary-gradient: linear-gradient(155deg, oklch(50% 0.18 353), oklch(42% 0.16 356));
+  --background-image-primary-gradient: linear-gradient(155deg, oklch(54% 0.11 354), oklch(46% 0.1 357));
   --background-image-primary-gradient-right: linear-gradient(100deg, oklch(46% 0.15 358), oklch(62% 0.17 355));
-  --background-image-brand-tile: linear-gradient(155deg, oklch(62% 0.18 352), oklch(48% 0.17 356));
+  --background-image-brand-tile: linear-gradient(155deg, oklch(64% 0.1 352), oklch(52% 0.1 357));
   --background-image-avatar-gradient: linear-gradient(155deg, oklch(54% 0.17 357), oklch(38% 0.13 355));
-  /* El banner en rosa vivo y no en vino: más luz que el navy de siempre, con el blanco encima todavía legible. */
+  /* El banner en un rosa empolvado: ni vino (poca luz) ni fucsia (mucho color); el blanco encima se lee. */
   --background-image-hero:
-    radial-gradient(120% 160% at 10% 0%, oklch(65% 0.17 350) 0%, transparent 55%),
-    linear-gradient(155deg, oklch(58% 0.19 352), oklch(48% 0.18 356));
+    radial-gradient(120% 160% at 10% 0%, oklch(63% 0.085 350) 0%, transparent 55%),
+    linear-gradient(155deg, oklch(60% 0.09 352), oklch(52% 0.085 357));
   accent-color: var(--color-primary-600);
+}
+/* El amarillo «sol» del banner choca con el rosa: dentro del banner pasa a crema, y su resplandor a un blanco suave. */
+.theme-rosa .bg-hero {
+  --color-sun: oklch(94% 0.045 85);
+}
+.theme-rosa .hero-sunglow {
+  background: radial-gradient(circle, oklch(97% 0.02 350 / 0.22), transparent 62%);
 }
 html:not(.dark) .theme-rosa {
   --color-canvas: oklch(95% 0.028 350);
