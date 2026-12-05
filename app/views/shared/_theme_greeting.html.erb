@@ -1,0 +1,22 @@
+<%# El mensaje del tema personal (User#theme_greeting_pending?): sale solo, una vez, a quien tiene el tema. %>
+<dialog id="theme-greeting" aria-labelledby="theme-greeting-title" aria-describedby="theme-greeting-text"
+        data-controller="auto-open"
+        class="app-dialog p-0 rounded-card shadow-lg backdrop:bg-ink-900/55 max-w-sm w-[calc(100%-2rem)] m-auto bg-surface text-ink-900">
+  <%= form_with url: theme_path, method: :patch, class: "p-6 text-center" do %>
+    <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-primary-100 text-primary-600 dark:bg-primary-900 dark:text-primary-300">
+      <%= icon "flower-2", class: "size-7" %>
+    </div>
+    <h2 id="theme-greeting-title" class="mb-2 text-title font-bold text-ink-900 text-balance">Un detalle para ti</h2>
+    <p id="theme-greeting-text" class="mb-6 text-body text-ink-500 text-pretty">
+      Sé que te gusta mucho el rosa, ¿qué te parece esto?
+    </p>
+    <button name="keep" value="1" autofocus
+            class="w-full h-11 px-4 rounded-control bg-primary-600 text-body font-semibold text-white hover:bg-primary-700 active:scale-[0.97] transition cursor-pointer">
+      ¡Me encanta!
+    </button>
+    <button name="keep" value="0"
+            class="mt-2 w-full h-11 px-4 rounded-control text-body font-medium text-ink-500 hover:bg-muted active:scale-[0.97] transition cursor-pointer">
+      Prefiero los colores de siempre
+    </button>
+  <% end %>
+</dialog>

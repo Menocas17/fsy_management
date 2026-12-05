@@ -60,7 +60,9 @@
   </head>
   <%# overflow-clip y no overflow-hidden: el body no debe desplazarse nunca (solo <main>), y con hidden el
       navegador igual lo corría al enfocar algo fuera de vista, dejando la página cortada sin forma de volver. %>
-  <body class="h-dvh overflow-clip bg-canvas text-ink-900">
+  <%# El tema personal (User::THEMES) va en el <body> y no en <html>: Turbo cambia el body en cada visita, así que
+      quitarlo se ve al instante. %>
+  <body class="h-dvh overflow-clip bg-canvas text-ink-900<%= " theme-#{Current.user.theme}" if Current.user&.theme.present? %>">
     <%# El aviso de que entró una alerta (shared/_alerts_signal): llega a todos y cada campanita pregunta lo suyo. %>
     <% if Current.user&.persisted? %>
       <%= turbo_stream_from "alerts" %>
@@ -101,6 +103,7 @@
     </div>
     <%= render "shared/confirmation_modal"%>
     <%= render "shared/locked_access_dialog" if Current.user&.jovenes_hidden? %>
+    <%= render "shared/theme_greeting" if Current.user&.theme_greeting_pending? && !Current.viewing_as? %>
     <%# Instalar la app (install_controller.js): sube sola en el navegador del teléfono; va antes del tutorial,
         que espera a que se cierre. %>
     <%= render "shared/install_sheet" %>

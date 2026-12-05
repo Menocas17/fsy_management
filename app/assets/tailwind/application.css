@@ -176,6 +176,37 @@
   --color-sun-ink: var(--color-sun);
 }
 
+/* Tema rosa (User::THEMES, la clase theme-rosa en el <body>): la marca pasa del navy a un rosa frambuesa con
+   los mismos pasos de luz, así que todo lo que usa primary-* (menú, botones, encabezados, avatares) cambia sin
+   tocar ninguna vista. En claro el lienzo también toma un rosa muy suave; en oscuro las superficies quedan igual. */
+.theme-rosa {
+  --color-primary: oklch(38% 0.13 355);
+  --color-primary-50: oklch(97.5% 0.014 350);
+  --color-primary-100: oklch(94% 0.032 350);
+  --color-primary-300: oklch(80% 0.09 352);
+  --color-primary-500: oklch(62% 0.17 355);
+  --color-primary-600: oklch(54% 0.17 357);
+  --color-primary-700: oklch(46% 0.15 358);
+  --color-primary-800: oklch(38% 0.13 355);
+  --color-primary-900: oklch(31% 0.11 355);
+  --color-primary-950: oklch(25% 0.09 355);
+  --background-image-primary-gradient: linear-gradient(155deg, oklch(31% 0.11 355), oklch(25% 0.09 355));
+  --background-image-primary-gradient-right: linear-gradient(100deg, oklch(46% 0.15 358), oklch(62% 0.17 355));
+  --background-image-brand-tile: linear-gradient(155deg, oklch(54% 0.17 357), oklch(31% 0.11 355));
+  --background-image-avatar-gradient: linear-gradient(155deg, oklch(54% 0.17 357), oklch(38% 0.13 355));
+  --background-image-hero:
+    radial-gradient(120% 160% at 10% 0%, oklch(48% 0.15 356) 0%, transparent 55%),
+    linear-gradient(155deg, oklch(31% 0.11 355), oklch(25% 0.09 355));
+  accent-color: var(--color-primary-600);
+}
+html:not(.dark) .theme-rosa {
+  --color-canvas: oklch(97% 0.012 350);
+  --color-muted: oklch(96.5% 0.014 350);
+  --color-sunken: oklch(96.5% 0.014 350);
+  --color-line: oklch(91% 0.016 350);
+  --color-line-soft: oklch(94% 0.012 350);
+}
+
 /* Controles de formulario iguales en todos los navegadores. Safari dibuja <select>, fechas y buscadores
    con su estilo nativo (degradado, bordes propios, altura y padding que ignora); quitándoselo, toman las
    mismas clases de borde, radio y color que el resto de los campos. */
