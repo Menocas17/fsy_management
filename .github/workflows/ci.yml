@@ -216,5 +216,24 @@ jobs:
           grep -q ssh-ed25519 ~/.ssh/known_hosts || { echo "No llegó la llave ed25519 del servidor $SERVER_IP"; exit 1; }
           ssh-keygen -lf ~/.ssh/known_hosts
 
+      # Si cambió DROPLET_SIZE, Postgres todavía corre con la memoria del tamaño anterior: se compara el
+      # comando del contenedor con el que pide config/deploy.yml y, solo si difiere, se reinicia la base
+      # (unos segundos sin base). Así cambiar de tamaño es el Resize en DigitalOcean + la variable, y nada
+      # más en una terminal (docs/deploy_vps.md, «Cambiar de tamaño»).
+      - name: Postgres con la memoria del tamaño del droplet
+        run: |
+          esperado=$(ruby -rerb -ryaml -e 'puts YAML.safe_load(ERB.new(File.read("config/deploy.yml")).result).dig("accessories", "db", "cmd")')
+          actual=$(ssh "deploy@$SERVER_IP" docker inspect fsy_management-db --format '{{join .Config.Cmd " "}}' 2>/dev/null || true)
+          echo "Esperado: $esperado"
+          echo "Actual:   ${actual:-(sin contenedor)}"
+          if [ -z "$actual" ]; then
+            echo "::warning::No está el contenedor fsy_management-db; Postgres se levanta a mano (bin/kamal accessory boot db)."
+          elif [ "$actual" != "$esperado" ]; then
+            echo "::notice::Cambió el tamaño del droplet: se reinicia Postgres con la memoria nueva."
+            bin/kamal accessory reboot db
+          else
+            echo "Postgres ya tiene la memoria de este tamaño."
+          fi
+
       - name: Deploy
         run: bin/kamal deploy
