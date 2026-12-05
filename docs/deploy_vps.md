@@ -372,16 +372,17 @@ evento, el de **4 vCPU / 8 GB**: con él la prueba de carga atendió a 650 perso
 1. DigitalOcean → el droplet → **Resize** → **CPU and RAM only** (no agrandes el disco: así se puede volver a
    bajar al de 6) → `s-4vcpu-8gb`. Apaga el droplet 1-2 minutos; Postgres y la app vuelven solos.
 2. En GitHub, la variable `DROPLET_SIZE` = `s-4vcpu-8gb`.
-3. Desde tu máquina, con las variables del paso 7 y `DROPLET_SIZE=s-4vcpu-8gb`:
+3. Que corra el deploy del CI: cualquier merge a `main`, o Actions → CI → **Run workflow** sobre `main` sin
+   cambiar nada. Antes de desplegar, el job compara la memoria con la que corre Postgres con la que pide
+   `DROPLET_SIZE` y, si difiere, lo reinicia (unos segundos sin base); después la app arranca con 4 procesos.
+   En el log del job, el paso «Postgres con la memoria del tamaño del droplet» dice qué hizo.
 
-   ```bash
-   bin/kamal accessory reboot db   # Postgres toma la memoria nueva (se reinicia unos segundos)
-   bin/kamal deploy                # la app arranca con 4 procesos
-   ```
+Sin el CI (desde tu máquina, con las variables del paso 7 y el `DROPLET_SIZE` nuevo) es lo mismo a mano:
+`bin/kamal accessory reboot db` y `bin/kamal deploy`.
 
-**Para bajar** (después del evento), al revés: primero la variable `DROPLET_SIZE` = `s-1vcpu-1gb`,
-`bin/kamal accessory reboot db` y `bin/kamal deploy`, y **después** el Resize al de 6 dólares. Si se achica
-primero, la app y Postgres arrancarían pidiendo más memoria de la que hay.
+**Para bajar** (después del evento), al revés: primero la variable `DROPLET_SIZE` = `s-1vcpu-1gb` y el
+deploy del CI (que reinicia Postgres con poca memoria y la app con un proceso), y **después** el Resize al de
+6 dólares. Si se achica primero, la app y Postgres arrancarían pidiendo más memoria de la que hay.
 
 No cambies de tamaño el día del evento: un servidor recién arrancado responde más lento sus primeros minutos.
 
