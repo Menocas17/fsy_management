@@ -196,9 +196,10 @@
   --background-image-primary-gradient-right: linear-gradient(100deg, oklch(54% 0.17 357), oklch(66% 0.14 352));
   --background-image-brand-tile: linear-gradient(155deg, oklch(80% 0.09 350), oklch(70% 0.11 354));
   --background-image-avatar-gradient: linear-gradient(155deg, oklch(64% 0.13 352), oklch(54% 0.14 356));
+  /* Arriba ya un tono más rosa que el lienzo (95%), para que el banner no se funda con él; abajo, más hondo. */
   --background-image-hero:
-    radial-gradient(120% 160% at 10% 0%, oklch(96% 0.03 345) 0%, transparent 55%),
-    linear-gradient(155deg, oklch(90% 0.055 348), oklch(84% 0.075 352));
+    radial-gradient(120% 160% at 10% 0%, oklch(90.5% 0.05 346) 0%, transparent 55%),
+    linear-gradient(155deg, oklch(88.5% 0.062 348), oklch(83% 0.08 352));
 
   /* Las categorías, en rosas: frambuesa, lila, rubor, melocotón, malva y fucsia. */
   --color-cat-blue: oklch(66% 0.14 350);
@@ -249,6 +250,9 @@ html:not(.dark) .theme-rosa {
   --color-white: oklch(34% 0.11 355);
   --color-sun: oklch(46% 0.15 356);
   color: oklch(34% 0.11 355);
+  /* Un borde fino rosado (outline: no toca la sombra ni el tamaño) marca el contorno sobre el lienzo pastel. */
+  outline: 1px solid oklch(84% 0.06 350);
+  outline-offset: -1px;
 }
 .theme-rosa .bg-hero .bg-white:not(:hover) {
   background-color: oklch(99.4% 0.005 350);
