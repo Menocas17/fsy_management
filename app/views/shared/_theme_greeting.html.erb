@@ -1,6 +1,6 @@
 <%# El mensaje del tema personal (User#theme_greeting_pending?): sale solo, una vez, a quien tiene el tema. %>
 <dialog id="theme-greeting" aria-labelledby="theme-greeting-title" aria-describedby="theme-greeting-text"
-        data-controller="auto-open"
+        data-controller="theme-greeting"
         class="app-dialog p-0 rounded-card shadow-lg backdrop:bg-ink-900/55 max-w-sm w-[calc(100%-2rem)] m-auto bg-surface text-ink-900">
   <%= form_with url: theme_path, method: :patch, class: "p-6 text-center" do %>
     <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-primary-100 text-primary-600 dark:bg-primary-900 dark:text-primary-300">

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" <%= tag.attributes(data: { personal_theme: Current.user&.theme.presence }) %>>
   <head>
     <title><%= content_for(:title) || "Fsy Management" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -20,6 +20,12 @@
           // Sin elección guardada, el teléfono arranca en oscuro y la computadora en claro. Teléfono: pantalla
           // táctil cuyo lado corto mide menos de 768 px (así una ventana angosta en la compu no cuenta, y el
           // teléfono acostado tampoco cambia). Configuración → Modo oscuro guarda la elección en cualquiera.
+          // El tema personal (User::THEMES) luce en claro: la primera vez en cada dispositivo pasa a claro (también
+          // en el teléfono, que si no arranca en oscuro); después manda lo que se elija en Configuración.
+          if (document.documentElement.dataset.personalTheme && !localStorage.getItem('fsy:personal-theme-light')) {
+            localStorage.setItem('fsy:theme', 'light');
+            localStorage.setItem('fsy:personal-theme-light', '1');
+          }
           var theme = localStorage.getItem('fsy:theme');
           var phone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 768;
           if (theme === 'dark' || (theme === null && phone)) {
