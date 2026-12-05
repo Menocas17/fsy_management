@@ -5,6 +5,12 @@ class User < ApplicationRecord
   has_many :alert_dismissals, dependent: :delete_all
   belongs_to :participant, optional: true
 
+  # Un tema de color personal (users.theme), que el superadmin le pone a una cuenta desde la consola: cambia los
+  # colores de la marca solo para esa persona (la clase theme-<nombre> en <html>, application.css) y, la primera
+  # vez que entra, le muestra un mensaje (shared/_theme_greeting) que puede aceptar o rechazar (ThemesController).
+  THEMES = %w[rosa].freeze
+  validates :theme, inclusion: { in: THEMES }, allow_nil: true
+
   # Cuánto vale el enlace con el que alguien elige su contraseña: al crearle la cuenta o al restablecerla.
   INVITATION_VALID_FOR = 7.days
 
@@ -27,6 +33,10 @@ class User < ApplicationRecord
 
   # Una cuenta sirve si es la del sistema o si sigue atada a una ficha; una que perdió su ficha no entra.
   # participant, no participant_id: una ficha en reserva no se carga (default_scope), así que su cuenta no entra.
+  def theme_greeting_pending?
+    theme.present? && theme_greeted_at.nil?
+  end
+
   def linked?
     superadmin? || participant.present?
   end
