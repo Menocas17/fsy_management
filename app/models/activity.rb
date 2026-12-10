@@ -46,7 +46,7 @@ class Activity < ApplicationRecord
 
   STAFF_ROLES = (Participant.rols.keys - %w[joven]).freeze
 
-  # Every day of the agenda: from the staff's Sunday (día 0) to Friday.
+  # Every day of the agenda: from the staff's Sunday (día 0) to Saturday, the day they leave.
   def self.event_days
     Rails.configuration.x.staff_start_on..Rails.configuration.x.agenda_end_on
   end
