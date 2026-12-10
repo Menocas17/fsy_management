@@ -26,7 +26,7 @@ class AgendaControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[data-activity-id='#{@activity.id}']"
     assert_select "[data-activity-title]", "Servicio comunitario"
     assert_select "[data-role-note='logistica']", text: /30 galones/
-    assert_includes response.body, "10 – 15 de enero, 2027"
+    assert_includes response.body, "10 – 16 de enero, 2027"
   end
 
   test "there is nowhere to navigate outside the event: other dates land inside it" do
@@ -37,7 +37,7 @@ class AgendaControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[aria-label='Día anterior']", 0, "the first day has no previous day"
 
     get agenda_path(date: "2027-05-20", view: "dia")
-    assert_includes response.body, "Viernes 15 de enero"
+    assert_includes response.body, "Sábado 16 de enero"
     assert_select "a[aria-label='Día siguiente']", 0
   end
 
@@ -51,7 +51,7 @@ class AgendaControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[aria-label='Día anterior']", 0
 
     get agenda_path(view: "semana")
-    assert_includes response.body, "11 – 15 de enero, 2027"
+    assert_includes response.body, "11 – 16 de enero, 2027"
     assert_select "a[data-activity-id='#{sunday.id}']", 0
 
     get agenda_activity_path(sunday)
