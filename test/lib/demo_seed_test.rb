@@ -22,9 +22,9 @@ class DemoSeedTest < ActiveSupport::TestCase
     end
 
     assert Activity.count >= 25, "days 0 to 5 of the counselors' manual should be on the agenda"
-    assert_equal [ Rails.configuration.x.staff_start_on, Rails.configuration.x.agenda_end_on ],
+    assert_equal [ Rails.configuration.x.staff_start_on, Rails.configuration.x.agenda_end_on - 1 ],
                  [ Activity.chronological.first.day, Activity.chronological.last.day ],
-                 "the staff's Sunday to Friday"
+                 "the staff's Sunday to Friday: Saturday starts empty"
 
     sports = Activity.find_by!(title: "Actividad deportiva")
     assert_equal Rails.configuration.x.event_start_on + 2, sports.day

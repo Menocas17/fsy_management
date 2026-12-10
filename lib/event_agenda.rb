@@ -1,6 +1,6 @@
 # La agenda del evento tal como la trae el Manual del consejero FSY 2026, del Día 0 (domingo, solo el staff: los
 # jóvenes no lo ven, Activity.days_for) al Día 5 (viernes): cada día cae en el de la agenda que le toca, del primero
-# en adelante. No van los traslados de 5 a 20 minutos entre una actividad y otra (llenarían la cuadrícula de bloques
+# en adelante; el sábado de la agenda queda vacío. No van los traslados de 5 a 20 minutos entre una actividad y otra (llenarían la cuadrícula de bloques
 # sueltos), y lo que el manual pone en la misma fila a la misma hora va en una sola actividad.
 # La usan bin/rails agenda:manual, los datos de prueba (EventSeed) y los de demo (DemoSeed).
 #
