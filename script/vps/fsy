@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Atajos para revisar la app en el droplet sin recordar los comandos de Docker. Se instala en
+# /usr/local/bin/fsy (script/vps/setup_server.sh, o a mano: docs/deploy_vps.md, «Atajos en el servidor») y lo
+# usa el usuario deploy, que está en el grupo docker. `fsy` solo, o `fsy ayuda`, lista lo que hay.
+set -euo pipefail
+
+DB_CONTAINER=fsy_management-db
+DB_USER=fsy_management
+DB_NAME=fsy_management_production
+
+# El contenedor de la app que está corriendo (durante un deploy puede haber dos un momento: el más nuevo).
+web() {
+  local id
+  id=$(docker ps -q --filter name=fsy_management-web | head -1)
+  if [[ -z "$id" ]]; then
+    echo "La app no está corriendo (no hay contenedor fsy_management-web). Revisa con: fsy estado" >&2
+    exit 1
+  fi
+  echo "$id"
+}
+
+ayuda() {
+  cat <<'TEXT'
+fsy <comando>
+
+  estado      núcleos, memoria, contenedores y cuánto usa cada uno
+  tamano      con qué tamaño arrancó la app (procesos de Puma y de fotos)
+  logs [N]    los logs de la app en vivo, desde las últimas N líneas (200 si no dices); Ctrl+C sale
+  errores     las últimas líneas con errores en los logs de la app
+  consola     la consola de Rails en producción (cuidado: lo que cambies ahí es real)
+  shell       una terminal dentro del contenedor de la app
+  db          psql en la base de producción (cuidado: lo que cambies ahí es real)
+  respaldos   los últimos respaldos que corrió el cron
+TEXT
+}
+
+case "${1:-ayuda}" in
+  estado)
+    echo "== Núcleos: $(nproc)"
+    echo "== Memoria (MB)"
+    free -m
+    echo
+    echo "== Disco"
+    df -h / | tail -1
+    echo
+    echo "== Contenedores"
+    docker ps --format 'table {{.Names}}\t{{.Status}}'
+    echo
+    echo "== Uso de cada contenedor"
+    docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}'
+    ;;
+  tamano|tamaño)
+    id=$(web)
+    docker exec "$id" env | grep -E "WEB_CONCURRENCY|IMAGE_JOB" || true
+    docker logs "$id" 2>&1 | grep -E "cluster mode|single mode|Workers:|Worker [0-9]" | head -6 || true
+    ;;
+  logs)
+    docker logs -f --tail "${2:-200}" "$(web)"
+    ;;
+  errores)
+    docker logs --tail 2000 "$(web)" 2>&1 | grep -E "ERROR|FATAL|Error|Exception" | tail -"${2:-40}" || echo "Sin errores en las últimas 2000 líneas."
+    ;;
+  consola)
+    docker exec -it "$(web)" bin/rails console
+    ;;
+  shell)
+    docker exec -it "$(web)" bash
+    ;;
+  db)
+    docker exec -it "$DB_CONTAINER" psql -U "$DB_USER" "$DB_NAME"
+    ;;
+  respaldos)
+    tail -20 /var/log/fsy-backup.log 2>/dev/null || echo "Todavía no hay log de respaldos (/var/log/fsy-backup.log)."
+    ;;
+  ayuda|-h|--help)
+    ayuda
+    ;;
+  *)
+    echo "No conozco «$1»." >&2
+    ayuda
+    exit 1
+    ;;
+esac
