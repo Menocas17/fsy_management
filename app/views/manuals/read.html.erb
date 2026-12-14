@@ -1,5 +1,6 @@
 <%# El lector de un manual dentro de la app (pdf_reader_controller.js dibuja cada página con PDF.js): las páginas una
-    tras otra, el zoom, ir a una página, el índice del PDF si lo trae y, en la computadora, las miniaturas. Recuerda
+    tras otra, el zoom, ir a una página (escribiendo su número, también en el teléfono), buscar palabras como Ctrl+F
+    con las coincidencias resaltadas, el índice del PDF si lo trae y, en la computadora, las miniaturas. Recuerda
     en el dispositivo la página donde ibas. Ocupa toda la altura de <main>; en el teléfono su barra de abajo
     reemplaza a la del modo simple. Fuera del jalar para recargar (data-no-pull-refresh): el lector se desplaza en su
     propio recuadro y <main> se queda siempre arriba, así que el gesto se tragaba cada arrastre para volver a subir. %>
@@ -8,16 +9,25 @@
 <% content_for :hide_bottom_nav, true %>
 <% back_to "Manuales", manuals_path %>
 <% tool = "size-10 shrink-0 rounded-control border border-line bg-surface text-ink-700 hover:bg-muted flex items-center justify-center cursor-pointer transition disabled:opacity-40 disabled:cursor-default" %>
+<% field = "rounded-control border border-line bg-surface text-ink-900 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30" %>
 <% zoom_button = "size-9 rounded-inner text-ink-700 hover:bg-surface text-title font-bold cursor-pointer" %>
 <%= tag.div class: "h-full flex flex-col", data: {
       controller: "pdf-reader", manual_reader: @manual.kind, no_pull_refresh: true,
       pdf_reader_url_value: @pdf_url, pdf_reader_worker_value: asset_path("pdfjs-worker.js"),
-      pdf_reader_storage_key_value: manual_progress_key(@manual) } do %>
+      pdf_reader_storage_key_value: manual_progress_key(@manual), action: "keydown@document->pdf-reader#shortcut" } do %>
   <div class="shrink-0 flex items-center gap-2 md:gap-3 px-4 md:px-6 py-2.5 bg-surface border-b border-line-soft">
-    <p class="min-w-0 flex-1 text-label font-semibold text-ink-500" aria-live="polite">
-      Página <span data-pdf-reader-target="current" class="text-ink-900 font-bold tabular-nums">1</span>
+    <div class="min-w-0 flex-1 flex items-center gap-1.5 whitespace-nowrap text-label font-semibold text-ink-500">
+      <span class="max-[359px]:sr-only">Página</span>
+      <span data-pdf-reader-target="current" class="max-md:hidden text-ink-900 font-bold tabular-nums" aria-live="polite">1</span>
+      <%# En el teléfono el número se puede tocar y cambiar: se escribe la página y «Ir» lleva allá. %>
+      <input type="text" inputmode="numeric" enterkeyhint="go" value="1" aria-label="Ir a la página"
+             data-pdf-reader-target="input" data-action="focus->pdf-reader#selectPage change->pdf-reader#jump keydown.enter->pdf-reader#confirmPage"
+             class="md:hidden w-14 h-9 <%= field %> text-center text-title font-bold tabular-nums">
       de <span data-pdf-reader-target="total" class="tabular-nums">…</span>
-    </p>
+    </div>
+    <button type="button" class="<%= tool %>" aria-label="Buscar en el manual" title="Buscar (Ctrl+F)" data-action="pdf-reader#toggleSearch">
+      <%= icon "search", class: "w-[18px] h-[18px]" %>
+    </button>
     <div class="relative" data-pdf-reader-target="outline" hidden>
       <button type="button" class="<%= tool %>" aria-label="Índice del manual" aria-expanded="false"
               data-pdf-reader-target="outlineButton" data-action="pdf-reader#toggleOutline">
@@ -39,8 +49,9 @@
         <%= icon "chevron-left", class: "w-[18px] h-[18px]" %>
       </button>
       <label for="manual-page" class="sr-only">Ir a la página</label>
-      <input id="manual-page" type="text" inputmode="numeric" value="1" data-pdf-reader-target="input" data-action="change->pdf-reader#jump"
-             class="w-14 h-10 rounded-control border border-line bg-surface text-center text-body font-bold tabular-nums text-ink-900 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30">
+      <input id="manual-page" type="text" inputmode="numeric" value="1" data-pdf-reader-target="input"
+             data-action="focus->pdf-reader#selectPage change->pdf-reader#jump keydown.enter->pdf-reader#confirmPage"
+             class="w-14 h-10 <%= field %> text-center text-body font-bold tabular-nums">
       <button type="button" class="<%= tool %>" aria-label="Página siguiente" data-pdf-reader-target="next" data-action="pdf-reader#next">
         <%= icon "chevron-right", class: "w-[18px] h-[18px]" %>
       </button>
@@ -49,6 +60,26 @@
           class: tool, aria: { label: "Abrir el PDF" }, title: "Abrir el PDF" do %>
       <%= icon "external-link", class: "w-[18px] h-[18px]" %>
     <% end %>
+  </div>
+  <%# Buscar en el manual: Enter (o la flecha) va a la siguiente coincidencia, Mayús+Enter a la anterior, Esc cierra. %>
+  <div data-pdf-reader-target="searchBar" hidden role="search"
+       class="shrink-0 flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-2 bg-surface border-b border-line-soft">
+    <div class="relative flex-1 min-w-0 md:max-w-md">
+      <%= icon "search", class: "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-500 pointer-events-none" %>
+      <input type="text" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Buscar en el manual" aria-label="Buscar en el manual"
+             data-pdf-reader-target="searchInput" data-action="input->pdf-reader#searchTyped keydown->pdf-reader#searchKeydown"
+             class="w-full h-10 pl-9 pr-2 <%= field %> text-title md:text-body">
+    </div>
+    <span data-pdf-reader-target="searchCount" aria-live="polite" class="shrink-0 text-label font-semibold text-ink-500 tabular-nums"></span>
+    <button type="button" class="<%= tool %> max-md:size-9" aria-label="Coincidencia anterior" disabled data-pdf-reader-target="searchStep" data-action="pdf-reader#previousMatch">
+      <%= icon "chevron-up", class: "w-[18px] h-[18px]" %>
+    </button>
+    <button type="button" class="<%= tool %> max-md:size-9" aria-label="Coincidencia siguiente" disabled data-pdf-reader-target="searchStep" data-action="pdf-reader#nextMatch">
+      <%= icon "chevron-down", class: "w-[18px] h-[18px]" %>
+    </button>
+    <button type="button" class="<%= tool %> max-md:size-9 max-[359px]:hidden" aria-label="Cerrar la búsqueda" data-action="pdf-reader#closeSearch">
+      <%= icon "x", class: "w-[18px] h-[18px]" %>
+    </button>
   </div>
   <div class="shrink-0 h-1 bg-line-soft" aria-hidden="true">
     <div class="h-full bg-sun transition-[width] duration-200" style="width: 0%" data-pdf-reader-target="progress"></div>
