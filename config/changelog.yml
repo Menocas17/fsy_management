@@ -7,6 +7,15 @@
 #   summary: una o dos frases, el cuerpo de la notificación
 #   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app
 #   roles:   opcional; sin roles le llega a todos, con roles solo a esos (participants.rol)
+- id: 2026-12-13-buscar-en-manuales
+  date: 2026-12-13
+  title: Busca palabras en los manuales
+  summary: En Manuales ya puedes buscar cualquier palabra dentro del manual y saltar directo a la página que quieras. Y recuerda que los videos del FSY también están en la app.
+  changes:
+    - Toca la lupa del lector (o Ctrl+F en la computadora), escribe lo que buscas y verás cada coincidencia resaltada en amarillo, con cuántas hay.
+    - Con las flechas pasas a la siguiente o a la anterior; no importa si escribes con tilde o sin ella.
+    - Para ir a una página, toca el número de página arriba, escribe la que quieres y te lleva allá.
+    - Los bailes y los videos de la semana están en Evento › Videos, o en «Más» en el teléfono, para verlos ahí mismo cuando quieras.
 - id: 2026-12-01-recordatorios-agenda
   date: 2026-12-01
   title: Recordatorios de la agenda
