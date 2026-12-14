@@ -63,8 +63,8 @@
   </div>
   <%# Buscar en el manual: Enter (o la flecha) va a la siguiente coincidencia, Mayús+Enter a la anterior, Esc cierra. %>
   <div data-pdf-reader-target="searchBar" hidden role="search"
-       class="shrink-0 flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-2 bg-surface border-b border-line-soft">
-    <div class="relative flex-1 min-w-0 md:max-w-md">
+       class="shrink-0 flex items-center md:justify-end gap-1.5 md:gap-2 px-4 md:px-6 py-2 bg-surface border-b border-line-soft">
+    <div class="relative flex-1 min-w-0 md:flex-none md:w-80">
       <%= icon "search", class: "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-500 pointer-events-none" %>
       <input type="text" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Buscar en el manual" aria-label="Buscar en el manual"
              data-pdf-reader-target="searchInput" data-action="input->pdf-reader#searchTyped keydown->pdf-reader#searchKeydown"
