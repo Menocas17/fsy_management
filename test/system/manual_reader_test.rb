@@ -32,6 +32,30 @@ class ManualReaderTest < ApplicationSystemTestCase
     assert_selector "[data-pdf-reader-target='current']", text: "2"
   end
 
+  test "typing a page number jumps there, and the search highlights every match like Ctrl+F" do
+    sign_in_as(users(:one))
+    visit read_manual_path(:lideres)
+    assert_selector "[data-page='1'] canvas"
+
+    find("#manual-page").fill_in(with: "3\n")
+    assert_selector "[data-pdf-reader-target='current']", text: "3"
+
+    find("body").send_keys([ :control, "f" ])
+    find("[data-pdf-reader-target='searchInput']").fill_in(with: "hoja de PRUEBA")
+    # Como Ctrl+F, empieza desde la página donde se está leyendo, y Enter sigue (dando la vuelta al final).
+    assert_selector "[data-pdf-reader-target='searchCount']", text: "3/3"
+    assert_selector "[data-page='3'] [data-current-match]"
+
+    find("[data-pdf-reader-target='searchInput']").send_keys(:enter)
+    assert_selector "[data-pdf-reader-target='searchCount']", text: "1/3"
+    assert_selector "[data-page='1'] [data-current-match]"
+    assert_selector "[data-pdf-reader-target='current']", text: "1"
+
+    find("[data-pdf-reader-target='searchInput']").fill_in(with: "inexistente")
+    assert_selector "[data-pdf-reader-target='searchCount']", text: "Sin resultados"
+    assert_no_selector "[data-highlights]"
+  end
+
   test "on a phone, dragging down inside the reader scrolls the manual back up instead of reloading the page" do
     sign_in_as(users(:one))
     cdp("Emulation.setDeviceMetricsOverride", width: 412, height: 892, deviceScaleFactor: 2, mobile: true)

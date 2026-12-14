@@ -3,17 +3,58 @@ import { Controller } from '@hotwired/stimulus';
 // El lector de manuales (manuals/read): dibuja el PDF con PDF.js, que solo se baja al abrir un manual. Las
 // páginas van una tras otra; solo se dibujan las que están cerca de la vista y se sueltan las que se alejan,
 // para no llenar la memoria del teléfono con un manual largo. Recuerda en el dispositivo la página donde iba la
-// persona (la lee la lista de manuales, manual_progress_controller.js).
+// persona (la lee la lista de manuales, manual_progress_controller.js). Busca palabras como Ctrl+F: lee el texto
+// de todas las páginas la primera vez que se busca, y pinta las coincidencias encima de las páginas dibujadas.
 let loadingPdfjs;
 const loadPdfjs = () => (loadingPdfjs ||= import('pdfjs-dist'));
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const THUMB_WIDTH = 120;
+const MAX_MATCHES = 5000;
+const HIT_CLASS = 'absolute rounded-sm bg-cat-amber/40 mix-blend-multiply';
+const CURRENT_CLASS = 'absolute rounded-sm bg-cat-amber-solid/45 mix-blend-multiply ring-2 ring-cat-amber-solid';
+
+// Sin acentos ni mayúsculas, como el resto de búsquedas de la app (NFKD también abre ligaduras como «ﬁ»).
+const fold = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const foldQuery = (text) => fold(text).replace(/\s+/g, ' ').trim();
+
+// El texto de una página, ya plegado y con los espacios juntados, y de dónde salió cada letra (pieza de texto del
+// PDF y posición dentro de ella), para poder pintar una coincidencia encima de la página.
+function indexPage(items) {
+  let text = '';
+  const map = [];
+  const add = (char, item, offset) => {
+    if (/\s/.test(char)) {
+      if (text === '' || text.endsWith(' ')) return;
+      char = ' ';
+    }
+    text += char;
+    map.push([item, offset]);
+  };
+  items.forEach((item, index) => {
+    if (typeof item.str !== 'string') return;
+    for (let offset = 0; offset < item.str.length; offset++) {
+      for (const char of fold(item.str[offset])) add(char, index, offset);
+    }
+    if (item.hasEOL) add(' ', index, item.str.length);
+  });
+  return { items, text, map };
+}
+
+// Qué parte de una pieza de texto ocupa una coincidencia: el PDF da el ancho de la pieza entera, y la proporción
+// se mide con una letra parecida (lo mismo que hace la capa de texto de PDF.js).
+let measurer;
+const measure = (text) => {
+  measurer ||= document.createElement('canvas').getContext('2d');
+  measurer.font = '40px sans-serif';
+  return measurer.measureText(text).width;
+};
 
 export default class extends Controller {
   static targets = [
     'viewport', 'pages', 'thumbs', 'current', 'total', 'input', 'zoom', 'progress', 'status', 'error',
     'prev', 'next', 'outline', 'outlineButton', 'outlinePanel', 'outlineList',
+    'searchBar', 'searchInput', 'searchCount', 'searchStep',
   ];
   static values = { url: String, worker: String, storageKey: String };
 
@@ -22,8 +63,12 @@ export default class extends Controller {
     this.currentPage = 1;
     this.shells = [];
     this.renders = new Map();
+    this.matches = [];
+    this.matchesByPage = new Map();
+    this.matchIndex = -1;
     try {
       const pdfjs = await loadPdfjs();
+      this.Util = pdfjs.Util;
       pdfjs.GlobalWorkerOptions.workerSrc = this.workerValue;
       // Sin eval: el CSP de la app solo deja correr sus propios scripts.
       this.task = pdfjs.getDocument({ url: this.urlValue, isEvalSupported: false });
@@ -63,6 +108,7 @@ export default class extends Controller {
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('click', this.closeOutline);
     clearTimeout(this.resizeTimer);
+    clearTimeout(this.searchTimer);
     this.renders.forEach((task) => task.cancel());
     this.task?.destroy();
   }
@@ -132,6 +178,7 @@ export default class extends Controller {
       shell.style.height = canvas.style.height;
       shell.replaceChildren(canvas);
       shell.dataset.scale = String(scale);
+      this.paintHighlights(number);
     } catch (error) {
       if (error?.name !== 'RenderingCancelledException') console.warn('No se pudo dibujar la página', number, error);
     }
@@ -243,6 +290,231 @@ export default class extends Controller {
     const number = parseInt(event.target.value, 10);
     if (Number.isFinite(number)) this.goTo(number);
     else event.target.value = this.currentPage;
+  }
+
+  // Al tocar el número de página queda todo seleccionado, para escribir el nuevo encima.
+  selectPage(event) { event.target.select(); }
+
+  // Enter en el número: suelta el campo, y el «change» de ahí hace el salto (el teclado del teléfono se cierra).
+  confirmPage(event) {
+    event.preventDefault();
+    event.target.blur();
+  }
+
+  // --- Buscar en el manual --------------------------------------------------------------------------------
+
+  // Ctrl+F (o ⌘F) abre el buscador del lector: el del navegador no ve el texto, que está dibujado.
+  shortcut(event) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      this.openSearch();
+    } else if (event.key === 'F3' && this.searchOpen) {
+      event.preventDefault();
+      event.shiftKey ? this.previousMatch() : this.nextMatch();
+    }
+  }
+
+  get searchOpen() { return this.hasSearchBarTarget && !this.searchBarTarget.hidden; }
+
+  toggleSearch() {
+    if (this.searchOpen) this.closeSearch();
+    else this.openSearch();
+  }
+
+  openSearch() {
+    if (!this.pdf) return;
+    this.searchBarTarget.hidden = false;
+    this.searchInputTarget.focus();
+    this.searchInputTarget.select();
+    this.buildIndex();
+  }
+
+  closeSearch() {
+    this.searchBarTarget.hidden = true;
+    this.searchInputTarget.value = '';
+    clearTimeout(this.searchTimer);
+    this.setMatches('', []);
+    this.viewportTarget.focus({ preventScroll: true });
+  }
+
+  searchKeydown(event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.shiftKey ? this.previousMatch() : this.nextMatch();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeSearch();
+    }
+  }
+
+  searchTyped() {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.runSearch(), 180);
+  }
+
+  // Lee el texto de todas las páginas una sola vez (un manual de 200 páginas tarda uno o dos segundos).
+  buildIndex() {
+    this.indexing ||= (async () => {
+      const pages = [];
+      const total = this.pdf.numPages;
+      for (let number = 1; number <= total; number++) {
+        if (!this.element.isConnected) return null;
+        try {
+          const page = await this.pdf.getPage(number);
+          pages.push(indexPage((await page.getTextContent()).items));
+        } catch (error) {
+          console.warn('No se pudo leer el texto de la página', number, error);
+          pages.push(indexPage([]));
+        }
+        if (this.query) this.searchCountTarget.textContent = `Leyendo… ${Math.round((number / total) * 100)} %`;
+      }
+      this.pageTexts = pages;
+      this.hasText = pages.some((page) => page.text.trim() !== '');
+      return pages;
+    })();
+    return this.indexing;
+  }
+
+  async runSearch() {
+    const query = foldQuery(this.searchInputTarget.value);
+    this.query = query;
+    if (!query) return this.setMatches('', []);
+    if (!this.pageTexts) this.searchCountTarget.textContent = 'Leyendo…';
+    const pages = await this.buildIndex();
+    if (!pages || query !== this.query) return;
+    const matches = [];
+    pages.forEach((page, index) => {
+      for (let start = page.text.indexOf(query); start !== -1 && matches.length < MAX_MATCHES; start = page.text.indexOf(query, start + query.length)) {
+        matches.push({ page: index + 1, start, end: start + query.length });
+      }
+    });
+    this.setMatches(query, matches);
+    if (!matches.length) return;
+    // Como Ctrl+F: la primera coincidencia desde la página donde se está leyendo.
+    const from = matches.findIndex((match) => match.page >= this.currentPage);
+    this.selectMatch(from === -1 ? 0 : from);
+  }
+
+  setMatches(query, matches) {
+    this.query = query;
+    this.matches = matches;
+    this.matchIndex = -1;
+    this.matchesByPage = new Map();
+    matches.forEach((match) => {
+      if (!this.matchesByPage.has(match.page)) this.matchesByPage.set(match.page, []);
+      this.matchesByPage.get(match.page).push(match);
+    });
+    this.shells.forEach((shell, index) => this.paintHighlights(index + 1));
+    this.updateSearchCount();
+  }
+
+  nextMatch() {
+    if (!this.matches.length) return;
+    this.selectMatch((this.matchIndex + 1) % this.matches.length);
+  }
+
+  previousMatch() {
+    if (!this.matches.length) return;
+    this.selectMatch((this.matchIndex - 1 + this.matches.length) % this.matches.length);
+  }
+
+  selectMatch(index) {
+    const before = this.matches[this.matchIndex];
+    this.matchIndex = index;
+    const match = this.matches[index];
+    if (before && before.page !== match.page) this.paintHighlights(before.page);
+    this.paintHighlights(match.page);
+    this.updateSearchCount();
+    this.scrollToMatch(match);
+  }
+
+  // Lleva la coincidencia al primer tercio del visor (y al centro a lo ancho, si el zoom hace scroll de lado).
+  async scrollToMatch(match) {
+    const page = await this.pdf.getPage(match.page);
+    if (match !== this.matches[this.matchIndex]) return;
+    const rect = this.matchRects(match, page.getViewport({ scale: this.scale }))[0];
+    const shell = this.shells[match.page - 1];
+    const viewport = this.viewportTarget;
+    this.jumpingTo = null;
+    viewport.scrollTo({
+      top: shell.offsetTop + (rect ? rect.top : 0) - viewport.clientHeight / 3,
+      left: rect && viewport.scrollWidth > viewport.clientWidth ? shell.offsetLeft + rect.left - viewport.clientWidth / 2 : viewport.scrollLeft,
+      behavior: 'instant',
+    });
+    this.currentPage = match.page;
+    this.updateIndicators();
+  }
+
+  updateSearchCount() {
+    if (!this.hasSearchCountTarget) return;
+    let label = '';
+    if (this.query && this.pageTexts) {
+      if (!this.hasText) label = 'Este PDF no trae texto';
+      else if (!this.matches.length) label = 'Sin resultados';
+      else label = `${this.matchIndex + 1}/${this.matches.length}${this.matches.length >= MAX_MATCHES ? '+' : ''}`;
+    }
+    this.searchCountTarget.textContent = label;
+    this.searchStepTargets.forEach((button) => { button.disabled = this.matches.length === 0; });
+  }
+
+  // Las coincidencias de una página dibujada, pintadas encima del dibujo; la actual, más fuerte.
+  async paintHighlights(number) {
+    const shell = this.shells[number - 1];
+    if (!shell) return;
+    shell.querySelector('[data-highlights]')?.remove();
+    const matches = this.matchesByPage.get(number);
+    if (!matches?.length || !shell.dataset.scale) return;
+    const scale = shell.dataset.scale;
+    const page = await this.pdf.getPage(number);
+    if (shell.dataset.scale !== scale || this.matchesByPage.get(number) !== matches) return;
+    shell.querySelector('[data-highlights]')?.remove();
+    const viewport = page.getViewport({ scale: Number(scale) });
+    const current = this.matches[this.matchIndex];
+    const layer = document.createElement('div');
+    layer.dataset.highlights = '';
+    layer.className = 'absolute inset-0 pointer-events-none';
+    matches.forEach((match) => {
+      this.matchRects(match, viewport).forEach((rect) => {
+        const mark = document.createElement('div');
+        mark.className = match === current ? CURRENT_CLASS : HIT_CLASS;
+        if (match === current) mark.dataset.currentMatch = '';
+        Object.assign(mark.style, {
+          left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
+        });
+        layer.appendChild(mark);
+      });
+    });
+    shell.appendChild(layer);
+  }
+
+  // Los rectángulos de una coincidencia en la página (uno por pieza de texto que toca), en píxeles del visor.
+  matchRects(match, viewport) {
+    const page = this.pageTexts?.[match.page - 1];
+    if (!page) return [];
+    const spans = new Map();
+    for (let index = match.start; index < match.end; index++) {
+      const [item, offset] = page.map[index];
+      if (offset >= page.items[item].str.length) continue;
+      const span = spans.get(item);
+      if (span) span[1] = offset + 1;
+      else spans.set(item, [offset, offset + 1]);
+    }
+    const rects = [];
+    spans.forEach(([from, to], index) => {
+      const item = page.items[index];
+      const transform = this.Util.transform(viewport.transform, item.transform);
+      const fontHeight = Math.hypot(transform[2], transform[3]);
+      const width = item.width * viewport.scale;
+      if (!fontHeight || !width) return;
+      const total = measure(item.str);
+      const share = (end) => (total ? measure(item.str.slice(0, end)) / total : end / item.str.length);
+      const left = transform[4] + width * share(from);
+      rects.push({
+        left, width: Math.max(width * share(to) + transform[4] - left, 2),
+        top: transform[5] - fontHeight * 0.85, height: fontHeight * 1.1,
+      });
+    });
+    return rects;
   }
 
   zoomIn() { this.setZoom(this.zoomIndex + 1); }
