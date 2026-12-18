@@ -3,18 +3,22 @@
 <% back_to "Cargas", new_participant_import_path %>
 <%
   tab_base = "inline-flex items-center gap-1.5 h-9 px-3.5 rounded-inner text-label whitespace-nowrap transition"
+  # «Ya estaban»: solo en la carga de compañías con jóvenes, quienes ya estaban y recibieron su compañía.
   tabs = [ [ "Por resolver", "pendientes", @import.pending_count ], [ "Entraron", "entraron", @import.entered_count ],
-           [ "Descartadas", "descartadas", @import.count_of(:discarded) ] ]
+           ([ "Ya estaban", "ya-estaban", @import.assigned_count ] if @import.assigned_count.positive?),
+           [ "Descartadas", "descartadas", @import.count_of(:discarded) ] ].compact
+  tiles = [ [ "entraron", @import.entered_count, "border-cat-green/25 bg-cat-green/10 text-cat-green-ink" ],
+            ([ "ya estaban", @import.assigned_count, "border-cat-blue/25 bg-cat-blue/10 text-cat-blue-ink" ] if @import.assigned_count.positive?),
+            [ "por resolver", @import.pending_count, "border-cat-amber/30 bg-cat-amber/10 text-cat-amber-ink" ],
+            [ "descartadas", @import.count_of(:discarded), "border-line text-ink-500" ] ].compact
 %>
 <%= render PageComponent.new(width: :page) do %>
   <section class="<%= card_classes("p-5 md:p-6") %>" data-import-summary>
     <p class="text-label font-semibold text-ink-500">
       <%= @import.filename %> · <%= SpanishDates.short_with_time(@import.created_at) %> · subida por <%= @import.uploaded_by_name %>
     </p>
-    <div class="mt-3 grid grid-cols-3 gap-3">
-      <% [ [ "entraron", @import.entered_count, "border-cat-green/25 bg-cat-green/10 text-cat-green-ink" ],
-           [ "por resolver", @import.pending_count, "border-cat-amber/30 bg-cat-amber/10 text-cat-amber-ink" ],
-           [ "descartadas", @import.count_of(:discarded), "border-line text-ink-500" ] ].each do |label, value, tone| %>
+    <div class="mt-3 grid <%= tiles.size == 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3" %> gap-3">
+      <% tiles.each do |label, value, tone| %>
         <div class="rounded-tile border px-4 py-3 <%= tone %>">
           <p class="text-[26px] font-extrabold leading-none tabular-nums" data-import-count="<%= label.parameterize %>"><%= value %></p>
           <p class="mt-1 text-label font-bold"><%= label %></p>
@@ -41,7 +45,8 @@
 
   <% if @rows.empty? %>
     <p class="<%= card_classes("p-6 text-body text-ink-500") %>">
-      <%= { "pendientes" => "No queda nada por resolver.", "entraron" => "Nadie entró todavía.", "descartadas" => "No se descartó ninguna fila." }[@tab] %>
+      <%= { "pendientes" => "No queda nada por resolver.", "entraron" => "Nadie entró todavía.", "ya-estaban" => "Nadie que ya estuviera.",
+            "descartadas" => "No se descartó ninguna fila." }[@tab] %>
     </p>
   <% elsif @tab == "pendientes" %>
     <div class="space-y-3" data-pending-rows>
@@ -60,7 +65,11 @@
             <% else %>
               <span class="font-semibold text-ink-700"><%= row.name %></span>
             <% end %>
-            <span class="text-ink-500">· <%= row.imported? ? "entró directo" : "#{row.status_label.downcase} por #{row.resolved_by_name}" %></span>
+            <% if row.assigned? %>
+              <span class="text-ink-500">· <%= row.issues.first&.dig("text") %><%= " · por #{row.resolved_by_name}" if row.resolved_by_name %></span>
+            <% else %>
+              <span class="text-ink-500">· <%= row.imported? ? "entró directo" : "#{row.status_label.downcase} por #{row.resolved_by_name}" %></span>
+            <% end %>
           </li>
         <% end %>
       </ul>

@@ -30,6 +30,9 @@ class ImportRowEvaluator
   GENDERS = { "h" => "H", "hombre" => "H", "masculino" => "H", "varon" => "H",
               "m" => "M", "mujer" => "M", "femenino" => "M", "f" => "M" }.freeze
 
+  # El aviso de mismo correo o mismo teléfono que otra ficha: la carga de compañías con jóvenes lo deja pasar.
+  SHARED_CONTACT = "shared_contact"
+
   attr_reader :values, :participant, :issues
 
   def initialize(values)
@@ -120,8 +123,8 @@ class ImportRowEvaluator
       }.compact
     end
 
-    def add(text, blocking:, match: nil)
-      @issues << { "text" => text, "blocking" => blocking, "match_id" => match&.id }
+    def add(text, blocking:, match: nil, kind: nil)
+      @issues << { "text" => text, "blocking" => blocking, "match_id" => match&.id, "kind" => kind }.compact
     end
 
     # La cédula manda cuando viene (escrita como sea). Sin ella, es la misma persona si coinciden el nombre
@@ -218,13 +221,13 @@ class ImportRowEvaluator
       end
       if participant.email_address.present? &&
          (same = others.find_by("lower(contact_info ->> 'email_address') = ?", participant.email_address.downcase))
-        add("Mismo correo que otra persona", blocking: false, match: same)
+        add("Mismo correo que otra persona", blocking: false, match: same, kind: SHARED_CONTACT)
       end
       # Los últimos 8 dígitos: «+505 8888 1111» y «8888-1111» son el mismo número.
       phone = participant.phone_number.to_s.gsub(/\D/, "").last(8)
       if phone.length == 8 &&
          (same = others.find_by("right(regexp_replace(contact_info ->> 'phone_number', '\\D', '', 'g'), 8) = ?", phone))
-        add("Mismo teléfono que otra persona", blocking: false, match: same)
+        add("Mismo teléfono que otra persona", blocking: false, match: same, kind: SHARED_CONTACT)
       end
     end
 
@@ -359,7 +362,13 @@ class ImportRowEvaluator
 
     # 2010-03-14 (Excel, ya convertida), 14/03/2010 o 14-03-2010 (día primero, como se escribe aquí). Con la
     # hora en AM/PM («7/2/2026, 12:43:05 PM», la inscripción del archivo de la Iglesia) es gringa: mes primero.
+    # Un año antes de 1900 («0008-11-26», un error al escribirla) no se entiende: no es alguien de 2000 años.
     def date(value)
+      parsed = parse_date(value)
+      parsed if parsed.nil? || parsed.year >= 1900
+    end
+
+    def parse_date(value)
       return value.to_date if value.respond_to?(:to_date) && !value.is_a?(String)
 
       text = value.to_s.strip
