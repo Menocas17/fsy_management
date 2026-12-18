@@ -30,7 +30,7 @@
       <%= form_with url: tab[:url], multipart: true, class: "space-y-4" do |form| %>
         <%= hidden_field_tag :tipo, @tab %>
         <div>
-          <%= form.label :file, @tab == "companias" ? "Archivo de Excel (.xlsx) o .csv, una fila por compañía" : "El archivo tal como lo baja el sitio de FSY (.xlsx o .csv)", class: field_label_classes %>
+          <%= form.label :file, @tab == "companias" ? "Excel (.xlsx) o .csv: una fila por compañía, o los jóvenes con su compañía" : "El archivo tal como lo baja el sitio de FSY (.xlsx o .csv)", class: field_label_classes %>
           <%= form.file_field :file, accept: ".xlsx,.xls,.csv", required: true,
                 class: "w-full text-body text-ink-700 file:mr-3 file:h-10 file:px-4 file:rounded-control file:border-0 file:bg-primary-50 dark:file:bg-primary-700/30 file:text-body file:font-semibold file:text-primary-700 dark:file:text-primary-100 file:cursor-pointer" %>
           <p class="mt-1.5 text-label font-medium text-ink-500">
@@ -51,7 +51,7 @@
         se puede completar después desde la ficha.
       </p>
       <% columns, extras = case @tab
-           when "companias" then [ [ "Número", "Compañía auxiliar", "Comedor" ], [] ]
+           when "companias" then [ [ "Número", "Compañía auxiliar", "Comedor" ], [ "Jóvenes: archivo de la Iglesia + Compañía" ] ]
            when "consejeros" then [ church_columns, [ "Compañía" ] ]
            when "staff" then [ church_columns, [ "Rol", "Área", "Compañía", "Compañía auxiliar", "Cuarto", "Cédula", "Notas" ] ]
            else [ church_columns, [ "Compañía", "Compañía auxiliar", "Área", "Cuarto", "Cédula", "Rol", "Notas" ] ]
@@ -67,10 +67,12 @@
       <ul class="mt-4 space-y-1.5 text-label leading-relaxed text-ink-500 list-disc list-inside">
         <% case @tab %>
         <% when "companias" %>
-          <li>Solo <strong>Número</strong> es obligatorio. El nombre sale solo («Compañía 7»); el que eligen lo ponen ellos durante la semana.</li>
-          <li><strong>Compañía auxiliar</strong> (Alfa, «Auxiliar Beta»…): si no existe, se crea.</li>
-          <li><strong>Comedor</strong>: Salón Nicaragua o Salón Las Américas.</li>
+          <li><strong>Solo compañías</strong>: <strong>Número</strong> es obligatorio. El nombre sale solo («Compañía 7»); el que eligen lo ponen ellos durante la semana.</li>
+          <li><strong>Compañía auxiliar</strong> (Alfa, «Auxiliar Beta»…): si no existe, se crea. <strong>Comedor</strong>: Salón Nicaragua o Salón Las Américas.</li>
           <li>Si el número ya existe, se actualizan su auxiliar y su comedor; no se duplica.</li>
+          <li data-roster-help><strong>Con sus jóvenes</strong>: sube el archivo de la Iglesia con una columna <strong>Compañía</strong> (o «Compañía real») con el número de cada joven. Las compañías que falten se crean.</li>
+          <li>Quien <strong>ya está</strong> en el sistema (por cédula, o por nombre y fecha de nacimiento aunque estén escritos distinto o al revés) solo cambia de compañía; el resto de su ficha no se toca. Quien <strong>no está</strong> entra como en la carga de jóvenes, ya en su compañía.</li>
+          <li>Lo dudoso queda <strong>por resolver</strong> en el informe: alguien que se parece a varias fichas, que viene dos veces con compañías distintas o con algún problema de la carga de jóvenes. Si es alguien que ya estaba, «Es esta persona» le pone su compañía.</li>
         <% when "consejeros" %>
           <li>Es el mismo archivo de la Iglesia: todas las filas entran como <strong>consejero</strong>.</li>
           <li>Agrégale una columna <strong>Compañía</strong> con el número y cada consejero queda sentado en ella de una vez: un hombre y una mujer por compañía.</li>
@@ -117,7 +119,7 @@
                 <span class="block text-body font-bold text-ink-900 truncate"><%= import.filename %></span>
                 <span class="block text-label font-semibold text-ink-500"><%= SpanishDates.short_with_time(import.created_at) %> · <%= import.uploaded_by_name %></span>
               </span>
-              <span class="text-label font-semibold text-ink-500 tabular-nums"><%= import.entered_count %> entraron</span>
+              <span class="text-label font-semibold text-ink-500 tabular-nums"><%= import.entered_count %> entraron<%= " · #{import.assigned_count} ya estaban" if import.assigned_count.positive? %></span>
               <% if import.pending_count.positive? %>
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-meta font-bold bg-cat-amber/20 text-cat-amber-ink"><%= import.pending_count %> por resolver</span>
               <% end %>

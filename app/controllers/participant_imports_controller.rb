@@ -39,8 +39,8 @@ class ParticipantImportsController < ApplicationController
 
   def show
     @import = ParticipantImport.find(params[:id])
-    @tab = %w[pendientes entraron descartadas].include?(params[:vista]) ? params[:vista] : (@import.pending_count.positive? ? "pendientes" : "entraron")
-    statuses = { "pendientes" => :pending, "entraron" => %i[imported approved], "descartadas" => :discarded }.fetch(@tab)
+    @tab = %w[pendientes entraron ya-estaban descartadas].include?(params[:vista]) ? params[:vista] : (@import.pending_count.positive? ? "pendientes" : "entraron")
+    statuses = { "pendientes" => :pending, "entraron" => %i[imported approved], "ya-estaban" => :assigned, "descartadas" => :discarded }.fetch(@tab)
     @rows = @import.rows.where(status: statuses).includes(:participant)
   end
 
