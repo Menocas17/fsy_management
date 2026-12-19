@@ -8,8 +8,8 @@ class ParticipantFiltersReturnTest < ApplicationSystemTestCase
   test "on the phone, a card's «Volver» and the browser's back keep the filters" do
     resize_to_mobile
     visit participants_path(stake: "bello_horizonte")
-    find("a[href*='return_to']", text: "Juan Pérez").click
-    assert_current_path(/return_to=.*stake%3Dbello_horizonte/)
+    find("a[href*='volver']", text: "Juan Pérez").click
+    assert_current_path(/volver=.*stake%3Dbello_horizonte/)
 
     page.go_back
     assert_current_path(/stake=bello_horizonte/)
@@ -20,8 +20,8 @@ class ParticipantFiltersReturnTest < ApplicationSystemTestCase
     visit participants_path
     fill_in "Buscar por nombre", with: "Juan"
     assert_current_path(/query=Juan/)
-    find("[id$=_table] a[href*='return_to']", text: "Juan Pérez", match: :first).click
-    assert_current_path(/return_to=.*query%3DJuan/)
+    find("[id$=_table] a[href*='volver']", text: "Juan Pérez", match: :first).click
+    assert_current_path(/volver=.*query%3DJuan/)
 
     page.go_back
     assert_current_path(/query=Juan/)

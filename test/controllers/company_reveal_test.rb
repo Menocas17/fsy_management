@@ -140,7 +140,7 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     sign_in_as(@counselor)
     get my_company_path
 
-    assert_redirected_to company_path(@company, return_to: dashboard_path)
+    assert_redirected_to company_path(@company, volver: dashboard_path)
   end
 
   test "direction opens the companies, the counselors get an alert and it stays in Historial" do
@@ -355,6 +355,8 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     CompanyReveal.open_jovenes!
     [ company_path(@company), auxiliar_company_path(branch), participant_path(participants(:juan)), company_night_attendance_path(@company) ].each do |path|
       get path
+      # Ya puede ver el número: la dirección con el id lleva a la de número y nombre (Company#to_param).
+      follow_redirect! if response.redirect? && response.location.include?("/compan")
       assert_response :success, "#{path} debería abrir para el consejero asistente"
     end
   end

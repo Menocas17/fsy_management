@@ -1,6 +1,6 @@
 # Enlaces legibles
 
-Plan acordado el 2026-12-19, rama `claude/enlaces-legibles`.
+Plan acordado el 2026-12-19, rama `claude/enlaces-legibles`. Hecho en esa misma rama.
 
 Hoy una compañía se abre como `/companies/3f9c…-uuid?return_to=%2Fparticipants%2F8a1e…-uuid`. La idea es que
 se lea como `/companias/12-los-halcones?volver=/companias`.

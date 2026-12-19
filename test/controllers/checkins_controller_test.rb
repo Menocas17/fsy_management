@@ -87,7 +87,7 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Compañía 3", person["company"]
     assert_equal @joven.stake.titleize, person["stake"]
     assert_equal Participant::GENDER_LABELS[@joven.gender], person["gender"]
-    assert_equal participant_path(@joven, from: "escaner", return_to: checkins_path), person["url"]
+    assert_equal participant_path(@joven, from: "escaner", volver: checkins_path), person["url"]
     assert_nil person["care"], "los datos médicos no viajan al padrón del dispositivo"
     refute person["arrived"]
   end
@@ -378,20 +378,20 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     ScanWindow.activate!(ScanWindow.for(training))
     origin = agenda_training_path(training)
 
-    get checkins_path(training_id: training.id, return_to: origin)
+    get checkins_path(training_id: training.id, volver: origin)
     assert_select "a[data-page-back-mobile][href='#{origin}']", text: "Primeros auxilios"
 
-    get checkins_roster_path(training_id: training.id, return_to: origin), headers: { "Accept" => "application/json" }
+    get checkins_roster_path(training_id: training.id, volver: origin), headers: { "Accept" => "application/json" }
     card_url = response.parsed_body["people"].first["url"]
-    assert_includes card_url, CGI.escape(checkins_path(training_id: training.id, return_to: origin))
+    assert_includes card_url, CGI.escape(checkins_path(training_id: training.id, volver: origin))
   end
 
   test "from the list of trainings the way back is called Capacitaciones" do
     training = Training.create!(name: "Primeros auxilios", held_on: Date.current)
     ScanWindow.activate!(ScanWindow.for(training))
 
-    get checkins_path(return_to: agenda_trainings_path)
-    assert_redirected_to checkins_path(training_id: training.id, return_to: agenda_trainings_path)
+    get checkins_path(volver: agenda_trainings_path)
+    assert_redirected_to checkins_path(training_id: training.id, volver: agenda_trainings_path)
     follow_redirect!
     assert_select "a[data-page-back-mobile][href='#{agenda_trainings_path}']", text: "Capacitaciones"
   end
