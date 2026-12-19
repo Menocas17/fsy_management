@@ -141,6 +141,36 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert rooms.all? { |slot| slot.occupants.none?(&:joven?) && slot.occupants.map(&:gender).uniq.one? }
   end
 
+  test "with the hotel tight, jovenes fill their rooms (mixing companies) and the adults of a gender share theirs" do
+    hallways("A" => "01-05")
+    girls = jovenes(@companies, "M", 3)
+    staff = counselors("M", 2) + %w[coordinador auxiliar consejero_asistente logistica logistica].map { |rol| build("#{rol}M", rol, "M") }
+
+    plan = RoomPlanner.new(seed: 4, people: girls + staff).call
+
+    assert_empty plan.unplaced, "12 jóvenes y 7 adultos caben justo en 5 cuartos de 4"
+    assert_equal 3, plan.jovenes_slots.size, "los cuartos de jóvenes se llenan para dejar libres los del staff"
+    adult_slots = plan.slots.values.reject { |slot| slot.kind == :jovenes }
+    assert_equal 2, adult_slots.size
+    assert adult_slots.all? { |slot| slot.occupants.none?(&:joven?) && slot.occupants.map(&:gender).uniq == [ "M" ] }
+    assert adult_slots.any? { |slot| slot.kind == :staff }, "consejeras, coordinación y logística comparten cuarto"
+  end
+
+  test "when beds run out the couples and the jovenes go first, and the staff left out is announced" do
+    hallways("A" => "01-04")
+    directors = [ build("DirectorH", "director", "H"), build("DirectorM", "director", "M") ]
+    girls = jovenes([ @companies.first ], "M", 8)
+    staff = counselors("M", 2) + Array.new(4) { |index| build("Auxiliar#{index}", "auxiliar", "M") }
+
+    plan = RoomPlanner.new(people: directors + girls + staff).call
+
+    assert_equal plan.assignments[directors.first.id], plan.assignments[directors.last.id]
+    assert girls.all? { |girl| plan.assignments.key?(girl.id) }, "ningún joven se queda sin cuarto por el staff"
+    assert_equal 2, plan.unplaced.size
+    assert plan.unplaced.none? { |person, _| person.joven? }
+    assert_includes plan.warnings, "Faltan 2 camas para el staff (mujeres): agrega cuartos o camas en la configuración del hotel."
+  end
+
   test "the hallway form understands ranges and keeps the zeros" do
     assert_equal %w[017 018 019 040], Hallway.parse_numbers("017-019, 040")
     hallway = Hallway.create!(name: "X", new_rooms: "7-9", new_rooms_capacity: 5)

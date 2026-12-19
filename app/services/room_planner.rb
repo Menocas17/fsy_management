@@ -5,14 +5,17 @@
 # - Cada pasillo con jóvenes lleva un cuarto de consejeras (o consejeros) en su inicio, y un pasillo largo otro
 #   al final. Jóvenes solo con jóvenes: nunca un adulto en su cuarto, y nunca un joven solo.
 # - Las jóvenes de una misma compañía van juntas en cuartos seguidos; se mezclan dos compañías en un cuarto
-#   solo cuando no sobran camas para evitarlo. Cada cuarto se llena hasta su capacidad.
-# - Cada consejera duerme en el cuarto de staff del pasillo donde está la mayoría de su compañía.
+#   solo cuando sobran cuartos enteros en el hotel; si está justo, los cuartos se llenan aunque se mezclen
+#   compañías, para que alcance para todos.
+# - Primero, el matrimonio director y el de logística, cada uno en su cuarto (los apartados, Room#purpose, o el
+#   más chico libre al final del hotel): nunca se quedan sin cuarto por los demás.
+# - Los cuartos de staff de cada género se calculan para todos sus adultos (consejeros, coordinación, auxiliares,
+#   consejeros asistentes y logística), que pueden dormir juntos: coordinación va junta, en sus cuartos apartados
+#   si los hay; cada consejera, en el cuarto de staff del pasillo donde está la mayoría de su compañía, y las
+#   camas que sobren las llenan los demás adultos de su género, para no dejar cuartos de staff a medias.
 # - Si los hombres no caben en sus pasillos, toman los últimos cuartos libres de un pasillo de mujeres (y al
 #   revés): se avisa en la propuesta, porque es lo que más se intenta evitar.
-# - Aparte: el matrimonio director y el de logística, cada uno en su cuarto, y coordinación con los auxiliares de
-#   su mismo género. Van a los cuartos apartados para ellos (Room#purpose) o, si no hay, a uno libre.
-# - El comité de logística puede dormir con otros adultos de su género: primero ocupa sus cuartos apartados, después
-#   las camas libres de los cuartos de consejeros y de coordinación, y lo que falte, cuartos propios.
+# - Si no alcanzan las camas, los jóvenes van primero: se queda sin cuarto el staff, con el aviso de cuántas faltan.
 # - Entra todo el mundo: lo que diga hoy cada ficha (aunque sea un cuarto escrito a mano) se reemplaza.
 #
 # «Reordenar» es otra semilla: cambia el orden de las compañías y de cada quien dentro de ellas. Cada semilla
@@ -25,6 +28,8 @@ class RoomPlanner
   COUNSELOR_ROLES = %w[consejero].freeze
   COORDINATION_ROLES = %w[coordinador auxiliar consejero_asistente].freeze
   LOGISTICS_ROLES = %w[logistica].freeze
+  # Los adultos que comparten los cuartos de staff de su género.
+  ADULT_ROLES = (COUNSELOR_ROLES + COORDINATION_ROLES + LOGISTICS_ROLES).freeze
   COUPLES = { direccion: "director", logistica: "director_logistica" }.freeze
   # El ordenamiento acomoda a todos los roles, sin excepción.
   PLANNED_ROLES = Participant.rols.keys.freeze
@@ -85,9 +90,10 @@ class RoomPlanner
       end
     end
 
-    # Menos es mejor: lo prohibido pesa más que lo que se intenta evitar, y al final, usar menos cuartos.
+    # Menos es mejor: lo prohibido pesa más que lo que se intenta evitar, y al final, usar menos cuartos. Un joven
+    # sin cuarto pesa más que un adulto: el staff se acomoda a mano más fácil.
     def score
-      @score ||= unplaced.size * 10_000 + lone_rooms * 1_000 + spill_rooms * 100 + mixed_rooms * 10 +
+      @score ||= unplaced.sum { |person, _| person.joven? ? 20_000 : 10_000 } + lone_rooms * 1_000 + spill_rooms * 100 + mixed_rooms * 10 +
                  split_companies * 4 + rooms_used
     end
   end
@@ -134,6 +140,7 @@ class RoomPlanner
       @room_order = hallways.flat_map(&:rooms).each_with_index.to_h { |room, index| [ room.id, index ] }
       @people = people
       @by_gender = people.group_by { |person| [ person.joven? ? :joven : person.rol, person.gender ] }
+      @adults = GENDERS.to_h { |gender| [ gender, people.select { |person| ADULT_ROLES.include?(person.rol) && person.gender == gender } ] }
       @random = random
       @shuffle = shuffle
       @slots = {}
@@ -142,17 +149,22 @@ class RoomPlanner
     end
 
     def run
+      plan_couples
+      GENDERS.each { |gender| seat_marked(gender) }
       halls_by_gender = allocate_hallways
+      @spare_rooms = spare_rooms
       GENDERS.each { |gender| plan_gender(gender, halls_by_gender) }
-      plan_specials(halls_by_gender)
+      GENDERS.each { |gender| seat_leftover_adults(gender, halls_by_gender) }
+      label_adult_rooms
       plan = Plan.new(seed: nil, slots: @slots, unplaced: @unplaced, warnings: @warnings, arrived_only: false)
       { slots: @slots, unplaced: @unplaced, warnings: @warnings, plan_score: plan.score }
     end
 
     private
       def jovenes(gender) = @by_gender.fetch([ :joven, gender ], [])
-      def counselors(gender) = COUNSELOR_ROLES.flat_map { |rol| @by_gender.fetch([ rol, gender ], []) }
       def taken?(room) = @slots.key?(room.id)
+      def adult_slot?(slot) = !%i[jovenes direccion logistica].include?(slot.kind)
+      def gender_word(gender, staff: false) = staff ? (gender == "M" ? "el staff (mujeres)" : "el staff (hombres)") : (gender == "M" ? "mujeres" : "hombres")
 
       # Los cuartos que el ordenamiento usa para jóvenes y consejeros: ni apartados ni fuera de uso.
       def general_rooms(hall) = (@general_rooms ||= {})[hall.id] ||= hall.rooms.select(&:purpose_auto?)
@@ -162,21 +174,35 @@ class RoomPlanner
       end
 
       # Los pasillos de cada género: los fijos a mano, y los automáticos en orden del hotel, primero a las mujeres
-      # hasta que les quepan sus jóvenes y después a los hombres. Los que sobran quedan de reserva (:spare).
+      # hasta que les quepan sus jóvenes y su staff, y después a los hombres. Los que sobran quedan de reserva (:spare).
       def allocate_hallways
         result = { "M" => [], "H" => [], spare: [] }
         @hallways.each { |hall| result[hall.gender] << hall if hall.gender }
-        deficit = GENDERS.to_h { |gender| [ gender, jovenes(gender).size - result[gender].sum { |hall| youth_capacity(hall) } ] }
+        deficit = GENDERS.to_h { |gender| [ gender, jovenes(gender).size + @adults[gender].size - result[gender].sum { |hall| hall_beds(hall) } ] }
         @hallways.reject(&:gender).each do |hall|
           gender = GENDERS.find { |candidate| deficit[candidate].positive? }
           if gender
             result[gender] << hall
-            deficit[gender] -= youth_capacity(hall)
+            deficit[gender] -= hall_beds(hall)
           else
             result[:spare] << hall
           end
         end
         result
+      end
+
+      # Las camas libres de un pasillo, para jóvenes o staff.
+      def hall_beds(hall) = general_rooms(hall).reject { |room| taken?(room) }.sum(&:capacity)
+
+      # Cuántos cuartos enteros sobran en el hotel después de los que necesitan, como mínimo, los jóvenes y el
+      # staff de cada género. Si no sobra ninguno, los cuartos de jóvenes se llenan aunque se mezclen compañías.
+      def spare_rooms
+        free = @hallways.flat_map { |hall| general_rooms(hall) }.reject { |room| taken?(room) }
+        return 0 if free.empty?
+
+        size = free.sum(&:capacity).fdiv(free.size)
+        needed = GENDERS.sum { |gender| jovenes(gender).size.fdiv(size).ceil + @adults[gender].size.fdiv(size).ceil }
+        free.size - needed
       end
 
       # Camas para jóvenes de un pasillo, sin su cuarto de staff (dos si es largo) ni los cuartos de una cama.
@@ -188,7 +214,7 @@ class RoomPlanner
 
       def plan_gender(gender, halls_by_gender)
         youth = jovenes(gender)
-        staff = counselors(gender)
+        staff = @adults[gender]
         return if youth.empty? && staff.empty?
 
         halls = halls_by_gender[gender]
@@ -202,16 +228,26 @@ class RoomPlanner
         if missing.positive?
           spill = spill_rooms(gender, halls_by_gender, missing)
           youth_rooms += spill
+          missing -= spill.sum(&:capacity)
+        end
+        # Sin más cuartos en ningún lado, los jóvenes van primero: el staff que no quepa se acomoda después en
+        # lo que quede, o queda avisado.
+        while missing.positive? && staff_rooms.size > 1
+          room = staff_rooms.pop
+          next if room.capacity < 2
+
+          youth_rooms << room
+          missing -= room.capacity
         end
 
         pour(youth, youth_rooms, gender, active, spill)
         fix_lone(gender)
-        seat_counselors(staff, staff_rooms, gender, active)
+        seat_adults(staff, staff_rooms, gender, active)
 
         kinds = @slots.values.group_by(&:hallway).transform_values { |slots| slots.map(&:kind) }
         active.each do |hall|
           next if general_rooms(hall).size < STAFF_ROOM_FROM
-          next if kinds.fetch(hall, []).include?(:consejeros) || !kinds.fetch(hall, []).include?(:jovenes)
+          next if kinds.fetch(hall, []).any? { |kind| kind != :jovenes } || !kinds.fetch(hall, []).include?(:jovenes)
 
           @warnings << "El pasillo #{hall.name} no tiene cuarto de #{gender == "M" ? "consejeras" : "consejeros"}: no alcanzan para todos los pasillos."
         end
@@ -249,6 +285,7 @@ class RoomPlanner
         candidates = with_staff.filter_map { |hall| free[hall].first } +
                      with_staff.select(&:long?).filter_map { |hall| free[hall].last if free[hall].size > 2 }
         staff_rooms = candidates.first(staff)
+        @hall_staff_rooms = staff_rooms.dup
         extra = active.flat_map { |hall| free[hall] }.reject { |room| staff_rooms.include?(room) }
         staff_rooms << extra.shift while staff_rooms.sum(&:capacity) < staff && extra.any?
         youth_rooms = active.flat_map { |hall| free[hall] }.reject { |room| staff_rooms.include?(room) || room.capacity < 2 }
@@ -279,6 +316,14 @@ class RoomPlanner
         order = groups.keys.sort_by { |id| [ id ? 0 : 1, company_number(groups[id]) ] }
         order = shuffled(order)
         slack = rooms.sum(&:capacity) - youth.size
+        # Las camas de más solo sirven para no mezclar compañías si sobran cuartos enteros en el hotel; si no, se
+        # llenan los cuartos y los que queden libres son para el staff o el otro género.
+        unless rooms.empty?
+          size = rooms.sum(&:capacity).fdiv(rooms.size)
+          extra = [ @spare_rooms, 0 ].max
+          slack = [ slack, ((youth.size.fdiv(size).ceil + extra) * size).floor - youth.size ].min
+          @spare_rooms -= [ (rooms.size - youth.size.fdiv(size).ceil), extra ].min
+        end
         index = 0
         current = nil
 
@@ -351,9 +396,11 @@ class RoomPlanner
         end
       end
 
-      # Primero un consejero en cada cuarto de staff (el que tenga más jóvenes de su compañía en ese pasillo);
-      # los demás, al cuarto de staff de su pasillo con cama libre, o a otro.
-      def seat_counselors(staff, staff_rooms, gender, active)
+      # Los adultos del género en sus cuartos de staff: coordinación junta (coordinador, auxiliares y asistentes) en
+      # los cuartos que no son el de inicio o fin de un pasillo; después un consejero en cada cuarto de pasillo (el
+      # que tenga más jóvenes de su compañía ahí), los demás consejeros donde esté su compañía, y logística en las
+      # camas que queden. Quien no quepa se acomoda después (seat_leftover_adults).
+      def seat_adults(staff, staff_rooms, gender, active)
         return if staff.empty?
 
         hall_counts = Hash.new { |hash, key| hash[key] = Hash.new(0) }
@@ -364,85 +411,118 @@ class RoomPlanner
         end
         affinity = ->(person, room) { person.company_id ? hall_counts[person.company_id][room.hallway_id] : 0 }
 
-        slots = staff_rooms.map { |room| open_slot(room, :consejeros, gender) }
-        waiting = shuffled(staff)
-        pairs = waiting.product(slots).sort_by { |person, slot| -affinity.(person, slot.room) }
-        pairs.each do |person, slot|
-          next if slot.occupants.any? || !waiting.include?(person)
+        counselors = shuffled(staff.select { |person| COUNSELOR_ROLES.include?(person.rol) })
+        coordination = staff.select { |person| COORDINATION_ROLES.include?(person.rol) }.sort_by { |person| person.coordinador? ? 0 : 1 }
+        logistics = shuffled(staff.select { |person| LOGISTICS_ROLES.include?(person.rol) })
+
+        hall_rooms = staff_rooms & (@hall_staff_rooms || [])
+        coordination_rooms = (staff_rooms - hall_rooms) + hall_rooms.reverse
+        slots = staff_rooms.to_h { |room| [ room, open_slot(room, :consejeros, gender) ] }
+
+        coordination_rooms.each do |room|
+          break if coordination.empty?
+
+          slots[room].kind = :coordinacion
+          slots[room].occupants.concat(coordination.shift(room.capacity))
+        end
+
+        empty = slots.values.select { |slot| slot.occupants.empty? }
+        counselors.product(empty).sort_by { |person, slot| -affinity.(person, slot.room) }.each do |person, slot|
+          next if slot.occupants.any? || !counselors.include?(person)
 
           slot.occupants << person
-          waiting.delete(person)
+          counselors.delete(person)
+        end
+        counselors.sort_by { |person| -(slots.values.map { |slot| affinity.(person, slot.room) }.max || 0) }.each do |person|
+          slot = slots.values.select { |candidate| candidate.free.positive? }.max_by { |candidate| [ affinity.(person, candidate.room), -@room_order[candidate.room.id] ] }
+          slot ? slot.occupants << person : (@waiting_adults[gender] << person)
         end
 
-        waiting.sort_by { |person| -(slots.map { |slot| affinity.(person, slot.room) }.max || 0) }.each do |person|
-          slot = slots.select { |candidate| candidate.free.positive? }.max_by { |candidate| affinity.(person, candidate.room) }
-          slot ||= begin
-            spare = active.flat_map { |hall| general_rooms(hall) }.find { |room| !taken?(room) }
-            open_slot(spare, :consejeros, gender).tap { |extra| slots << extra } if spare
-          end
-          if slot
-            slot.occupants << person
-          else
-            @unplaced << [ person, "No hay cuarto de staff libre" ]
-          end
+        rest = coordination + logistics
+        slots.values.sort_by { |slot| [ slot.kind == :coordinacion ? 1 : 0, @room_order[slot.room.id] ] }.each do |slot|
+          slot.occupants.concat(rest.shift(slot.free))
         end
-        slots.each { |slot| @slots.delete(slot.room.id) if slot.occupants.empty? }
+        @waiting_adults[gender].concat(rest)
+        slots.each_value { |slot| @slots.delete(slot.room.id) if slot.occupants.empty? }
       end
 
-      # Los matrimonios y coordinación: sus cuartos apartados, o uno libre (primero en los pasillos de reserva).
-      def plan_specials(halls_by_gender)
+      # Los dos matrimonios, antes que nadie: su cuarto apartado o, si no hay, el más chico libre que los quepa,
+      # al final del hotel (el inicio de cada pasillo es para el staff).
+      def plan_couples
         COUPLES.each do |purpose, rol|
           people = @people.select { |person| person.rol == rol }
-          place_group(people, purpose, nil, halls_by_gender, label: purpose == :direccion ? "el matrimonio director" : "el matrimonio de logística")
-        end
-        GENDERS.each do |gender|
-          people = @people.select { |person| COORDINATION_ROLES.include?(person.rol) && person.gender == gender }
-                          .sort_by { |person| person.coordinador? ? 0 : 1 }
-          place_group(people, :coordinacion, gender, halls_by_gender,
-                      label: gender == "M" ? "coordinación (mujeres)" : "coordinación (hombres)")
-          committee = @people.select { |person| LOGISTICS_ROLES.include?(person.rol) && person.gender == gender }
-          marked = @hallways.flat_map(&:rooms).select { |room| room.purpose_comite_logistica? && !taken?(room) }.sum(&:capacity)
-          place_group(committee.shift(marked), :comite_logistica, gender, halls_by_gender, label: "logística")
-          committee = share_adult_rooms(committee, gender)
-          place_group(committee, :comite_logistica, gender, halls_by_gender,
-                      label: gender == "M" ? "logística (mujeres)" : "logística (hombres)")
+          next if people.empty?
+
+          rooms = @hallways.flat_map(&:rooms).reject { |room| taken?(room) }
+          room = rooms.select { |candidate| candidate.purpose == purpose.to_s }.min_by { |candidate| @room_order[candidate.id] } ||
+                 rooms.select { |candidate| candidate.purpose_auto? && candidate.capacity >= people.size }
+                      .min_by { |candidate| [ candidate.capacity, -@room_order[candidate.id] ] }
+          label = purpose == :direccion ? "el matrimonio director" : "el matrimonio de logística"
+          if room
+            open_slot(room, purpose, nil).occupants.concat(people)
+          else
+            @warnings << "No quedó cuarto para #{label}: apártale uno en la configuración del hotel."
+            people.each { |person| @unplaced << [ person, "Sin cuarto para #{label}" ] }
+          end
         end
       end
 
-      # Las camas libres de los cuartos de adultos de ese género (consejeros y coordinación), en el orden del hotel.
-      # Devuelve a quienes no cupieron.
-      def share_adult_rooms(people, gender)
-        waiting = people.dup
-        @slots.values.select { |slot| %i[consejeros coordinacion].include?(slot.kind) && slot.gender == gender && slot.free.positive? }
+      # Coordinación y logística, primero en los cuartos apartados para ellos (Room#purpose), si los hay.
+      def seat_marked(gender)
+        @waiting_adults ||= Hash.new { |hash, key| hash[key] = [] }
+        { coordinacion: COORDINATION_ROLES, comite_logistica: LOGISTICS_ROLES }.each do |purpose, roles|
+          group = @adults[gender].select { |person| roles.include?(person.rol) }.sort_by { |person| person.coordinador? ? 0 : 1 }
+          @hallways.flat_map(&:rooms).select { |room| room.purpose == purpose.to_s && !taken?(room) }
+                   .sort_by { |room| @room_order[room.id] }.each do |room|
+            break if group.empty?
+
+            seated = group.shift(room.capacity)
+            open_slot(room, purpose, gender).occupants.concat(seated)
+            @adults[gender] -= seated
+          end
+        end
+      end
+
+      # Los adultos que no cupieron en sus cuartos de staff: las camas libres de los cuartos de adultos de su
+      # género (en orden del hotel), después cuartos libres (primero en sus pasillos, después en los de reserva y
+      # al final en los del otro género, avisado), y si no queda nada, sin cuarto con el aviso de cuántas faltan.
+      def seat_leftover_adults(gender, halls_by_gender)
+        waiting = @waiting_adults[gender]
+        return if waiting.empty?
+
+        @slots.values.select { |slot| adult_slot?(slot) && slot.gender == gender && slot.free.positive? }
               .sort_by { |slot| @room_order[slot.room.id] }
               .each { |slot| slot.occupants.concat(waiting.shift(slot.free)) }
-        waiting
-      end
 
-      def place_group(people, purpose, gender, halls_by_gender, label:)
-        return if people.empty?
-
-        rooms = @hallways.flat_map(&:rooms)
-        own_halls = gender ? halls_by_gender[gender] : []
-        prefer = ->(room) { [ own_halls.any? { |hall| hall.id == room.hallway_id } ? 0 : 1, halls_by_gender[:spare].any? { |hall| hall.id == room.hallway_id } ? 0 : 1 ] }
-        # Juntos y en el orden del hotel; entre los libres, el cuarto que mejor les quede de tamaño.
-        marked = rooms.select { |room| room.purpose == purpose.to_s && !taken?(room) }
-                      .sort_by { |room| [ *prefer.(room), @room_order[room.id] ] }
-        leftover = rooms.select { |room| room.purpose_auto? && !taken?(room) }
-                        .sort_by { |room| [ *prefer.(room), [ people.size - room.capacity, 0 ].max.zero? ? 0 : 1, @room_order[room.id] ] }
-        waiting = people.dup
-        (marked + leftover).each do |room|
+        own = halls_by_gender[gender].map(&:id)
+        spare = halls_by_gender[:spare].map(&:id)
+        free = @hallways.flat_map(&:rooms).select { |room| room.purpose_auto? && !taken?(room) }
+                        .sort_by { |room| [ own.include?(room.hallway_id) ? 0 : (spare.include?(room.hallway_id) ? 1 : 2), @room_order[room.id] ] }
+        free.each do |room|
           break if waiting.empty?
-          # Un matrimonio no se separa: su cuarto tiene que caberlos a los dos.
-          next if gender.nil? && room.capacity < waiting.size && room.purpose_auto?
 
-          slot = open_slot(room, purpose, gender)
-          slot.occupants.concat(waiting.shift(room.capacity))
+          other = !own.include?(room.hallway_id) && !spare.include?(room.hallway_id)
+          open_slot(room, :consejeros, gender, other).occupants.concat(waiting.shift(room.capacity))
         end
         return if waiting.empty?
 
-        @warnings << "No quedó cuarto para #{label}: apártale uno en la configuración del hotel."
-        waiting.each { |person| @unplaced << [ person, "Sin cuarto para #{label}" ] }
+        @warnings << "Faltan #{waiting.size} camas para #{gender_word(gender, staff: true)}: agrega cuartos o camas en la configuración del hotel."
+        waiting.each { |person| @unplaced << [ person, "No quedan camas para #{gender_word(gender, staff: true)}" ] }
+        waiting.clear
+      end
+
+      # Cada cuarto de adultos dice quién duerme ahí: solo consejeros, solo coordinación, solo logística o staff.
+      def label_adult_rooms
+        @slots.each_value do |slot|
+          next unless adult_slot?(slot)
+
+          roles = slot.occupants.map(&:rol).uniq
+          slot.kind = if roles == [ "consejero" ] then :consejeros
+          elsif (roles - COORDINATION_ROLES).empty? then :coordinacion
+          elsif (roles - LOGISTICS_ROLES).empty? then :comite_logistica
+          else :staff
+          end
+        end
       end
   end
 end
