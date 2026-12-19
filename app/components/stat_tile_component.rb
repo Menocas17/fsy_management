@@ -15,7 +15,9 @@ class StatTileComponent < ViewComponent::Base
     @size = size
     @href = href
     @hint = hint
-    @data = data
+    # Un ancla de la misma página (#sin-cuarto) la sigue el navegador: Turbo la tomaba como una visita y volvía a
+    # pintar toda la página antes de bajar, que se veía como una recarga.
+    @data = @href.to_s.start_with?("#") ? { turbo: false }.merge(data) : data
     @value_data = { stat_value: true }.merge(value_data)
     @short_label = short_label
   end

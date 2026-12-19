@@ -31,7 +31,9 @@ class ParticipantImporter
     "rol" => :rol, "tipo" => :participant_type,
     "cedula" => :identity_document, "identificacion" => :identity_document, "documento" => :identity_document,
     "cuarto" => :room, "habitacion" => :room,
-    "compania" => :company_number, "numero de compania" => :company_number,
+    # «Compañía real»: la columna que agrega quien arma las compañías sobre el archivo de la Iglesia.
+    "compania" => :company_number, "numero de compania" => :company_number, "compania real" => :company_number,
+    "compania asignada" => :company_number,
     "compania auxiliar" => :auxiliar_company, "auxiliar asignada" => :auxiliar_company,
     "area" => :logistics_area, "area de logistica" => :logistics_area,
     "telefono" => :phone_number, "celular" => :phone_number,
@@ -83,11 +85,20 @@ class ParticipantImporter
     header_row, headers = find_headers(sheet)
     raise UnreadableFile, "El archivo no tiene ninguna columna reconocible (revisa la fila de los títulos)." if headers.nil?
 
+    @columns = headers.keys
     ((header_row + 1)..sheet.last_row.to_i).filter_map do |number|
       row = sheet.row(number)
       values = headers.transform_values { |index| clean(row[index]) }
       [ number, values ] unless values.values.all?(&:blank?)
     end
+  end
+
+  # Las columnas reconocidas del archivo ([:first_name, :company_number, …]), sin leer sus filas: la carga de
+  # compañías la usa para saber si le subieron solo compañías o jóvenes con su compañía. Vacío si no se lee.
+  def columns
+    @columns ||= find_headers(open_sheet)&.last&.keys || []
+  rescue UnreadableFile
+    []
   end
 
   private

@@ -29,6 +29,23 @@ class ParticipantImportRowsController < ApplicationController
     end
   end
 
+  # «Es esta persona»: la fila es alguien que ya está (una de las fichas con las que choca) y solo le falta
+  # su compañía. Lo hace quien puede ponerle compañía a un joven.
+  def assign
+    return redirect_to(back_to_report, alert: "No puedes asignar compañías a los jóvenes.") unless can_suggest_company?
+
+    participant = Participant.find_by(id: @row.issues.filter_map { _1["match_id"] }.find { _1 == params[:match_id] })
+    return redirect_to(back_to_report, alert: "Esa ficha no es una de las que choca con la fila.") unless participant
+
+    if @row.assign_to!(participant, actor_name)
+      record_audit!(category: :companias, action: "updated", target: participant,
+                    summary: "Puso a #{participant.full_name} en la #{participant.company.name} desde la carga «#{@import.filename}»")
+      redirect_to back_to_report, notice: "#{participant.full_name} quedó en la #{participant.company.name}."
+    else
+      redirect_to back_to_report, alert: "No se pudo: #{@row.errors.full_messages.to_sentence}."
+    end
+  end
+
   def discard
     @row.discard!(actor_name)
     redirect_to back_to_report, notice: "Se descartó la fila #{@row.row_number} (#{@row.name})."
