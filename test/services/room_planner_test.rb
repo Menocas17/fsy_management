@@ -82,6 +82,25 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert_includes spill.map { |slot| slot.room.number }, "06", "toma los cuartos del final del pasillo"
   end
 
+  test "jovenes in the other gender's hallway sleep at its far end, beside a staff room of their own gender" do
+    hallways("A" => "01-06", "B" => "07-09")
+    Hallway.find_by!(name: "A").update!(gender: "M")
+    Hallway.find_by!(name: "B").update!(gender: "H")
+    girls = jovenes([ @companies.first ], "M", 8) + [ counselor("M", company: @companies.first) ]
+    boys = jovenes([ @companies.last ], "H", 14) + [ counselor("H", company: @companies.last) ]
+
+    plan = RoomPlanner.new(people: girls + boys).call
+
+    assert_empty plan.unplaced
+    row = Room.joins(:hallway).where(hallways: { name: "A" }).order(:position).map { |room| plan.slot_for(room) }
+    men = row.each_index.select { |index| row[index]&.gender == "H" }
+    assert men.any?, "los hombres toman cuartos del pasillo A"
+    assert_equal row.size - 1, men.max, "en la punta del pasillo"
+    assert_equal (men.min..men.max).to_a, men, "seguidos"
+    assert row[men.min].kind != :jovenes && row[men.min].occupants.none?(&:joven?), "a su lado, hacia adentro, su staff"
+    assert men.drop(1).all? { |index| row[index].kind == :jovenes }
+  end
+
   test "the couples get their reserved rooms and coordination sleeps with the auxiliares of their gender" do
     hallways("A" => "01-06", "Z" => "90-93")
     Room.find_by!(number: "90").update!(purpose: :direccion)
@@ -139,6 +158,36 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert_equal [ participants(:maria), *committee.first(2) ].to_set, rooms[0].occupants.to_set, "con la consejera, que tenía camas libres"
     assert_equal :comite_logistica, rooms[2].kind, "sin consejeros con camas libres, cuarto propio"
     assert rooms.all? { |slot| slot.occupants.none?(&:joven?) && slot.occupants.map(&:gender).uniq.one? }
+  end
+
+  test "with the hotel tight, jovenes fill their rooms (mixing companies) and the adults of a gender share theirs" do
+    hallways("A" => "01-05")
+    girls = jovenes(@companies, "M", 3)
+    staff = counselors("M", 2) + %w[coordinador auxiliar consejero_asistente logistica logistica].map { |rol| build("#{rol}M", rol, "M") }
+
+    plan = RoomPlanner.new(seed: 4, people: girls + staff).call
+
+    assert_empty plan.unplaced, "12 jóvenes y 7 adultos caben justo en 5 cuartos de 4"
+    assert_equal 3, plan.jovenes_slots.size, "los cuartos de jóvenes se llenan para dejar libres los del staff"
+    adult_slots = plan.slots.values.reject { |slot| slot.kind == :jovenes }
+    assert_equal 2, adult_slots.size
+    assert adult_slots.all? { |slot| slot.occupants.none?(&:joven?) && slot.occupants.map(&:gender).uniq == [ "M" ] }
+    assert adult_slots.any? { |slot| slot.kind == :staff }, "consejeras, coordinación y logística comparten cuarto"
+  end
+
+  test "when beds run out the couples and the jovenes go first, and the staff left out is announced" do
+    hallways("A" => "01-04")
+    directors = [ build("DirectorH", "director", "H"), build("DirectorM", "director", "M") ]
+    girls = jovenes([ @companies.first ], "M", 8)
+    staff = counselors("M", 2) + Array.new(4) { |index| build("Auxiliar#{index}", "auxiliar", "M") }
+
+    plan = RoomPlanner.new(people: directors + girls + staff).call
+
+    assert_equal plan.assignments[directors.first.id], plan.assignments[directors.last.id]
+    assert girls.all? { |girl| plan.assignments.key?(girl.id) }, "ningún joven se queda sin cuarto por el staff"
+    assert_equal 2, plan.unplaced.size
+    assert plan.unplaced.none? { |person, _| person.joven? }
+    assert_includes plan.warnings, "Faltan 2 camas para el staff (mujeres): agrega cuartos o camas en la configuración del hotel."
   end
 
   test "the hallway form understands ranges and keeps the zeros" do

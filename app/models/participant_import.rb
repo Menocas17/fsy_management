@@ -16,4 +16,6 @@ class ParticipantImport < ApplicationRecord
 
   def pending_count = count_of(:pending)
   def entered_count = count_of(:imported) + count_of(:approved)
+  # Los que ya estaban en el sistema y la carga de compañías solo les puso su compañía.
+  def assigned_count = count_of(:assigned)
 end

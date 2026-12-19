@@ -19,6 +19,13 @@ class DesignPiecesTest < ViewComponent::TestCase
     assert_raises(KeyError) { render_inline(IconTileComponent.new(icon: "users", tone: :purple)) }
   end
 
+  test "a stat tile pointing to a section of the same page leaves it to the browser, not to a Turbo visit" do
+    anchor = render_inline(StatTileComponent.new(value: 6, label: "Personas sin cuarto", icon: "user-x", tone: :amber, href: "#sin-cuarto")).css("a").first
+    assert_equal "false", anchor["data-turbo"]
+    page = render_inline(StatTileComponent.new(value: 445, label: "Jóvenes", icon: "user-round", tone: :green, href: "/participants")).css("a").first
+    assert_nil page["data-turbo"]
+  end
+
   test "a large stat tile shows the figure with a solid tile and links when given an href" do
     tile = render_inline(StatTileComponent.new(value: 445, label: "Jóvenes", icon: "user-round", tone: :green, href: "/participants"))
 

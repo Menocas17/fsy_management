@@ -19,6 +19,25 @@ namespace :datos do
     EventReset.new.run
   end
 
+  desc "Borra a todos los jóvenes (con su cuenta, foto, llegada, enfermería…) para volver a cargarlos; el staff y las compañías se quedan"
+  task borrar_jovenes: :environment do
+    if Rails.env.production? && ENV["CONFIRMAR"] != "1"
+      abort "Esto borra a los jóvenes de PRODUCCIÓN. Si es lo que quieres: CONFIRMAR=1 bin/rails datos:borrar_jovenes"
+    end
+
+    database = ActiveRecord::Base.connection_db_config.configuration_hash
+    puts "Base: #{database[:host] || "local"} / #{database[:database]} (#{Rails.env})", ""
+    puts "Se borra:"
+    JovenesReset.counts.each { |label, count| puts format("  %-36s %6d", label, count) }
+    puts "", "Se queda:"
+    JovenesReset.kept.each { |label, count| puts format("  %-36s %6d", label, count) }
+    puts "", "No se puede deshacer: haz antes un pg_dump.", "Escribe BORRAR JOVENES para continuar:"
+
+    abort "Cancelado: no se borró nada." unless $stdin.gets.to_s.strip == "BORRAR JOVENES"
+
+    JovenesReset.new.run
+  end
+
   desc "Muestra (y con APLICAR=1 borra) la información médica, de dieta o emocional que solo dice que todo está bien"
   task depurar_atencion: :environment do
     database = ActiveRecord::Base.connection_db_config.configuration_hash
