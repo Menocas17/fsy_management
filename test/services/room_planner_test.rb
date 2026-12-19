@@ -82,6 +82,25 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert_includes spill.map { |slot| slot.room.number }, "06", "toma los cuartos del final del pasillo"
   end
 
+  test "jovenes in the other gender's hallway sleep at its far end, beside a staff room of their own gender" do
+    hallways("A" => "01-06", "B" => "07-09")
+    Hallway.find_by!(name: "A").update!(gender: "M")
+    Hallway.find_by!(name: "B").update!(gender: "H")
+    girls = jovenes([ @companies.first ], "M", 8) + [ counselor("M", company: @companies.first) ]
+    boys = jovenes([ @companies.last ], "H", 14) + [ counselor("H", company: @companies.last) ]
+
+    plan = RoomPlanner.new(people: girls + boys).call
+
+    assert_empty plan.unplaced
+    row = Room.joins(:hallway).where(hallways: { name: "A" }).order(:position).map { |room| plan.slot_for(room) }
+    men = row.each_index.select { |index| row[index]&.gender == "H" }
+    assert men.any?, "los hombres toman cuartos del pasillo A"
+    assert_equal row.size - 1, men.max, "en la punta del pasillo"
+    assert_equal (men.min..men.max).to_a, men, "seguidos"
+    assert row[men.min].kind != :jovenes && row[men.min].occupants.none?(&:joven?), "a su lado, hacia adentro, su staff"
+    assert men.drop(1).all? { |index| row[index].kind == :jovenes }
+  end
+
   test "the couples get their reserved rooms and coordination sleeps with the auxiliares of their gender" do
     hallways("A" => "01-06", "Z" => "90-93")
     Room.find_by!(number: "90").update!(purpose: :direccion)
