@@ -63,6 +63,11 @@ sysctl -q -p /etc/sysctl.d/99-swappiness.conf
 echo "==> Actualizaciones de seguridad automáticas"
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
+echo "==> Atajos (fsy estado, fsy logs, fsy consola…)"
+if [[ -f ~/fsy ]]; then
+  install -m 755 ~/fsy /usr/local/bin/fsy
+fi
+
 echo "==> Respaldo diario"
 if [[ -f ~/backup.sh ]]; then
   install -m 755 ~/backup.sh /usr/local/bin/fsy-backup

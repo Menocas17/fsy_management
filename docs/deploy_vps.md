@@ -62,7 +62,7 @@ instalarla de nuevo.
 Desde la carpeta del proyecto:
 
 ```bash
-scp script/vps/setup_server.sh script/vps/backup.sh root@<IP>:~
+scp script/vps/setup_server.sh script/vps/backup.sh script/vps/fsy root@<IP>:~
 ssh root@<IP> 'bash ~/setup_server.sh'
 ssh deploy@<IP> docker ps     # debe responder sin error
 ```
@@ -385,6 +385,32 @@ deploy del CI (que reinicia Postgres con poca memoria y la app con un proceso), 
 6 dólares. Si se achica primero, la app y Postgres arrancarían pidiendo más memoria de la que hay.
 
 No cambies de tamaño el día del evento: un servidor recién arrancado responde más lento sus primeros minutos.
+
+## Atajos en el servidor
+
+`script/vps/fsy` queda en `/usr/local/bin/fsy` (lo instala `setup_server.sh`) para no recordar los comandos de
+Docker. Con el usuario `deploy`: `fsy estado` (núcleos, memoria, disco, contenedores y su uso), `fsy tamano`
+(procesos de Puma y de fotos con que arrancó la app), `fsy logs [N]`, `fsy errores`, `fsy consola` (Rails),
+`fsy shell`, `fsy db` (psql) y `fsy respaldos`; `fsy` solo los lista.
+
+Para instalarlo o actualizarlo en un droplet que ya existe:
+
+```bash
+scp script/vps/fsy root@<IP>:/tmp/fsy && ssh root@<IP> 'install -m 755 /tmp/fsy /usr/local/bin/fsy'
+```
+
+Para no escribir la IP, en `~/.ssh/config` de tu máquina:
+
+```
+Host fsy
+  HostName <IP>
+  User deploy
+Host fsy-root
+  HostName <IP>
+  User root
+```
+
+y entonces `ssh fsy`, o un atajo directo desde tu máquina: `ssh -t fsy fsy consola`.
 
 ## Memoria
 
