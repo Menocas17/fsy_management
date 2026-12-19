@@ -14,7 +14,8 @@ en Cloudflare R2 y el correo sigue saliendo por el Apps Script de Gmail.
 | Correo | Apps Script de Gmail (DigitalOcean también bloquea SMTP en cuentas nuevas) |
 | Deploy | GitHub Actions: al pasar el CI en `main`, el job `deploy` construye la imagen y corre `kamal deploy` |
 
-Archivos: `config/deploy.yml`, `.kamal/secrets`, `script/vps/setup_server.sh`, `script/vps/backup.sh` y el job
+Archivos: `config/deploy.yml`, `.kamal/secrets`, `script/vps/setup_server.sh`, `script/vps/backup.sh`,
+`script/vps/descargar_base.sh` y el job
 `deploy` de `.github/workflows/ci.yml`.
 
 ## 1. Crear el droplet
@@ -351,6 +352,29 @@ docker exec -i fsy_management-db pg_restore -U fsy_management -d fsy_management_
 ```
 
 Y `bin/kamal app boot`.
+
+## Bajar la base a tu máquina
+
+Para probar algo contra los datos reales (una carga masiva, una tarea con `APLICAR=1`) sin tocar producción,
+desde la raíz del repo:
+
+```bash
+script/vps/descargar_base.sh               # volcado fresco → tmp/respaldos/prod-AAAA-MM-DD-HHMM.dump
+script/vps/descargar_base.sh --restaurar   # además reemplaza tu base de desarrollo (pide escribir RESTAURAR)
+```
+
+Corre el `pg_dump` dentro de `fsy_management-db` (solo lee: no hace falta apagar la app) y baja el archivo por
+SSH; en el servidor no deja nada. Entra con el alias `fsy` de tu `~/.ssh/config`:
+
+```
+Host fsy
+  HostName <IP>
+  User deploy
+```
+
+O con otro: `FSY_SSH=deploy@<IP> script/vps/descargar_base.sh`. Para restaurar usa tu `pg_restore` si es de la
+versión 18 o más nueva, si no el de la imagen `postgres:18`. Antes, para `bin/dev`: `db:drop` falla si la base
+está abierta. El volcado **no va cifrado** y trae datos médicos de menores: bórralo cuando termines.
 
 ## Cambiar de tamaño
 
