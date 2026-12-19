@@ -23,7 +23,7 @@
               <div class="flex items-center gap-3">
                 <%= render(AvatarComponent.new(participant: participant)) %>
                 <%= link_to participant.full_name,
-                      participant_path(participant, from: from_path, return_to: request.fullpath),
+                      participant_path(participant, from: from_path, volver: request.fullpath),
                       data: { turbo_frame: "_top" },
                       class: "font-semibold text-ink-900 hover:text-primary-600 dark:hover:text-primary-300" %>
               </div>
@@ -49,12 +49,12 @@
             </td>
             <td class="py-2">
               <div class="flex justify-end gap-1">
-                <%= link_to participant_path(participant, from: from_path, return_to: request.fullpath),
+                <%= link_to participant_path(participant, from: from_path, volver: request.fullpath),
                       data: { turbo_frame: "_top" }, class: row_button_classes, title: "Ver perfil" do %>
                   <%= icon "eye", class: "w-[17px] h-[17px]" %>
                 <% end %>
                 <% if editable?(participant) %>
-                  <%= link_to edit_participant_path(participant, from: from_path, return_to: request.fullpath),
+                  <%= link_to edit_participant_path(participant, from: from_path, volver: request.fullpath),
                         data: { turbo_frame: "_top" }, class: row_button_classes, title: "Editar" do %>
                     <%= icon "square-pen", class: "w-[17px] h-[17px]" %>
                   <% end %>

@@ -47,7 +47,7 @@
       <ul class="divide-y divide-line-soft" data-room-occupants>
         <% @occupants.each do |person| %>
           <li>
-            <%= link_to participant_path(person, return_to: room_path(@room)), class: "flex items-center gap-3 py-2.5" do %>
+            <%= link_to participant_path(person, volver: room_path(@room)), class: "flex items-center gap-3 py-2.5" do %>
               <%= render AvatarComponent.new(participant: person) %>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-body font-bold text-ink-900"><%= person.full_name %></span>

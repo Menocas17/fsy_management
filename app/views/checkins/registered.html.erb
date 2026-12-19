@@ -40,7 +40,7 @@
                       <td class="py-3.5 pr-5 text-body text-ink-700">
                         <div class="flex items-center gap-3">
                           <%= render AvatarComponent.new(participant: person) %>
-                          <%= link_to person.full_name, participant_path(person, return_to: request.fullpath), data: { turbo_frame: "_top" },
+                          <%= link_to person.full_name, participant_path(person, volver: request.fullpath), data: { turbo_frame: "_top" },
                                 class: "font-semibold text-ink-900 hover:text-primary-600 dark:hover:text-primary-300" %>
                         </div>
                       </td>

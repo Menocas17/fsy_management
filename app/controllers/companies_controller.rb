@@ -134,7 +134,8 @@ class CompaniesController < ApplicationController
     end
 
     def set_company
-      @company = Company.find(params[:id])
+      @company = Company.from_param(params[:id])
+      redirect_to_canonical(@company)
     end
 
     # Counselors are the company's own staff; auxiliares come from its auxiliary company.

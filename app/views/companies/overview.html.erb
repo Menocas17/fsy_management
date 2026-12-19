@@ -97,7 +97,7 @@
           <ul class="divide-y divide-line-soft">
             <% companies.each do |company| %>
               <li>
-                <%= link_to company_path(company, return_to: return_here), class: "flex items-start gap-3 px-1 py-3", data: { overview_card: company.number } do %>
+                <%= link_to company_path(company, volver: return_here), class: "flex items-start gap-3 px-1 py-3", data: { overview_card: company.number } do %>
                   <span class="min-w-0 flex-1">
                     <span class="block text-body font-bold text-ink-900"><%= company.name %></span>
                     <span class="block text-label font-semibold text-ink-500 truncate"><%= company.nickname.presence || "Sin nombre elegido" %></span>
@@ -144,7 +144,7 @@
             <% companies.each do |company| %>
               <tr class="border-t border-line-soft text-body text-ink-700" data-overview-row="<%= company.number %>">
                 <td class="px-3 py-2.5">
-                  <%= link_to company_path(company, return_to: return_here), class: "group block" do %>
+                  <%= link_to company_path(company, volver: return_here), class: "group block" do %>
                     <span class="block font-bold text-ink-900 group-hover:underline"><%= company.name %></span>
                     <span class="block text-label font-semibold text-ink-500"><%= company.nickname.presence || "Sin nombre elegido" %></span>
                   <% end %>

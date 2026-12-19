@@ -27,6 +27,31 @@ class Company < ApplicationRecord
   validates :nickname, length: { maximum: 60, message: "no puede tener más de 60 caracteres" }
 
   scope :with_staff, -> { includes(:counselors, :auxiliars, :participants, :auxiliar_company) }
+
+  UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
+
+  # Su dirección: /companias/12-los-halcones (el número y el nombre elegido). Quien todavía no puede ver el número
+  # (CompanyReveal: el staff sin acceso total con las compañías cerradas, o el joven antes de terminar el registro)
+  # y lo que se arma sin nadie (correos, avisos) reciben el id, que no dice nada.
+  def to_param
+    return super unless number && self.class.readable_params?
+
+    [ number, nickname.to_s.parameterize.presence ].compact.join("-")
+  end
+
+  def self.readable_params?
+    user = Current.user
+    user.present? && !user.company_hidden? && !user.company_coming_soon?
+  end
+
+  # La compañía de una dirección: por su número (el nombre que lo sigue no cuenta: cambia durante la semana) o,
+  # en un enlace viejo o de quien no ve el número, por su id.
+  def self.from_param(param)
+    param = param.to_s
+    return find(param) if param.match?(UUID)
+
+    find_by!(number: param[/\A\d+/] || raise(ActiveRecord::RecordNotFound, "Couldn't find Company with '#{param}'"))
+  end
   scope :by_number, -> { order(:number, :name) }
 
   # A bare number finds that company; any other text matches the name, the chosen name or a counselor's name.
