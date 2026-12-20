@@ -22,6 +22,7 @@ class AuxiliarCompany < ApplicationRecord
   def self.from_param(param)
     param = param.to_s
     return find(param) if param.match?(Company::UUID)
+    raise ActiveRecord::RecordNotFound, "Couldn't find AuxiliarCompany with '#{param}'" unless Company.readable_params?
 
     all.find { |auxiliar| auxiliar.name.parameterize == param } || raise(ActiveRecord::RecordNotFound, "Couldn't find AuxiliarCompany with '#{param}'")
   end
