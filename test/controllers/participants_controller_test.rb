@@ -75,7 +75,7 @@ class ParticipantsControllerTest < ActionDispatch::IntegrationTest
 
     patch participant_path(juan), params: { participant: { additional_instructions: "Usa lentes de contacto" } }
 
-    assert_redirected_to participant_path(juan, from: nil, return_to: dashboard_path)
+    assert_redirected_to participant_path(juan, from: nil, volver: dashboard_path)
     assert_equal "Usa lentes de contacto", juan.reload.additional_instructions
   end
 
@@ -161,17 +161,17 @@ class ParticipantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{edit_password_change_path}']"
   end
 
-  test "cancel and back links ignore unsafe return_to values" do
+  test "cancel and back links ignore unsafe volver values" do
     juan = participants(:juan)
 
     [ "javascript:alert(1)", "//evil.example", "/\\evil.example" ].each do |unsafe|
-      get edit_participant_path(juan, return_to: unsafe)
+      get edit_participant_path(juan, volver: unsafe)
       assert_select "a", text: "Cancelar" do |links|
         assert_equal participant_path(juan), links.first["href"], "#{unsafe} should fall back to the ficha being edited"
       end
     end
 
-    get edit_participant_path(juan, return_to: "/participants?page=2")
+    get edit_participant_path(juan, volver: "/participants?page=2")
     assert_select "a", text: "Cancelar" do |links|
       assert_equal "/participants?page=2", links.first["href"]
     end
@@ -195,8 +195,8 @@ class ParticipantsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h2", text: "Información general"
-    assert_select "a[href^='#{company_path(company)}?return_to=']", text: "Alfa 3"
-    assert_select "a[href^='#{participant_path(participants(:maria))}?return_to=']", text: "María García"
+    assert_select "a[href^='#{company_path(company)}?volver=']", text: "Alfa 3"
+    assert_select "a[href^='#{participant_path(participants(:maria))}?volver=']", text: "María García"
     refute_includes response.body, "Ana Ruiz", "the counselors come from the company's staff, not what was copied on the ficha"
     assert_select "[data-empty-state='asignaciones']", text: /Sin asignaciones todavía/
     refute_includes response.body, "Primera oración"
@@ -298,8 +298,8 @@ class ParticipantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[data-clear-filters][data-turbo-frame='_top']", 1
   end
 
-  test "the way back ignores unsafe return_to values" do
-    get participant_path(participants(:juan), return_to: "javascript:alert(1)")
+  test "the way back ignores unsafe volver values" do
+    get participant_path(participants(:juan), volver: "javascript:alert(1)")
 
     assert_select "[data-page-back] a", text: /Jóvenes/ do |links|
       assert_equal participants_path, links.first["href"]

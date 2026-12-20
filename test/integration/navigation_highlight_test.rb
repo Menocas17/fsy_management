@@ -58,10 +58,10 @@ class NavigationHighlightTest < ActionDispatch::IntegrationTest
   end
 
   test "a company opened from another page goes back there, named after it" do
-    get company_path(@company, return_to: "/organigrama?scope=logistica")
+    get company_path(@company, volver: "/organigrama?scope=logistica")
     assert_select "[data-page-back] a[href='/organigrama?scope=logistica']", text: /Organigrama/
 
-    get company_path(@company, return_to: "https://otro-sitio.com")
+    get company_path(@company, volver: "https://otro-sitio.com")
     assert_select "[data-page-back] a[href='#{companies_path}']", text: /Compañías/
   end
 

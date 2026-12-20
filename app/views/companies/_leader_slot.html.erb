@@ -10,7 +10,7 @@
        data-leader-slot="<%= role %>-<%= gender %>">
     <%= render(AvatarComponent.new(participant: person)) %>
     <div class="min-w-0 flex-1">
-      <%= link_to person.full_name, participant_path(person, return_to: request.fullpath), data: { turbo_frame: "_top" },
+      <%= link_to person.full_name, participant_path(person, volver: request.fullpath), data: { turbo_frame: "_top" },
             class: "block truncate text-body font-bold text-ink-900 hover:underline" %>
       <p class="text-label font-semibold text-ink-500"><%= role_label %> · <%= gender_label %></p>
     </div>

@@ -32,14 +32,14 @@ module DashboardHelper
       return nil if Current.user.company_hidden?
 
       auxiliar_company = participant.auxiliar_scope[:auxiliar_company]
-      auxiliar_company && auxiliar_company_path(auxiliar_company, return_to: dashboard_path)
+      auxiliar_company && auxiliar_company_path(auxiliar_company, volver: dashboard_path)
     when "consejero"
       company = participant.counselor_scope.first
-      company && company_path(company, return_to: dashboard_path)
+      company && company_path(company, volver: dashboard_path)
     when "joven"
       participant.company_id && my_company_path
     else
-      participant.company && company_path(participant.company, return_to: dashboard_path)
+      participant.company && company_path(participant.company, volver: dashboard_path)
     end
   end
 
@@ -59,7 +59,7 @@ module DashboardHelper
         { key: "training-#{training.held_on}", eyebrow: "Capacitación", title: SpanishDates.long(training.held_on),
           meta: [ training.name, training.location.presence ].compact.join(" · "), days: days_until(training.held_on),
           icon: "graduation-cap", tone: :amber,
-          url: agenda_training_path(training, return_to: return_here) }
+          url: agenda_training_path(training, volver: return_here) }
       end
       start_on = Rails.configuration.x.event_start_on
       trainings + [ { key: "event", eyebrow: Rails.configuration.x.event_name, title: "Comienza el evento",

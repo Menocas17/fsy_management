@@ -47,7 +47,7 @@
         <% @members.each do |member| %>
           <li class="flex items-center gap-3 py-2.5 border-t border-line-soft first:border-t-0" data-member="<%= member.id %>">
             <%= render(AvatarComponent.new(participant: member)) %>
-            <%= link_to participant_path(member, from: "staff", return_to: return_here), class: "min-w-0 flex-1 group" do %>
+            <%= link_to participant_path(member, from: "staff", volver: return_here), class: "min-w-0 flex-1 group" do %>
               <span class="block text-body font-bold text-ink-900 group-hover:underline truncate"><%= member.full_name %></span>
               <span class="block text-label text-ink-500"><%= member.role_label %></span>
             <% end %>

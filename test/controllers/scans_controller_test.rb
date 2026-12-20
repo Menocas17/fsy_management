@@ -15,10 +15,10 @@ class ScansControllerTest < ActionDispatch::IntegrationTest
 
   test "a badge, whole URL or bare id, opens that person's ficha" do
     get scan_lookup_path(code: participant_url(@joven))
-    assert_redirected_to participant_path(@joven, from: "escaner", return_to: scan_path)
+    assert_redirected_to participant_path(@joven, from: "escaner", volver: scan_path)
 
     get scan_lookup_path(code: @joven.id)
-    assert_redirected_to participant_path(@joven, from: "escaner", return_to: scan_path)
+    assert_redirected_to participant_path(@joven, from: "escaner", volver: scan_path)
   end
 
   test "an inventory label opens the item for those who handle inventory" do
@@ -39,7 +39,7 @@ class ScansControllerTest < ActionDispatch::IntegrationTest
     training = Training.create!(name: "Hoy", held_on: Date.current)
     back = checkins_path(training_id: training.id)
 
-    get participant_path(@joven, from: "escaner", return_to: back)
+    get participant_path(@joven, from: "escaner", volver: back)
 
     assert_select "a[title='Volver a Escáner'][href='#{back}']"
   end
@@ -48,7 +48,7 @@ class ScansControllerTest < ActionDispatch::IntegrationTest
     @joven.update_columns(code: "P-0421")
 
     get scan_lookup_path(code: "p421")
-    assert_redirected_to participant_path(@joven, from: "escaner", return_to: scan_path)
+    assert_redirected_to participant_path(@joven, from: "escaner", volver: scan_path)
 
     get participant_path(@joven)
     assert_select "dialog[data-dialog-name='qr'] [data-badge-code]", text: "P-0421"

@@ -24,7 +24,7 @@ class OrganigramaControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-company-id='#{@company.id}'] [data-jovenes-count='1']"
     assert_select "[data-logistics-area='Tecnología']", text: /Sergio Prueba/
-    assert_select "a[href^='#{company_path(@company)}?return_to=']", text: /Ver compañía/
+    assert_select "a[href^='#{company_path(@company)}?volver=']", text: /Ver compañía/
   end
 
   test "a consejero asistente shows in their auxiliary company; one without a branch hangs from coordination" do

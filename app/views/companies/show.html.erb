@@ -34,7 +34,7 @@
       <%# grow (no flex-1): cada botón mide al menos su texto; si en el teléfono no caben juntos, bajan a otra línea. %>
       <div class="flex flex-wrap gap-2.5 w-full sm:w-auto sm:ml-auto shrink-0">
         <% if can_open_night_attendance?(@company) %>
-          <%= link_to company_night_attendance_path(@company, return_to: request.fullpath),
+          <%= link_to company_night_attendance_path(@company, volver: request.fullpath),
                 class: button_classes(:secondary, extra: "grow sm:grow-0 whitespace-nowrap") do %>
             <%= icon "moon-star", class: "w-4 h-4" %>
             <%= night_attendance_gender_for(@company) ? "Pasar conteo" : "Conteo" %>
@@ -76,7 +76,7 @@
             <% @rooms.each do |room, genders| %>
               <% gender = genders.keys.one? ? genders.keys.first : nil %>
               <% link = can_view_rooms? && !@jovenes_locked && @hotel_rooms.include?(room) %>
-              <%= content_tag(link ? :a : :div, href: (room_path(room, return_to: request.fullpath) if link),
+              <%= content_tag(link ? :a : :div, href: (room_path(room, volver: request.fullpath) if link),
                     title: gender ? "Cuarto de #{Hallway::GENDER_LABELS[gender].downcase}" : "Cuarto con hombres y mujeres",
                     class: "flex items-center justify-between gap-2 px-3 py-2.5 rounded-tile border #{RoomsHelper::TILE_TONES.fetch(gender || :mixed)}#{" hover:brightness-95 dark:hover:brightness-110 transition" if link}",
                     data: { room: room, room_gender: gender }) do %>

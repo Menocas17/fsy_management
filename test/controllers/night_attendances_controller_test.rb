@@ -114,12 +114,12 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
     sign_in_as account(@director)
     panel = night_attendances_path(noche: "2027-01-11")
 
-    get company_path(@company, return_to: panel)
+    get company_path(@company, volver: panel)
     assert_select "a[title='Volver a Conteo'][href='#{panel}']"
     assert_select "a", text: /Gafetes/, count: 0
     assert_select "a[href^='#{company_night_attendance_path(@company)}']", text: /Conteo/
 
-    get company_night_attendance_path(@company, genero: "H", return_to: panel)
+    get company_night_attendance_path(@company, genero: "H", volver: panel)
     assert_select "a[title='Volver a Conteo'][href='#{panel}']"
   end
 

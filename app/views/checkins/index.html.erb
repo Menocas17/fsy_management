@@ -10,7 +10,7 @@
 <%= turbo_stream_from @training, :staff_progress if staff_progress %>
 <%= render PageComponent.new(width: :page,
             data: (open ? { controller: "checkin-scanner",
-                            checkin_scanner_roster_url_value: checkins_roster_path(training_id: @training&.id, return_to: params[:return_to].presence),
+                            checkin_scanner_roster_url_value: checkins_roster_path(training_id: @training&.id, volver: params[:volver].presence),
                             checkin_scanner_sync_url_value: register_checkins_path(training_id: @training&.id),
                             checkin_scanner_mode_value: @training ? "training-#{@training.id}" : "arrival",
                             checkin_scanner_total_value: @expected,
