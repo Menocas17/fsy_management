@@ -166,7 +166,11 @@ Rails.application.routes.draw do
     patch :jovenes_reveal
     patch :view_as_access
   end
-  resources :auxiliar_companies do
+  # Las compañías y las auxiliares en español, con su número y nombre (Company#to_param, docs/enlaces_legibles.md).
+  # Las direcciones de antes (/companies/<id>, /auxiliar_companies/<id>) llevan a las nuevas.
+  get "companies(/*rest)", to: redirect { |params, request| RouteRedirects.spanish("/companias", params[:rest], request) }, format: false
+  get "auxiliar_companies(/*rest)", to: redirect { |params, request| RouteRedirects.spanish("/companias-auxiliares", params[:rest], request) }, format: false
+  resources :auxiliar_companies, path: "companias-auxiliares", path_names: { new: "nueva", edit: "editar" } do
     member do
       post :assign_staff
       delete :remove_staff
@@ -174,9 +178,12 @@ Rails.application.routes.draw do
   end
   # El reparto de jóvenes en compañías (CompanyPlanner): la propuesta (?modo=todos, ?companias=, ?semilla=) y aplicarla.
   resource :company_plan, only: %i[show create], path: "companias/repartir"
-  resources :companies do
+  # Compañías sugeridas para un joven que se registra sin compañía (CompanySuggester): en su ficha y en el formulario.
+  # Va antes de companias/:id, que si no se la tragaría.
+  get "companias/sugerencias" => "company_suggestions#show", as: :company_suggestions
+  resources :companies, path: "companias", path_names: { new: "nueva", edit: "editar" } do
     collection do
-      get :overview
+      get :overview, path: "vista-general"
     end
     member do
       post :assign_staff
@@ -208,8 +215,6 @@ Rails.application.routes.draw do
   resources :assignments, only: [ :index, :update, :destroy ], path: "asignaciones" do
     patch :confirm, on: :member, path: "confirmar"
   end
-  # Compañías sugeridas para un joven que se registra sin compañía (CompanySuggester): en su ficha y en el formulario.
-  get "companias/sugerencias" => "company_suggestions#show", as: :company_suggestions
   # El QR de una ficha, para el diálogo «Mi QR» de la barra inferior (se pide al abrirlo).
   # La reserva de consejeros: fichas guardadas fuera de la app, que solo acceso total ve, devuelve o borra.
   resources :reserves, only: %i[index create destroy], path: "reserva" do

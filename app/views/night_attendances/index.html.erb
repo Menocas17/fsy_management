@@ -72,7 +72,7 @@
                  when :ausentes then [ "#{missing.size} #{missing.size == 1 ? "falta" : "faltan"}", :rose, "user-x" ]
                  else [ "Sin pasar", :amber, "clock" ]
                  end %>
-            <%= link_to company_night_attendance_path(company, genero: gender, noche: (@night.iso8601 unless current), return_to: panel_url),
+            <%= link_to company_night_attendance_path(company, genero: gender, noche: (@night.iso8601 unless current), volver: panel_url),
                   class: "block px-3 py-2.5 rounded-control border border-line-soft bg-canvas hover:border-line hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors",
                   data: { night_list: "#{company.number}-#{gender}", night_list_status: status } do %>
               <span class="flex items-center gap-2.5">

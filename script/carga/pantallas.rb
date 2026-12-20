@@ -5,7 +5,7 @@ require "config"
 
 pantallas = {
   Carga::ADMIN => {
-    "Inicio" => "/dashboard", "Lista de jóvenes" => "/participants", "Compañías" => "/companies",
+    "Inicio" => "/dashboard", "Lista de jóvenes" => "/participants", "Compañías" => "/companias",
     "Organigrama" => "/organigrama", "Agenda" => "/agenda", "Búsqueda" => "/buscar?q=mar",
     "PDF participantes" => "/reportes/participantes", "PDF cuartos" => "/reportes/cuartos",
     "PDF gafetes, una compañía" => "/reportes/gafetes?company=#{Carga::COMPANIA_ID}", "PDF gafetes, todos" => "/reportes/gafetes"

@@ -421,7 +421,7 @@ module Demo
       scene "Superadmin · Compañías", say: "Las compañías con su personal (un hombre y una mujer por rol) y sus jóvenes." do |d|
         d.nav_to("Compañías")
         d.tour_page(steps: 2)
-        d.open_first(record("companies"), "una compañía")
+        d.open_first(company_record, "una compañía")
         d.tour_page(steps: 2)
       end
       scene "Superadmin · Organigrama", say: "El organigrama: dirección, coordinación, auxiliares y consejeros de un vistazo." do |d|
@@ -483,7 +483,7 @@ module Demo
         scene "Director · Inicio y compañías", say: "El matrimonio director edita todo: ve el evento completo y cada compañía." do |d|
           d.tour_page(steps: 2)
           d.nav_to("Compañías")
-          d.open_first(record("companies"), "una compañía")
+          d.open_first(company_record, "una compañía")
           d.tour_page(steps: 2)
         end
         scene "Director · Reportes y asistencia", say: "Dirección imprime reportes y sigue el conteo de todas las compañías." do |d|
@@ -546,7 +546,7 @@ module Demo
       as "auxiliar" do
         scene "Auxiliar · Su rama", say: "El auxiliar edita las compañías de su rama, su personal y a sus jóvenes." do |d|
           d.nav_to("Compañías")
-          d.open_first(record("companies"), "una compañía")
+          d.open_first(company_record, "una compañía")
           d.tour_page(steps: 2)
         end
         scene "Auxiliar · Asistencia y enfermería", say: "Sigue el conteo de su rama y ve el tablero de enfermería." do |d|
@@ -568,7 +568,7 @@ module Demo
         end
         scene "Consejero · Su compañía", say: "Ve a sus jóvenes, edita sus fichas y el nombre que eligió la compañía." do |d|
           d.nav_to("Compañías")
-          d.open_first(record("companies"), "su compañía")
+          d.open_first(company_record, "su compañía")
           d.tour_page(steps: 2)
         end
         scene "Consejero · Conteo", say: "Cada noche pasa lista de su compañía desde el teléfono." do |d|
@@ -583,9 +583,14 @@ module Demo
       end
     end
 
-    # La ficha de un registro (los ids son UUID): /companies/<id>, no /companies/new ni /companies/overview.
+    # La ficha de un registro (los ids son UUID): /participants/<id>, no /participants/new.
     def record(prefix)
       %r{\A/#{prefix}/\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z}
+    end
+
+    # Una compañía va por su número y nombre (/companias/12-los-halcones) o, para quien no ve el número, por su id.
+    def company_record
+      %r{\A/companias/(\d+(-[a-z0-9-]+)?|\h{8}-\h{4}-\h{4}-\h{4}-\h{12})\z}
     end
 
     ORDER = %w[superadmin director coordinador director_logistica logistica auxiliar consejero].freeze

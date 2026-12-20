@@ -40,7 +40,7 @@ class NightAttendancesController < ApplicationController
 
     if recorded
       record_audit!(category: :asistencia, action: first_time ? "created" : "updated", target: @company, summary: audit_summary(first_time))
-      redirect_to company_night_attendance_path(@company, genero: @gender, return_to: params[:return_to].presence), notice: "Asistencia confirmada."
+      redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence), notice: "Asistencia confirmada."
     else
       @jovenes = NightAttendance.expected(@company, @gender).to_a
       @editable = true
@@ -76,7 +76,9 @@ class NightAttendancesController < ApplicationController
     end
 
     def set_company
-      @company = Company.find(params[:company_id])
+      @company = Company.from_param(params[:company_id])
+      return if redirect_to_canonical(@company, :company_id)
+
       redirect_to dashboard_path, alert: "No tienes acceso al conteo de esta compañía" unless can_open_night_attendance?(@company)
     end
 
