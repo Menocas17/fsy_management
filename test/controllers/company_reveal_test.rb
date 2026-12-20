@@ -47,6 +47,27 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Compañía 12"
   end
 
+  test "with the companies closed the counselor can't find their number by trying addresses" do
+    auxiliar_company = AuxiliarCompany.create!(name: "Auxiliar Alfa")
+    sign_in_as(@counselor)
+
+    get "/companias/12"
+    assert_response :not_found
+    get "/companias/12-los-valientes"
+    assert_response :not_found
+    get "/companias-auxiliares/auxiliar-alfa"
+    assert_response :not_found
+    get company_path(@company)
+    assert_select "h1", text: "Mi compañía"
+    assert_equal "/companias/#{@company.id}", request.path
+
+    CompanyReveal.open!
+    get "/companias/#{@company.id}"
+    assert_redirected_to "/companias/12-los-valientes"
+    get "/companias-auxiliares/#{auxiliar_company.id}"
+    assert_redirected_to "/companias-auxiliares/auxiliar-alfa"
+  end
+
   test "with the companies closed the rest of the staff doesn't see a counselor's company number either" do
     area = LogisticsArea.create!(name: "Tecnología")
     logistics = Participant.create!(first_name: "Sergio", last_name: "Prueba", age: 30, gender: "H", rol: "logistica",

@@ -45,10 +45,12 @@ class Company < ApplicationRecord
   end
 
   # La compañía de una dirección: por su número (el nombre que lo sigue no cuenta: cambia durante la semana) o,
-  # en un enlace viejo o de quien no ve el número, por su id.
+  # en un enlace viejo o de quien no ve el número, por su id. Quien no ve el número solo entra por el id: si no,
+  # un consejero probaría /companias/1, /companias/2… hasta dar con su «Mi compañía» y sabría su número.
   def self.from_param(param)
     param = param.to_s
     return find(param) if param.match?(UUID)
+    raise ActiveRecord::RecordNotFound, "Couldn't find Company with '#{param}'" unless readable_params?
 
     find_by!(number: param[/\A\d+/] || raise(ActiveRecord::RecordNotFound, "Couldn't find Company with '#{param}'"))
   end
