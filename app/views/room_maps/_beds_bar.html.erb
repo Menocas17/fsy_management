@@ -1,0 +1,9 @@
+<%# Las camas en una barra: mujeres, hombres y adultos ocupadas, y lo libre en gris. %>
+<% total = [ beds, women + men + adults ].max %>
+<span class="mt-2 flex h-2 gap-0.5 rounded-full bg-sunken overflow-hidden" role="img"
+      aria-label="<%= "#{women} mujeres, #{men} hombres y #{adults} adultos de #{beds} camas" %>" data-map-beds-bar>
+  <% [ [ women, "bg-cat-rose-solid" ], [ men, "bg-cat-blue-solid" ], [ adults, "bg-cat-indigo-solid" ] ].each do |count, color| %>
+    <% next if count.zero? || total.zero? %>
+    <span class="block h-full <%= color %>" style="width: <%= (count * 100.0 / total).round(2) %>%"></span>
+  <% end %>
+</span>

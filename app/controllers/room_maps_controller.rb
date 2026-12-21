@@ -13,6 +13,7 @@ class RoomMapsController < ApplicationController
     occupants = Participant.where(room: @rooms.map(&:number)).includes(:company).group_by(&:room)
     @tiles = helpers.room_tiles_from_occupants(@rooms, occupants).values.index_by { |tile| tile.room.number }
     @unmapped = @rooms.reject { |room| @map.include?(room.number) }.sort_by { |room| [ room.number.to_i, room.number ] }
+    @wings = wings
     @focus = params[:cuarto].to_s.strip.presence
     @focus = nil unless @focus && (@map.include?(@focus) || @map.block(@focus))
     @person = Participant.find_by(id: params[:persona]) if @focus && params[:persona].present?
@@ -38,6 +39,17 @@ class RoomMapsController < ApplicationController
   end
 
   private
+    # La ocupación por ala (la letra del pasillo: A, B, C, D) para el resumen: camas que se usan, cuántos duermen
+    # y de qué género son, contando solo los cuartos del plano que no están fuera de uso.
+    def wings
+      @rooms.select { |room| @map.include?(room.number) && !room.purpose_fuera_de_uso? }
+            .group_by { |room| room.hallway.name.first }.sort.map do |letter, rooms|
+        tiles = rooms.map { |room| @tiles[room.number] }
+        genders = tiles.select { |tile| tile.count.positive? && tile.kind == :jovenes }.map(&:gender).compact.uniq
+        { letter: letter, beds: rooms.sum(&:capacity), sleeping: tiles.sum(&:count), gender: genders.one? ? genders.first : nil }
+      end
+    end
+
     # Lo que muestra el panel de un cuarto o bloque del plano: el cuarto configurado con quién duerme ahí, o lo
     # que se sabe de un cuarto del plano que no se usa y de un bloque sin número.
     def load_detail(number)

@@ -3,8 +3,8 @@
     X o arrastrándola (sheet_drag_controller). Desde lg es la columna fija de la derecha. %>
 <aside data-hotel-map-target="panel" aria-label="Detalle del mapa" <%= "data-open" if focus %>
        data-controller="sheet-drag" data-sheet-drag-media-value="(max-width: 63.99rem)" data-action="sheet-drag:dismiss->hotel-map#closePanel"
-       class="<%= card_classes("min-w-0 p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto
-              max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-200 max-lg:max-h-[46dvh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:rounded-t-panel max-lg:shadow-lg max-lg:pt-2 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))]
+       class="<%= card_classes("min-w-0 p-5 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto
+              max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-200 max-lg:max-h-[62dvh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:rounded-t-panel max-lg:shadow-lg max-lg:pt-2 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))]
               max-lg:translate-y-full max-lg:invisible max-lg:data-open:translate-y-0 max-lg:data-open:visible max-lg:transition-[translate,visibility] max-lg:duration-[360ms] max-lg:ease-[cubic-bezier(0.32,0.72,0,1)]") %>">
   <div class="lg:hidden flex items-center justify-between mb-2">
     <span class="w-10" aria-hidden="true"></span>
@@ -17,7 +17,7 @@
 
   <div data-hotel-map-target="place" hidden data-hotel-map-place-detail>
     <div class="flex items-center gap-3">
-      <span class="hotel-map-place-badge hotel-map-place-badge-lg" data-hotel-map-target="placeBadge"></span>
+      <%= render "room_maps/place_badge", kind: "amenity", lg: true %>
       <div class="min-w-0">
         <p class="text-title font-bold text-ink-900" data-hotel-map-target="placeName"></p>
         <p class="text-label font-semibold text-ink-500" data-hotel-map-target="placeKind"></p>

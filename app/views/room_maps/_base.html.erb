@@ -9,7 +9,7 @@
 <rect class="hotel-map-ground" x="<%= map.view_box[0] - 400 %>" y="<%= map.view_box[1] - 400 %>"
       width="<%= map.view_box[2] + 800 %>" height="<%= map.view_box[3] + 800 %>" />
 <g aria-hidden="true">
-  <% map.layers.each do |layer, path| %>
+  <% map.smooth_layers.each do |layer, path| %>
     <path class="hotel-map-layer" data-layer="<%= layer %>" d="<%= path %>" fill-rule="evenodd" />
   <% end %>
   <% map.labels.each do |label| %>

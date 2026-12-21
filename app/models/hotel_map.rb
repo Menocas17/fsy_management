@@ -9,6 +9,8 @@ class HotelMap
 
   # El orden en que se pintan las capas: lo de abajo primero.
   LAYERS = %w[garden deck gray green water navy brown amber].freeze
+  # Cuánto escalón se borra al suavizar cada capa (unidades del plano): los andenes, trazados más toscos, más.
+  SMOOTHING = Hash.new(1.4).merge("gray" => 2.4, "deck" => 2.4).freeze
   PLACE_KINDS = { "amenity" => "Área del hotel", "service" => "Servicio", "salon" => "Salón" }.freeze
 
   Shape = Data.define(:number, :points, :x, :y)
@@ -39,6 +41,12 @@ class HotelMap
     @labels = data.fetch("labels")
     @rooms_by_number = @rooms.index_by(&:number)
     @version = Digest::MD5.hexdigest(data.to_json)[0, 12]
+  end
+
+  # Las capas listas para dibujar, sin los escalones del trazo (SmoothPath). Se calcula una vez por proceso, y la
+  # vista además guarda el fondo en caché.
+  def smooth_layers
+    @smooth_layers ||= layers.to_h { |layer, path| [ layer, SmoothPath.call(path, tolerance: SMOOTHING[layer]) ] }
   end
 
   def room(number)

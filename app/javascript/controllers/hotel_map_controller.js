@@ -8,10 +8,10 @@ import { Controller } from '@hotwired/stimulus';
 const SLOP = 6; // px que se mueve el dedo antes de que un toque sea un arrastre
 const DOUBLE_TAP_MS = 300;
 const MIN_WIDTH = 90; // lo más cerca: 90 unidades del plano a lo ancho
-const NEAR = 1.25; // desde esta escala (px por unidad) se leen los números de los cuartos
-const FAR = 0.5; // por debajo, las referencias quedan como puntos
+const NEAR = 1.5; // desde esta escala (px por unidad) se leen los números de los cuartos
+const FAR = 0.75; // por debajo solo se leen las referencias principales; las demás quedan como puntos
 const FOCUS_SCALE = 2.2;
-const PHONE_START = 0.62; // en un teléfono parado, la vista inicial toma este tanto del ancho de los cuartos
+const PHONE_START = 0.5; // en un teléfono parado, la vista inicial toma este tanto del ancho de los cuartos
 const HEADER_GAP = 80; // lo que deja arriba scroll-mt-20 al subir el mapa bajo la barra superior
 const EASE = (t) => 1 - Math.pow(1 - t, 3);
 const MODE_KEY = 'fsy:mapa-hotel:modo';
@@ -398,7 +398,6 @@ export default class extends Controller {
     this.clearSelection();
     this.showPin(null);
     node.classList.add('is-selected');
-    this.placeBadgeTarget.textContent = code;
     this.placeBadgeTarget.dataset.kind = node.dataset.kind;
     this.placeNameTarget.textContent = node.dataset.name;
     this.placeKindTarget.textContent = node.dataset.kindLabel;
