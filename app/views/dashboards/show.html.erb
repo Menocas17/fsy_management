@@ -140,6 +140,12 @@
   <%= render "simple_kpis", kpis: @dashboard.simple_kpis if @simple %>
   <%= tag.div class: only_full do %>
     <%= render "main_kpis", total_jovenes: @dashboard.total_jovenes, total_participants: @dashboard.total_participants, total_staff: @dashboard.total_staff %>
+  <% end %>
+  <%# Lo que falta antes del evento, también en el teléfono: es lo que la coordinación tiene que resolver. %>
+  <% if @show_readiness %>
+    <%= render "event_readiness", readiness: @dashboard.event_readiness %>
+  <% end %>
+  <%= tag.div class: only_full do %>
     <%# Primero lo que viene y lo que la cocina necesita saber; después el análisis. %>
     <%= render "next_up", next_activities: @dashboard.next_activities %>
     <% if can_view_reports? || can_view_inventory? %>

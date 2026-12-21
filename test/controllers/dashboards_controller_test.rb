@@ -75,11 +75,13 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "every card heading carries its own icon tile" do
-    get dashboard_path
+    travel_to Time.zone.local(2026, 12, 20, 10) do
+      get dashboard_path
+    end
 
-    # Lo que viene, cocina, estaca, rol, género, tallas y edad; los tres totales no llevan cabecera.
-    assert_select "section h2", 7
-    %w[map-pin user-cog venus-and-mars shirt cake].each do |lucide|
+    # Preparación del evento, lo que viene, cocina, estaca, rol, género, tallas y edad; los tres totales no llevan cabecera.
+    assert_select "section h2", 8
+    %w[list-checks map-pin user-cog venus-and-mars shirt cake].each do |lucide|
       assert_select "[data-icon-tile='#{lucide}'] svg", { count: 1 }, "falta la baldosa con el icono #{lucide}"
     end
   end

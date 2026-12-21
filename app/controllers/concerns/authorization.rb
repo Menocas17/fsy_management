@@ -16,7 +16,7 @@ module Authorization
                   :can_view_infirmary?, :can_operate_infirmary?, :can_announce_infirmary?, :can_read_infirmary_notes?,
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
                   :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_suggest_company?,
-                  :can_manage_reserve?, :can_reserve_participant?
+                  :can_manage_reserve?, :can_reserve_participant?, :pending_filters, :can_view_event_readiness?
   end
 
   # Todo el mundo ve el sistema completo; quién edita qué se decide ficha por ficha más abajo.
@@ -250,6 +250,19 @@ module Authorization
   # superadmin, que cuidan de todos. Los demás la leen ficha por ficha, si les toca.
   def can_filter_emotional_information?
     Current.user&.full_access? || false
+  end
+
+  # El filtro «Pendientes» de las listas: a los jóvenes, lo que falta en su ficha (cualquiera que abra la lista);
+  # al staff, su cuenta, que solo filtra quien administra cuentas (User#account_manager?).
+  def pending_filters(staff:)
+    return Participant::JOVEN_PENDING_FILTERS unless staff
+
+    Current.user&.account_manager? ? Participant::STAFF_PENDING_FILTERS : {}
+  end
+
+  # El panel «Preparación del evento» del inicio: la coordinación del evento (User#event_readiness_viewer?).
+  def can_view_event_readiness?
+    Current.user&.event_readiness_viewer? || false
   end
 
   # Un aviso que todavía no llega se puede retirar: quien lo dio o enfermería.

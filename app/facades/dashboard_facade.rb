@@ -72,6 +72,28 @@ class DashboardFacade
     @jovenes_by_dining_hall ||= global(:jovenes_by_dining_hall) { Company.jovenes_by_dining_hall }
   end
 
+  # «Preparación del evento»: lo que falta antes de que empiece, por grupo. Cada fila es [clave, cuántas]; las
+  # claves de jóvenes y staff son las de Participant.by_pending (con ellas la fila abre la lista ya filtrada).
+  # Las compañías llevan los ids de las que no tienen consejero («H») o consejera («M»), por número.
+  def event_readiness
+    @event_readiness ||= global(:event_readiness) do
+      jovenes = Participant.jovenes
+      staff = Participant.staff
+      counselors = Membership.consejero.where(associable_type: "Company").pluck(:associable_id, :gender)
+                             .group_by(&:first).transform_values { |rows| rows.map(&:last) }
+      companies = Company.order(:number).pluck(:id)
+      missing = ->(gender) { companies.reject { |id| counselors.fetch(id, []).include?(Participant.genders[gender]) } }
+
+      {
+        jovenes: %w[sin_compania sin_cuarto].map { |key| [ key, jovenes.by_pending(key).count ] },
+        fichas: %w[sin_emergencia sin_nacimiento sin_talla].map { |key| [ key, jovenes.by_pending(key).count ] },
+        staff: %w[sin_cuenta sin_entrar].map { |key| [ key, staff.by_pending(key).count ] },
+        companies: { "H" => missing.("H"), "M" => missing.("M") },
+        companies_total: companies.size
+      }
+    end
+  end
+
   # Lo que sigue en la agenda: durante el evento son las dos próximas del día.
   def next_activities(limit = 2)
     @next_activities ||= Activity.visible_to(@user&.participant).where(starts_at: Time.current..).order(:starts_at).limit(limit).to_a
