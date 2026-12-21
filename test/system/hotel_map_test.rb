@@ -38,10 +38,6 @@ class HotelMapTest < ApplicationSystemTestCase
     assert_selector "[data-map-detail='020'] [data-map-occupant]", text: /Duerme aquí/
     assert_selector "[data-hotel-map-target='pin']:not([hidden])", visible: :all
     shot("escritorio-busqueda")
-
-    click_on "Por compañía"
-    assert_selector "[data-hotel-map-target='viewport'][data-mode='compania']"
-    shot("escritorio-companias")
   end
 
   test "the profile opens the map on the person's room, and on a phone the detail is a sheet" do
@@ -71,16 +67,6 @@ class HotelMapTest < ApplicationSystemTestCase
     find("[data-hotel-map-controls] button[aria-label='Ver todos los cuartos']").click
     sleep 0.5
     shot("telefono-todo")
-
-    visit room_map_path(plano: "foto", cuarto: "018")
-    assert_selector "[data-hotel-map-target='viewport'][data-plano='foto']"
-    assert_selector "[data-hotel-map-target='panel'][data-open]"
-    sleep 0.5
-    shot("telefono-foto-cuarto")
-    find("[data-hotel-map-target='panel'] button[aria-label='Cerrar']").click
-    visit room_map_path(plano: "foto")
-    sleep 0.5
-    shot("telefono-foto")
   end
 
   private

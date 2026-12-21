@@ -17,7 +17,7 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
 
     get room_map_path
     assert_response :success
-    assert_select "polygon[data-room='018'][data-state=M][data-company='7'][data-hallway=A1]"
+    assert_select "polygon[data-room='018'][data-state=M][data-hallway=A1]"
     assert_select "polygon[data-room='020'][data-state=H]"
     assert_select "polygon[data-room='017'][data-state=empty]"
     assert_select "polygon[data-room='107'][data-state=unused]", 1, "en el plano pero no en el hotel configurado"
@@ -28,24 +28,14 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-rooms-view=mapa][aria-current=page]"
   end
 
-  test "?plano=foto puts the PDF's image under rooms that are only there to be tapped" do
+  test "the map shows only the plan, the search and the color legend" do
     sign_in_as account(@counselor)
 
     get room_map_path
-    assert_select "[data-hotel-map-target=viewport][data-plano=dibujo]"
-    assert_select "svg image", 0
-    assert_select "[data-map-background=dibujo][aria-current=true]"
-
-    get room_map_path(plano: "foto", cuarto: "018")
-    assert_select "[data-hotel-map-target=viewport][data-plano=foto]"
-    assert_select "svg image[href*='hotel_las_mercedes_plano']"
-    assert_select "path.hotel-map-layer", 0
-    assert_select "polygon[data-room='018'].is-selected"
-    assert_select "[data-map-background=foto][aria-current=true]"
-    assert_select "a[data-map-background=dibujo][href=?]", room_map_path(cuarto: "018")
-
-    get room_map_path(plano: "otro")
-    assert_select "[data-hotel-map-target=viewport][data-plano=dibujo]"
+    assert_select "[data-hotel-map-target=search]"
+    assert_select "[data-map-legend-state]", minimum: 4
+    assert_select "[data-map-legend]", text: /\d/, count: 0
+    assert_select "[data-mode], [data-map-background], [data-hotel-map-summary], svg image", 0
   end
 
   test "?cuarto= opens the map on that room with the pin and its detail" do

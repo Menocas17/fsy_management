@@ -14,11 +14,10 @@ const FOCUS_SCALE = 2.2;
 const PHONE_START = 0.5; // en un teléfono parado, la vista inicial toma este tanto del ancho de los cuartos
 const HEADER_GAP = 80; // lo que deja arriba scroll-mt-20 al subir el mapa bajo la barra superior
 const EASE = (t) => 1 - Math.pow(1 - t, 3);
-const MODE_KEY = 'fsy:mapa-hotel:modo';
 
 export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
-    'search', 'searchBox', 'results', 'modeButton', 'legend', 'stage'];
+    'search', 'searchBox', 'results', 'stage'];
   static values = { full: Array, rooms: Array, focus: String, persona: String, roomUrl: String, searchUrl: String };
 
   connect() {
@@ -36,7 +35,6 @@ export default class extends Controller {
     this.viewportTarget.addEventListener('pointercancel', this.onUp);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.viewportTarget);
-    this.applyMode(this.storedMode());
     if (this.sheetCovers) this.enterFullscreen();
 
     const focus = this.focusValue && this.roomNode(this.focusValue);
@@ -475,35 +473,6 @@ export default class extends Controller {
     if (number) url.searchParams.set('cuarto', number);
     if (persona) url.searchParams.set('persona', persona);
     window.history.replaceState(window.history.state, '', url);
-  }
-
-  // ── Colorear por género o por compañía ──
-
-  setMode(event) {
-    const mode = event.currentTarget.dataset.mode;
-    this.applyMode(mode);
-    try {
-      localStorage.setItem(MODE_KEY, mode);
-    } catch {
-      // Sin almacenamiento (modo privado): el modo vale solo para esta visita.
-    }
-  }
-
-  storedMode() {
-    try {
-      return localStorage.getItem(MODE_KEY) || 'genero';
-    } catch {
-      return 'genero';
-    }
-  }
-
-  applyMode(mode) {
-    if (!this.modeButtonTargets.some((button) => button.dataset.mode === mode)) mode = 'genero';
-    // Sobre la foto del plano los cuartos no se pintan: no hay colores que explicar.
-    if (this.viewportTarget.dataset.plano === 'foto') mode = 'genero';
-    this.viewportTarget.dataset.mode = mode;
-    this.modeButtonTargets.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-    this.legendTargets.forEach((legend) => legend.classList.toggle('hidden', legend.dataset.hotelMapLegend !== mode));
   }
 
   // ── Buscar ──

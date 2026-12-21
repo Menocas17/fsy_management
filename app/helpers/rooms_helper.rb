@@ -106,12 +106,6 @@ module RoomsHelper
     (30 + name.length * 6.7).round
   end
 
-  # El tono de una compañía en «Por compañía»: el ángulo áureo reparte 25 compañías sin que dos seguidas se
-  # parezcan.
-  def map_company_hue(number)
-    ((number.to_i * 137.508) % 360).round
-  end
-
   def hallway_gender_chip(gender)
     case gender
     when "M", "H" then render(ChipComponent.new(label: Hallway::GENDER_LABELS[gender], tone: GENDER_TONES[gender]))
