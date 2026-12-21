@@ -39,17 +39,37 @@ class NightAttendanceTest < ApplicationSystemTestCase
     save_screenshot(File.join(ENV["SCREENSHOTS"], "asistencia-escritorio.png")) if ENV["SCREENSHOTS"]
 
     click_on "Confirmar asistencia"
-    assert_selector "[data-night-status=confirmada]", text: "La pasó Carlos Prueba"
+    assert_selector "[data-night-status=confirmada]", text: "Lo envió Carlos Prueba"
     save_screenshot(File.join(ENV["SCREENSHOTS"], "asistencia-confirmada.png")) if ENV["SCREENSHOTS"]
     list = NightAttendance.last
     assert_equal %w[presente presente], [ list.mark_for(@juan).status, list.mark_for(@luis).status ]
     assert_equal "Con sus papás", list.mark_for(@pedro).reason_label
 
+    # Enviado, queda cerrado: para cambiarlo hay que dar el motivo.
+    assert_no_button "Confirmar asistencia"
+    assert_no_selector "[data-night-falta]"
+    click_on "Modificar"
+    within("dialog[open]") do
+      assert_text "coordinación y dirección recibirán una alerta"
+      assert_button "Modificar", disabled: true
+      fill_in "Motivo de la modificación", with: "Pedro volvió a su cuarto"
+      save_screenshot(File.join(ENV["SCREENSHOTS"], "asistencia-modificar.png")) if ENV["SCREENSHOTS"]
+      click_on "Modificar"
+    end
+    assert_selector "[data-night-modifying]", text: "Pedro volvió a su cuarto"
+    find("[data-night-joven='#{@pedro.id}'] [data-night-toggle]").click # de ausente a presente
+    within("[data-night-joven='#{@pedro.id}']") { assert_text "Presente" }
+    click_on "Enviar corrección"
+    assert_text "Reporte modificado"
+    assert_selector "[data-night-modify]", text: "Modificar"
+    assert NightAttendance.last.mark_for(@pedro).presente?
+    assert_includes Alert.find_by!(title: "Conteo modificado: Compañía 3 (hombres)").body, "Motivo: Pedro volvió a su cuarto"
+
     sign_out
     director = person("Dir", "director")
     sign_in_as(User.create!(email_address: "dir@fsy.com", password: "Prueba123!", participant: director), password: "Prueba123!")
     visit night_attendances_path
-    assert_selector "[data-night-list='3-H']", text: "1 falta"
+    assert_selector "[data-night-list='3-H']", text: "Completa"
     save_screenshot(File.join(ENV["SCREENSHOTS"], "asistencia-panel.png")) if ENV["SCREENSHOTS"]
   end
 

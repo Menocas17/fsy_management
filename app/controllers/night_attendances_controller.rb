@@ -35,15 +35,30 @@ class NightAttendancesController < ApplicationController
 
     @attendance = NightAttendance.includes(marks: :participant).find_or_initialize_by(company: @company, night_on: @night, gender: @gender)
     first_time = @attendance.new_record?
+    # Un reporte ya enviado solo se modifica con su motivo, que reciben coordinación y dirección.
+    reason = params[:modification_reason].to_s.squish
+    unless first_time || reason.present?
+      return redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence),
+                         alert: "Para modificar el reporte escribe el motivo."
+    end
+    reason = reason.truncate(NightAttendance::MODIFICATION_REASON_MAX)
+
     recorded = record_attendance
     return if performed?
 
-    if recorded
-      record_audit!(category: :asistencia, action: first_time ? "created" : "updated", target: @company, summary: audit_summary(first_time))
-      redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence), notice: "Asistencia confirmada."
+    if recorded && @attendance.unchanged?
+      redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence),
+                  notice: "No cambiaste nada: el reporte sigue como se envió."
+    elsif recorded
+      record_audit!(category: :asistencia, action: first_time ? "created" : "updated", target: @company, summary: audit_summary(first_time, reason))
+      NightAttendanceNotifier.correction(@attendance, reason: reason, by: @attendance.taken_by_name) unless first_time
+      redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence),
+                  notice: first_time ? "Reporte enviado." : "Reporte modificado. Se avisó a coordinación y dirección."
     else
       @jovenes = NightAttendance.expected(@company, @gender).to_a
       @editable = true
+      @modifying = !first_time
+      @modification_reason = reason
       set_in_infirmary
       render :show, status: :unprocessable_entity
     end
@@ -112,11 +127,8 @@ class NightAttendancesController < ApplicationController
       params.fetch(:marks, {}).permit(params.fetch(:marks, {}).keys.index_with { %i[status absence_reason absence_detail] }).to_h
     end
 
-    def audit_summary(first_time)
-      absent = @attendance.marks.count(&:ausente?)
-      present = @attendance.marks.size - absent
-      verb = first_time ? "Pasó" : "Corrigió"
-      tally = [ ActionController::Base.helpers.pluralize(present, "presente"), ActionController::Base.helpers.pluralize(absent, "ausente") ].join(" y ")
-      "#{verb} el conteo de #{@attendance.label}: #{tally}"
+    def audit_summary(first_time, reason)
+      summary = "#{first_time ? "Pasó" : "Corrigió"} el conteo de #{@attendance.label}: #{@attendance.tally}"
+      first_time ? summary : "#{summary}. Motivo: #{reason}"
     end
 end
