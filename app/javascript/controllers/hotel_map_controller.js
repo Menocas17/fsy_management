@@ -454,6 +454,8 @@ export default class extends Controller {
 
   applyMode(mode) {
     if (!this.modeButtonTargets.some((button) => button.dataset.mode === mode)) mode = 'genero';
+    // Sobre la foto del plano los cuartos no se pintan: no hay colores que explicar.
+    if (this.viewportTarget.dataset.plano === 'foto') mode = 'genero';
     this.viewportTarget.dataset.mode = mode;
     this.modeButtonTargets.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
     this.legendTargets.forEach((legend) => legend.classList.toggle('hidden', legend.dataset.hotelMapLegend !== mode));

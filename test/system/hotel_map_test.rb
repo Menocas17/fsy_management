@@ -65,6 +65,16 @@ class HotelMapTest < ApplicationSystemTestCase
     find("[data-hotel-map-controls] button[aria-label='Ver todos los cuartos']").click
     sleep 0.5
     shot("telefono-todo")
+
+    visit room_map_path(plano: "foto", cuarto: "018")
+    assert_selector "[data-hotel-map-target='viewport'][data-plano='foto']"
+    assert_selector "[data-hotel-map-target='panel'][data-open]"
+    sleep 0.5
+    shot("telefono-foto-cuarto")
+    find("[data-hotel-map-target='panel'] button[aria-label='Cerrar']").click
+    visit room_map_path(plano: "foto")
+    sleep 0.5
+    shot("telefono-foto")
   end
 
   private

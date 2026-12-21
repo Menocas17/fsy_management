@@ -6,9 +6,13 @@ class RoomMapsController < ApplicationController
   before_action :require_rooms_viewer!
 
   SEARCH_LIMIT = 8
+  # Cómo se ve el fondo: el plano dibujado (script/hotel_map_layers.rb) o la imagen del PDF ampliada, con los
+  # cuartos encima sin pintar, solo para tocarlos. ?plano=foto elige la imagen.
+  BACKGROUNDS = %w[dibujo foto].freeze
 
   def show
     @map = HotelMap.current
+    @background = BACKGROUNDS.include?(params[:plano]) ? params[:plano] : BACKGROUNDS.first
     @rooms = Room.includes(:hallway).to_a
     occupants = Participant.where(room: @rooms.map(&:number)).includes(:company).group_by(&:room)
     @tiles = helpers.room_tiles_from_occupants(@rooms, occupants).values.index_by { |tile| tile.room.number }

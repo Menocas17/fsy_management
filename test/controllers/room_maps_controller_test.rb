@@ -28,6 +28,26 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-rooms-view=mapa][aria-current=page]"
   end
 
+  test "?plano=foto puts the PDF's image under rooms that are only there to be tapped" do
+    sign_in_as account(@counselor)
+
+    get room_map_path
+    assert_select "[data-hotel-map-target=viewport][data-plano=dibujo]"
+    assert_select "svg image", 0
+    assert_select "[data-map-background=dibujo][aria-current=true]"
+
+    get room_map_path(plano: "foto", cuarto: "018")
+    assert_select "[data-hotel-map-target=viewport][data-plano=foto]"
+    assert_select "svg image[href*='hotel_las_mercedes_plano']"
+    assert_select "path.hotel-map-layer", 0
+    assert_select "polygon[data-room='018'].is-selected"
+    assert_select "[data-map-background=foto][aria-current=true]"
+    assert_select "a[data-map-background=dibujo][href=?]", room_map_path(cuarto: "018")
+
+    get room_map_path(plano: "otro")
+    assert_select "[data-hotel-map-target=viewport][data-plano=dibujo]"
+  end
+
   test "?cuarto= opens the map on that room with the pin and its detail" do
     sign_in_as account(@counselor)
 

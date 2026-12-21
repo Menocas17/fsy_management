@@ -1157,6 +1157,19 @@ html[data-page-loading] .page-loading > span {
 .hotel-map[data-zoom="far"] .hotel-map-hallway rect { x: -13px; y: -9px; width: 26px; height: 18px; rx: 9px; }
 .hotel-map[data-zoom="far"] .hotel-map-hallway text { font-size: 10px; transform: translateY(-1px); }
 
+/* Sobre la foto del plano (?plano=foto): los cuartos van sin pintar, solo para tocarlos; al tocar uno se marca
+   con un borde, y de cerca su número se escribe encima, nítido, porque el de la imagen no se lee. Las etiquetas de
+   pasillos y referencias sobran: la imagen ya las trae. */
+.hotel-map[data-plano="foto"] { background: white; }
+.hotel-map[data-plano="foto"] .hotel-map-room { fill: transparent; stroke: transparent; }
+.hotel-map[data-plano="foto"] .hotel-map-room.is-selected { fill: oklch(85% 0.17 95 / .35); stroke: oklch(85% 0.17 95); stroke-width: 3.5px; }
+.hotel-map[data-plano="foto"] .hotel-map-room:focus-visible { stroke: oklch(85% 0.17 95); stroke-width: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .hotel-map[data-plano="foto"] .hotel-map-room:not(.is-selected):hover { fill: oklch(100% 0 0 / .25); stroke: white; stroke-width: 2px; }
+}
+.hotel-map[data-plano="foto"] .hotel-map-numbers text { fill: white; font-size: 10px; paint-order: stroke; stroke: oklch(28% 0.08 265); stroke-width: 2.5px; }
+.hotel-map[data-plano="foto"] :is(.hotel-map-hallway, .hotel-map-place, .hotel-map-emergency) { display: none; }
+
 /* El punto verde: una gota con la punta en el centro del cuarto, para no tapar su número. */
 .hotel-map-pin { pointer-events: none; }
 .hotel-map-pin-drop { fill: var(--color-cat-green-solid); stroke: white; stroke-width: 2.5px; stroke-linejoin: round; filter: drop-shadow(0 2px 3px oklch(20% 0.03 260 / .3)); }

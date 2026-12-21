@@ -32,11 +32,17 @@
     <section class="relative min-w-0 overflow-hidden bg-surface border-line-soft max-lg:-mx-4 max-lg:border-y md:max-lg:-mx-8 lg:rounded-card lg:border lg:shadow-sm"
              aria-label="Mapa del hotel" data-hotel-map>
       <div class="hotel-map relative h-[calc(100svh-15rem)] min-h-[26rem] lg:h-[calc(100dvh-12rem)] lg:min-h-[34rem] lg:max-h-[56rem] scroll-mt-20 touch-none select-none cursor-grab"
-           data-hotel-map-target="viewport" data-mode="genero" data-zoom="far">
+           data-hotel-map-target="viewport" data-mode="genero" data-zoom="far" data-plano="<%= @background %>">
         <svg viewBox="<%= @map.rooms_box.join(" ") %>" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 size-full"
              role="group" aria-label="Plano del <%= @map.name %>" data-hotel-map-target="svg">
-          <% cache [ "hotel-map-base", @map.version, 2 ] do %>
-            <%= render "room_maps/base", map: @map %>
+          <% if @background == "foto" %>
+            <%# La página del PDF ampliada al doble (está en las mismas unidades que el plano: 1 px = 1 unidad). %>
+            <image href="<%= image_path("hotel_las_mercedes_plano.webp") %>" x="<%= @map.view_box[0] %>" y="<%= @map.view_box[1] %>"
+                   width="<%= @map.view_box[2] %>" height="<%= @map.view_box[3] %>" preserveAspectRatio="none" />
+          <% else %>
+            <% cache [ "hotel-map-base", @map.version, 2 ] do %>
+              <%= render "room_maps/base", map: @map %>
+            <% end %>
           <% end %>
           <g data-hotel-map-rooms>
             <% @map.rooms.each do |shape| %>
@@ -92,17 +98,30 @@
           <%= turbo_frame_tag "room_map_results", data: { hotel_map_target: "results" }, hidden: true,
                 class: "absolute inset-x-0 top-full mt-1.5 z-30 max-h-80 overflow-y-auto rounded-card bg-surface border border-line-soft shadow-lg p-1.5" %>
         </div>
-        <div class="pointer-events-auto inline-flex shrink-0 p-1 gap-0.5 rounded-control bg-canvas border border-line-soft shadow-md" role="group" aria-label="Colorear los cuartos">
-          <% [ [ "genero", "Por género", "venus-and-mars" ], [ "compania", "Por compañía", "palette" ] ].each do |mode, label, glyph| %>
-            <button type="button" aria-pressed="<%= mode == "genero" %>" data-hotel-map-target="modeButton" data-mode="<%= mode %>"
-                    data-action="hotel-map#setMode"
-                    class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-inner text-label font-semibold text-ink-500 hover:text-ink-900 cursor-pointer transition-colors
-                           aria-pressed:bg-surface dark:aria-pressed:bg-muted aria-pressed:shadow-sm aria-pressed:font-bold aria-pressed:text-ink-900">
+        <nav class="pointer-events-auto inline-flex shrink-0 p-1 gap-0.5 rounded-control bg-canvas border border-line-soft shadow-md" aria-label="Fondo del mapa">
+          <% [ [ "dibujo", "Dibujo", "pen-line" ], [ "foto", "Foto", "image" ] ].each do |background, label, glyph| %>
+            <%= link_to room_map_path(plano: (background unless background == "dibujo"), cuarto: @focus),
+                  aria: { current: (background == @background ? "true" : nil) }, data: { map_background: background },
+                  class: "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-inner text-label font-semibold text-ink-500 hover:text-ink-900 transition-colors
+                          aria-[current]:bg-surface dark:aria-[current]:bg-muted aria-[current]:shadow-sm aria-[current]:font-bold aria-[current]:text-ink-900" do %>
               <%= icon glyph, class: "size-3.5" %>
               <%= label %>
-            </button>
+            <% end %>
           <% end %>
-        </div>
+        </nav>
+        <% unless @background == "foto" %>
+          <div class="pointer-events-auto inline-flex shrink-0 p-1 gap-0.5 rounded-control bg-canvas border border-line-soft shadow-md" role="group" aria-label="Colorear los cuartos">
+            <% [ [ "genero", "Por género", "venus-and-mars" ], [ "compania", "Por compañía", "palette" ] ].each do |mode, label, glyph| %>
+              <button type="button" aria-pressed="<%= mode == "genero" %>" data-hotel-map-target="modeButton" data-mode="<%= mode %>"
+                      data-action="hotel-map#setMode"
+                      class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-inner text-label font-semibold text-ink-500 hover:text-ink-900 cursor-pointer transition-colors
+                             aria-pressed:bg-surface dark:aria-pressed:bg-muted aria-pressed:shadow-sm aria-pressed:font-bold aria-pressed:text-ink-900">
+                <%= icon glyph, class: "size-3.5" %>
+                <%= label %>
+              </button>
+            <% end %>
+          </div>
+        <% end %>
       </div>
 
       <%# La leyenda: en escritorio flota abajo a la izquierda; en el teléfono va en el resumen de abajo. %>
@@ -117,7 +136,7 @@
       <% end %>
       <% company_legend = "Cada color es una compañía; los cuartos de adultos quedan en gris." %>
 
-      <div class="max-lg:hidden pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-5.5rem)]">
+      <div class="max-lg:hidden pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-5.5rem)]" <%= "hidden" if @background == "foto" %>>
         <div class="pointer-events-auto rounded-tile bg-surface/95 border border-line-soft shadow-md px-3.5 py-2.5 text-label font-bold text-ink-500">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5" data-hotel-map-legend="genero" data-hotel-map-target="legend"><%= legend_items %></div>
           <p class="hidden" data-hotel-map-legend="compania" data-hotel-map-target="legend"><%= company_legend %></p>
@@ -140,7 +159,9 @@
           <p class="text-label font-semibold text-ink-500 tabular-nums"><%= [ beds - sleeping, 0 ].max %> libres</p>
         </div>
         <%= render "room_maps/beds_bar", women: women, men: men, adults: adults, beds: beds %>
-        <div class="mt-2.5 -mx-4 px-4 flex gap-x-3.5 overflow-x-auto text-label font-bold text-ink-500 [scrollbar-width:none]" data-hotel-map-legend="genero" data-hotel-map-target="legend"><%= legend_items %></div>
+        <% unless @background == "foto" %>
+          <div class="mt-2.5 -mx-4 px-4 flex gap-x-3.5 overflow-x-auto text-label font-bold text-ink-500 [scrollbar-width:none]" data-hotel-map-legend="genero" data-hotel-map-target="legend"><%= legend_items %></div>
+        <% end %>
         <p class="hidden mt-2 text-label font-semibold text-ink-500" data-hotel-map-legend="compania" data-hotel-map-target="legend"><%= company_legend %></p>
       </div>
     </section>
