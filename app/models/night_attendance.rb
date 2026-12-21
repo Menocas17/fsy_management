@@ -73,10 +73,14 @@ class NightAttendance < ApplicationRecord
     attendance.missing_ids(expected_ids).any? ? :ausentes : :completa
   end
 
+  MODIFICATION_REASON_MAX = 300
+
   # Guarda las marcas que mandó el formulario (participant_id => { status:, absence_reason:, absence_detail: }).
   # Todos los jóvenes de la lista deben quedar marcados; false (con errors) si falta alguno o algún motivo.
+  # Si el reporte ya se había enviado y nada cambió, no guarda nada (unchanged? queda en true).
   def record(entries, taken_by:)
     expected = self.class.expected(company, gender).to_a
+    @unchanged = false
 
     expected.each do |joven|
       entry = entries.to_h.with_indifferent_access[joven.id] || {}
@@ -85,6 +89,11 @@ class NightAttendance < ApplicationRecord
                              absence_detail: entry[:absence_detail].to_s.strip.presence)
       mark.absence_reason = mark.absence_detail = nil if mark.presente?
       mark.absence_detail = nil if mark.enfermeria?
+    end
+
+    if persisted? && marks.none? { |mark| mark.new_record? || mark.changed? }
+      @unchanged = true
+      return true
     end
 
     self.taken_by = taken_by
@@ -102,6 +111,18 @@ class NightAttendance < ApplicationRecord
       return false
     end
     save
+  end
+
+  # Una corrección que dejó la lista tal como se envió.
+  def unchanged?
+    @unchanged == true
+  end
+
+  # «2 presentes y 1 ausente».
+  def tally
+    absent = marks.count(&:ausente?)
+    present = marks.size - absent
+    [ "#{present} #{present == 1 ? "presente" : "presentes"}", "#{absent} #{absent == 1 ? "ausente" : "ausentes"}" ].join(" y ")
   end
 
   # Los que no están: ausentes, o de la compañía pero sin marca (llegaron a la lista después de pasarla).

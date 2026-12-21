@@ -5,7 +5,21 @@
 module NightAttendanceNotifier
   RECIPIENT_ROLES = %w[auxiliar consejero_asistente coordinador director].freeze
 
+  CORRECTION_RECIPIENT_ROLES = %w[coordinador director].freeze
+
   module_function
+
+  # Un reporte ya enviado que alguien modificó: los coordinadores y dirección reciben el motivo y cómo quedó la lista.
+  def correction(attendance, reason:, by:)
+    absent = attendance.marks.select(&:ausente?).map { |mark| "#{mark.participant.full_name} (#{mark.reason_label})" }
+    body = [ "#{by} modificó el conteo de #{attendance.label}.", "Motivo: #{reason}", "Ahora: #{attendance.tally}.",
+             ("Ausentes: #{absent.join(', ')}" if absent.any?) ].compact.join("\n")
+
+    Alert.create!(title: "Conteo modificado: #{attendance.label}".truncate(120), body: body,
+                  audience: :por_roles, target_roles: CORRECTION_RECIPIENT_ROLES, priority: :importante, source: :asistencia,
+                  sender_name: "Conteo",
+                  link_path: url_helpers.company_night_attendance_path(attendance.company, genero: attendance.gender))
+  end
 
   # Una vez por noche aunque el job corra dos veces. Sin faltantes, no hay aviso. La marca de «ya avisé» y la
   # alerta van en la misma transacción: si la alerta fallara, la marca no queda y el job puede volver a intentar.

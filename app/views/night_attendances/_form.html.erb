@@ -2,13 +2,19 @@
     y otro lo quita. «Falta» abre una hoja con el motivo (Enfermería, u Otro escrito). Lo marcado viaja en campos
     ocultos; confirmar se habilita cuando no queda nadie sin marcar (el servidor lo vuelve a revisar).
     night_attendance_controller lleva la cuenta y la hoja. %>
+<%# Ya enviado, el reporte queda cerrado (fieldset deshabilitado, sin «Falta» ni «Confirmar»): para cambiarlo se toca
+    «Modificar», que pide el motivo en una hoja y desbloquea la lista; el motivo viaja como modification_reason y
+    el servidor lo exige (coordinación y dirección reciben una alerta). Si la corrección no pasa la validación,
+    vuelve abierta (@modifying) con el motivo escrito. %>
+<% sent = @attendance&.persisted? %>
+<% locked = sent && !@modifying %>
 <%# Quien sigue en enfermería llega marcado «ausente · Enfermería» si nadie lo marcó todavía (set_in_infirmary). %>
 <% mark_of = ->(joven) { @attendance&.mark_for(joven) || (NightAttendanceMark.new(status: :ausente, absence_reason: :enfermeria) if @in_infirmary.include?(joven.id)) } %>
 <% marked = @jovenes.count { |joven| mark_of.(joven)&.status.present? } %>
 <%# Los ausentes van primero (en el navegador suben con una animación al marcarlos); el resto, en orden alfabético. %>
 <% ordered = @jovenes.each_with_index.sort_by { |joven, index| [ mark_of.(joven)&.ausente? ? 0 : 1, index ] } %>
 <%= form_with url: company_night_attendance_path(@company, genero: @gender, return_to: params[:return_to].presence, practica: ("1" if @practice)), method: :patch,
-      id: "night_attendance_#{@gender}", data: { controller: "night-attendance" } do %>
+      id: "night_attendance_#{@gender}", data: { controller: "night-attendance", night_locked: (true if locked) } do %>
   <div class="flex items-center gap-3 mb-4">
     <span class="text-label font-bold text-ink-900 tabular-nums whitespace-nowrap" data-night-attendance-target="count"><%= marked %> de <%= @jovenes.size %></span>
     <span class="flex-1 h-1.5 rounded-full bg-sunken overflow-hidden" aria-hidden="true">
@@ -25,6 +31,20 @@
     </div>
   <% end %>
 
+  <% if sent %>
+    <div class="mb-4 flex items-center gap-3 rounded-tile border border-cat-amber/55 bg-surface px-4 py-3"
+         data-night-attendance-target="note" data-night-modifying <%= "hidden" if locked %>>
+      <%= render IconTileComponent.new(icon: "pencil", tone: :amber) %>
+      <div class="min-w-0">
+        <p class="text-body font-bold text-ink-900">Modificando el reporte</p>
+        <p class="text-label font-semibold text-ink-700 break-words">
+          Motivo: «<span data-night-attendance-target="noteText"><%= @modification_reason %></span>». Al enviar se avisa a coordinación y dirección.
+        </p>
+      </div>
+    </div>
+  <% end %>
+
+  <fieldset class="min-w-0" data-night-attendance-target="lock" <%= "disabled" if locked %>>
   <ul class="flex flex-col gap-2" data-night-attendance-target="list">
     <% ordered.each do |joven, index| %>
       <% mark = mark_of.(joven) %>
@@ -37,7 +57,7 @@
         <%= hidden_field_tag "#{field}[absence_detail]", mark&.absence_detail, id: nil, data: { field: "detail" } %>
 
         <button type="button" data-action="night-attendance#toggle" data-night-toggle
-                class="flex-1 min-w-0 flex items-center gap-3 p-3 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500">
+                class="flex-1 min-w-0 flex items-center gap-3 p-3 text-left cursor-pointer disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500">
           <span class="size-8 shrink-0 rounded-full border-2 border-line flex items-center justify-center text-transparent transition-colors
                        group-data-[state=presente]:bg-cat-green-solid group-data-[state=presente]:border-cat-green-solid group-data-[state=presente]:text-white
                        group-data-[state=ausente]:bg-cat-rose-solid group-data-[state=ausente]:border-cat-rose-solid group-data-[state=ausente]:text-white">
@@ -54,7 +74,7 @@
             </span>
           </span>
         </button>
-        <button type="button" data-action="night-attendance#openSheet" data-night-falta
+        <button type="button" data-action="night-attendance#openSheet" data-night-falta data-night-attendance-target="falta" <%= "hidden" if locked %>
                 class="shrink-0 w-24 flex items-center justify-center border-l border-line-soft text-label font-bold text-cat-rose-ink hover:bg-cat-rose/10 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500">
           <span class="group-data-[state=ausente]:hidden">Falta</span>
           <span class="hidden group-data-[state=ausente]:inline">Cambiar</span>
@@ -62,17 +82,59 @@
       </li>
     <% end %>
   </ul>
+  </fieldset>
 
   <div class="sticky bottom-0 -mx-5 md:-mx-6 -mb-5 md:-mb-6 mt-5 px-5 md:px-6 py-4 bg-surface border-t border-line-soft rounded-b-card flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-    <p class="flex-1 text-label font-semibold text-ink-500 text-center sm:text-left" data-night-attendance-target="hint">
-      <%= marked == @jovenes.size ? "Lista completa" : "Faltan #{@jovenes.size - marked} por marcar" %>
+    <p class="flex-1 text-label font-semibold text-ink-500 text-center sm:text-left inline-flex items-center justify-center sm:justify-start gap-1.5" data-night-attendance-target="hint">
+      <% if locked %>
+        <%= icon "lock", class: "w-3.5 h-3.5" %>
+        Enviado · <%= pluralize(@attendance.marks.count(&:ausente?), "ausente") %>
+      <% else %>
+        <%= marked == @jovenes.size ? "Lista completa" : "Faltan #{@jovenes.size - marked} por marcar" %>
+      <% end %>
     </p>
-    <%= button_tag type: "submit", disabled: marked < @jovenes.size, data: { night_attendance_target: "confirm" },
+    <% if sent %>
+      <button type="button" data-action="night-attendance#openReason" data-night-attendance-target="modify" data-night-modify <%= "hidden" unless locked %>
+              class="<%= button_classes(:secondary, extra: "w-full sm:w-auto") %>">
+        <%= icon "pencil", class: "w-4 h-4" %>
+        Modificar
+      </button>
+      <%= link_to "Cancelar", company_night_attendance_path(@company, genero: @gender, return_to: params[:return_to].presence),
+            hidden: locked, data: { night_attendance_target: "cancel" }, class: button_classes(:secondary, extra: "w-full sm:w-auto") %>
+    <% end %>
+    <%= button_tag type: "submit", disabled: marked < @jovenes.size, hidden: locked, data: { night_attendance_target: "confirm" },
           class: button_classes(extra: "w-full sm:w-auto disabled:opacity-45 disabled:cursor-not-allowed") do %>
-      <%= icon "moon-star", class: "w-4 h-4" %>
-      Confirmar asistencia
+      <%= icon sent ? "send" : "moon-star", class: "w-4 h-4" %>
+      <%= sent ? "Enviar corrección" : "Confirmar asistencia" %>
     <% end %>
   </div>
+
+  <% if sent %>
+    <%# La hoja del motivo de la modificación: abajo en el teléfono, centrada en escritorio. %>
+    <dialog data-night-attendance-target="reasonSheet" data-action="click->night-attendance#clickOutsideReason" aria-labelledby="night-modify-title"
+            class="app-dialog p-0 bg-surface text-ink-900 shadow-lg backdrop:bg-ink-900/55 w-full max-w-none mt-auto mb-0 rounded-t-panel
+                   sm:m-auto sm:max-w-sm sm:w-[calc(100%-2rem)] sm:rounded-card">
+      <div class="p-5 flex flex-col gap-3">
+        <div class="flex size-12 items-center justify-center rounded-full bg-cat-amber/15 text-cat-amber-ink">
+          <%= icon "triangle-alert", class: "w-6 h-6" %>
+        </div>
+        <div>
+          <h2 id="night-modify-title" class="text-display font-extrabold text-ink-900">¿Modificar el reporte?</h2>
+          <p class="mt-1 text-body text-ink-700">Ya lo enviaste. Si lo modificas, coordinación y dirección recibirán una alerta con el motivo y cómo quedó la lista.</p>
+        </div>
+        <label for="night_modification_reason_<%= @gender %>" class="text-label font-bold text-ink-900">Motivo de la modificación</label>
+        <textarea name="modification_reason" id="night_modification_reason_<%= @gender %>" rows="3" maxlength="<%= NightAttendance::MODIFICATION_REASON_MAX %>"
+                  data-night-attendance-target="reason" data-action="input->night-attendance#syncReason"
+                  class="<%= field_input_classes %> h-auto resize-none"><%= @modification_reason %></textarea>
+        <p class="-mt-2 text-right text-label font-semibold text-ink-500" data-night-attendance-target="reasonCount"><%= @modification_reason.to_s.length %> / <%= NightAttendance::MODIFICATION_REASON_MAX %></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-action="night-attendance#closeReason" class="<%= button_classes(:secondary) %>">Cancelar</button>
+          <button type="button" data-action="night-attendance#unlock" data-night-attendance-target="reasonSave" disabled
+                  class="<%= button_classes(extra: "disabled:opacity-45 disabled:cursor-not-allowed") %>">Modificar</button>
+        </div>
+      </div>
+    </dialog>
+  <% end %>
 
   <%# La hoja del motivo: abajo en el teléfono, centrada en escritorio. %>
   <dialog data-night-attendance-target="sheet" data-action="click->night-attendance#clickOutside" aria-labelledby="night-sheet-title"

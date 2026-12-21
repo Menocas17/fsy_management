@@ -4,8 +4,10 @@ const REASONS = { enfermeria: "Enfermería" }
 
 // Pasar lista: un toque en la fila marca presente (otro lo quita); «Falta» abre la hoja del motivo. Lo marcado
 // va en los campos ocultos de cada fila; aquí se lleva la cuenta y se habilita «Confirmar» al completar.
+// Un reporte ya enviado llega cerrado: «Modificar» pide el motivo en su hoja y recién entonces abre la lista.
 export default class extends Controller {
-  static targets = ["list", "row", "count", "fill", "hint", "confirm", "sheet", "sheetName", "detail", "save"]
+  static targets = ["list", "row", "count", "fill", "hint", "confirm", "sheet", "sheetName", "detail", "save",
+    "lock", "falta", "modify", "cancel", "note", "noteText", "reasonSheet", "reason", "reasonSave", "reasonCount"]
 
   toggle(event) {
     const row = event.currentTarget.closest("[data-night-attendance-target~=row]")
@@ -47,6 +49,42 @@ export default class extends Controller {
 
   clickOutside(event) {
     if (event.target === this.sheetTarget) this.closeSheet()
+  }
+
+  openReason() {
+    this.syncReason()
+    this.reasonSheetTarget.showModal()
+    this.reasonTarget.focus()
+  }
+
+  syncReason() {
+    this.reasonSaveTarget.disabled = !this.reasonTarget.value.trim()
+    this.reasonCountTarget.textContent = `${this.reasonTarget.value.length} / ${this.reasonTarget.maxLength}`
+  }
+
+  closeReason() {
+    this.reasonSheetTarget.close()
+  }
+
+  clickOutsideReason(event) {
+    if (event.target === this.reasonSheetTarget) this.closeReason()
+  }
+
+  // Con el motivo escrito, la lista se abre para corregirla y el botón pasa a «Enviar corrección».
+  unlock() {
+    const reason = this.reasonTarget.value.trim()
+    if (!reason) return
+
+    this.closeReason()
+    this.lockTarget.disabled = false
+    this.faltaTargets.forEach((button) => { button.hidden = false })
+    this.modifyTarget.hidden = true
+    this.cancelTarget.hidden = false
+    this.confirmTarget.hidden = false
+    this.noteTextTarget.textContent = reason
+    this.noteTarget.hidden = false
+    delete this.element.dataset.nightLocked
+    this.refresh()
   }
 
   set(row, { status = "", reason = "", detail = "" }) {
