@@ -106,6 +106,10 @@
   <% if @show_readiness %>
     <%= render "event_readiness", readiness: @dashboard.event_readiness %>
   <% end %>
+  <%# La semana del FSY: los cumpleaños de hoy y, al consejero, los avisos de dirección; las gráficas quedan debajo. %>
+  <% if @event_week %>
+    <%= render "today", birthdays: @dashboard.birthdays_today, notices: @dashboard.recent_notices %>
+  <% end %>
   <%= tag.div class: only_full do %>
     <%# Primero lo que viene y lo que la cocina necesita saber; después el análisis. Durante la semana lo que
         viene ya está arriba, en «Ahora». %>

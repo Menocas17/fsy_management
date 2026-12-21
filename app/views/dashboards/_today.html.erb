@@ -1,0 +1,67 @@
+<%#
+  La semana del FSY, debajo de las cifras: «Cumpleaños de hoy» (la coordinación, de todo el evento; el consejero y su rama,
+  de sus jóvenes) y «Avisos recientes» (solo el consejero). Sin nada que decir, la tarjeta no sale; las gráficas siguen debajo.
+%>
+<% shown = birthdays.first(DashboardFacade::BIRTHDAYS_SHOWN) %>
+<% if birthdays.any? || notices.any? %>
+  <div class="grid grid-cols-1 <%= "lg:grid-cols-2" if birthdays.any? && notices.any? %> gap-4 md:gap-6" data-today>
+    <% if birthdays.any? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-birthdays>
+        <%= section_heading "Cumpleaños de hoy", "cake", tone: :rose do %>
+          <%= render ChipComponent.new(label: birthdays.size.to_s, tone: :rose) if birthdays.size > 1 %>
+        <% end %>
+        <ul class="divide-y divide-line-soft -my-1">
+          <% shown.each do |person| %>
+            <li>
+              <%= link_to participant_path(person, volver: dashboard_path), data: { birthday: person.id },
+                    class: "flex items-center gap-3 py-2.5 rounded-inner hover:bg-sunken/70 transition-colors" do %>
+                <%= render AvatarComponent.new(participant: person) %>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-body font-bold leading-tight text-ink-900 truncate"><%= person.full_name %></span>
+                  <span class="block text-label font-medium text-ink-500 truncate">
+                    <%= [ person.joven? ? company_label_for(person) : person.role_label, ("Cumple #{person.age} años" if person.age) ].compact.join(" · ") %>
+                  </span>
+                </span>
+                <%= icon "party-popper", class: "w-[18px] h-[18px] shrink-0 text-cat-rose" %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+        <% if birthdays.size > shown.size %>
+          <p class="mt-3 text-label font-semibold text-ink-500" data-birthdays-more>
+            Y <%= birthdays.size - shown.size %> <%= birthdays.size - shown.size == 1 ? "persona más" : "personas más" %>: <%= birthdays.drop(shown.size).map(&:full_name).to_sentence(two_words_connector: " y ", last_word_connector: " y ") %>.
+          </p>
+        <% end %>
+      </section>
+    <% end %>
+
+    <% if notices.any? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-notices>
+        <%= section_heading "Avisos recientes", "megaphone", tone: :blue do %>
+          <%= link_to "Ver todos ›", notifications_path, class: "text-label font-bold text-primary-600 dark:text-primary-300 hover:underline whitespace-nowrap" %>
+        <% end %>
+        <ul class="divide-y divide-line-soft -my-1">
+          <% notices.each do |alert| %>
+            <li>
+              <%= link_to alert_path(alert), data: { notice: alert.id },
+                    class: "flex items-start gap-3 py-2.5 rounded-inner hover:bg-sunken/70 transition-colors" do %>
+                <%= render IconTileComponent.new(icon: alert.source_agenda? ? "calendar-clock" : "megaphone",
+                      tone: alert.priority_informativa? ? :blue : (alert.priority_critica? ? :rose : :amber), size: :md) %>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-body font-bold leading-tight text-ink-900 line-clamp-2"><%= alert.title %></span>
+                  <span class="block mt-0.5 text-label font-medium text-ink-500 line-clamp-2"><%= alert.body.lines.first&.strip %></span>
+                  <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta font-semibold text-ink-500">
+                    <% unless alert.priority_informativa? %>
+                      <%= render ChipComponent.new(label: alert.priority_label, tone: alert.priority_critica? ? :rose : :amber) %>
+                    <% end %>
+                    <span><%= alert.created_at.to_date == Date.current ? "Hoy" : "Ayer" %> <%= alert.created_at.strftime("%H:%M") %> · <%= alert.sender_name %></span>
+                  </span>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+<% end %>

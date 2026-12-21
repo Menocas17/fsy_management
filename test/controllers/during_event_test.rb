@@ -115,6 +115,49 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     assert_select "[data-simple-kpi=Conteo]", text: /Sin pasar/
   end
 
+  test "the counselor sees today's birthdays of their own jóvenes and the recent notices, before the charts" do
+    @juan.update!(birth_date: Date.new(2010, 1, 12))
+    outsider = person("Ajeno", "joven", "H").tap { |joven| joven.update!(birth_date: Date.new(2011, 1, 12)) }
+    Alert.create!(title: "Cambio de salón", body: "La clase pasa al salón B\nGracias", sender_name: "Dirección", priority: :importante, source: :manual)
+    Alert.create!(title: "Vieja", body: "Ya pasó", sender_name: "Dirección", source: :manual, created_at: 2.days.ago)
+    Alert.create!(title: "Termina la cena", body: "Sigue el devocional", sender_name: "Agenda", source: :recordatorio)
+    get dashboard_path
+
+    assert_select "[data-birthdays] a[data-birthday]", 1
+    assert_select "[data-birthdays] a[data-birthday='#{@juan.id}']", text: /#{@juan.full_name}.*Cumple 17 años/m
+    assert_select "[data-birthday='#{outsider.id}']", false, "solo los de su compañía"
+    assert_select "[data-notices] a[data-notice]", 1
+    assert_select "[data-notices]", text: /Cambio de salón.*La clase pasa al salón B.*Hoy.*Dirección.*Importante/m
+    assert_operator response.body.index("data-today"), :<, response.body.index("Jóvenes por estaca"), "las gráficas quedan después"
+  end
+
+  test "coordination sees every birthday of the event, jóvenes and staff, but no notices" do
+    @juan.update!(birth_date: Date.new(2010, 1, 12))
+    staff = person("Lucía", "logistica", "M").tap { |member| member.update!(birth_date: Date.new(1990, 1, 12)) }
+    Alert.create!(title: "Cambio de salón", body: "Salón B", sender_name: "Dirección", source: :manual)
+    sign_in_as account(person("Coord", "coordinador", "M"))
+    get dashboard_path
+
+    assert_select "[data-birthday='#{@juan.id}']"
+    assert_select "[data-birthday='#{staff.id}']", text: /Logística.*Cumple 37 años/m
+    assert_select "[data-notices]", false
+  end
+
+  test "outside the event week, or with nothing to say, the cards stay away" do
+    @juan.update!(birth_date: Date.new(2010, 1, 12))
+    get dashboard_path(nada: 1)
+    assert_select "[data-today]"
+
+    @juan.update!(birth_date: Date.new(2010, 3, 1))
+    get dashboard_path
+    assert_select "[data-today]", false
+
+    travel_to Time.zone.local(2026, 12, 21, 10)
+    @juan.update!(birth_date: Date.new(2010, 12, 21))
+    get dashboard_path
+    assert_select "[data-today]", false
+  end
+
   # ---------- La agenda ----------
 
   test "the agenda folds its legend and lets the browser mark what is on now" do

@@ -115,6 +115,41 @@ class DashboardFacade
     @activity_now = Activity.visible_to(@user&.participant).where(starts_at: ..now).where("ends_at > ?", now).order(:starts_at).last
   end
 
+  # Durante la semana, «Cumpleaños de hoy»: la coordinación (dirección, coordinadores y el superadmin) ve los de todo el
+  # evento, jóvenes y staff; el consejero, los de sus jóvenes, y el coordinador auxiliar o el asistente, los de su rama.
+  # Quien no tiene jóvenes a cargo, o los tiene aún cerrados, no ve ninguno.
+  BIRTHDAYS_SHOWN = 6
+
+  def birthdays_today(today = Date.current)
+    @birthdays_today ||= begin
+      scope = birthday_scope
+      if scope
+        days = [ today.day ]
+        days << 29 if today.month == 2 && today.day == 28 && !today.leap? # quien nació un 29 de febrero
+        scope.where("EXTRACT(MONTH FROM participants.birth_date) = ?", today.month)
+             .where("EXTRACT(DAY FROM participants.birth_date) IN (?)", days)
+             .includes(:company, Participant::AVATAR_PRELOAD)
+             .order(:first_name, :last_name).to_a
+      else
+        []
+      end
+    end
+  end
+
+  # «Avisos recientes», solo para el consejero: lo que dirección mandó (alertas a mano y cambios de la agenda) en las
+  # últimas 24 horas y no borró de su campanita. Los recordatorios, la enfermería y el Conteo ya tienen su lugar.
+  RECENT_NOTICES = 2
+  NOTICES_WINDOW = 24.hours
+
+  def recent_notices
+    @recent_notices ||= if @user&.participant&.consejero?
+      Alert.inbox_for(@user).where(source: %i[manual agenda]).where(created_at: NOTICES_WINDOW.ago..)
+           .recent.limit(RECENT_NOTICES).to_a
+    else
+      []
+    end
+  end
+
   # Modo simple: las tres cifras del inicio de cada rol. Cada una es { label:, value:, sub:, badge:, icon:, tone:, link: };
   # badge es el momento de la cifra («Ahora», «Hoy»), que va en gris junto al icono;
   # link es la página que abre (DashboardHelper#simple_kpi_url), nil si no lleva a ninguna.
@@ -136,6 +171,17 @@ class DashboardFacade
 
     def kpi(label, value, icon, tone, sub: nil, badge: nil, link: nil)
       { label: label, value: value, sub: sub, badge: badge, icon: icon, tone: tone, link: link }
+    end
+
+    def birthday_scope
+      return if @user.nil?
+      return Participant.all if @user.full_access_by_role?
+      return if @user.jovenes_hidden?
+
+      case @user.participant&.rol
+      when "consejero" then counselor_jovenes
+      when "auxiliar", "consejero_asistente" then auxiliar_jovenes
+      end
     end
 
     def counselor_jovenes
