@@ -63,7 +63,7 @@ class NightAttendanceTest < ApplicationSystemTestCase
     assert_text "Reporte modificado"
     assert_selector "[data-night-modify]", text: "Modificar"
     assert NightAttendance.last.mark_for(@pedro).presente?
-    assert_includes Alert.last.body, "Motivo: Pedro volvió a su cuarto"
+    assert_includes Alert.find_by!(title: "Conteo modificado: Compañía 3 (hombres)").body, "Motivo: Pedro volvió a su cuarto"
 
     sign_out
     director = person("Dir", "director")

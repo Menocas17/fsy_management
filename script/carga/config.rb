@@ -10,8 +10,8 @@ module Carga
 
   PANTALLAS = {
     JOVEN => [ "/dashboard", "/participants/myprofile", "/agenda" ],
-    CONSEJERO => [ "/dashboard", "/companies/#{COMPANIA_ID}", "/participants/#{JOVEN_DE_LA_COMPANIA_ID}" ],
-    ADMIN => [ "/dashboard", "/participants", "/companies", "/buscar?q=mar", "/notificaciones" ]
+    CONSEJERO => [ "/dashboard", "/companias/#{COMPANIA_ID}", "/participants/#{JOVEN_DE_LA_COMPANIA_ID}" ],
+    ADMIN => [ "/dashboard", "/participants", "/companias", "/buscar?q=mar", "/notificaciones" ]
   }.freeze
 
   def self.percentil(ordenados, p) = ordenados[((ordenados.size - 1) * p).round]

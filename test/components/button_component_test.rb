@@ -22,10 +22,10 @@ class ButtonComponentTest < ViewComponent::TestCase
   end
 
   test "nav item stays active on nested pages listed in active_paths" do
-    with_request_url "/companies/123" do
-      component = render_inline(ButtonComponent.new(text: "Compañías", url: "/companies", lucide_icon: "building-2", is_nav: true, active_paths: [ "/companies" ]))
+    with_request_url "/companias/123" do
+      component = render_inline(ButtonComponent.new(text: "Compañías", url: "/companias", lucide_icon: "building-2", is_nav: true, active_paths: [ "/companias" ]))
 
-      link = component.css("a[href='/companies']").first
+      link = component.css("a[href='/companias']").first
       assert_equal "page", link["aria-current"]
       assert_includes link["class"], "before:bg-sun"
     end

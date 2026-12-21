@@ -8,7 +8,24 @@ class AuxiliarCompany < ApplicationRecord
   has_many :counselors, through: :companies
   has_many :jovenes, through: :companies, source: :participants
 
-  validates :name, presence: { message: "no puede estar en blanco" }
+  validates :name, presence: { message: "no puede estar en blanco" },
+                   uniqueness: { case_sensitive: false, message: "ya lo tiene otra compañía auxiliar" }
+
+  # Su dirección: /companias-auxiliares/auxiliar-alfa, por su nombre (como Company#to_param, solo para quien puede
+  # ver las compañías; si no, el id).
+  def to_param
+    return super unless name.present? && Company.readable_params?
+
+    name.parameterize
+  end
+
+  def self.from_param(param)
+    param = param.to_s
+    return find(param) if param.match?(Company::UUID)
+    raise ActiveRecord::RecordNotFound, "Couldn't find AuxiliarCompany with '#{param}'" unless Company.readable_params?
+
+    all.find { |auxiliar| auxiliar.name.parameterize == param } || raise(ActiveRecord::RecordNotFound, "Couldn't find AuxiliarCompany with '#{param}'")
+  end
 
   # Los dos coordinadores cuidan de todas las compañías auxiliares: no se eligen por rama.
   scope :coordinated_by, ->(participant) { participant&.coordinador? ? all : none }

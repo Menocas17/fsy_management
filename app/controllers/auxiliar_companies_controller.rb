@@ -103,7 +103,8 @@ class AuxiliarCompaniesController < ApplicationController
     end
 
     def set_auxiliar_company
-      @auxiliar_company = AuxiliarCompany.find(params[:id])
+      @auxiliar_company = AuxiliarCompany.from_param(params[:id])
+      redirect_to_canonical(@auxiliar_company)
     end
 
     def load_auxiliars

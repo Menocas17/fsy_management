@@ -76,7 +76,7 @@ class ParticipantsController < ApplicationController
         when "jovenes" then participants_path
         else dashboard_path
         end
-        redirect_to participant_path(@participant, from: params[:from], return_to: target_return), notice: "Actualizado exitosamente."
+        redirect_to participant_path(@participant, from: params[:from], volver: target_return), notice: "Actualizado exitosamente."
       end
     else
       render :edit, status: :unprocessable_entity

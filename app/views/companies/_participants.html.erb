@@ -15,7 +15,7 @@
         <% participants.each do |participant| %>
           <tr class="border-t border-line-soft" data-participant-row>
             <td class="py-2.5 pr-4">
-              <%= link_to participant_path(participant, return_to: request.fullpath), data: { turbo_frame: "_top" },
+              <%= link_to participant_path(participant, volver: request.fullpath), data: { turbo_frame: "_top" },
                     class: "group flex items-center gap-2.5 min-w-0" do %>
                 <%= render(AvatarComponent.new(participant: participant, size: :sm)) %>
                 <span class="truncate text-body font-semibold text-ink-900 group-hover:underline"><%= participant.full_name %></span>
@@ -34,7 +34,7 @@
   <ul class="<%= layout_split("md:hidden") %> divide-y divide-line-soft">
     <% participants.each do |participant| %>
       <li>
-        <%= link_to participant_path(participant, return_to: request.fullpath), data: { turbo_frame: "_top" },
+        <%= link_to participant_path(participant, volver: request.fullpath), data: { turbo_frame: "_top" },
               class: "flex items-center gap-3 py-2.5" do %>
           <%= render(AvatarComponent.new(participant: participant)) %>
           <span class="min-w-0 flex-1">
