@@ -77,46 +77,42 @@ class DuringEventTest < ActionDispatch::IntegrationTest
 
   # ---------- El inicio en la semana ----------
 
-  test "during the week a counselor's home shows tonight's Conteo and their jóvenes in the infirmary instead of the charts" do
+  test "during the week the counselor's three figures speak of tonight, and the charts stay below" do
     get dashboard_path
 
-    assert_select "[data-tonight-list='#{@company.id}-H']", text: /Compañía 3.*Hombres · .*Pendiente/m do
-      assert_select "a[href=?]", company_night_attendance_path(@company, genero: "H", volver: dashboard_path), text: "Pasar lista"
-    end
-    assert_select "[data-tonight-infirmary-empty]", text: /Ninguno de tus jóvenes/
-    refute_includes response.body, "Jóvenes por estaca"
+    assert_select "[data-simple-kpi=Conteo]", text: /Pendiente.*Conteo.*Esta noche/m
+    assert_select "a[data-simple-kpi=Conteo][href=?]", company_night_attendance_path(@company, genero: "H", volver: dashboard_path)
+    assert_select "[data-simple-kpi=Enfermería]", text: /0.*Enfermería/m
+    assert_includes response.body, "Jóvenes por estaca", "las gráficas siguen, después de las cifras"
+    assert_select "[data-now-next] a[data-now-agenda][href=?]", agenda_path, false # sin actividades no hay «Después»
 
     patch company_night_attendance_path(@company, genero: "H"), params: { marks: { @juan.id => { status: "ausente", absence_reason: "enfermeria" } } }
     InfirmaryVisit.announce(@juan, by: @counselor, reason: "fiebre").start
     get dashboard_path
 
-    assert_select "[data-tonight-list='#{@company.id}-H']", text: /Hombres · .*Enviado a las 21:00 · 1 ausente.*Ver lista/m
-    assert_select "[data-tonight-visit]", { count: 1, text: /Juan.*Desde las 21:00 · Fiebre.*En camino/m }
+    assert_select "[data-simple-kpi=Conteo]", text: /21:00.*Enviado.*1 ausente/m
+    assert_select "[data-simple-kpi=Enfermería]", text: /1.*Enfermería.*1 en camino/m, message: "cuenta también a los que van en camino"
   end
 
-  test "with the jóvenes still closed a counselor keeps the usual home, without names of jóvenes" do
-    InfirmaryVisit.announce(@juan, by: @counselor, reason: "fiebre").start
-    CompanyReveal.close_jovenes!
+  test "«Ver agenda» lives inside «Después»" do
+    Activity.create!(title: "Cena", category: :comida, date: "2027-01-12", start_time: "21:30", end_time: "22:00")
+    Activity.create!(title: "Devocional", category: :comida, date: "2027-01-12", start_time: "22:00", end_time: "22:30")
     get dashboard_path
 
-    assert_select "[data-now]", 1
-    assert_select "[data-tonight]", 0
-    refute_includes response.body, @juan.full_name
+    assert_select "[data-now] a[href=?]", agenda_path, 1
+    assert_select "[data-now-next] a[data-now-agenda][href=?]", agenda_path
   end
 
-  test "an auxiliar whose branch has every counselor gets no list to take, and coordination keeps the charts" do
+  test "an auxiliar with no list to take and coordination keep last night's Conteo figure" do
     auxiliar = person("Aux", "auxiliar", "H")
     @branch.memberships.create!(participant: auxiliar)
     sign_in_as account(auxiliar)
     get dashboard_path
-
-    assert_select "[data-tonight-conteo]", text: /no te toca pasar lista/
-    assert_select "[data-tonight-conteo] a[href=?]", night_attendances_path, text: "Ver el Conteo"
+    assert_select "[data-simple-kpi=Conteo]", text: /Sin pasar/
 
     sign_in_as account(person("Coord", "coordinador", "M"))
     get dashboard_path
-    assert_select "[data-tonight]", 0
-    assert_includes response.body, "Jóvenes por estaca"
+    assert_select "[data-simple-kpi=Conteo]", text: /Sin pasar/
   end
 
   # ---------- La agenda ----------

@@ -148,6 +148,15 @@ module DashboardHelper
     when :staff then staff_participants_path
     when :infirmary then infirmary_visits_path if user.infirmary_viewer? && (user.infirmary_operator? || !user.jovenes_hidden?)
     when :night_attendance then night_attendance_nav_item&.dig(:url)
+    # La lista que esta persona pasa esta noche (si es una sola); con varias, el Conteo.
+    when :my_night_list
+      lists = own_night_attendance_lists
+      if lists.one?
+        company, gender = lists.first
+        company_night_attendance_path(company, genero: gender, volver: dashboard_path)
+      else
+        night_attendance_nav_item&.dig(:url)
+      end
     when :checkins then checkins_path if user.checkin_registrar?
     when :inventories then inventories_path if user.inventory_member?
     when :logistics_areas then logistics_areas_path if user.logistics_areas_manager?

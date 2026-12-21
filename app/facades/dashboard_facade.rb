@@ -16,8 +16,11 @@ class DashboardFacade
   end
 
   # user: quien abre el inicio; con él se arman sus tres cifras del modo simple (simple_kpis).
-  def initialize(user: nil)
+  # night_lists: durante la semana, las listas del Conteo que esta persona pasa esta noche, como
+  # [compañía, género] (Authorization#own_night_attendance_lists). Con ellas la cifra del Conteo habla de esta noche.
+  def initialize(user: nil, night_lists: nil)
     @user = user
+    @night_lists = night_lists
   end
 
   def total_participants
@@ -112,18 +115,6 @@ class DashboardFacade
     @activity_now = Activity.visible_to(@user&.participant).where(starts_at: ..now).where("ends_at > ?", now).order(:starts_at).last
   end
 
-  # Los jóvenes a cargo de un consejero o un auxiliar (o asistente) que están en enfermería o van en camino.
-  def my_infirmary_visits
-    jovenes = case @user&.participant&.rol
-    when "consejero" then counselor_jovenes
-    when "auxiliar", "consejero_asistente" then auxiliar_jovenes
-    end
-    return [] unless jovenes
-
-    @my_infirmary_visits ||= InfirmaryVisit.ongoing.where(participant_id: jovenes.select(:id))
-                                           .includes(participant: Participant::AVATAR_PRELOAD).order(:created_at).to_a
-  end
-
   # Modo simple: las tres cifras del inicio de cada rol. Cada una es { label:, value:, sub:, badge:, icon:, tone:, link: };
   # badge es el momento de la cifra («Ahora», «Hoy»), que va en gris junto al icono;
   # link es la página que abre (DashboardHelper#simple_kpi_url), nil si no lleva a ninguna.
@@ -158,13 +149,33 @@ class DashboardFacade
     # Consejero, auxiliar y coordinación: sus jóvenes, cuántos están en enfermería y la última asistencia.
     def company_kpis(jovenes, label, link)
       present, night = night_attendance_present(jovenes)
+      visits = InfirmaryVisit.ongoing.where(participant_id: jovenes.select(:id)).group(:status).count
+      on_the_way = visits.fetch("en_camino", 0)
       [
         kpi(label, jovenes.count, "users", :green, link: link),
-        kpi("Enfermería", InfirmaryVisit.adentro.where(participant_id: jovenes.select(:id)).count, "heart-pulse", :rose,
-            badge: "Ahora", link: :infirmary),
-        kpi("Conteo", present || "—", "moon-star", :indigo,
+        kpi("Enfermería", visits.values.sum, "heart-pulse", :rose,
+            sub: ("#{on_the_way} en camino" if on_the_way.positive?), badge: "Ahora", link: :infirmary),
+        @night_lists.present? ? tonight_kpi : kpi("Conteo", present || "—", "moon-star", :indigo,
             sub: present ? "de #{jovenes.count} · #{night}" : "Sin pasar", link: :night_attendance)
       ]
+    end
+
+    # La semana del FSY: la cifra del Conteo es la lista (o listas) que esta persona pasa esta noche.
+    def tonight_kpi
+      sent = NightAttendance.where(night_on: NightAttendance.current_night,
+                                   company_id: @night_lists.map { |company, _| company.id }).includes(:marks)
+                            .select { |attendance| @night_lists.any? { |company, gender| company.id == attendance.company_id && gender == attendance.gender } }
+      total = @night_lists.size
+      if sent.size == total
+        absent = sent.sum { |attendance| attendance.marks.count(&:ausente?) }
+        time = sent.map(&:confirmed_at).max.strftime("%H:%M")
+        # La hora va arriba, junto al icono: abajo, en tres columnas, «21:40 · 1 ausente» no cabía.
+        kpi("Conteo", "Enviado", "circle-check", :green, sub: absent.zero? ? "Sin ausentes" : "#{absent} #{absent == 1 ? "ausente" : "ausentes"}",
+            badge: time, link: :my_night_list)
+      else
+        kpi("Conteo", "Pendiente", "moon-star", :amber,
+            sub: total > 1 ? "#{sent.size} de #{total} listas" : "Esta noche", badge: "Hoy", link: :my_night_list)
+      end
     end
 
     # Los presentes de la última noche que ya se pudo pasar (de día, la de anoche; desde las 6 pm, la de hoy),
