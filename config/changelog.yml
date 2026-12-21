@@ -7,6 +7,25 @@
 #   summary: una o dos frases, el cuerpo de la notificación
 #   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app
 #   roles:   opcional; sin roles le llega a todos, con roles solo a esos (participants.rol)
+- id: 2026-12-20-conteo-reporte-enviado
+  date: 2026-12-20
+  title: El conteo enviado queda cerrado
+  summary: Al confirmar el conteo de la noche, el reporte queda enviado y cerrado. Si algo cambió después, se modifica dando el motivo y coordinación y dirección reciben el aviso.
+  changes:
+    - Al tocar «Confirmar asistencia» la lista dice «Reporte enviado», con quién lo envió y a qué hora, y ya no se puede marcar.
+    - Si alguien vuelve o se va después de enviarlo, toca «Modificar», escribe el motivo y corrige la lista; el botón pasa a ser «Enviar corrección».
+    - Al enviar la corrección, coordinación y dirección reciben una alerta con el motivo y cómo quedó la lista.
+    - Si no cambiaste nada, no se envía nada.
+- id: 2026-12-20-buscar-staff-escritorio
+  date: 2026-12-20
+  title: Busca jóvenes y staff desde la barra
+  summary: En la computadora, la barra de búsqueda de arriba ahora también encuentra al staff, y te muestra los resultados mientras escribes.
+  changes:
+    - Escribe al menos dos letras y verás a los jóvenes y al staff que coinciden, cada grupo con cuántos hay.
+    - Toca una persona para abrir su ficha, o «Ver el staff» / «Ver los jóvenes» para la lista completa con esa búsqueda.
+    - Con el teclado, las flechas ↑ ↓ eligen, Enter abre y Esc cierra.
+    - Busca por nombre y apellido juntos, con o sin tildes, también en las listas de Jóvenes y Staff.
+  roles: [ director, coordinador, auxiliar, consejero_asistente, consejero, director_logistica, logistica ]
 - id: 2026-12-13-buscar-en-manuales
   date: 2026-12-13
   title: Busca palabras en los manuales
