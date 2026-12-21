@@ -4,7 +4,7 @@
 <% content_for :eyebrow, @company.name %>
 <%# Cambiar de lista (hombres / mujeres) se mezcla en la página, sin parpadeo ni salto (ver SegmentedToggleComponent). %>
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
-<%# Vuelve a donde se abrió (return_to: el panel o el perfil de la compañía); sin eso, al panel si lo puede ver. %>
+<%# Vuelve a donde se abrió (volver: el panel o el perfil de la compañía); sin eso, al panel si lo puede ver. %>
 <% if can_view_night_attendance? %>
   <% back_to_origin "Conteo", night_attendances_path(noche: @night.iso8601) %>
 <% else %>
@@ -21,7 +21,7 @@
       </div>
     </div>
     <%= render SegmentedToggleComponent.new(label: "Lista de", items: NightAttendance::GENDER_LABELS.map { |gender, label|
-          { text: label, href: company_night_attendance_path(@company, genero: gender, noche: night_param, return_to: params[:return_to].presence),
+          { text: label, href: company_night_attendance_path(@company, genero: gender, noche: night_param, volver: params[:volver].presence),
             active: gender == @gender,
             data: { night_gender: gender } } }) %>
   </div>

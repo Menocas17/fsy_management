@@ -256,8 +256,8 @@ module NavigationHelper
     end
   end
 
-  # Volver a donde se vino (return_to), con el nombre de esa página: desde el organigrama dice «Organigrama»,
-  # no «Compañías». Sin return_to, o si no se reconoce la página, quedan el destino y el nombre de siempre.
+  # Volver a donde se vino (volver), con el nombre de esa página: desde el organigrama dice «Organigrama»,
+  # no «Compañías». Sin volver, o si no se reconoce la página, quedan el destino y el nombre de siempre.
   def back_to_origin(label, fallback)
     url = safe_return_to(fallback)
     back_to(url == fallback ? label : (page_label_for(url) || label), url)
@@ -274,7 +274,7 @@ module NavigationHelper
     extra = [ [ overview_companies_path, "Vista general" ], [ auxiliar_companies_path, "Compañías auxiliares" ],
               [ agenda_trainings_path, "Capacitaciones" ],
               [ room_plan_path, "Ordenar cuartos" ], [ hallways_path, "Configurar hotel" ] ]
-    # La dirección más larga que coincida gana: /companies/overview antes que /companies.
+    # La dirección más larga que coincida gana: /companias/vista-general antes que /companias.
     (extra + named).sort_by { |route, _| -route.length }.find { |route, _| path == route || path.start_with?("#{route}/") }&.last
   rescue URI::InvalidURIError
     nil
@@ -282,8 +282,8 @@ module NavigationHelper
 
   RECORD_PAGES = {
     "participants" => ->(id) { Participant.find_by(id: id)&.first_name },
-    "companies" => ->(id) { Company.find_by(id: id)&.name },
-    "auxiliar_companies" => ->(id) { AuxiliarCompany.find_by(id: id)&.name },
+    "companies" => ->(param) { Company.from_param(param).name rescue nil },
+    "auxiliar_companies" => ->(param) { AuxiliarCompany.from_param(param).name rescue nil },
     "logistics_areas" => ->(id) { LogisticsArea.find_by(id: id)&.name },
     "trainings" => ->(id) { Training.find_by(id: id)&.name },
     "inventories" => ->(id) { Inventory.find_by(id: id)&.name },
@@ -303,7 +303,7 @@ module NavigationHelper
   end
 
   # La ficha de un participante vuelve a donde se abrió: la lista de jóvenes o de staff, o el escáner
-  # (registro o lector del panel), con return_to diciendo exactamente cuál.
+  # (registro o lector del panel), con volver diciendo exactamente cuál.
   def participants_back
     if params[:from] == "escaner"
       back_to "Escáner", safe_return_to(checkins_path)

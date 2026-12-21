@@ -60,15 +60,14 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_equal "Reporte modificado. Se avisó a coordinación y dirección.", flash[:notice]
     assert NightAttendance.last.mark_for(@juan).ausente?
-    alert = Alert.last
-    assert_equal "Conteo modificado: Compañía 3 (hombres)", alert.title
+    alert = Alert.find_by!(title: "Conteo modificado: Compañía 3 (hombres)")
     assert_equal %w[coordinador director], alert.target_roles
     assert alert.audience_por_roles?
     assert_includes alert.body, "Carlos Prueba modificó el conteo de Compañía 3 (hombres)."
     assert_includes alert.body, "Motivo: Sus papás lo recogieron"
     assert_includes alert.body, "Ausentes: Juan"
     assert_equal "Corrigió el conteo de Compañía 3 (hombres): 0 presentes y 1 ausente. Motivo: Sus papás lo recogieron",
-                 AuditLog.asistencia.last.summary
+                 AuditLog.asistencia.find_by!(action: "updated").summary
   end
 
   test "modifying without changing anything saves nothing nor alerts" do
@@ -180,12 +179,12 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
     sign_in_as account(@director)
     panel = night_attendances_path(noche: "2027-01-11")
 
-    get company_path(@company, return_to: panel)
+    get company_path(@company, volver: panel)
     assert_select "a[title='Volver a Conteo'][href='#{panel}']"
     assert_select "a", text: /Gafetes/, count: 0
     assert_select "a[href^='#{company_night_attendance_path(@company)}']", text: /Conteo/
 
-    get company_night_attendance_path(@company, genero: "H", return_to: panel)
+    get company_night_attendance_path(@company, genero: "H", volver: panel)
     assert_select "a[title='Volver a Conteo'][href='#{panel}']"
   end
 

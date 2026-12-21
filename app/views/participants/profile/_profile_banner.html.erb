@@ -45,7 +45,7 @@
           Código QR
         </button>
         <% if can_edit %>
-          <%= link_to edit_participant_path(participant, from: edit_from, return_to: request.fullpath),
+          <%= link_to edit_participant_path(participant, from: edit_from, volver: request.fullpath),
                 class: button_classes(:primary, extra: "whitespace-nowrap") do %>
             <%= icon "square-pen", class: "w-4 h-4" %>
             Editar

@@ -38,7 +38,7 @@ class NightAttendancesController < ApplicationController
     # Un reporte ya enviado solo se modifica con su motivo, que reciben coordinación y dirección.
     reason = params[:modification_reason].to_s.squish
     unless first_time || reason.present?
-      return redirect_to company_night_attendance_path(@company, genero: @gender, return_to: params[:return_to].presence),
+      return redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence),
                          alert: "Para modificar el reporte escribe el motivo."
     end
     reason = reason.truncate(NightAttendance::MODIFICATION_REASON_MAX)
@@ -47,12 +47,12 @@ class NightAttendancesController < ApplicationController
     return if performed?
 
     if recorded && @attendance.unchanged?
-      redirect_to company_night_attendance_path(@company, genero: @gender, return_to: params[:return_to].presence),
+      redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence),
                   notice: "No cambiaste nada: el reporte sigue como se envió."
     elsif recorded
       record_audit!(category: :asistencia, action: first_time ? "created" : "updated", target: @company, summary: audit_summary(first_time, reason))
       NightAttendanceNotifier.correction(@attendance, reason: reason, by: @attendance.taken_by_name) unless first_time
-      redirect_to company_night_attendance_path(@company, genero: @gender, return_to: params[:return_to].presence),
+      redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence),
                   notice: first_time ? "Reporte enviado." : "Reporte modificado. Se avisó a coordinación y dirección."
     else
       @jovenes = NightAttendance.expected(@company, @gender).to_a
@@ -91,7 +91,9 @@ class NightAttendancesController < ApplicationController
     end
 
     def set_company
-      @company = Company.find(params[:company_id])
+      @company = Company.from_param(params[:company_id])
+      return if redirect_to_canonical(@company, :company_id)
+
       redirect_to dashboard_path, alert: "No tienes acceso al conteo de esta compañía" unless can_open_night_attendance?(@company)
     end
 

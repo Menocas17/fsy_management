@@ -12,7 +12,7 @@
     <% if scan_training || can_manage_agenda? %>
       <div class="grid grid-flow-col auto-cols-fr sm:flex sm:items-center gap-2" data-training-actions>
         <% if scan_training %>
-          <%= link_to checkins_path(training_id: scan_training.id, return_to: request.fullpath),
+          <%= link_to checkins_path(training_id: scan_training.id, volver: request.fullpath),
                 class: button_classes(:secondary, extra: "max-sm:px-3"), aria: { label: "Escanear asistencia" } do %>
             <%= icon "scan-qr-code", class: "w-4 h-4" %>
             <span class="sm:hidden">Escanear</span><span class="max-sm:hidden">Escanear asistencia</span>
@@ -77,7 +77,7 @@
             <tr class="group border-b border-line dark:border-line-soft last:border-b-0 hover:bg-canvas dark:hover:bg-muted/40" data-staff-row="<%= person.id %>">
               <%# El nombre queda fijo al desplazar la tabla de lado en el teléfono: si no, se pierde de quién es cada fila. %>
               <td class="px-4 py-3 sticky left-0 z-[1] bg-surface group-hover:bg-canvas dark:group-hover:bg-muted">
-                <%= link_to person.full_name, participant_path(person, from: "staff", return_to: return_here),
+                <%= link_to person.full_name, participant_path(person, from: "staff", volver: return_here),
                       class: "text-body font-bold text-ink-900 hover:underline" %>
               </td>
               <td class="px-4 py-3 text-label font-medium text-ink-700">

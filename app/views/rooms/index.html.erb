@@ -83,7 +83,7 @@
               <% if people.any? %>
                 <div class="flex flex-wrap gap-1.5">
                   <% people.first(40).each do |person| %>
-                    <%= link_to person.full_name, participant_path(person, return_to: rooms_path),
+                    <%= link_to person.full_name, participant_path(person, volver: rooms_path),
                           class: "inline-flex items-center h-7 px-2.5 rounded-full text-label font-semibold #{Tones.tint(RoomsHelper::GENDER_TONES[gender])} hover:brightness-95 transition" %>
                   <% end %>
                   <% if people.size > 40 %>
