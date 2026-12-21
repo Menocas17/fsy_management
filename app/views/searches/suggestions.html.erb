@@ -1,0 +1,39 @@
+<%# El menú de la barra de búsqueda del escritorio (desktop_search_controller): jóvenes y staff que coinciden.
+    Los enlaces salen del marco (_top); las filas son las opciones que se recorren con ↑ ↓. %>
+<%= turbo_frame_tag "desktop_search_suggestions" do %>
+  <% if @groups.any? %>
+    <div class="p-1.5" data-desktop-search-results>
+      <% if @groups.sum { |group| group[3] }.zero? %>
+        <p class="px-3 py-4 text-body text-ink-500 text-center" data-desktop-search-empty>Nadie coincide con «<%= @query %>».</p>
+      <% end %>
+      <% @groups.reject { |group| group[3].zero? }.each_with_index do |(kind, label, records, total, url), index| %>
+        <section data-desktop-search-group="<%= kind %>" class="<%= "mt-1 pt-1 border-t border-line-soft" if index.positive? %>">
+          <h2 class="flex justify-between px-2.5 pt-2 pb-1 text-meta font-bold tracking-[.07em] uppercase text-ink-500">
+            <span><%= label %></span><span class="tabular-nums"><%= total %></span>
+          </h2>
+          <% preload_thumbs(records).each do |participant| %>
+            <% row = search_row("personas", participant) %>
+            <%= link_to row[:url], id: "desktop-search-option-#{participant.id}", role: "option", aria: { selected: false },
+                  data: { turbo_frame: "_top", desktop_search_target: "option" },
+                  class: "flex items-center gap-2.5 px-2.5 py-2 rounded-tile hover:bg-muted aria-selected:bg-primary-500/10 focus:outline-none" do %>
+              <%= render AvatarComponent.new(participant: participant) %>
+              <span class="min-w-0 flex-1">
+                <span class="block text-body font-bold text-ink-900 truncate"><%= row[:title] %></span>
+                <span class="block text-label font-medium text-ink-500 truncate"><%= row[:meta] %></span>
+              </span>
+              <%= render ChipComponent.new(label: row[:chip][0], tone: row[:chip][1]) %>
+            <% end %>
+          <% end %>
+          <%= link_to url, id: "desktop-search-all-#{kind}", role: "option", aria: { selected: false }, data: { turbo_frame: "_top", desktop_search_target: "option", desktop_search_all: kind },
+                class: "flex items-center gap-1 px-2.5 py-2 rounded-tile text-label font-bold text-primary-600 dark:text-primary-300 hover:bg-muted aria-selected:bg-primary-500/10 focus:outline-none" do %>
+            <%= kind == "staff" ? "Ver el staff" : "Ver los jóvenes" %> con «<%= @query %>»
+            <%= icon "arrow-right", class: "w-3.5 h-3.5" %>
+          <% end %>
+        </section>
+      <% end %>
+      <p class="mt-1 px-2.5 pt-2 pb-1 border-t border-line-soft flex gap-3.5 text-meta font-semibold text-ink-500" aria-hidden="true">
+        <span>↑ ↓ para moverte</span><span>Enter abre</span><span>Esc cierra</span>
+      </p>
+    </div>
+  <% end %>
+<% end %>
