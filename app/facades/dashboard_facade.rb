@@ -75,24 +75,29 @@ class DashboardFacade
   # «Preparación del evento»: lo que falta antes de que empiece, por grupo. Cada fila es [clave, cuántas]; las
   # claves de jóvenes y staff son las de Participant.by_pending (con ellas la fila abre la lista ya filtrada).
   # Las compañías llevan los ids de las que no tienen consejero («H») o consejera («M»), por número.
-  def event_readiness
-    @event_readiness ||= global(:event_readiness) do
-      jovenes = Participant.jovenes
-      staff = Participant.staff
-      counselors = Membership.consejero.where(associable_type: "Company").pluck(:associable_id, :gender)
-                             .group_by(&:first).transform_values { |rows| rows.map(&:last) }
-      companies = Company.order(:number).pluck(:id)
-      missing = ->(gender) { companies.reject { |id| counselors.fetch(id, []).include?(Participant.genders[gender]) } }
-
-      {
-        jovenes: %w[sin_compania sin_cuarto].map { |key| [ key, jovenes.by_pending(key).count ] },
-        fichas: %w[sin_emergencia sin_nacimiento sin_talla].map { |key| [ key, jovenes.by_pending(key).count ] },
-        staff: %w[sin_cuenta sin_entrar].map { |key| [ key, staff.by_pending(key).count ] },
-        companies: { "H" => missing.("H"), "M" => missing.("M") },
-        companies_total: companies.size
-      }
-    end
+  # fresh: la página del detalle la cuenta al momento (quien acaba de resolver algo lo ve ya); el resumen del
+  # inicio usa la de hace unos segundos, como las demás cifras del evento.
+  def event_readiness(fresh: false)
+    @event_readiness ||= fresh ? build_event_readiness : global(:event_readiness) { build_event_readiness }
   end
+
+  def build_event_readiness
+    jovenes = Participant.jovenes
+    staff = Participant.staff
+    counselors = Membership.consejero.where(associable_type: "Company").pluck(:associable_id, :gender)
+                           .group_by(&:first).transform_values { |rows| rows.map(&:last) }
+    companies = Company.order(:number).pluck(:id)
+    missing = ->(gender) { companies.reject { |id| counselors.fetch(id, []).include?(Participant.genders[gender]) } }
+
+    {
+      jovenes: %w[sin_compania sin_cuarto].map { |key| [ key, jovenes.by_pending(key).count ] },
+      fichas: %w[sin_emergencia sin_nacimiento sin_talla].map { |key| [ key, jovenes.by_pending(key).count ] },
+      staff: %w[sin_cuenta sin_entrar].map { |key| [ key, staff.by_pending(key).count ] },
+      companies: { "H" => missing.("H"), "M" => missing.("M") },
+      companies_total: companies.size
+    }
+  end
+  private :build_event_readiness
 
   # Lo que sigue en la agenda: durante el evento son las dos próximas del día.
   def next_activities(limit = 2)

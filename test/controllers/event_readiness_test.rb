@@ -1,6 +1,6 @@
 require "test_helper"
 
-# «Preparación del evento» en el inicio y los filtros «Pendientes» a los que lleva.
+# «Preparación del evento»: el resumen del inicio, la página del detalle y los filtros «Pendientes» a los que lleva.
 class EventReadinessTest < ActionDispatch::IntegrationTest
   BEFORE_EVENT = Time.zone.local(2026, 12, 20, 10)
 
@@ -17,14 +17,29 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
     person
   end
 
-  test "the event's coordination sees what's missing, each row opening the filtered list" do
+  test "the home shows only the summary, each group opening its part of the detail" do
+    @juan.update_columns(room: nil, contact_info: {})
+    sign_in_as(users(:one))
+
+    travel_to(BEFORE_EVENT) { get dashboard_path }
+
+    assert_select "[data-event-readiness]" do
+      assert_select "a[data-readiness-detail][href=?]", event_readiness_path, text: /por resolver/
+      assert_select "a[data-readiness-group='jovenes'][href=?]", event_readiness_path(anchor: "preparacion-jovenes"), text: /1 sin compañía/
+      assert_select "a[data-readiness-group='fichas']", text: /1 sin contacto de emergencia/
+      assert_select "[data-readiness-row]", 0
+    end
+  end
+
+  test "the detail page lists what's missing, each row opening the filtered list" do
     @juan.update_columns(room: nil, birth_date: nil, contact_info: {})
     company = Company.create!(number: 4)
     Membership.create!(associable: company, participant: @maria, role: :consejero)
     sign_in_as(users(:one))
 
-    travel_to(BEFORE_EVENT) { get dashboard_path }
+    get event_readiness_path
 
+    assert_response :success
     assert_select "[data-event-readiness]" do
       assert_select "[data-readiness-row='sin_compania'][data-readiness-count='1'] a[href=?]", participants_path(pendiente: "sin_compania")
       assert_select "[data-readiness-row='sin_cuarto'][data-readiness-count='1']"
@@ -45,11 +60,15 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
       sign_in_with_role(rol, "prep#{index}@fsy.com")
       travel_to(BEFORE_EVENT) { get dashboard_path }
       assert_select "[data-event-readiness]", 1, "#{rol} should see it"
+      get event_readiness_path
+      assert_response :success
     end
 
     sign_in_as(User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: @maria))
     travel_to(BEFORE_EVENT) { get dashboard_path }
     assert_select "[data-event-readiness]", 0
+    get event_readiness_path
+    assert_redirected_to dashboard_path
   end
 
   test "it leaves the home once the week is over" do
@@ -64,7 +83,7 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
     company = Company.create!(number: 5)
     sign_in_with_role(:director_logistica, "logi@fsy.com")
 
-    travel_to(BEFORE_EVENT) { get dashboard_path }
+    get event_readiness_path
     assert_select "[data-readiness-row='sin_compania'][data-readiness-count='1']"
     assert_select "[data-readiness-row='sin_compania'] a", 0
     assert_select "[data-readiness-row='consejero_H'][data-readiness-count='1']"

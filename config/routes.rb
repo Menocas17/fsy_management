@@ -65,6 +65,8 @@ Rails.application.routes.draw do
   # Lector general del panel: un gafete abre la ficha de la persona; un artículo, su ficha de inventario.
   # La búsqueda de toda la app (botón central de la barra inferior del modo simple).
   get "buscar" => "searches#show", as: :search
+  # Preparación del evento: el detalle de lo que falta (en el inicio va el resumen).
+  get "preparacion" => "event_readiness#show", as: :event_readiness
   # Lo que muestra la barra de búsqueda del escritorio mientras se escribe: jóvenes y staff.
   get "buscar/sugerencias" => "searches#suggestions", as: :search_suggestions
   # El tutorial: empezarlo (manda la alerta de práctica y devuelve los pasos) y terminarlo o saltarlo.

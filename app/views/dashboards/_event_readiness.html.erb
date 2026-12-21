@@ -1,97 +1,53 @@
 <%#
-  «Preparación del evento»: lo que falta antes de que empiece, solo para la coordinación del evento
-  (can_view_event_readiness?). Cada pendiente abre la lista ya filtrada (?pendiente=…); lo que la persona todavía
-  no puede abrir (los jóvenes o las compañías cerrados, CompanyReveal) se cuenta igual, pero sin enlace.
+  Preparación del evento en el inicio: solo el resumen, del alto de «Próximas fechas». Un mosaico por grupo dice
+  si queda algo y qué (en la computadora, la cifra de su primer pendiente; en el teléfono, cuántos pendientes
+  tiene, para que los cuatro quepan en dos filas cortas); el detalle, con la lista de cada uno, está en
+  /preparacion (EventReadinessController). Solo la coordinación del evento (can_view_event_readiness?).
   readiness: DashboardFacade#event_readiness.
 %>
 <%
-  jovenes_open = !Current.user.jovenes_hidden?
-  companies_open = !Current.user.company_hidden?
   labels = Participant::JOVEN_PENDING_FILTERS.merge(Participant::STAFF_PENDING_FILTERS)
-  icons = { "sin_compania" => "building-2", "sin_cuarto" => "bed-double", "sin_emergencia" => "phone-call",
-            "sin_nacimiento" => "cake", "sin_talla" => "shirt", "sin_cuenta" => "key-round", "sin_entrar" => "log-in" }
-  row = ->(key, count, url) { { key: key, label: labels.fetch(key), icon: icons.fetch(key), count: count, url: (url if count.positive?) } }
-
+            .transform_values { |label| label.sub(/\A\p{Lu}/, &:downcase) }
+  pending_of = ->(rows) { rows.select { |_, count| count.positive? }.map { |key, count| "#{count} #{labels.fetch(key)}" } }
   missing = readiness[:companies]
-  missing_ids = missing.values.flatten.uniq
-  # Una sola consulta para nombrar las compañías incompletas (y armar su dirección); nada si están cerradas.
-  companies = companies_open && missing_ids.any? ? Company.where(id: missing_ids).index_by(&:id) : {}
-
   groups = [
-    { title: "Jóvenes", icon: "users", tone: :green,
-      rows: readiness[:jovenes].map { |key, count| row.(key, count, (participants_path(pendiente: key) if jovenes_open)) } },
-    { title: "Fichas de los jóvenes", icon: "id-card", tone: :blue,
-      rows: readiness[:fichas].map { |key, count| row.(key, count, (participants_path(pendiente: key) if jovenes_open)) } },
-    { title: "Cuentas del staff", icon: "user-check", tone: :indigo,
-      rows: readiness[:staff].map { |key, count| row.(key, count, staff_participants_path(pendiente: key)) } },
-    { title: "Consejeros por compañía", icon: "building-2", tone: :amber, companies: true,
-      rows: [ [ "H", "Sin consejero (hombre)" ], [ "M", "Sin consejera (mujer)" ] ].map do |gender, label|
-        { key: "consejero_#{gender}", label: label, icon: (gender == "H" ? "user" : "user-round"), count: missing[gender].size,
-          url: nil, companies: missing[gender].filter_map { |id| companies[id] } }
-      end }
+    { id: "jovenes", title: "Jóvenes", icon: "users", tone: :green, pending: pending_of.(readiness[:jovenes]) },
+    { id: "fichas", title: "Fichas", icon: "id-card", tone: :blue, pending: pending_of.(readiness[:fichas]) },
+    { id: "cuentas", title: "Cuentas del staff", short: "Cuentas", icon: "user-check", tone: :indigo, pending: pending_of.(readiness[:staff]) },
+    { id: "consejeros", title: "Consejeros", icon: "building-2", tone: :amber,
+      pending: [ ("#{missing["H"].size} sin consejero" if missing["H"].any?), ("#{missing["M"].size} sin consejera" if missing["M"].any?) ].compact }
   ]
-  pending = groups.sum { |group| group[:rows].count { |item| item[:count].positive? } }
+  total = groups.sum { |group| group[:pending].size }
 %>
-<section class="<%= card_classes("p-5 md:p-6") %>" data-event-readiness>
+<section class="<%= card_classes("p-5 md:p-6") %>" data-event-readiness data-readiness-total="<%= total %>">
   <%= section_heading "Preparación del evento", "list-checks", tone: :amber do %>
-    <% if pending.zero? %>
-      <%= render ChipComponent.new(label: "Todo listo", tone: :green, icon: "circle-check", data: { readiness_total: 0 }) %>
-    <% else %>
-      <%= render ChipComponent.new(label: "#{pending} por resolver", tone: :amber, data: { readiness_total: pending }) %>
+    <%# En el teléfono no cabe junto al título: ahí lo dicen los mosaicos, que también abren el detalle. %>
+    <%= link_to event_readiness_path, class: "max-md:hidden shrink-0 text-label font-bold text-primary-600 dark:text-primary-300 hover:underline", data: { readiness_detail: true } do %>
+      <%= total.zero? ? "Ver detalle ›" : "#{total} por resolver ›" %>
     <% end %>
   <% end %>
-  <p class="-mt-2 mb-4 text-label font-medium text-ink-500">
-    Lo que falta antes del <%= SpanishDates.long(Rails.configuration.x.event_start_on, capitalize: false) %>. Toca un pendiente para ver quiénes son.
-  </p>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
     <% groups.each do |group| %>
-      <div class="rounded-tile bg-sunken p-4" data-readiness-group="<%= group[:title] %>">
-        <div class="flex items-center gap-2.5 mb-2">
-          <%= render IconTileComponent.new(icon: group[:icon], tone: group[:tone]) %>
-          <h3 class="text-body font-bold text-ink-900"><%= group[:title] %></h3>
-        </div>
-        <ul class="divide-y divide-line-soft">
-          <% group[:rows].each do |item| %>
-            <%
-              done = item[:count].zero?
-              body = capture do %>
-                <span class="flex items-center gap-2.5 min-w-0">
-                  <%= icon item[:icon], class: "size-4 shrink-0 #{done ? "text-ink-300" : "text-ink-500"}" %>
-                  <span class="text-body font-semibold <%= done ? "text-ink-500" : "text-ink-900" %>"><%= item[:label] %></span>
-                </span>
-                <span class="flex items-center gap-1.5 shrink-0">
-                  <% if done %>
-                    <%= render ChipComponent.new(label: "Listo", tone: :green, icon: "check") %>
-                  <% else %>
-                    <%= render ChipComponent.new(label: number_with_delimiter(item[:count]), tone: :amber) %>
-                    <%= icon "chevron-right", class: "size-4 text-ink-300" if item[:url] %>
-                  <% end %>
-                </span>
-              <% end
-              row_classes = "flex items-center justify-between gap-3 py-2.5 -mx-2 px-2 rounded-inner"
-            %>
-            <li data-readiness-row="<%= item[:key] %>" data-readiness-count="<%= item[:count] %>">
-              <% if item[:url] %>
-                <%= link_to item[:url], class: "#{row_classes} hover:bg-line-soft/70 transition-colors" do %><%= body %><% end %>
-              <% else %>
-                <div class="<%= row_classes %>"><%= body %></div>
-              <% end %>
-              <%# Las compañías incompletas, una por una, para entrar a asignarle quien le falta. %>
-              <% if item[:companies].present? %>
-                <div class="flex flex-wrap gap-1.5 pb-2.5" data-readiness-companies="<%= item[:key] %>">
-                  <% item[:companies].first(8).each do |company| %>
-                    <%= link_to company.name, company_path(company), class: "inline-flex items-center h-7 px-2.5 rounded-full bg-surface border border-line text-label font-bold text-ink-700 hover:border-primary-500 hover:text-primary-700 dark:hover:text-primary-100 transition" %>
-                  <% end %>
-                  <% if item[:companies].size > 8 %>
-                    <%= link_to "y #{item[:companies].size - 8} más", companies_path, class: "inline-flex items-center h-7 px-2 text-label font-bold text-primary-600 dark:text-primary-300 hover:underline" %>
-                  <% end %>
-                </div>
-              <% end %>
-            </li>
+      <% done = group[:pending].empty? %>
+      <%= link_to event_readiness_path(anchor: "preparacion-#{group[:id]}"), data: { readiness_group: group[:id] },
+            class: "flex items-start gap-3 min-w-0 rounded-tile bg-sunken px-3.5 py-3 md:p-3.5 hover:bg-line-soft/70 transition-colors" do %>
+        <%= render IconTileComponent.new(icon: done ? "circle-check" : group[:icon], tone: done ? :green : group[:tone], classes: "max-md:hidden") %>
+        <span class="min-w-0 flex-1">
+          <span class="block text-meta font-bold tracking-[.07em] uppercase text-ink-500 truncate">
+            <span class="md:hidden"><%= group[:short] || group[:title] %></span><span class="max-md:hidden"><%= group[:title] %></span>
+          </span>
+          <% if done %>
+            <span class="flex items-center gap-1 mt-0.5 text-body font-extrabold text-cat-green-ink"><%= icon "check", class: "size-4 md:hidden" %>Listo</span>
+          <% else %>
+            <span class="md:hidden block mt-0.5 text-body font-extrabold text-cat-amber-ink"><%= pluralize(group[:pending].size, "pendiente") %></span>
+            <span class="max-md:hidden block mt-0.5 text-body font-extrabold leading-snug text-ink-900 line-clamp-2"><%= group[:pending].first %></span>
+            <% if group[:pending].size > 1 %>
+              <span class="max-md:hidden block text-label font-semibold text-ink-500 truncate">y <%= group[:pending].size - 1 %> más</span>
+            <% end %>
           <% end %>
-        </ul>
-      </div>
+        </span>
+      <% end %>
     <% end %>
   </div>
 </section>
