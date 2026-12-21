@@ -35,6 +35,72 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-night-toggle]", 0 # la de las mujeres de su compañía la ve, pero no la pasa
   end
 
+  test "a sent report is locked, and modifying it needs a reason that coordination and direction receive" do
+    sign_in_as account(@counselor)
+    patch company_night_attendance_path(@company, genero: "H"), params: { marks: { @juan.id => { status: "presente" } } }
+    assert_equal "Reporte enviado.", flash[:notice]
+
+    get company_night_attendance_path(@company, genero: "H")
+    assert_select "[data-night-status=confirmada]", text: /Reporte enviado/
+    assert_select "form[data-night-locked] fieldset[disabled] [data-night-toggle]"
+    assert_select "[data-night-falta][hidden]"
+    assert_select "button[type=submit][hidden]", text: /Enviar corrección/
+    assert_select "[data-night-modify]:not([hidden])", text: /Modificar/
+    assert_select "dialog textarea[name=modification_reason]"
+
+    absent = { marks: { @juan.id => { status: "ausente", absence_reason: "otro", absence_detail: "Con sus papás" } } }
+    assert_no_difference -> { Alert.count } do
+      patch company_night_attendance_path(@company, genero: "H"), params: absent
+    end
+    assert_equal "Para modificar el reporte escribe el motivo.", flash[:alert]
+    assert NightAttendance.last.mark_for(@juan).presente?
+
+    assert_difference -> { Alert.count }, 1 do
+      patch company_night_attendance_path(@company, genero: "H"), params: absent.merge(modification_reason: "  Sus papás lo recogieron  ")
+    end
+    assert_equal "Reporte modificado. Se avisó a coordinación y dirección.", flash[:notice]
+    assert NightAttendance.last.mark_for(@juan).ausente?
+    alert = Alert.last
+    assert_equal "Conteo modificado: Compañía 3 (hombres)", alert.title
+    assert_equal %w[coordinador director], alert.target_roles
+    assert alert.audience_por_roles?
+    assert_includes alert.body, "Carlos Prueba modificó el conteo de Compañía 3 (hombres)."
+    assert_includes alert.body, "Motivo: Sus papás lo recogieron"
+    assert_includes alert.body, "Ausentes: Juan"
+    assert_equal "Corrigió el conteo de Compañía 3 (hombres): 0 presentes y 1 ausente. Motivo: Sus papás lo recogieron",
+                 AuditLog.asistencia.last.summary
+  end
+
+  test "modifying without changing anything saves nothing nor alerts" do
+    sign_in_as account(@counselor)
+    patch company_night_attendance_path(@company, genero: "H"), params: { marks: { @juan.id => { status: "presente" } } }
+    sent_at = NightAttendance.last.confirmed_at
+
+    travel 5.minutes
+    assert_no_difference [ "Alert.count", "AuditLog.count" ] do
+      patch company_night_attendance_path(@company, genero: "H"),
+            params: { modification_reason: "Revisé", marks: { @juan.id => { status: "presente" } } }
+    end
+    assert_equal "No cambiaste nada: el reporte sigue como se envió.", flash[:notice]
+    assert_equal sent_at, NightAttendance.last.confirmed_at
+  end
+
+  test "an invalid modification comes back open with its reason" do
+    sign_in_as account(@counselor)
+    patch company_night_attendance_path(@company, genero: "H"), params: { marks: { @juan.id => { status: "presente" } } }
+
+    assert_no_difference -> { Alert.count } do
+      patch company_night_attendance_path(@company, genero: "H"),
+            params: { modification_reason: "Se fue", marks: { @juan.id => { status: "ausente", absence_reason: "otro" } } }
+    end
+    assert_response :unprocessable_entity
+    assert_select "form[data-night-locked]", 0
+    assert_select "fieldset:not([disabled]) [data-night-toggle]"
+    assert_select "[data-night-modifying]:not([hidden])", text: /Se fue/
+    assert_select "textarea[name=modification_reason]", text: "Se fue"
+    assert NightAttendance.last.mark_for(@juan).presente?
+  end
+
   test "a counselor can't open another company nor the panel" do
     sign_in_as account(@counselor)
 

@@ -39,9 +39,9 @@
     <%= render IconTileComponent.new(icon: confirmed ? "circle-check" : "clock", tone: confirmed ? :green : :amber) %>
     <div class="min-w-0">
       <% if confirmed %>
-        <p class="text-body font-bold text-ink-900">Asistencia confirmada</p>
+        <p class="text-body font-bold text-ink-900">Reporte enviado</p>
         <p class="text-label font-semibold text-ink-700">
-          La pasó <%= @attendance.taken_by_name %> a las <%= @attendance.confirmed_at.strftime("%H:%M") %>.
+          Lo envió <%= @attendance.taken_by_name %> a las <%= @attendance.confirmed_at.strftime("%H:%M") %>.<%= " La lista quedó cerrada." if @editable && window == :abierta %>
         </p>
       <% elsif window == :cerrada %>
         <p class="text-body font-bold text-ink-900">No se pasó</p>
