@@ -18,7 +18,7 @@ const MODE_KEY = 'fsy:mapa-hotel:modo';
 
 export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
-    'search', 'searchBox', 'results', 'modeButton', 'legend'];
+    'search', 'searchBox', 'results', 'modeButton', 'legend', 'stage'];
   static values = { full: Array, rooms: Array, focus: String, persona: String, roomUrl: String, searchUrl: String };
 
   connect() {
@@ -37,6 +37,7 @@ export default class extends Controller {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.viewportTarget);
     this.applyMode(this.storedMode());
+    if (this.sheetCovers) this.enterFullscreen();
 
     const focus = this.focusValue && this.roomNode(this.focusValue);
     if (focus) {
@@ -48,6 +49,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.exitFullscreen();
     cancelAnimationFrame(this.frameRequest);
     clearTimeout(this.searchTimer);
     this.resizeObserver?.disconnect();
@@ -186,13 +188,56 @@ export default class extends Controller {
   // posible entre ella y la hoja.
   reveal(behavior = 'smooth') {
     this.revealedTop = null;
-    if (!this.sheetCovers) return;
+    if (!this.sheetCovers || this.fullscreen) return;
 
     const top = this.viewportTarget.getBoundingClientRect().top;
     if (Math.abs(top - HEADER_GAP) < 24) return;
 
     this.revealedTop = HEADER_GAP;
     this.viewportTarget.scrollIntoView({ behavior: this.reducedMotion ? 'auto' : behavior, block: 'start' });
+  }
+
+  // ── Pantalla completa (teléfono), como la cámara de Registro ──
+  // Una capa fija sobre todo (.hotel-map-stage[data-fullscreen]). «Atrás» en Android cierra primero la hoja del
+  // cuarto y después la pantalla completa, con un CloseWatcher: una entrada propia en el historial no sirve,
+  // porque al volver de ella Turbo recargaba la página.
+  expand() {
+    this.enterFullscreen();
+  }
+
+  collapse() {
+    this.exitFullscreen();
+    this.viewportTarget.scrollIntoView({ behavior: 'auto', block: 'center' });
+  }
+
+  enterFullscreen() {
+    if (this.fullscreen || !this.hasStageTarget) return;
+    this.fullscreen = true;
+    this.stageTarget.dataset.fullscreen = '';
+    this.watchClose();
+  }
+
+  exitFullscreen() {
+    if (!this.fullscreen) return;
+    this.fullscreen = false;
+    delete this.stageTarget.dataset.fullscreen;
+    this.closeWatcher?.destroy();
+    this.closeWatcher = null;
+  }
+
+  watchClose() {
+    if (!window.CloseWatcher) return;
+    this.closeWatcher?.destroy();
+    this.closeWatcher = new CloseWatcher();
+    this.closeWatcher.addEventListener('close', () => {
+      this.closeWatcher = null;
+      if (this.panelTarget.hasAttribute('data-open')) {
+        this.closePanel();
+        if (this.fullscreen) this.watchClose();
+      } else {
+        this.collapse();
+      }
+    });
   }
 
   get sheetCovers() {

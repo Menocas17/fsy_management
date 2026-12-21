@@ -29,8 +29,8 @@
        data-hotel-map-room-url-value="<%= room_map_room_path("__ID__") %>"
        data-hotel-map-search-url-value="<%= room_map_search_path %>"
        data-action="keydown.esc@window->hotel-map#escape click@window->hotel-map#clickOutside">
-    <section class="relative min-w-0 overflow-hidden bg-surface border-line-soft max-lg:-mx-4 max-lg:border-y md:max-lg:-mx-8 lg:rounded-card lg:border lg:shadow-sm"
-             aria-label="Mapa del hotel" data-hotel-map>
+    <section class="hotel-map-stage relative min-w-0 overflow-hidden bg-surface border-line-soft max-lg:-mx-4 max-lg:border-y md:max-lg:-mx-8 lg:rounded-card lg:border lg:shadow-sm"
+             aria-label="Mapa del hotel" data-hotel-map data-hotel-map-target="stage">
       <div class="hotel-map relative h-[calc(100svh-15rem)] min-h-[26rem] lg:h-[calc(100dvh-12rem)] lg:min-h-[34rem] lg:max-h-[56rem] scroll-mt-20 touch-none select-none cursor-grab"
            data-hotel-map-target="viewport" data-mode="genero" data-zoom="far" data-plano="<%= @background %>">
         <svg viewBox="<%= @map.rooms_box.join(" ") %>" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 size-full"
@@ -88,7 +88,14 @@
       </div>
 
       <%# Encima del plano, sin recibir el arrastre: el buscador y cómo colorear. %>
-      <div class="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start gap-2">
+      <%# En el teléfono el mapa se abre en pantalla completa, como la cámara de Registro (data-fullscreen,
+          .hotel-map-stage en application.css): la ✕ o «atrás» lo dejan dentro de la página, y «Pantalla completa»
+          lo vuelve a abrir. %>
+      <div class="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start gap-2" data-map-top>
+        <button type="button" data-fullscreen-only data-action="hotel-map#collapse" aria-label="Salir de pantalla completa"
+                class="pointer-events-auto shrink-0 size-11 grid place-items-center rounded-full bg-surface border border-line-soft shadow-md text-ink-900 active:scale-[0.95] cursor-pointer transition">
+          <%= icon "x", class: "size-5" %>
+        </button>
         <div class="pointer-events-auto relative grow basis-60 lg:grow-0 lg:w-[22rem]" data-hotel-map-target="searchBox">
           <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
           <input type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
@@ -144,6 +151,10 @@
       </div>
 
       <div class="absolute right-3 bottom-3 max-lg:bottom-[7.5rem] z-10 flex flex-col gap-1.5" data-hotel-map-controls>
+        <button type="button" data-map-expand data-action="hotel-map#expand" aria-label="Pantalla completa" title="Pantalla completa"
+                class="lg:hidden size-11 grid place-items-center rounded-control bg-surface/95 border border-line-soft shadow-md text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition">
+          <%= icon "maximize", class: "size-[18px]" %>
+        </button>
         <% [ [ "plus", "Acercar", "zoomIn", "max-lg:hidden" ], [ "minus", "Alejar", "zoomOut", "max-lg:hidden" ], [ "locate-fixed", "Ver todos los cuartos", "fit", "" ] ].each do |glyph, label, action, extra| %>
           <button type="button" aria-label="<%= label %>" title="<%= label %>" data-action="hotel-map#<%= action %>"
                   class="<%= extra %> size-11 grid place-items-center rounded-control bg-surface/95 border border-line-soft shadow-md text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition">

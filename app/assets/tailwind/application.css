@@ -1065,6 +1065,22 @@ html[data-page-loading] .page-loading > span {
   --map-company-c: 0.09;
   --map-company-line-l: 64%;
 }
+/* En el teléfono el mapa se abre en pantalla completa, como la cámara de Registro (hotel_map_controller):
+   una capa fija sobre el menú y la barra de abajo; la hoja del cuarto (z 200) sigue encima. */
+.hotel-map-stage[data-fullscreen] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-fullscreen]) main { overflow: hidden; }
+.hotel-map-stage[data-fullscreen] .hotel-map { height: 100dvh; min-height: 0; max-height: none; }
+.hotel-map-stage[data-fullscreen] [data-map-top] { top: max(env(safe-area-inset-top), 12px); }
+.hotel-map-stage[data-fullscreen] [data-hotel-map-summary] { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
+.hotel-map-stage[data-fullscreen] [data-map-expand],
+.hotel-map-stage:not([data-fullscreen]) [data-fullscreen-only] { display: none; }
 .hotel-map[data-dragging] { cursor: grabbing; }
 .hotel-map svg { overflow: hidden; }
 .hotel-map-ground { fill: var(--map-ground); }

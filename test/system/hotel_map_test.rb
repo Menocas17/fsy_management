@@ -51,6 +51,7 @@ class HotelMapTest < ApplicationSystemTestCase
     click_on "018"
 
     assert_current_path room_map_path(cuarto: "018", persona: @girls.first.id)
+    assert_selector "[data-hotel-map-target='stage'][data-fullscreen]", visible: :all
     assert_selector "[data-hotel-map-target='panel'][data-open]"
     assert_selector "[data-map-occupant]", text: /Duerme aquí/
     sleep 0.5
@@ -62,6 +63,11 @@ class HotelMapTest < ApplicationSystemTestCase
     visit room_map_path
     sleep 0.3
     shot("telefono-inicio")
+    find("button[aria-label='Salir de pantalla completa']").click
+    assert_no_selector "[data-hotel-map-target='stage'][data-fullscreen]"
+    shot("telefono-minimizado")
+    find("[data-map-expand]").click
+    assert_selector "[data-hotel-map-target='stage'][data-fullscreen]"
     find("[data-hotel-map-controls] button[aria-label='Ver todos los cuartos']").click
     sleep 0.5
     shot("telefono-todo")
