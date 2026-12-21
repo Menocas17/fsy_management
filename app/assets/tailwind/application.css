@@ -1068,10 +1068,14 @@ html[data-page-loading] .page-loading > span {
 .hotel-map[data-dragging] { cursor: grabbing; }
 .hotel-map svg { overflow: hidden; }
 .hotel-map-ground { fill: var(--map-ground); }
-.hotel-map-layer { stroke-width: 1.2; stroke-linejoin: round; }
+.hotel-map-layer { stroke-width: 0.6; stroke-linejoin: miter; }
 .hotel-map-layer[data-layer="garden"] { fill: var(--map-garden); stroke: var(--map-garden); }
 .hotel-map-layer[data-layer="deck"] { fill: var(--map-deck); stroke: var(--map-deck); }
-.hotel-map-layer[data-layer="gray"] { fill: var(--map-walk); stroke: var(--map-walk); }
+.hotel-map-walk { fill: none; stroke: var(--map-walk); stroke-linejoin: round; }
+.hotel-map-line { fill: none; stroke-linejoin: round; }
+.hotel-map-line[data-line="divider"] { stroke: var(--map-deck); }
+.hotel-map-line[data-line="court"] { stroke: var(--map-walk); }
+.hotel-map-line[data-line="street"] { stroke: var(--map-walk); stroke-linecap: round; }
 .hotel-map-layer[data-layer="green"] { fill: var(--map-green); stroke: var(--map-green); }
 .hotel-map-layer[data-layer="water"] { fill: var(--map-water); stroke: var(--map-water); }
 .hotel-map-layer[data-layer="navy"] { fill: var(--map-building); stroke: var(--map-building); }

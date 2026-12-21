@@ -7,10 +7,10 @@
 class HotelMap
   FILE = Rails.root.join("config/hotel_las_mercedes_map.json")
 
-  # El orden en que se pintan las capas: lo de abajo primero.
-  LAYERS = %w[garden deck gray green water navy brown amber].freeze
-  # Cuánto escalón se borra al suavizar cada capa (unidades del plano): los andenes, trazados más toscos, más.
-  SMOOTHING = Hash.new(1.4).merge("gray" => 2.4, "deck" => 2.4).freeze
+  # Las capas son formas limpias que dibuja script/hotel_map_layers.rb (rectángulos, arcos y rectas medidos en el
+  # PDF, que es una imagen); también los andenes (walks, trazos de ancho fijo) y las líneas finas (lines). El orden
+  # en que se pintan las capas: lo de abajo primero (jardines y canchas van debajo de los andenes).
+  LAYERS = %w[garden deck green water navy brown amber].freeze
   PLACE_KINDS = { "amenity" => "Área del hotel", "service" => "Servicio", "salon" => "Salón" }.freeze
 
   Shape = Data.define(:number, :points, :x, :y)
@@ -26,13 +26,15 @@ class HotelMap
     end
   end
 
-  attr_reader :name, :view_box, :rooms_box, :layers, :hallways, :rooms, :blocks, :places, :emergency, :labels, :version
+  attr_reader :name, :view_box, :rooms_box, :layers, :walks, :lines, :hallways, :rooms, :blocks, :places, :emergency, :labels, :version
 
   def initialize(data)
     @name = data.fetch("name")
     @view_box = data.fetch("view_box")
     @rooms_box = data.fetch("rooms_box")
     @layers = data.fetch("layers").slice(*LAYERS)
+    @walks = data.fetch("walks")
+    @lines = data.fetch("lines")
     @hallways = data.fetch("hallways")
     @rooms = data.fetch("rooms").map { |room| Shape.new(number: room["number"], points: room["points"], x: room["x"], y: room["y"]) }
     @blocks = data.fetch("blocks").map { |block| Block.new(**block.symbolize_keys.slice(:code, :label, :points, :x, :y)) }
@@ -41,12 +43,6 @@ class HotelMap
     @labels = data.fetch("labels")
     @rooms_by_number = @rooms.index_by(&:number)
     @version = Digest::MD5.hexdigest(data.to_json)[0, 12]
-  end
-
-  # Las capas listas para dibujar, sin los escalones del trazo (SmoothPath). Se calcula una vez por proceso, y la
-  # vista además guarda el fondo en caché.
-  def smooth_layers
-    @smooth_layers ||= layers.to_h { |layer, path| [ layer, SmoothPath.call(path, tolerance: SMOOTHING[layer]) ] }
   end
 
   def room(number)
