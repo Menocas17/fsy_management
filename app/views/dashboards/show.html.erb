@@ -3,6 +3,11 @@
 <% content_for :heading, "Bienvenido de nuevo" %>
 <% content_for :page_h1, true %>
 <%= render PageComponent.new(width: :page, banner: true, data: { controller: "dashboard-entrance" }) do %>
+  <%# Durante la semana del FSY la cuenta regresiva ya no dice nada: arriba va «Ahora» (la actividad en curso y
+      lo que sigue). %>
+  <% if @event_week %>
+    <%= render "now", activity: @dashboard.activity_now, next_activities: @dashboard.next_activities(3) %>
+  <% else %>
   <%# El banner de la cuenta regresiva queda tal cual: es la única pieza fuera de la guía, a propósito. %>
   <%# En el teléfono el banner llena la primera pantalla (la altura visible menos la barra de 60px, el relleno de
       arriba de la página, 12px, y 16px de aire): según el teléfono se asomaban solo los iconos de los KPI, que parecían
@@ -53,11 +58,6 @@
           <figcaption class="mt-2.5 text-[11px] font-bold tracking-[.05em] uppercase text-white/70">Moisés 6:34</figcaption>
         </figure>
       </div>
-      <%
-        # En móvil los atajos se apilan a lo ancho, así los dos quedan del mismo tamaño.
-        shortcut_base = "inline-flex items-center justify-center gap-2 w-full sm:w-auto rounded-control px-5 py-2.5 text-sm font-semibold transition"
-        shortcut_primary = "#{shortcut_base} bg-white text-primary-800 shadow-sm hover:bg-primary-50"
-      %>
       <%# En los teléfonos altos sobra aire en el banner: lo llena «Lo que sigue», la próxima fecha (la misma de
           «Próximas fechas», más abajo), y una segunda y una tercera mientras sobre aire. Por alto de pantalla: por
           debajo de cada umbral no caben sin empujar los KPI a la vista. %>
@@ -86,49 +86,10 @@
           <% end %>
         </div>
       <% end %>
-      <%# En el modo simple estos atajos viven en la barra inferior (Mi QR) y en «Más» (escanear gafete). %>
-      <div class="<%= "max-md:hidden" if @simple %> flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto shrink-0 max-sm:mt-auto [--entrance-at:420ms]" data-entrance="rise">
-        <% if can_create_participants? %>
-          <%= link_to new_participant_path, class: shortcut_primary do %>
-            <%= icon "plus", class: "w-4 h-4" %>
-            Nuevo participante
-          <% end %>
-          <%= link_to scan_path, data: { shortcut: "qr" },
-                class: "#{shortcut_base} border border-white/25 bg-white/10 text-white hover:bg-white/20" do %>
-            <%= icon "scan-qr-code", class: "w-4 h-4" %>
-            Escanear QR
-          <% end %>
-        <% else %>
-          <% if (my_company = my_company_link) %>
-            <%= link_to my_company, data: { shortcut: "my-company" }, class: shortcut_primary do %>
-              <%= icon "building-2", class: "w-4 h-4" %>
-              Ver mi compañía
-            <% end %>
-          <% end %>
-          <%# Quien no registra a nadie muestra su propio código: el mismo del gafete, por si no lo trae puesto. %>
-          <% if (me = Current.user&.participant) %>
-            <div data-controller="dialog" class="contents">
-              <button type="button" data-action="dialog#open" data-dialog-name="qr" data-shortcut="my-qr"
-                      class="<%= shortcut_base %> <%= my_company ? "border border-white/25 bg-white/10 text-white hover:bg-white/20" : "bg-white text-primary-800 shadow-sm hover:bg-primary-50" %> cursor-pointer">
-                <%= icon "qr-code", class: "w-4 h-4" %>
-                Mi código QR
-              </button>
-              <%= render "participants/qr_dialog", participant: me %>
-            </div>
-          <% end %>
-          <%# Ver la ficha de cualquiera escaneando su gafete (un consejero con un joven que no conoce). Solo
-              abre la ficha: registrar llegadas sigue siendo del registro. El joven no abre fichas ajenas. %>
-          <% unless Current.user.participant&.joven? %>
-          <%= link_to scan_path, data: { shortcut: "qr" },
-                class: "#{shortcut_base} border border-white/25 bg-white/10 text-white hover:bg-white/20" do %>
-            <%= icon "scan-qr-code", class: "w-4 h-4" %>
-            Escanear gafete
-          <% end %>
-          <% end %>
-        <% end %>
-      </div>
+      <%= render "hero_shortcuts" %>
     </div>
   </section>
+  <% end %>
 
   <%# Modo simple en el teléfono: las cifras del rol y solo dos gráficas; lo demás queda en la computadora,
       donde el panel sigue completo (o apagando el modo simple en Configuración). %>
@@ -138,23 +99,32 @@
     <%= render "joven_home" %>
   <% else %>
   <%= render "simple_kpis", kpis: @dashboard.simple_kpis if @simple %>
+  <%# Consejeros y auxiliares durante la semana: su Conteo de esta noche y sus jóvenes en enfermería, en vez de
+      las cifras y gráficas del evento entero. %>
+  <% if @carer_week %>
+    <%= render "tonight", infirmary_visits: @dashboard.my_infirmary_visits %>
+  <% else %>
   <%= tag.div class: only_full do %>
     <%= render "main_kpis", total_jovenes: @dashboard.total_jovenes, total_participants: @dashboard.total_participants, total_staff: @dashboard.total_staff %>
+  <% end %>
   <% end %>
   <%# Lo que falta antes del evento, también en el teléfono: es lo que la coordinación tiene que resolver. %>
   <% if @show_readiness %>
     <%= render "event_readiness", readiness: @dashboard.event_readiness %>
   <% end %>
   <%= tag.div class: only_full do %>
-    <%# Primero lo que viene y lo que la cocina necesita saber; después el análisis. %>
-    <%= render "next_up", next_activities: @dashboard.next_activities %>
+    <%# Primero lo que viene y lo que la cocina necesita saber; después el análisis. Durante la semana lo que
+        viene ya está arriba, en «Ahora». %>
+    <%= render "next_up", next_activities: @dashboard.next_activities unless @event_week %>
     <% if can_view_reports? || can_view_inventory? %>
       <%= render "care", special_care: @dashboard.special_care, dining_halls: @dashboard.jovenes_by_dining_hall %>
     <% end %>
   <% end %>
+  <% unless @carer_week %>
   <%= render "main_charts", count_by_stake: @dashboard.count_by_stake, count_by_role: @dashboard.count_by_role %>
   <%= tag.div class: only_full do %>
     <%= render "secondary_charts", data_by_age: @dashboard.participants_by_age, shirt_counts: @dashboard.shirt_count, male_count: @dashboard.male_count, female_count: @dashboard.female_count %>
+  <% end %>
   <% end %>
   <% end %>
 <% end %>

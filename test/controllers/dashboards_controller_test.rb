@@ -117,7 +117,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "during the event week it shows the next two activities of the agenda" do
+  test "during the event week the countdown gives way to «Ahora»: what is on and what follows" do
     day = Rails.configuration.x.event_start_on + 1
     [ [ "Desayuno", "07:00", "08:00" ], [ "Clases FSY", "10:00", "12:00" ], [ "Cena", "18:00", "19:00" ] ].each do |title, from, to|
       Activity.create!(title: title, category: :comida, location: "Comedores",
@@ -128,11 +128,32 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
       sign_in_as(users(:one)) # la sesión creada «hoy» ya venció en la fecha simulada
       get dashboard_path
 
-      assert_select "[data-next-item^='activity-']", 2, "durante la semana manda la agenda"
-      assert_select "[data-next-up]", text: /Desayuno/
-      assert_select "[data-next-up]", text: /Clases FSY/
-      assert_select "[data-next-up]", { text: /Cena/, count: 0 }, "solo las dos próximas"
-      assert_select "[data-next-item='event']", 0
+      assert_select "[data-now]", 1
+      assert_select "[data-countdown-target]", 0, "ya no hay cuenta regresiva"
+      assert_select "[data-now-day]", text: /Día 2 · martes 12 de enero/
+      assert_select "[data-now-free]", text: /Sin actividad en este momento.*Desayuno.*Empieza en 1 h/m
+      assert_select "[data-now-next-item]", 2 do |rows|
+        assert_equal %w[Clases\ FSY Cena], rows.map { |row| row.at_css(".line-clamp-2").text.strip }
+      end
+      assert_select "[data-next-up]", 0, "lo que viene ya está arriba"
+    end
+
+    travel_to Time.zone.local(day.year, day.month, day.day, 10, 30) do
+      sign_in_as(users(:one))
+      get dashboard_path
+
+      assert_select "[data-now-activity]", text: /Ahora.*Clases FSY.*Termina en 1 h 30 min/m
+      assert_select "[data-now-next-item]", { count: 1, text: /Cena/ }
+    end
+  end
+
+  test "before the event week the countdown stays" do
+    travel_to Time.zone.local(2026, 12, 20, 10) do
+      sign_in_as(users(:one))
+      get dashboard_path
+
+      assert_select "[data-now]", 0
+      assert_select "[data-countdown-target='days']", 1
     end
   end
 

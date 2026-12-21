@@ -26,6 +26,9 @@ Rails.application.routes.draw do
   # PWA: el manifest permite instalar la app y el service worker recibe las notificaciones push.
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+  # Sin conexión: la página que muestra el service worker cuando no hay red, y las páginas que guarda cada teléfono.
+  get "sin-conexion" => "offline#show", as: :offline
+  get "sin-conexion/paginas" => "offline#pages", as: :offline_pages
 
   # Defines the root path route ("/")
   # root "posts#index"

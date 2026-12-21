@@ -43,6 +43,50 @@ module DashboardHelper
     end
   end
 
+  # La semana del FSY: del domingo del staff (el lunes para el joven, que llega ese día) al sábado de la salida.
+  # Mientras dura, el inicio cambia la cuenta regresiva por «Ahora» (dashboards/_now).
+  def event_week?(participant = Current.user&.participant)
+    config = Rails.configuration.x
+    first_day = participant&.joven? ? config.event_start_on : config.staff_start_on
+    Date.current.between?(first_day, config.agenda_end_on)
+  end
+
+  # «Día 2 · martes 12 de enero»: los días del manual, con el domingo del staff como día 0.
+  def event_day_label(date = Date.current)
+    "Día #{(date - Rails.configuration.x.staff_start_on).to_i} · #{SpanishDates.long(date, capitalize: false)}"
+  end
+
+  # Cuánto falta (o falta para que empiece): «25 min», «1 h 10 min».
+  def minutes_label(to, from = Time.current)
+    minutes = [ ((to - from) / 60.0).ceil, 1 ].max
+    minutes < 60 ? "#{minutes} min" : [ "#{minutes / 60} h", ("#{minutes % 60} min" if (minutes % 60).positive?) ].compact.join(" ")
+  end
+
+  # Cuánto lleva la actividad en curso, de 0 a 100, para su barra.
+  def activity_progress(activity, now = Time.current)
+    total = activity.ends_at - activity.starts_at
+    return 100 unless total.positive?
+
+    (((now - activity.starts_at) / total) * 100).clamp(0, 100).round
+  end
+
+  # Las que siguen en «Ahora»: hora, título, lugar y cuándo empieza («en 20 min», «mañana»).
+  def after_now_items(activities, now = Time.current)
+    activities.map do |activity|
+      day = activity.starts_at.to_date
+      when_label = if day == now.to_date
+        activity.starts_at - now <= 3.hours ? "en #{minutes_label(activity.starts_at, now)}" : SpanishDates.clock(activity.starts_at)
+      elsif day == now.to_date + 1
+        "Mañana"
+      else
+        SpanishDates.long(day)
+      end
+      { key: "activity-#{activity.id}", title: activity.title, when: when_label,
+        meta: [ SpanishDates.clock(activity.starts_at), activity.location.presence ].compact.join(" · "),
+        url: agenda_path(date: day, activity_id: activity.id) }
+    end
+  end
+
   # Lo que sigue, para «Próximas fechas» y para el banner del teléfono. Durante la semana del FSY manda la
   # agenda: las próximas actividades. Antes, las capacitaciones que faltan y el arranque del evento.
   def next_up_items(next_activities)

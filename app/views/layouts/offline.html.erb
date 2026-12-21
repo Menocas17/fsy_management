@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <title><%= content_for(:title) || "Sin conexión" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="application-name" content="Fsy Management">
+    <%# Sin token ni datos de nadie: el service worker la guarda una vez y la muestra a quien sea. %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="preload" href="<%= asset_path("onest-latin.woff2") %>" as="font" type="font/woff2" crossorigin>
+    <%= stylesheet_link_tag :app %>
+    <script nonce="<%= content_security_policy_nonce %>">
+      // El mismo tema que la app: el teléfono arranca en oscuro salvo que se haya elegido claro.
+      try {
+        var theme = localStorage.getItem('fsy:theme');
+        var phone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 768;
+        if (theme === 'dark' || (theme === null && phone)) {
+          document.documentElement.classList.add('dark');
+          document.querySelector('meta[name="color-scheme"]').content = 'dark';
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="min-h-dvh bg-canvas text-ink-900 antialiased">
+    <main class="min-h-dvh flex items-start sm:items-center justify-center px-4 py-8 md:py-12">
+      <%= yield %>
+    </main>
+  </body>
+</html>

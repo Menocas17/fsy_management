@@ -12,7 +12,7 @@ module Authorization
                   :can_view_finances?, :can_operate_finances?, :can_approve_expenses?, :can_configure_finances?,
                   :can_manage_accounts?, :can_create_account_for?, :can_reset_account_of?,
                   :can_view_night_attendance?, :night_attendance_gender_for, :can_open_night_attendance?,
-                  :can_take_night_attendance?,
+                  :can_take_night_attendance?, :own_night_attendance_lists,
                   :can_view_infirmary?, :can_operate_infirmary?, :can_announce_infirmary?, :can_read_infirmary_notes?,
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
                   :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_suggest_company?,
@@ -185,6 +185,33 @@ module Authorization
     return true if full_company_access?
 
     night_attendance_gender_for(company) == gender.to_s
+  end
+
+  # Las listas del Conteo que esta persona pasa esta noche, como [compañía, género]: el consejero la de su
+  # compañía; el auxiliar (o el asistente) las de su rama donde falta el consejero de su género. Con los jóvenes
+  # cerrados, ninguna. Para el inicio durante la semana y las páginas que el teléfono guarda sin señal.
+  def own_night_attendance_lists
+    @own_night_attendance_lists ||= begin
+      me = Current.user&.participant
+      if me.nil? || Current.user.jovenes_hidden?
+        []
+      else
+        companies = case me.rol.to_s
+        when "consejero" then me.counselor_scope.to_a
+        when "auxiliar", "consejero_asistente" then me.auxiliar_scope[:companies].to_a
+        else []
+        end
+        night = NightAttendance.current_night
+        covered = Membership.consejero.where(associable_type: "Company", associable_id: companies.map(&:id)).pluck(:associable_id, :gender).to_set
+        companies.sort_by { |company| company.number.to_i }.filter_map do |company|
+          gender = night_attendance_gender_for(company)
+          next unless gender && can_take_night_attendance?(company, gender, night)
+          next if !me.consejero? && covered.include?([ company.id, Participant.genders[gender] ])
+
+          [ company, gender ]
+        end
+      end
+    end
   end
 
   # Quien puede ponerle compañía a un joven (acceso total, registro y el director de logística) ve las sugeridas.

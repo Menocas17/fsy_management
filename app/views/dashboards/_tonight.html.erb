@@ -1,0 +1,70 @@
+<%# El inicio de consejeros y auxiliares durante la semana: su Conteo de esta noche (Authorization#own_night_attendance_lists)
+    y sus jóvenes en enfermería (DashboardFacade#my_infirmary_visits), en vez de las gráficas del evento entero. %>
+<% night = NightAttendance.current_night %>
+<% lists = own_night_attendance_lists %>
+<% attendances = NightAttendance.where(night_on: night, company_id: lists.map { |company, _| company.id }).includes(:marks)
+                                .index_by { |attendance| [ attendance.company_id, attendance.gender ] } %>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start" data-entrance="kpis" data-tonight>
+  <section class="<%= card_classes("p-5 md:p-6") %>" data-tonight-conteo>
+    <%= section_heading "Tu Conteo de esta noche", "moon-star", tone: :indigo %>
+    <% if lists.any? %>
+      <ul class="flex flex-col gap-2.5">
+        <% lists.each do |company, gender| %>
+          <% attendance = attendances[[ company.id, gender ]] %>
+          <li class="flex items-center gap-3 rounded-tile bg-sunken p-3.5" data-tonight-list="<%= company.id %>-<%= gender %>">
+            <%= render IconTileComponent.new(icon: attendance ? "circle-check" : "clock", tone: attendance ? :green : :amber, size: :md) %>
+            <span class="min-w-0 flex-1">
+              <span class="block text-body font-bold text-ink-900 truncate"><%= company.name %></span>
+              <span class="block text-label font-semibold text-ink-500">
+                <%= NightAttendance.gender_label(gender) %> ·
+                <span class="<%= attendance ? "text-cat-green-ink" : "text-cat-amber-ink" %>"><%= attendance ? "Enviado a las #{attendance.confirmed_at.strftime("%H:%M")} · #{pluralize(attendance.marks.count(&:ausente?), "ausente")}" : "Pendiente" %></span>
+              </span>
+            </span>
+            <%= link_to company_night_attendance_path(company, genero: gender, volver: dashboard_path),
+                  class: button_classes(attendance ? :secondary : :primary, size: :sm, extra: "shrink-0") do %>
+              <%= attendance ? "Ver lista" : "Pasar lista" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-body text-ink-700">Esta noche no te toca pasar lista: la pasan los consejeros de tu rama.</p>
+      <% if can_view_night_attendance? %>
+        <%= link_to "Ver el Conteo", night_attendances_path, class: "mt-2 inline-block text-body font-bold text-primary-600 dark:text-primary-300 hover:underline" %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>" data-tonight-infirmary>
+    <%= section_heading "Tus jóvenes en enfermería", "heart-pulse", tone: :rose do %>
+      <% if infirmary_visits.any? && Current.user.infirmary_viewer? %>
+        <%= link_to "Tablero ›", infirmary_visits_path, class: "text-label font-bold text-primary-600 dark:text-primary-300 hover:underline" %>
+      <% end %>
+    <% end %>
+    <% if infirmary_visits.any? %>
+      <ul class="flex flex-col gap-2.5">
+        <% infirmary_visits.each do |visit| %>
+          <% joven = visit.participant %>
+          <li data-tonight-visit="<%= visit.id %>">
+            <%= link_to (can_read_infirmary_notes?(joven) ? infirmary_chart_path(joven, volver: dashboard_path) : infirmary_visits_path),
+                  class: "flex items-center gap-3 rounded-tile bg-sunken p-3.5 hover:bg-line-soft/70 transition-colors" do %>
+              <%= render AvatarComponent.new(participant: joven, size: :sm) %>
+              <span class="min-w-0 flex-1">
+                <span class="block text-body font-bold text-ink-900 truncate"><%= joven.full_name %></span>
+                <span class="block text-label font-semibold text-ink-500">
+                  Desde las <%= (visit.en_camino? ? visit.announced_at : visit.admitted_at).strftime("%H:%M") %> · <%= InfirmaryVisit::REASON_LABELS[visit.reason] %>
+                </span>
+              </span>
+              <%= render ChipComponent.new(label: visit.en_camino? ? "En camino" : "Adentro", tone: visit.en_camino? ? :amber : :rose) %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <div class="flex items-center gap-3 rounded-tile bg-sunken p-3.5" data-tonight-infirmary-empty>
+        <%= render IconTileComponent.new(icon: "check", tone: :green, size: :md) %>
+        <p class="text-body font-semibold text-ink-700">Ninguno de tus jóvenes está en enfermería.</p>
+      </div>
+    <% end %>
+  </section>
+</div>

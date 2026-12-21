@@ -104,6 +104,26 @@ class DashboardFacade
     @next_activities ||= Activity.visible_to(@user&.participant).where(starts_at: Time.current..).order(:starts_at).limit(limit).to_a
   end
 
+  # Durante la semana, arriba del inicio: la actividad en curso (nil si no hay ninguna ahora mismo).
+  def activity_now
+    return @activity_now if defined?(@activity_now)
+
+    now = Time.current
+    @activity_now = Activity.visible_to(@user&.participant).where(starts_at: ..now).where("ends_at > ?", now).order(:starts_at).last
+  end
+
+  # Los jóvenes a cargo de un consejero o un auxiliar (o asistente) que están en enfermería o van en camino.
+  def my_infirmary_visits
+    jovenes = case @user&.participant&.rol
+    when "consejero" then counselor_jovenes
+    when "auxiliar", "consejero_asistente" then auxiliar_jovenes
+    end
+    return [] unless jovenes
+
+    @my_infirmary_visits ||= InfirmaryVisit.ongoing.where(participant_id: jovenes.select(:id))
+                                           .includes(participant: Participant::AVATAR_PRELOAD).order(:created_at).to_a
+  end
+
   # Modo simple: las tres cifras del inicio de cada rol. Cada una es { label:, value:, sub:, badge:, icon:, tone:, link: };
   # badge es el momento de la cifra («Ahora», «Hoy»), que va en gris junto al icono;
   # link es la página que abre (DashboardHelper#simple_kpi_url), nil si no lleva a ninguna.

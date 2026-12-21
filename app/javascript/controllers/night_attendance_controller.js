@@ -1,13 +1,80 @@
 import { Controller } from "@hotwired/stimulus"
+import { queueList, queuedFor } from "lib/conteo_queue"
 
 const REASONS = { enfermeria: "Enfermería" }
 
 // Pasar lista: un toque en la fila marca presente (otro lo quita); «Falta» abre la hoja del motivo. Lo marcado
 // va en los campos ocultos de cada fila; aquí se lleva la cuenta y se habilita «Confirmar» al completar.
 // Un reporte ya enviado llega cerrado: «Modificar» pide el motivo en su hoja y recién entonces abre la lista.
+// Sin señal, confirmar la deja guardada en el teléfono (lib/conteo_queue) y offline_controller.js la envía al
+// volver; al abrir la lista otra vez, lo guardado vuelve a aparecer marcado.
 export default class extends Controller {
   static targets = ["list", "row", "count", "fill", "hint", "confirm", "sheet", "sheetName", "detail", "save",
-    "lock", "falta", "modify", "cancel", "note", "noteText", "reasonSheet", "reason", "reasonSave", "reasonCount"]
+    "lock", "falta", "modify", "cancel", "note", "noteText", "reasonSheet", "reason", "reasonSave", "reasonCount",
+    "queued", "stale", "staleNight"]
+  static values = { night: String, nightLabel: String, owner: String, label: String }
+
+  connect() {
+    if (this.nightValue && this.nightValue !== currentNight()) return this.markStale()
+
+    const queued = this.ownerValue && queuedFor(this.queueUrl)
+    if (queued) this.restore(queued)
+  }
+
+  // Confirmar sin señal: ni se intenta, se guarda en el teléfono.
+  submit(event) {
+    if (navigator.onLine || !this.ownerValue) return
+
+    event.preventDefault()
+    this.enqueue()
+  }
+
+  // La señal se cayó mientras se enviaba (Turbo no muestra nada en ese caso): también se guarda.
+  submitEnd(event) {
+    const { success, fetchResponse } = event.detail
+    if (success || fetchResponse || !this.ownerValue) return
+
+    this.enqueue()
+  }
+
+  enqueue() {
+    queueList({ url: this.queueUrl, owner: this.ownerValue, label: this.labelValue, entries: [ ...new FormData(this.element) ] })
+    this.queuedTarget.hidden = false
+    this.hintTarget.textContent = "Guardada · se envía al volver la señal"
+    this.queuedTarget.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    window.dispatchEvent(new CustomEvent("fsy:conteo-queued"))
+  }
+
+  // Lo guardado sin señal vuelve a la lista: las marcas y, si era una corrección, el motivo.
+  restore(queued) {
+    const values = Object.fromEntries(queued.entries)
+    const reason = values.modification_reason
+    if (reason && this.hasReasonTarget) {
+      this.reasonTarget.value = reason
+      this.unlock()
+    }
+    this.rowTargets.forEach((row) => {
+      const field = `marks[${row.dataset.nightJoven}]`
+      const status = values[`${field}[status]`]
+      if (status !== undefined) this.set(row, { status, reason: values[`${field}[absence_reason]`], detail: values[`${field}[absence_detail]`] })
+    })
+    this.queuedTarget.hidden = false
+    this.hintTarget.textContent = "Guardada · se envía al volver la señal"
+  }
+
+  // Copia de otra noche: se ve, pero sin marcar ni confirmar.
+  markStale() {
+    this.staleNightTarget.textContent = this.nightLabelValue
+    this.staleTarget.hidden = false
+    this.lockTarget.disabled = true
+    this.confirmTarget.disabled = true
+    this.faltaTargets.forEach((button) => { button.hidden = true })
+    if (this.hasModifyTarget) this.modifyTarget.hidden = true
+  }
+
+  get queueUrl() {
+    return new URL(this.element.action, location.origin).href
+  }
 
   toggle(event) {
     const row = event.currentTarget.closest("[data-night-attendance-target~=row]")
@@ -139,4 +206,10 @@ export default class extends Controller {
   field(row, name) {
     return row.querySelector(`[data-field=${name}]`)
   }
+}
+
+// La noche de ahora, como NightAttendance.current_night: de 6 pm a 6 am es una sola (antes de las 6 am, la de ayer).
+function currentNight() {
+  const date = new Date(Date.now() - 6 * 60 * 60 * 1000)
+  return [ date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0") ].join("-")
 }

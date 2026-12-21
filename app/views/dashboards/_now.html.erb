@@ -1,0 +1,78 @@
+<%# «Ahora»: el banner del inicio durante la semana del FSY, en lugar de la cuenta regresiva. Arriba la actividad en
+    curso con lo que le queda; abajo, las que siguen. Sin actividad en curso, cuándo empieza la siguiente. Mismo
+    fondo que el banner de antes (la única pieza fuera de la guía, a propósito), pero mide lo que mide su contenido. %>
+<% now = Time.current %>
+<% after = after_now_items(next_activities, now) %>
+<% following = next_activities.first %>
+<section class="relative overflow-hidden rounded-panel bg-hero shadow-lg px-5 py-5 md:px-8 md:py-7" data-entrance="hero" data-now>
+  <span class="hero-sunglow" aria-hidden="true" data-entrance="sunglow"></span>
+  <h1 class="sr-only">Inicio · <%= Rails.configuration.x.event_name %></h1>
+  <div class="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)] gap-5 lg:gap-8 lg:items-start">
+    <div class="min-w-0">
+      <div class="flex items-center justify-between gap-3">
+        <span class="inline-flex items-center px-3 py-1 rounded-full bg-white/15 border border-white/20 text-white text-meta font-bold tracking-[.06em] uppercase truncate" data-now-day><%= event_day_label %></span>
+        <%= link_to "Ver agenda ›", agenda_path, class: "lg:hidden shrink-0 text-label font-bold text-sun hover:underline" %>
+      </div>
+
+      <% if activity %>
+        <%= link_to agenda_path(date: activity.day, activity_id: activity.id), class: "mt-4 block group [--entrance-at:180ms]", data: { entrance: "rise", now_activity: activity.id } do %>
+          <span class="inline-flex items-center gap-1.5 text-label font-bold tracking-[.08em] uppercase text-sun">
+            <span class="size-2 rounded-full bg-sun animate-pulse" aria-hidden="true"></span>
+            Ahora
+          </span>
+          <span class="mt-1.5 block text-2xl md:text-[32px] font-extrabold leading-tight tracking-tight text-white text-balance group-hover:underline decoration-2 underline-offset-4"><%= activity.title %></span>
+          <span class="mt-1.5 block text-label md:text-body font-semibold text-white/80">
+            <%= [ activity.time_range, activity.location.presence ].compact.join(" · ") %>
+          </span>
+          <span class="mt-4 flex items-center gap-3">
+            <span class="flex-1 h-1.5 rounded-full bg-white/15 overflow-hidden" aria-hidden="true">
+              <span class="block h-full rounded-full bg-sun" style="width: <%= activity_progress(activity, now) %>%"></span>
+            </span>
+            <span class="shrink-0 text-label font-bold text-white/80 tabular-nums" data-now-left>Termina en <%= minutes_label(activity.ends_at, now) %></span>
+          </span>
+        <% end %>
+      <% elsif following %>
+        <div class="mt-4 [--entrance-at:180ms]" data-entrance="rise" data-now-free>
+          <span class="block text-label font-bold tracking-[.08em] uppercase text-sun">
+            <%= following.day == now.to_date ? "Sin actividad en este momento" : "Terminaron las actividades de hoy" %>
+          </span>
+          <span class="mt-1.5 block text-2xl md:text-[32px] font-extrabold leading-tight tracking-tight text-white text-balance"><%= following.title %></span>
+          <span class="mt-1.5 block text-label md:text-body font-semibold text-white/80">
+            <%= following.day == now.to_date ? "Empieza en #{minutes_label(following.starts_at, now)}" : "#{SpanishDates.long(following.day)}, #{SpanishDates.clock(following.starts_at)}" %><%= " · #{following.location}" if following.location.present? %>
+          </span>
+        </div>
+        <% after = after.drop(1) %>
+      <% else %>
+        <div class="mt-4 [--entrance-at:180ms]" data-entrance="rise" data-now-done>
+          <span class="block text-2xl md:text-[32px] font-extrabold leading-tight tracking-tight text-white">¡Gracias por este FSY!</span>
+          <span class="mt-1.5 block text-label md:text-body font-semibold text-white/80">Ya no quedan actividades en la agenda.</span>
+        </div>
+      <% end %>
+
+      <div class="mt-5 max-lg:hidden"><%= render "hero_shortcuts" %></div>
+    </div>
+
+    <% if after.any? %>
+      <div class="rounded-tile bg-white/10 border border-white/15 px-4 py-3.5 [--entrance-at:300ms]" data-entrance="rise" data-now-next>
+        <div class="flex items-center justify-between gap-3 mb-2.5">
+          <span class="text-meta font-bold tracking-[.08em] uppercase text-white/70">Después</span>
+          <%= link_to "Ver agenda ›", agenda_path, class: "max-lg:hidden text-label font-bold text-sun hover:underline" %>
+        </div>
+        <% after.first(2).each_with_index do |item, index| %>
+          <%= link_to item[:url], data: { now_next_item: item[:key] },
+                class: "flex #{"mt-2.5 pt-2.5 border-t border-white/10" unless index.zero?} items-center gap-3 rounded-inner" do %>
+            <span class="w-[38px] h-[38px] shrink-0 rounded-tile flex items-center justify-center bg-white/15 text-white">
+              <%= icon "calendar-clock", class: "w-[18px] h-[18px]" %>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-bold leading-tight text-white line-clamp-2"><%= item[:title] %></span>
+              <span class="block text-label font-medium text-white/70 truncate"><%= item[:meta] %></span>
+            </span>
+            <span class="shrink-0 px-2 py-0.5 rounded-full bg-sun/20 text-meta font-bold text-sun whitespace-nowrap"><%= item[:when] %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <div class="lg:hidden <%= "max-md:hidden" if @simple %> relative mt-5"><%= render "hero_shortcuts" %></div>
+</section>
