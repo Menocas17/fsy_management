@@ -2,52 +2,55 @@
   Preparación del evento en el inicio: solo el resumen, del alto de «Próximas fechas». Un mosaico por grupo dice
   si queda algo y qué (en la computadora, la cifra de su primer pendiente; en el teléfono, cuántos pendientes
   tiene, para que los cuatro quepan en dos filas cortas); el detalle, con la lista de cada uno, está en
-  /preparacion (EventReadinessController). Solo la coordinación del evento (can_view_event_readiness?).
-  readiness: DashboardFacade#event_readiness.
+  /preparacion (EventReadinessController). Sin nada pendiente queda una sola línea, «Todo listo para el FSY».
+  Solo la coordinación del evento (can_view_event_readiness?). readiness: DashboardFacade#event_readiness.
 %>
 <%
-  labels = Participant::JOVEN_PENDING_FILTERS.merge(Participant::STAFF_PENDING_FILTERS)
-            .transform_values { |label| label.sub(/\A\p{Lu}/, &:downcase) }
-  pending_of = ->(rows) { rows.select { |_, count| count.positive? }.map { |key, count| "#{count} #{labels.fetch(key)}" } }
-  missing = readiness[:companies]
-  groups = [
-    { id: "jovenes", title: "Jóvenes", icon: "users", tone: :green, pending: pending_of.(readiness[:jovenes]) },
-    { id: "fichas", title: "Fichas", icon: "id-card", tone: :blue, pending: pending_of.(readiness[:fichas]) },
-    { id: "cuentas", title: "Cuentas del staff", short: "Cuentas", icon: "user-check", tone: :indigo, pending: pending_of.(readiness[:staff]) },
-    { id: "consejeros", title: "Consejeros", icon: "building-2", tone: :amber,
-      pending: [ ("#{missing["H"].size} sin consejero" if missing["H"].any?), ("#{missing["M"].size} sin consejera" if missing["M"].any?) ].compact }
-  ]
-  total = groups.sum { |group| group[:pending].size }
+  groups = readiness_groups(readiness)
+  totals = readiness_totals(groups)
+  first_pending = ->(group) do
+    row = group[:rows].find { |item| !item[:done] }
+    "#{number_with_delimiter(row[:count])} #{row[:label].sub(/\A\p{Lu}/, &:downcase).sub(/ \((hombre|mujer)\)\z/, "")}"
+  end
 %>
-<section class="<%= card_classes("p-5 md:p-6") %>" data-event-readiness data-readiness-total="<%= total %>">
-  <%= section_heading "Preparación del evento", "list-checks", tone: :amber do %>
-    <%# En el teléfono no cabe junto al título: ahí lo dicen los mosaicos, que también abren el detalle. %>
-    <%= link_to event_readiness_path, class: "max-md:hidden shrink-0 text-label font-bold text-primary-600 dark:text-primary-300 hover:underline", data: { readiness_detail: true } do %>
-      <%= total.zero? ? "Ver detalle ›" : "#{total} por resolver ›" %>
-    <% end %>
+<% if totals[:pending].zero? %>
+  <%= link_to event_readiness_path, data: { event_readiness: true, readiness_total: 0, readiness_detail: true },
+        class: card_classes("flex items-center gap-3.5 p-4 md:px-6 md:py-5 hover:bg-canvas dark:hover:bg-muted/40 transition-colors") do %>
+    <%= render IconTileComponent.new(icon: "party-popper", tone: :green, size: :md) %>
+    <span class="min-w-0 flex-1">
+      <span class="block text-title font-bold text-ink-900">Todo listo para el FSY</span>
+      <span class="block text-label font-medium text-ink-500">Las <%= totals[:total] %> revisiones de la preparación están completas.</span>
+    </span>
+    <%= icon "chevron-right", class: "size-5 shrink-0 text-ink-300" %>
   <% end %>
-
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-    <% groups.each do |group| %>
-      <% done = group[:pending].empty? %>
-      <%= link_to event_readiness_path(anchor: "preparacion-#{group[:id]}"), data: { readiness_group: group[:id] },
-            class: "flex items-start gap-3 min-w-0 rounded-tile bg-sunken px-3.5 py-3 md:p-3.5 hover:bg-line-soft/70 transition-colors" do %>
-        <%= render IconTileComponent.new(icon: done ? "circle-check" : group[:icon], tone: done ? :green : group[:tone], classes: "max-md:hidden") %>
-        <span class="min-w-0 flex-1">
-          <span class="block text-meta font-bold tracking-[.07em] uppercase text-ink-500 truncate">
-            <span class="md:hidden"><%= group[:short] || group[:title] %></span><span class="max-md:hidden"><%= group[:title] %></span>
-          </span>
-          <% if done %>
-            <span class="flex items-center gap-1 mt-0.5 text-body font-extrabold text-cat-green-ink"><%= icon "check", class: "size-4 md:hidden" %>Listo</span>
-          <% else %>
-            <span class="md:hidden block mt-0.5 text-body font-extrabold text-cat-amber-ink"><%= pluralize(group[:pending].size, "pendiente") %></span>
-            <span class="max-md:hidden block mt-0.5 text-body font-extrabold leading-snug text-ink-900 line-clamp-2"><%= group[:pending].first %></span>
-            <% if group[:pending].size > 1 %>
-              <span class="max-md:hidden block text-label font-semibold text-ink-500 truncate">y <%= group[:pending].size - 1 %> más</span>
-            <% end %>
-          <% end %>
-        </span>
-      <% end %>
+<% else %>
+  <section class="<%= card_classes("p-5 md:p-6") %>" data-event-readiness data-readiness-total="<%= totals[:pending] %>">
+    <%= section_heading "Preparación del evento", "list-checks", tone: :amber do %>
+      <%# En el teléfono no cabe junto al título: ahí lo dicen los mosaicos, que también abren el detalle. %>
+      <%= link_to "#{totals[:pending]} por resolver ›", event_readiness_path, data: { readiness_detail: true },
+            class: "max-md:hidden shrink-0 text-label font-bold text-primary-600 dark:text-primary-300 hover:underline" %>
     <% end %>
-  </div>
-</section>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <% groups.each do |group| %>
+        <% done = group[:pending].zero? %>
+        <%= link_to event_readiness_path(anchor: "preparacion-#{group[:id]}"), data: { readiness_group: group[:id] },
+              class: "flex items-start gap-3 min-w-0 rounded-tile bg-sunken px-3.5 py-3 md:p-3.5 hover:bg-line-soft/70 transition-colors" do %>
+          <%= render IconTileComponent.new(icon: done ? "circle-check" : group[:icon], tone: done ? :green : group[:tone], classes: "max-md:hidden") %>
+          <span class="min-w-0 flex-1">
+            <span class="block text-meta font-bold tracking-[.07em] uppercase text-ink-500 truncate"><%= group[:short] || group[:title] %></span>
+            <% if done %>
+              <span class="flex items-center gap-1 mt-0.5 text-body font-extrabold text-cat-green-ink"><%= icon "check", class: "size-4 md:hidden" %>Listo</span>
+            <% else %>
+              <span class="md:hidden block mt-0.5 text-body font-extrabold text-cat-amber-ink"><%= pluralize(group[:pending], "pendiente") %></span>
+              <span class="max-md:hidden block mt-0.5 text-body font-extrabold leading-snug text-ink-900 line-clamp-2"><%= first_pending.(group) %></span>
+              <% if group[:pending] > 1 %>
+                <span class="max-md:hidden block text-label font-semibold text-ink-500 truncate">y <%= group[:pending] - 1 %> más</span>
+              <% end %>
+            <% end %>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>

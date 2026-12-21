@@ -45,14 +45,43 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
       assert_select "[data-readiness-row='sin_cuarto'][data-readiness-count='1']"
       assert_select "[data-readiness-row='sin_emergencia'][data-readiness-count='1']"
       assert_select "[data-readiness-row='sin_nacimiento'][data-readiness-count='1']"
-      assert_select "[data-readiness-row='sin_talla'][data-readiness-count='0']", text: /Listo/
+      assert_select "[data-readiness-row='sin_talla'][data-readiness-count='0']", text: /Todas las fichas tienen talla de camisa/
       assert_select "[data-readiness-row='sin_talla'] a", 0
       assert_select "[data-readiness-row='sin_cuenta'][data-readiness-count='1'] a[href=?]", staff_participants_path(pendiente: "sin_cuenta")
       # María es la consejera; le falta el consejero hombre.
       assert_select "[data-readiness-row='consejero_H'][data-readiness-count='1']"
       assert_select "[data-readiness-companies='consejero_H'] a", text: "Compañía 4"
       assert_select "[data-readiness-row='consejero_M'][data-readiness-count='0']"
+      # En la computadora, la lista y el atajo para resolverlo.
+      assert_select "[data-readiness-row='sin_compania'] a[data-readiness-list][href=?]", participants_path(pendiente: "sin_compania"), text: /Ver quiénes/
+      assert_select "[data-readiness-row='sin_compania'] a[data-readiness-action][href=?]", company_plan_path(modo: "pendientes"), text: /Repartir jóvenes/
+      assert_select "[data-readiness-row='sin_cuarto'] a[data-readiness-action][href=?]", room_plan_path, text: /Ordenar cuartos/
     end
+    assert_select "[data-readiness-summary][data-readiness-total='6']", text: /6 revisiones pendientes/
+  end
+
+  test "with nothing left the detail says everything is ready, and the home keeps one line" do
+    company = Company.create!(number: 4)
+    @juan.update_columns(company_id: company.id, room: "101", birth_date: Date.new(2010, 1, 1),
+                         contact_info: { "emergency_contact_number" => "8888 8888" })
+    Membership.create!(associable: company, participant: @maria, role: :consejero)
+    pedro = Participant.create!(first_name: "Pedro", last_name: "Solís", age: 30, stake: "las_americas", shirt_number: "m",
+                                gender: "H", rol: :consejero)
+    Membership.create!(associable: company, participant: pedro, role: :consejero)
+    [ @maria, pedro ].each_with_index do |person, index|
+      User.create!(email_address: "listo#{index}@fsy.com", password: "Listo1234!", participant: person, first_signed_in_at: Time.current)
+    end
+    sign_in_as(users(:one))
+
+    get event_readiness_path
+    assert_select "[data-readiness-summary][data-readiness-total='0']", text: /Todo listo para el FSY/
+    assert_select "[data-readiness-summary]", text: /9 de 9/
+    assert_select "[data-readiness-row] a", 0
+    assert_select "[data-readiness-row='sin_cuarto']", text: /Todos los jóvenes tienen cuarto/
+
+    travel_to(BEFORE_EVENT) { get dashboard_path }
+    assert_select "a[data-event-readiness][data-readiness-total='0'][href=?]", event_readiness_path, text: /Todo listo para el FSY/
+    assert_select "[data-readiness-group]", 0
   end
 
   test "it is for directors, coordinators and the logistics director, not the rest of the staff" do
