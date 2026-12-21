@@ -25,7 +25,7 @@
     - Toca una persona para abrir su ficha, o «Ver el staff» / «Ver los jóvenes» para la lista completa con esa búsqueda.
     - Con el teclado, las flechas ↑ ↓ eligen, Enter abre y Esc cierra.
     - Busca por nombre y apellido juntos, con o sin tildes, también en las listas de Jóvenes y Staff.
-  roles: [ director, coordinador, auxiliar, consejero_asistente, consejero, director_logistica, logistica ]
+  roles: [ director, coordinador, auxiliar ]
 - id: 2026-12-13-buscar-en-manuales
   date: 2026-12-13
   title: Busca palabras en los manuales
