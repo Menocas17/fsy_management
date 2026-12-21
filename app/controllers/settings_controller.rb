@@ -18,7 +18,8 @@ class SettingsController < ApplicationController
 
     ScanWindow.activate!(window)
     notice = window ? "Se activó el registro de #{training&.name || "la llegada"}." : "Se cerró el registro por escaneo."
-    redirect_to settings_path(anchor: "settings-scan"), notice: notice
+    # Desde la pantalla del escáner (registro cerrado) se activa ahí mismo y se vuelve a ella.
+    redirect_to helpers.safe_return_to(settings_path(anchor: "settings-scan")), notice: notice
   end
 
   # Encender o apagar el modo simple de la propia cuenta. Viendo como otro no se guarda: la cuenta es de esa persona.
