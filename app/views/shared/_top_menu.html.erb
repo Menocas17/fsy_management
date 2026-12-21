@@ -32,13 +32,22 @@
     </div>
 
     <div class="flex items-center gap-2 md:gap-[18px] shrink-0">
-      <%# La lista de participantes no es del joven ni del staff con los jóvenes cerrados: no les sale. %>
+      <%# La barra no es del joven ni del staff con los jóvenes cerrados: no les sale. Mientras se escribe abre un menú
+          con jóvenes y staff (SearchesController#suggestions, desktop_search_controller); Enter sin nada elegido
+          lleva a la lista de jóvenes, como siempre. %>
       <% unless Current.user.participant&.joven? || Current.user.jovenes_hidden? %>
-      <%= form_with url: participants_path, method: :get, role: "search", class: "hidden lg:block relative" do %>
+      <%= form_with url: participants_path, method: :get, role: "search", class: "hidden lg:block relative",
+            data: { controller: "desktop-search", desktop_search_url_value: search_suggestions_path,
+                    action: "keydown.esc->desktop-search#close click@window->desktop-search#clickOutside turbo:frame-load->desktop-search#loaded turbo:before-cache@document->desktop-search#close" } do %>
         <%= icon "search", class: "absolute left-[13px] top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-ink-500 pointer-events-none" %>
         <%= search_field_tag :query, (params[:query] if controller_name == "participants" && action_name == "index"),
-              placeholder: "Buscar participante…", aria: { label: "Buscar participante" },
-              class: "w-[220px] h-10 rounded-control pl-[38px] pr-3 text-body bg-canvas border border-line text-ink-900 placeholder:text-ink-300 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30" %>
+              placeholder: "Buscar jóvenes o staff…", aria: { label: "Buscar jóvenes o staff", expanded: false, controls: "desktop_search_suggestions", autocomplete: "list" },
+              role: "combobox", autocomplete: "off",
+              data: { desktop_search_target: "input", action: "input->desktop-search#search keydown->desktop-search#navigate focus->desktop-search#open" },
+              class: "w-[260px] xl:w-[300px] h-10 rounded-control pl-[38px] pr-3 text-body bg-canvas border border-line text-ink-900 placeholder:text-ink-300 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30" %>
+        <%= turbo_frame_tag "desktop_search_suggestions", role: "listbox", aria: { label: "Resultados de la búsqueda" }, hidden: true,
+              data: { desktop_search_target: "menu" },
+              class: "absolute top-full right-0 mt-2 w-[380px] max-h-[70vh] overflow-y-auto rounded-card border border-line-soft bg-surface shadow-lg z-50" %>
       <% end %>
       <% end %>
 

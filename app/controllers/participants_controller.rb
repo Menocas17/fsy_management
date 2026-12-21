@@ -13,7 +13,7 @@ class ParticipantsController < ApplicationController
   def index
     @pagy, @participants = pagy(Participant.jovenes
                                            .includes(:company)
-                                           .search_by_name(params[:query])
+                                           .then { |scope| params[:query].present? ? scope.search_full_name(params[:query]) : scope }
                                            .by_stake(params[:stake])
                                            .by_ward(params[:ward])
                                            .by_gender(params[:gender])
@@ -25,7 +25,7 @@ class ParticipantsController < ApplicationController
   def staff
     @pagy, @participants = pagy(Participant.staff
                                            .includes(:company)
-                                           .search_by_name(params[:query])
+                                           .then { |scope| params[:query].present? ? scope.search_full_name(params[:query]) : scope }
                                            .by_stake(params[:stake])
                                            .by_ward(params[:ward])
                                            .by_gender(params[:gender])
