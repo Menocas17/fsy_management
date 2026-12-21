@@ -127,7 +127,7 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     assert_select "[data-birthdays] a[data-birthday='#{@juan.id}']", text: /#{@juan.full_name}.*Cumple 17 años/m
     assert_select "[data-birthday='#{outsider.id}']", false, "solo los de su compañía"
     assert_select "[data-notices] a[data-notice]", 1
-    assert_select "[data-notices]", text: /Cambio de salón.*La clase pasa al salón B.*Hoy.*Dirección.*Importante/m
+    assert_select "[data-notices]", text: /Cambio de salón.*La clase pasa al salón B.*Importante.*Hoy 21:00.*Dirección/m
     assert_operator response.body.index("data-today"), :<, response.body.index("Jóvenes por estaca"), "las gráficas quedan después"
   end
 
