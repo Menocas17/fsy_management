@@ -47,6 +47,8 @@
       roles: [ director, coordinador, consejero ]
     - "Ficha más cómoda: índice de secciones arriba y «Guardar» siempre a la mano."
     - "«Requiere atención» sale solo para lo crítico: alergias, asma, diabetes, epilepsia, corazón o sangrado."
+    - text: "Asignar una tarea es más fácil: eliges «De la agenda» u «Otra tarea», y la actividad se busca en la agenda por día o escribiendo su nombre."
+      roles: [ director, coordinador, auxiliar, consejero, director_logistica, consejero_asistente ]
     - text: "Puedes asignar tareas a cualquier joven o miembro del staff del evento, menos a dirección y coordinación."
       roles: [ auxiliar ]
     - text: "Puedes asignar tareas a todo el staff de tu rama, incluido tu compañero(a)."
