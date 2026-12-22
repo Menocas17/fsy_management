@@ -50,9 +50,7 @@
     - text: "Asignar una tarea es más fácil: eliges «De la agenda» u «Otra tarea», y la actividad se busca en la agenda por día o escribiendo su nombre."
       roles: [ director, coordinador, auxiliar, consejero, director_logistica, consejero_asistente ]
     - text: "Puedes asignar tareas a cualquier joven o miembro del staff del evento, menos a dirección y coordinación."
-      roles: [ auxiliar ]
-    - text: "Puedes asignar tareas a todo el staff de tu rama, incluido tu compañero(a)."
-      roles: [ consejero_asistente ]
+      roles: [ auxiliar, consejero_asistente ]
   roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
 - id: 2026-12-20-conteo-reporte-enviado
   date: 2026-12-20

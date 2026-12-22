@@ -386,7 +386,7 @@ module Authorization
 
   # Assignments follow the chain of command: the director couple and the coordinators reach everybody, a
   # coordinador auxiliar everybody below them (anyone but direction, coordination and the logistics directors,
-  # ABOVE_AUXILIAR), a consejero asistente their branch, a consejero their own company, and the logistics
+  # ABOVE_AUXILIAR) and so does a consejero asistente, a consejero their own company, and the logistics
   # director their own team.
   ABOVE_AUXILIAR = %w[director coordinador director_logistica].freeze
   def can_assign_to?(participant)
@@ -399,15 +399,9 @@ module Authorization
     case actor.rol.to_s
     when "director_logistica"
       participant.logistica? || participant.director_logistica?
-    when "auxiliar"
+    when "auxiliar", "consejero_asistente"
+      # El coordinador auxiliar y el consejero asistente: a todo el evento, menos a quienes están por encima.
       ABOVE_AUXILIAR.exclude?(participant.rol.to_s)
-    when "consejero_asistente"
-      scope = actor.auxiliar_scope
-      # Su rama entera: los jóvenes y consejeros de sus compañías y el staff de la propia compañía auxiliar (su
-      # compañero(a) coordinador auxiliar, los consejeros asistentes y él mismo), como el consejero con su compañía.
-      branch_staff = scope[:auxiliar_company]&.memberships&.map(&:participant_id) || []
-      scope[:companies].map(&:id).include?(participant.company_id) || scope[:counselors].include?(participant) ||
-        branch_staff.include?(participant.id)
     when "consejero"
       actor.counselor_scope.map(&:id).include?(participant.company_id)
     else
