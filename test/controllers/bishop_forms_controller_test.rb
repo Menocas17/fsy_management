@@ -60,7 +60,8 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula", document_number: "123", document_photo: photo } }
 
     assert_response :unprocessable_entity
-    assert_includes response.body, "no parece una cédula"
+    assert_includes response.body, "El número no parece una cédula"
+    assert_includes response.body, "vuelve a elegir las fotos"
   end
 
   test "an expired, revoked or made-up link opens nothing" do

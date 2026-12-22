@@ -20,6 +20,16 @@ es:
       inventory_movement: 'Movimiento'
       checkin: 'Registro de llegada'
     attributes:
+      document_submission:
+        document_number: 'El número'
+        document_type: 'El tipo de documento'
+        document_photo: 'La foto del documento'
+        portrait: 'La foto del joven'
+        typed_name: 'El nombre'
+      bishop_link:
+        ward: 'El barrio'
+        stake: 'La estaca'
+        expires_on: 'La fecha de vencimiento'
       inventory:
         name: 'Nombre'
         code_prefix: 'Prefijo de los códigos'

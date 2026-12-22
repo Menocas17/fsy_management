@@ -47,7 +47,7 @@ class DocumentSubmissionTest < ActiveSupport::TestCase
     assert_not record.valid?
     record.document_photo.attach(io: file_fixture("manual.pdf").open, filename: "doc.pdf", content_type: "application/pdf")
     assert_not record.valid?
-    assert_match "tiene que ser una foto", record.errors.full_messages.to_sentence
+    assert_match "tiene que ser una imagen", record.errors.full_messages.to_sentence
   end
 
   test "someone must be chosen or named" do

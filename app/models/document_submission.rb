@@ -24,7 +24,7 @@ class DocumentSubmission < ApplicationRecord
   before_validation :normalize_document_number
 
   validates :document_type, presence: true
-  validates :document_number, presence: { message: "falta: escribe el número del documento" }
+  validates :document_number, presence: { message: "es obligatorio" }
   validates :document_number, format: { with: /\A\d{13}[A-Z]\z/, message: "no parece una cédula: son 13 números y una letra al final (001-010203-1000A)" },
                               if: -> { cedula? && document_number.present? }
   validates :document_number, format: { with: /\A[A-Z0-9]{5,15}\z/, message: "no parece un pasaporte: de 5 a 15 letras y números" },
@@ -152,7 +152,7 @@ class DocumentSubmission < ApplicationRecord
     end
 
     def document_photo_present
-      errors.add(:document_photo, "falta: sube la foto del documento") unless document_photo.attached?
+      errors.add(:document_photo, "es obligatoria") unless document_photo.attached?
     end
 
     def images_ok
@@ -160,7 +160,7 @@ class DocumentSubmission < ApplicationRecord
         next unless attachment.attached?
 
         blob = attachment.blob
-        errors.add(field, "tiene que ser una foto (JPG, PNG o HEIC)") unless IMAGE_TYPES.include?(blob.content_type)
+        errors.add(field, "tiene que ser una imagen (JPG, PNG o HEIC)") unless IMAGE_TYPES.include?(blob.content_type)
         errors.add(field, "pesa demasiado: hasta #{MAX_BYTES / 1.megabyte} MB") if blob.byte_size > MAX_BYTES
       end
     end

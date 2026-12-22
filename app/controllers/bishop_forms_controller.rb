@@ -31,7 +31,9 @@ class BishopFormsController < ApplicationController
       redirect_to bishop_form_path(@link.token), notice: "Recibido: #{@submission.name}. Puedes mandar el siguiente."
     else
       load_form
-      flash.now[:alert] = "Revisa lo que falta antes de enviar."
+      # El navegador no guarda los archivos elegidos al volver a pintar el formulario: hay que elegirlos otra vez.
+      photos = params.dig(:submission, :document_photo).present? || params.dig(:submission, :portrait).present?
+      flash.now[:alert] = "Revisa lo marcado en rojo#{" y vuelve a elegir las fotos" if photos} antes de enviar."
       render :show, status: :unprocessable_entity
     end
   end
