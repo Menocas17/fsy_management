@@ -1,2 +1,3 @@
+<%# locals: (flag:) -%>
 <% icon_name, tone = flag_style(flag) %>
 <%= render ChipComponent.new(label: LogisticsArea::FLAGS.fetch(flag).first, tone: tone, icon: icon_name, data: { flag: flag }) %>

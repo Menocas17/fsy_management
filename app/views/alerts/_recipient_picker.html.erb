@@ -1,3 +1,4 @@
+<%# locals: (alert:, hint:) -%>
 <%
   selected = Participant.where(id: alert.recipient_ids).order(:first_name, :last_name)
   chip_classes = "inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-control bg-sunken border border-line-soft"

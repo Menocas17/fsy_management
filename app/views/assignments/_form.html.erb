@@ -1,3 +1,4 @@
+<%# locals: (assignment:, participant:) -%>
 <%
   hint = "mt-1.5 text-label font-medium text-ink-500"
   agenda = Activity.visible_to(participant).chronological.to_a

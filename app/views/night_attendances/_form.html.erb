@@ -1,3 +1,4 @@
+<%# locals: () -%>
 <% sent = @attendance&.persisted? %>
 <% locked = sent && !@modifying %>
 <% mark_of = ->(joven) { @attendance&.mark_for(joven) || (NightAttendanceMark.new(status: :ausente, absence_reason: :enfermeria) if @in_infirmary.include?(joven.id)) } %>

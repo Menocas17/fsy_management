@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <section class="<%= card_classes("p-6 2xl:order-3") %>">
   <%= section_heading "Información médica", "shield-plus", tone: :rose %>
   <% if (critical = critical_medical_labels(participant.medical_information, participant.diet)).any? %>

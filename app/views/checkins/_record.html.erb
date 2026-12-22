@@ -1,3 +1,4 @@
+<%# locals: (record:, voidable:) -%>
 <li id="<%= dom_id(record) %>" class="flex items-center gap-3 py-2.5 first:pt-0" data-recent-record="<%= record.id %>">
   <span class="text-label font-bold tabular-nums text-ink-500"><%= record.recorded_at.strftime("%H:%M") %></span>
   <span class="min-w-0 flex-1">

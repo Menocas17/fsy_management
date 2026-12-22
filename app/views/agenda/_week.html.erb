@@ -1,3 +1,4 @@
+<%# locals: (days:) -%>
 <%
   layout = AgendaGridLayout.new(days.index_with { |day| activities_by_day.fetch(day, []) }, agenda_hours)
   columns = "grid-template-columns: 56px repeat(#{days.size}, minmax(0, 1fr));"

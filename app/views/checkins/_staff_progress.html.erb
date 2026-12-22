@@ -1,3 +1,4 @@
+<%# locals: (training:) -%>
 <% groups = training.progress %>
 <% looks = { "Consejeros" => [ "users", :blue ], "Logística" => [ "truck", :amber ] } %>
 <% attended = groups.sum { _1[:attended] } %>

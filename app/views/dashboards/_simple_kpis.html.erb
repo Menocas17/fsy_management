@@ -1,3 +1,4 @@
+<%# locals: (kpis:) -%>
 <section class="md:hidden grid grid-cols-3 max-[374px]:grid-cols-1 gap-2.5" data-entrance="kpis" data-simple-kpis>
   <% kpis.each do |kpi| %>
     <% url = simple_kpi_url(kpi[:link]) %>

@@ -1,3 +1,4 @@
+<%# locals: () -%>
 <% demo = Current.viewing_as? %>
 <%= tag.div class: "contents", data: { controller: "install", install_url_value: install_sheet_path,
       install_demo_value: demo, install_owner_value: (Current.user.participant_id if demo) } %>

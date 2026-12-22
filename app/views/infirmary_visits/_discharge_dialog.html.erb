@@ -1,3 +1,4 @@
+<%# locals: (visit:) -%>
 <dialog data-dialog-target="modal" data-action="click->dialog#clickOutside" aria-modal="true" aria-labelledby="discharge-title-<%= visit.id %>"
         class="app-dialog p-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-card shadow-lg bg-surface text-ink-900 backdrop:bg-ink-900/55">
   <%= form_with url: discharge_infirmary_visit_path(visit), method: :patch, class: "p-5 md:p-6 flex flex-col gap-4", data: { discharge_form: visit.id } do %>

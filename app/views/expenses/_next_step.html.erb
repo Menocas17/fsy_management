@@ -1,3 +1,4 @@
+<%# locals: (expense:, me:) -%>
 <% presenter = me && expense.presented_by_id == me.id %>
 <% justifier = me && expense.justified_by_id == me.id %>
 <% approver = can_approve_expenses? %>

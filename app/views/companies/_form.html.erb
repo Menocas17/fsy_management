@@ -1,3 +1,4 @@
+<%# locals: (company:) -%>
 <% hint = "mt-1.5 text-label font-medium text-ink-500" %>
 <%= form_with model: company, id: "company-form", class: card_classes("relative -mt-10 mx-3 md:mx-7 px-5 py-6 md:px-7") do |form| %>
   <% if company.errors.any? %>

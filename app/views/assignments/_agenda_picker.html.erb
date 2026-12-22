@@ -1,3 +1,4 @@
+<%# locals: (activities:, participant:) -%>
 <%
   days = Activity.days_for(participant).to_a
   by_day = activities.group_by(&:day)

@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <% secondary = capture do %>
     <% if participant.persisted? && can_delete_participant?(participant) %>
       <%= button_to participant_path(participant), method: :delete,

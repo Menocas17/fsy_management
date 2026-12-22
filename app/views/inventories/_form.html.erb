@@ -1,3 +1,4 @@
+<%# locals: (inventory:) -%>
 <%= form_with model: inventory, id: "inventory-form", class: "space-y-5" do |form| %>
   <% if inventory.errors.any? %>
     <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-5 py-3 text-sm font-semibold text-cat-rose-ink" role="alert">

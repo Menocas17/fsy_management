@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <h2 class="mb-4 px-9 pt-1 text-title font-bold text-balance break-words text-ink-900">Código de <%= participant.full_name %></h2>
 <%= qr_svg_tag participant_url(participant), label: "Código QR de #{participant.full_name}", size: 200 %>
 <% if participant.code.present? %>

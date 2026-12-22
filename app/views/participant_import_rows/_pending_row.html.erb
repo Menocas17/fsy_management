@@ -1,3 +1,4 @@
+<%# locals: (import:, row:) -%>
 <% matches = row.matches %>
 <% company = row.company if row.values["company_number"].present? %>
 <article class="<%= card_classes("p-5") %> scroll-mt-4" id="fila-<%= row.row_number %>" data-pending-row="<%= row.row_number %>">

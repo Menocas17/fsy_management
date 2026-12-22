@@ -1,3 +1,4 @@
+<%# locals: (visit:, note:) -%>
 <%= form_with model: note, url: infirmary_visit_notes_path(visit), class: "m-5 mt-1 p-4 rounded-tile border border-line bg-canvas flex flex-col gap-3",
       data: { infirmary_note_form: visit.id, controller: "infirmary-note" } do |form| %>
   <% if note.errors.any? %>

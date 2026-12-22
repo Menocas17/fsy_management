@@ -1,3 +1,4 @@
+<%# locals: () -%>
 <% lock = NavigationHelper::NAV_LOCKS[Current.user.company_hidden? ? :companies : :jovenes] %>
 <dialog id="locked-access-dialog" aria-labelledby="locked-access-title" aria-describedby="locked-access-text"
         data-controller="locked-access" data-action="click->locked-access#clickOutside"

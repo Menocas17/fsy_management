@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <% if participant.joven? && participant.company_id.nil? && !participant.practice? && can_suggest_company? && can_edit_participant?(participant) %>
   <section class="<%= card_classes("p-6") %>" data-profile-company-suggestions>
     <%= section_heading "Sin compañía todavía", "building-2", tone: :amber %>

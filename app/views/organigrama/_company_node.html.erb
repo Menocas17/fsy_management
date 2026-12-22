@@ -1,4 +1,4 @@
-<% highlight = local_assigns.fetch(:highlight, false) %>
+<%# locals: (company:, jovenes_count:, highlight: false) -%>
 <% counselors = company.counselors.sort_by { |c| [ c.gender.to_s, c.first_name.to_s ] } %>
 <div class="<%= card_classes("inline-block w-full md:w-auto md:min-w-48 text-left px-4 py-3") %> <%= "ring-3 ring-primary-500/20 border-primary-300" if highlight %>"
      data-company-id="<%= company.id %>">

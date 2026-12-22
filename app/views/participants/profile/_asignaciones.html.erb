@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <%
   assignments = participant.assignments.includes(:activity).chronological
   editable = can_assign_to?(participant)

@@ -1,3 +1,4 @@
+<%# locals: (hallways:, tiles:, link_rooms:) -%>
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-5" data-hallways>
   <% hallways.each do |hallway| %>
     <% hall_tiles = hallway.rooms.map { |room| tiles.fetch(room.id) } %>

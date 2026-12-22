@@ -1,3 +1,4 @@
+<%# locals: (audit_logs:, pagy:, targets:, filtered:) -%>
 <div class="flex items-center justify-between gap-3 mb-3 px-1 min-h-6">
   <p class="text-label font-medium text-ink-500" data-audit-total>
     <%= pagy.count.zero? ? "Sin registros" : pluralize(pagy.count, "registro", plural: "registros") %>

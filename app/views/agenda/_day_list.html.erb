@@ -1,3 +1,4 @@
+<%# locals: (days:) -%>
 <div class="flex flex-col gap-4">
   <% days.each do |day| %>
     <% activities = activities_by_day.fetch(day, []) %>

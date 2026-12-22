@@ -1,7 +1,8 @@
+<%# locals: (context: "aside") -%>
 <nav class="flex flex-col gap-1" aria-label="Navegación principal" data-controller="nav-groups">
   <% nav_sections.each do |section| %>
     <% if section[:label] %>
-      <% panel_id = "nav-group-#{section[:id]}-#{local_assigns.fetch(:context, "aside")}" %>
+      <% panel_id = "nav-group-#{section[:id]}-#{context}" %>
       <% open = nav_group_open?(section) %>
       <div data-nav-group="<%= section[:id] %>" data-open="<%= open %>" class="group/nav mt-2">
         <button type="button" data-action="nav-groups#toggle" aria-expanded="<%= open %>" aria-controls="<%= panel_id %>"

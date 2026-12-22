@@ -1,4 +1,4 @@
-<% align = local_assigns.fetch(:align, :left) %>
+<%# locals: (flag:, align: :left) -%>
 <% label, description = LogisticsArea::FLAGS.fetch(flag) %>
 <span class="relative inline-flex group/flag">
   <button type="button" data-action="flag-help#open" data-flag-help-flag-param="<%= flag %>"

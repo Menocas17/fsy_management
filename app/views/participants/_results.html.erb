@@ -1,3 +1,4 @@
+<%# locals: (participants:, pagy:, is_staff:, empty_message:) -%>
 <% list_path = is_staff ? staff_participants_path : participants_path %>
 <% filters = request.query_parameters.except("page", "from", "volver", "return_to") %>
 <% return_path = filters.any? ? "#{list_path}?#{filters.to_query}" : list_path %>

@@ -1,6 +1,5 @@
+<%# locals: (form_url: participants_path, show_role: false) -%>
 <%
-  form_url = local_assigns.fetch(:form_url, participants_path)
-  show_role = local_assigns.fetch(:show_role, false)
   staff_roles = Participant.rols.keys.reject { |key| key == "joven" }
   pending = pending_filters(staff: show_role)
   active_count = [ :stake, :ward, :gender, (show_role ? :rol : :care), :company ].count { |key| params[key].present? } +

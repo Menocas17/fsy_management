@@ -1,5 +1,5 @@
+<%# locals: (user: Current.user) -%>
 <%
-  user = local_assigns.fetch(:user, Current.user)
   unread = user&.unread_alerts_count.to_i
   badge = "absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-cat-rose text-white text-meta font-extrabold flex items-center justify-center border-2 border-surface empty:hidden"
 %>

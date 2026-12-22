@@ -1,3 +1,4 @@
+<%# locals: (jovenes_counts:, room_counts:, company:) -%>
 <%
   counselors = company.counselors.sort_by { |counselor| counselor.gender == "H" ? 0 : 1 }
   stats = [

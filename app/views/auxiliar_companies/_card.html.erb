@@ -1,3 +1,4 @@
+<%# locals: (jovenes_counts:, auxiliar_company:) -%>
 <%
   auxiliars = auxiliar_company.auxiliars.sort_by { |auxiliar| auxiliar.gender == "H" ? 0 : 1 }
   companies = auxiliar_company.companies

@@ -1,12 +1,6 @@
+<%# locals: (alert:, compact: false, unread: false, dismissible: false, dismiss_path: notification_path(alert), dismiss_label: "Quitar «#{alert.title}» de mis notificaciones", dismiss_confirm: nil, linked: true) -%>
 <%
-  compact = local_assigns.fetch(:compact, false)
-  unread = local_assigns.fetch(:unread, false)
-  dismissible = local_assigns.fetch(:dismissible, false)
-  dismiss_path = local_assigns.fetch(:dismiss_path) { notification_path(alert) }
-  dismiss_label = local_assigns.fetch(:dismiss_label, "Quitar «#{alert.title}» de mis notificaciones")
-  dismiss_confirm = local_assigns.fetch(:dismiss_confirm, nil)
   dismiss_form_data = dismiss_confirm ? { turbo_confirm: dismiss_confirm } : {}
-  linked = local_assigns.fetch(:linked, true)
 %>
 <% if dismissible %>
 <div class="relative overflow-hidden" data-alert-item="<%= alert.id %>" data-controller="alert-item" <%= "data-alert-tutorial" if alert.source_tutorial? %>

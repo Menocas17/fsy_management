@@ -1,3 +1,4 @@
+<%# locals: (activity:) -%>
 <% notes = activity.notes_for(Current.user&.participant) %>
 <%# Depende de can_manage_agenda?, que ya va en la llave de la caché de la agenda. %>
 <% manager = can_manage_agenda? %>

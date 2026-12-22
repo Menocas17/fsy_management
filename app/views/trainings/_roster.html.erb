@@ -1,6 +1,6 @@
+<%# locals: (training:, highlight: nil) -%>
 <% attendances = training.attendances.joins(:participant).recent.includes(participant: [ :company, :logistics_area ]) %>
 <% absentees = training.absentees.includes(:company, :logistics_area) %>
-<% highlight = local_assigns[:highlight] %>
 <% pending = training.pending? %>
 <% missing_label = pending ? "Pendientes" : "Faltaron" %>
 <div id="training-roster">

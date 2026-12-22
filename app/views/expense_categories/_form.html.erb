@@ -1,3 +1,4 @@
+<%# locals: (category:) -%>
 <%= form_with model: category, id: "category-form", class: "space-y-5" do |form| %>
   <% if category.errors.any? %>
     <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-5 py-3 text-sm font-semibold text-cat-rose-ink" role="alert">

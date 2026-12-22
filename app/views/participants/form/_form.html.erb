@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <%= form_with model: participant, id: "participant-form", class: "space-y-5", data: { controller: "role-fields stake-ward company-suggest", stake_ward_wards_value: stake_ward_options.to_json, stake_ward_other_value: Participant::OTHER_STAKE,
                                                                                       company_suggest_url_value: company_suggestions_path, action: "change->company-suggest#refresh input->company-suggest#refresh" } do |form| %>
   <%= hidden_field_tag :from, params[:from] %>

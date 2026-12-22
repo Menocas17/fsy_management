@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <%
   trainings = Training.chronological.to_a
   attended = TrainingAttendance.where(participant: participant).pluck(:training_id).to_set

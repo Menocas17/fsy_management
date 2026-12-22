@@ -1,3 +1,4 @@
+<%# locals: (total_jovenes:, total_participants:, total_staff:) -%>
 <section class="grid grid-cols-3 gap-3 md:gap-5" data-entrance="kpis">
   <%= render StatTileComponent.new(value: total_jovenes, label: "Jóvenes", icon: "user", tone: :green, href: (participants_path unless Current.user.jovenes_hidden?),
         data: { kpi_link: "total_jovenes" }, value_data: { kpi: "total_jovenes", dashboard_entrance_target: "count" }) %>
