@@ -15,7 +15,8 @@ export default class extends Controller {
   static values = { night: String, nightLabel: String, owner: String, label: String }
 
   connect() {
-    if (this.nightValue && this.nightValue !== currentNight()) return this.markStale()
+    // Solo sin señal se abre una copia guardada; con señal la lista es la del servidor, aunque el reloj del teléfono esté mal.
+    if (!navigator.onLine && this.nightValue && this.nightValue !== currentNight()) return this.markStale()
 
     const queued = this.ownerValue && queuedFor(this.queueUrl)
     if (queued) this.restore(queued)

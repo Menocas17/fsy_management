@@ -126,50 +126,34 @@ class AssignmentsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to participant_path(outsider)
   end
 
-  test "an auxiliar assigns to anyone below them, in any branch, but not to direction or coordination" do
-    branch = AuxiliarCompany.create!(name: "Auxiliar Alfa")
-    company = Company.create!(number: 1, auxiliar_company: branch)
-    @joven.update!(company: company)
-    staff = ->(name, rol, gender) { Participant.create!(first_name: name, last_name: "Rama", age: 30, stake: "villa_flor", shirt_number: "m", gender: gender, rol: rol) }
-    auxiliar = staff.("Aux", "auxiliar", "H").tap { |person| branch.memberships.create!(participant: person) }
-    other_branch = AuxiliarCompany.create!(name: "Auxiliar Beta")
-    other_auxiliar = staff.("Otro", "auxiliar", "H").tap { |person| other_branch.memberships.create!(participant: person) }
-    other_joven = Participant.create!(first_name: "Ana", last_name: "Fuera", age: 15, stake: "villa_flor", shirt_number: "s", gender: "M",
-                                      rol: "joven", company: Company.create!(number: 2, auxiliar_company: other_branch))
-    below = [ @joven, other_joven, other_auxiliar, auxiliar, staff.("Asis", "consejero_asistente", "H"), staff.("Cons", "consejero", "M"),
-              staff.("Logi", "logistica", "M") ]
-    above = [ staff.("Dir", "director", "H"), staff.("Coord", "coordinador", "M"), staff.("DirLog", "director_logistica", "H") ]
+  [ "auxiliar", "consejero_asistente" ].each do |rol|
+    test "a #{rol} assigns to anyone below them, in any branch, but not to direction or coordination" do
+      branch = AuxiliarCompany.create!(name: "Auxiliar Alfa")
+      company = Company.create!(number: 1, auxiliar_company: branch)
+      @joven.update!(company: company)
+      staff = ->(name, role, gender) { Participant.create!(first_name: name, last_name: "Rama", age: 30, stake: "villa_flor", shirt_number: "m", gender: gender, rol: role) }
+      actor = staff.("Actor", rol, "H").tap { |person| branch.memberships.create!(participant: person) }
+      other_branch = AuxiliarCompany.create!(name: "Auxiliar Beta")
+      other_auxiliar = staff.("Otro", "auxiliar", "H").tap { |person| other_branch.memberships.create!(participant: person) }
+      other_joven = Participant.create!(first_name: "Ana", last_name: "Fuera", age: 15, stake: "villa_flor", shirt_number: "s", gender: "M",
+                                        rol: "joven", company: Company.create!(number: 2, auxiliar_company: other_branch))
+      below = [ @joven, other_joven, other_auxiliar, actor, staff.("Aux", "auxiliar", "M"), staff.("Asis", "consejero_asistente", "M"),
+                staff.("Cons", "consejero", "M"), staff.("Logi", "logistica", "M") ]
+      above = [ staff.("Dir", "director", "H"), staff.("Coord", "coordinador", "M"), staff.("DirLog", "director_logistica", "H") ]
 
-    sign_out
-    sign_in_as(User.create!(email_address: "aux@fsy.com", password: "Auxiliar1!", participant: auxiliar))
+      sign_out
+      sign_in_as(User.create!(email_address: "actor@fsy.com", password: "Actor1234!", participant: actor))
 
-    below.each do |person|
-      assert_difference -> { Assignment.count }, 1, "#{person.first_name} (#{person.rol}) está por debajo" do
-        post participant_assignments_path(person), params: { assignment: { activity_id: @activity.id } }
+      below.each do |person|
+        assert_difference -> { Assignment.count }, 1, "#{person.first_name} (#{person.rol}) está por debajo" do
+          post participant_assignments_path(person), params: { assignment: { activity_id: @activity.id } }
+        end
       end
-    end
-    above.each do |person|
-      assert_no_difference -> { Assignment.count }, "#{person.first_name} (#{person.rol}) está por encima" do
-        post participant_assignments_path(person), params: { assignment: { activity_id: @activity.id } }
+      above.each do |person|
+        assert_no_difference -> { Assignment.count }, "#{person.first_name} (#{person.rol}) está por encima" do
+          post participant_assignments_path(person), params: { assignment: { activity_id: @activity.id } }
+        end
       end
-    end
-  end
-
-  test "a consejero asistente assigns across their own branch only" do
-    branch = AuxiliarCompany.create!(name: "Auxiliar Alfa")
-    @joven.update!(company: Company.create!(number: 1, auxiliar_company: branch))
-    assistant = Participant.create!(first_name: "Asis", last_name: "Rama", age: 30, stake: "villa_flor", shirt_number: "m", gender: "H", rol: "consejero_asistente")
-    branch.memberships.create!(participant: assistant)
-    outsider = Participant.create!(first_name: "Ana", last_name: "Fuera", age: 15, stake: "villa_flor", shirt_number: "s", gender: "M", rol: "joven")
-
-    sign_out
-    sign_in_as(User.create!(email_address: "asis@fsy.com", password: "Asistente1!", participant: assistant))
-
-    assert_difference -> { Assignment.count }, 1 do
-      post participant_assignments_path(@joven), params: { assignment: { activity_id: @activity.id } }
-    end
-    assert_no_difference -> { Assignment.count } do
-      post participant_assignments_path(outsider), params: { assignment: { activity_id: @activity.id } }
     end
   end
 
