@@ -1,9 +1,3 @@
-<%# El lector de un manual dentro de la app (pdf_reader_controller.js dibuja cada página con PDF.js): las páginas una
-    tras otra, el zoom, ir a una página (escribiendo su número, también en el teléfono), buscar palabras como Ctrl+F
-    con las coincidencias resaltadas, el índice del PDF si lo trae y, en la computadora, las miniaturas. Recuerda
-    en el dispositivo la página donde ibas. Ocupa toda la altura de <main>; en el teléfono su barra de abajo
-    reemplaza a la del modo simple. Fuera del jalar para recargar (data-no-pull-refresh): el lector se desplaza en su
-    propio recuadro y <main> se queda siempre arriba, así que el gesto se tragaba cada arrastre para volver a subir. %>
 <% content_for :title, @manual.title %>
 <% content_for :eyebrow, "Manuales" %>
 <% content_for :hide_bottom_nav, true %>
@@ -19,7 +13,6 @@
     <div class="min-w-0 flex-1 flex items-center gap-1.5 whitespace-nowrap text-label font-semibold text-ink-500">
       <span class="max-[359px]:sr-only">Página</span>
       <span data-pdf-reader-target="current" class="max-md:hidden text-ink-900 font-bold tabular-nums" aria-live="polite">1</span>
-      <%# En el teléfono el número se puede tocar y cambiar: se escribe la página y «Ir» lleva allá. %>
       <input type="text" inputmode="numeric" enterkeyhint="go" value="1" aria-label="Ir a la página"
              data-pdf-reader-target="input" data-action="focus->pdf-reader#selectPage change->pdf-reader#jump keydown.enter->pdf-reader#confirmPage"
              class="md:hidden w-14 h-9 <%= field %> text-center text-title font-bold tabular-nums">
@@ -61,7 +54,6 @@
       <%= icon "external-link", class: "w-[18px] h-[18px]" %>
     <% end %>
   </div>
-  <%# Buscar en el manual: Enter (o la flecha) va a la siguiente coincidencia, Mayús+Enter a la anterior, Esc cierra. %>
   <div data-pdf-reader-target="searchBar" hidden role="search"
        class="shrink-0 flex items-center md:justify-end gap-1.5 md:gap-2 px-4 md:px-6 py-2 bg-surface border-b border-line-soft">
     <div class="relative flex-1 min-w-0 md:flex-none md:w-80">
@@ -105,7 +97,6 @@
     </div>
   </div>
 
-  <%# En el teléfono: pasar páginas y el zoom, a mano del pulgar. %>
   <div class="md:hidden shrink-0 flex items-center justify-between gap-2 px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),12px)] bg-surface border-t border-line-soft">
     <button type="button" class="<%= tool %> size-11" aria-label="Página anterior" data-pdf-reader-target="prev" data-action="pdf-reader#previous">
       <%= icon "chevron-left", class: "w-5 h-5" %>

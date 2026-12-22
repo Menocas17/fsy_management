@@ -1,7 +1,4 @@
 <%
-  # Igual que los filtros de Jóvenes y Staff: desde lg, la búsqueda cede ancho y los selects, si no caben, se
-  # deslizan de lado con la barra discreta (scroll-reveal); por debajo, el botón «Filtros» los sube en una hoja
-  # (shared/filter_sheet).
   active_count = [ :category, :kind, :period ].count { |key| params[key].present? }
   chip_classes = "max-lg:w-full h-10 pl-3 pr-8 rounded-control bg-surface border border-line text-body font-semibold text-ink-700 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 shrink-0"
 %>

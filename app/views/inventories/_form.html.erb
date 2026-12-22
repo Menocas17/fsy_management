@@ -28,7 +28,6 @@
     </div>
   </section>
 
-  <%# Marcado, sus artículos son los medicamentos que enfermería da desde la ficha clínica (y descuenta de aquí). %>
   <section class="<%= card_classes("p-5 md:p-6") %>">
     <label class="flex items-start gap-3 cursor-pointer">
       <%= form.check_box :infirmary, class: "mt-[3px] w-4 h-4 accent-primary-600" %>
@@ -45,8 +44,6 @@
   </section>
 <% end %>
 
-<%# Los botones van fuera del formulario: «Borrar» es su propio formulario (button_to) y no puede ir
-    anidado; «Guardar» apunta al formulario por su id. %>
 <div class="<%= card_classes("mt-5 px-5 py-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3") %>">
   <div>
     <% if inventory.persisted? %>

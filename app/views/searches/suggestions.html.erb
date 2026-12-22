@@ -1,5 +1,3 @@
-<%# El menú de la barra de búsqueda del escritorio (desktop_search_controller): jóvenes y staff que coinciden.
-    Los enlaces salen del marco (_top); las filas son las opciones que se recorren con ↑ ↓. %>
 <%= turbo_frame_tag "desktop_search_suggestions" do %>
   <% if @groups.any? %>
     <div class="p-1.5" data-desktop-search-results>

@@ -1,7 +1,3 @@
-<%#
-  La semana del FSY, debajo de las cifras: «Cumpleaños de hoy» (la coordinación, de todo el evento; el consejero y su rama,
-  de sus jóvenes) y «Avisos recientes» (solo el consejero). Sin nada que decir, la tarjeta no sale; las gráficas siguen debajo.
-%>
 <% shown = birthdays.first(DashboardFacade::BIRTHDAYS_SHOWN) %>
 <% if birthdays.any? || notices.any? %>
   <div class="grid grid-cols-1 <%= "lg:grid-cols-2" if birthdays.any? && notices.any? %> gap-4 md:gap-6" data-today>

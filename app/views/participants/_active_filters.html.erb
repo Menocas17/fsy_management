@@ -1,9 +1,6 @@
 <%
-  # Va dentro del turbo frame de la tabla: así se redibuja con cada filtro, no solo al cargar la página.
-  # Quitar un filtro navega de verdad (sin frame) para que los selectores de arriba queden en su sitio.
   list_path = is_staff ? staff_participants_path : participants_path
 
-  # La búsqueda no lleva ficha: ya se ve lo escrito en la barra, y una etiqueta que aparece letra por letra estorba.
   active = active_participant_filters(staff: is_staff)
 
   without = ->(key) do
@@ -11,7 +8,6 @@
     rest.any? ? "#{list_path}?#{rest.to_query}" : list_path
   end
 %>
-<%# Buscando sin más filtros igual se muestra la barra: el conteo es lo que uno quiere ver al escribir. %>
 <% if active.any? || params[:query].present? %>
   <div class="flex flex-wrap items-center gap-2 mb-4" data-active-filters>
     <span class="text-label font-bold text-ink-500"><%= pluralize(pagy.count, "resultado") %></span>

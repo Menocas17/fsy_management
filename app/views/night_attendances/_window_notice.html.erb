@@ -1,4 +1,3 @@
-<%# Por qué las listas de esa noche no se pueden pasar: solo se pasa la de esta noche. Nada si está abierta. %>
 <% window = NightAttendance.window(night) %>
 <% unless window == :abierta %>
   <div class="mb-5 flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3 shadow-sm" data-night-window="<%= window %>">

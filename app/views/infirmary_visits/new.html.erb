@@ -5,7 +5,6 @@
 <% back_to "Enfermería", infirmary_visits_path %>
 <%= render PageComponent.new(width: :form) do %>
   <% if @participant %>
-    <%# Elegido el joven: el motivo y qué pasó. Enfermería lo ingresa de una vez; el consejero avisa que lo lleva. %>
     <% flags = infirmary_medical_flags(@participant) %>
     <section class="<%= card_classes("p-5 md:p-6 flex flex-col gap-4") %>">
       <div class="flex items-center gap-3">
@@ -75,7 +74,6 @@
       <% end %>
     </section>
   <% else %>
-    <%# Elegir al joven: buscándolo por nombre o escaneando su gafete. %>
     <section class="<%= card_classes("p-5 md:p-6 mb-5") %>">
       <h1 class="mb-3 text-title font-bold text-ink-900"><%= operator ? "¿A quién ingresas?" : "¿A quién llevas?" %></h1>
       <%= form_with url: new_infirmary_visit_path, method: :get, class: "flex gap-2", data: { turbo_action: "replace" } do %>

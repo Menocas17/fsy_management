@@ -15,7 +15,6 @@
     <%= render "shared/password_field", form: form, attribute: :password, label: "Contraseña",
                autocomplete: "current-password", placeholder: "Tu contraseña" %>
 
-    <%# Sin correo configurado no hay enlace que mandar: la restablece la coordinación. %>
     <div class="flex justify-end">
       <% if password_reset_emails? %>
         <%= link_to "¿Olvidaste tu contraseña?", new_password_path,
@@ -36,5 +35,4 @@
   </p>
 <% end %>
 
-<%# En el iPhone la app instalada no comparte la sesión con Safari: conviene instalarla antes de entrar. %>
 <%= render "shared/install_sheet" %>

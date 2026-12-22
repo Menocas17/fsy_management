@@ -1,5 +1,3 @@
-<%# El paso que toca, según la etapa y quién mira. El modelo vuelve a comprobar las reglas al enviarlo.
-    Aprobar es del superadmin, el matrimonio director y el director de logística; consolidar, de quien mueve gastos. %>
 <% presenter = me && expense.presented_by_id == me.id %>
 <% justifier = me && expense.justified_by_id == me.id %>
 <% approver = can_approve_expenses? %>

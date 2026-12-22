@@ -1,10 +1,8 @@
 <% list_path = is_staff ? staff_participants_path : participants_path %>
-<%# Las tarjetas vuelven a la lista con sus filtros (sin la página: el scroll infinito la pide en su propio frame). %>
 <% filters = request.query_parameters.except("page", "from", "volver", "return_to") %>
 <% return_path = filters.any? ? "#{list_path}?#{filters.to_query}" : list_path %>
 <%= render "participants/active_filters", is_staff: is_staff, pagy: pagy %>
 <% if preload_thumbs(participants.load).any? %>
-  <%# Tabla en la compu y tarjetas en el teléfono; al teléfono que lo dice (DeviceHelper) solo le va la suya. %>
   <% if render_desktop_layout? %>
   <div class="hidden md:block">
     <%= render(TableComponent.new(participants: participants, is_staff: is_staff)) %>
@@ -19,7 +17,6 @@
   </div>
   <% end %>
 
-  <%# Mobile: each page lives in its own frame; the lazy frame for the next page fetches itself once scrolled into view. %>
   <div class="<%= layout_split("md:hidden") %>">
     <%= turbo_frame_tag "participants_page_#{pagy.page}" do %>
       <%= render partial: "participants/participant_card", collection: participants, as: :participant,
@@ -35,7 +32,6 @@
     <% end %>
   </div>
 <% else %>
-  <%# Una lista vacía por filtros ofrece la salida ahí mismo. %>
   <% filtered = request.query_parameters.except("page", "from", "volver", "return_to").values.any?(&:present?) %>
   <div class="<%= card_classes("p-5 md:p-6") %>">
     <%= render EmptyStateComponent.new(title: empty_message, icon: filtered ? "search-x" : "users", name: "participants",

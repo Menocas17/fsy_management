@@ -1,13 +1,9 @@
-<%# Lo de adentro del diálogo del QR (participants/_qr_dialog): en línea, o por ParticipantQrsController al abrirlo. %>
-<%# Margen a ambos lados del ancho del botón de cerrar: el título sigue centrado y un nombre largo baja de línea en vez de quedar debajo de la X. %>
 <h2 class="mb-4 px-9 pt-1 text-title font-bold text-balance break-words text-ink-900">Código de <%= participant.full_name %></h2>
 <%= qr_svg_tag participant_url(participant), label: "Código QR de #{participant.full_name}", size: 200 %>
-<%# El código corto, por si el QR no se lee: se escribe en el campo del escáner. %>
 <% if participant.code.present? %>
   <p class="mt-3 font-mono text-display font-bold tracking-[.08em] text-ink-900" data-badge-code><%= participant.code %></p>
 <% end %>
 <p class="mt-2 text-body font-bold text-ink-900"><%= participant.full_name %></p>
-<%# El joven no ve su compañía ni su cuarto hasta que se finaliza el registro (User#company_coming_soon?). %>
 <p class="mt-0.5 text-label font-semibold text-ink-500">
   <%= (Current.user&.company_coming_soon? ? [ participant.role_label ] :
         [ participant.role_label, company_label_for(participant)&.then { |label| company_number_hidden? ? "Compañía #{label.downcase}" : label }, participant.room.presence && "Cuarto #{participant.room}" ]).compact.join(" · ") %>

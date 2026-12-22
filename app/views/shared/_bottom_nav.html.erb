@@ -1,11 +1,6 @@
-<%# La barra inferior del modo simple, solo en el teléfono: Inicio, lo propio del rol, el botón central (la búsqueda
-    para quien ve todo el evento, Registro para su comité, si no su código QR; NavigationHelper#simple_center),
-    Agenda y Más. «Más» y el QR abren su diálogo encima de la
-    página; los dos se cierran tocando fuera. %>
 <% items = simple_bar_items %>
 <% me = Current.user.participant %>
 <% center = simple_center %>
-<%# relative z-10: el disco central sube sobre <main>, y sin capa propia los charts (posicionados) lo tapaban. %>
 <div data-controller="dialog" class="contents">
   <nav aria-label="Menú principal" data-bottom-nav
        class="md:hidden relative z-10 shrink-0 grid grid-cols-[1fr_1fr_64px_1fr_1fr] items-end bg-surface border-t border-line-soft pb-[max(env(safe-area-inset-bottom),10px)]">
@@ -43,15 +38,12 @@
 
   <%= render "participants/qr_dialog", participant: me, lazy: true if me %>
 
-  <%# Una hoja que sube desde abajo; tocar fuera o arrastrarla hacia abajo la cierra (no lleva botón de cerrar). %>
   <dialog data-dialog-target="modal" data-dialog-name="mas" data-action="click->dialog#clickOutside" aria-labelledby="more-sheet-title"
           class="md:hidden p-0 mt-auto mb-0 mx-0 w-full max-w-none bg-transparent backdrop:bg-black/50 backdrop:backdrop-blur-[2px]">
     <div class="px-[18px] pt-2.5 pb-[max(env(safe-area-inset-bottom),20px)] rounded-t-panel bg-surface shadow-lg"
          data-controller="sheet-drag" data-action="sheet-drag:dismiss->dialog#close">
       <div class="w-10 h-1 mx-auto mb-3.5 rounded-full bg-line" aria-hidden="true"></div>
       <h2 id="more-sheet-title" class="mb-3 text-meta font-bold tracking-[.08em] uppercase text-sun-ink">Más opciones</h2>
-      <%# En grupos, como el menú lateral, y cada uno con su color (NavigationHelper#simple_more_groups). %>
-      <%# Con muchas opciones (acceso total) la lista se desliza por dentro; el asa y el título quedan fijos. %>
       <div class="space-y-3.5 max-h-[68dvh] overflow-y-auto overscroll-contain -mx-[18px] px-[18px] pb-1" data-more-items>
         <% simple_more_groups.each do |group| %>
           <%
@@ -73,7 +65,6 @@
               <% end %>
               <% group[:items].each do |item| %>
                 <% if item[:locked] %>
-                  <%# Lo que dirección todavía no abre: se queda, con candado, y al tocarlo avisa (locked_access_controller). %>
                   <button type="button" data-controller="locked-access" data-action="locked-access#open" data-nav-locked="<%= item[:text] %>" data-more-item
                           data-locked-access-title-value="<%= item[:locked][:title] %>" data-locked-access-text-value="<%= item[:locked][:text] %>"
                           class="relative flex flex-col items-center gap-2 px-1.5 py-3.5 rounded-tile bg-sunken text-label font-bold text-ink-500 text-center cursor-pointer">
@@ -94,7 +85,6 @@
           </section>
         <% end %>
       </div>
-      <%# El joven no tiene menú de cuenta en la barra superior: sale desde aquí. %>
       <% if me&.joven? %>
         <%= button_to session_path, method: :delete, form_class: "mt-3", data: { more_sign_out: true }, form: { data: joven_sign_out_confirm },
               class: "w-full flex items-center justify-center gap-2 h-11 rounded-control border border-line text-body font-bold text-cat-rose-ink hover:border-cat-rose cursor-pointer transition" do %>

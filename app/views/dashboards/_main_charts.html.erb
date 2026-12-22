@@ -1,10 +1,7 @@
-<%# "Personal" only charts staff roles; jóvenes already have their own KPI card. %>
-<%# En el orden de la jerarquía (dirección primero), no en el que los devuelve la base. %>
 <% staff_roles = count_by_role.except("joven").select { |_, count| count.positive? }.sort_by { |role, _| ChartsHelper::ROLE_ORDER.index(role) || ChartsHelper::ROLE_ORDER.size }.to_h %>
 <section class="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-4 md:gap-5">
   <div class="<%= card_classes("min-w-0 p-5 md:p-6") %>">
     <%= section_heading "Jóvenes por estaca", "map-pin", tone: :blue %>
-    <%# Dibujadas en el servidor: el inicio (el del teléfono sobre todo) no carga ApexCharts. %>
     <%= render ColumnChartComponent.new(labels: count_by_stake.keys.map(&:split), values: count_by_stake.values,
           colors: count_by_stake.keys.map { |stake| stake_chart_color(stake) },
           label: "Jóvenes por estaca. #{chart_summary(count_by_stake.keys, count_by_stake.values)}") %>

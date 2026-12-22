@@ -1,18 +1,3 @@
-<%#
-  La hoja de instalar la app (install_controller.js). No viaja con cada página: el controlador la pide a
-  InstallSheetsController y la pone en shared/_install_sheet cuando va a abrirla. Sale sola al entrar, una vez por
-  visita, a quien abre la app desde el navegador del teléfono; instalada, ya no. «Ahora no» la calla un día;
-  también se abre desde Configuración → Instalar la app (cualquier elemento con data-install-open).
-
-  Cada teléfono ve su panel:
-    android        Chrome dio permiso de instalar: un botón y listo, con el diálogo del propio Android.
-    android-manual Sin ese permiso (Firefox, o se pidió desde Configuración): dónde está en el menú.
-    ios            iPhone no deja instalar desde la página: los pasos, en láminas que se deslizan. Lo que cambia
-                   entre Safari 26, el Safari de antes y Chrome del iPhone va en data-only.
-    inapp          Dentro de Facebook, Instagram o Messenger no se puede de ninguna forma: a abrirla afuera.
-
-  En la demo de «Ver como» sale también en la compu achicada al ancho del teléfono, con un selector iPhone / Android.
-%>
 <% benefit = ->(icon_name, text) do %>
   <li class="flex items-center gap-3">
     <span class="size-9 shrink-0 rounded-tile bg-sun/15 text-sun-ink flex items-center justify-center"><%= icon icon_name, class: "size-[18px]" %></span>
@@ -39,7 +24,7 @@
 
 <dialog data-install-target="sheet" data-action="click->install#clickOutside cancel->install#cancel" aria-labelledby="install-sheet-title"
         class="install-sheet md:hidden p-0 mt-auto mb-0 mx-0 w-full max-w-none bg-transparent backdrop:bg-black/50 backdrop:backdrop-blur-[2px]">
-  <%# autofocus aquí: si no, el diálogo enfoca lo primero que encuentra (las láminas, un botón) y lo marca con el aro. %>
+  <%# autofocus aquí: si no, el diálogo enfoca la primera lámina y la marca con el aro. %>
   <div class="px-5 pt-2.5 pb-[max(env(safe-area-inset-bottom),20px)] rounded-t-panel bg-surface shadow-lg outline-none"
        tabindex="-1" autofocus data-controller="sheet-drag" data-action="sheet-drag:dismiss->install#later">
     <div class="w-10 h-1 mx-auto mb-4 rounded-full bg-line" aria-hidden="true"></div>
@@ -52,7 +37,6 @@
       <% end %>
     </div>
 
-    <%# Android con permiso: el botón abre el diálogo de instalar del teléfono. %>
     <div data-install-panel="android" hidden>
       <% intro.("Instala FSY en tu teléfono", "Queda como una app más, junto a las otras.") %>
       <%= benefits %>
@@ -63,7 +47,6 @@
       <button type="button" data-action="install#later" class="<%= button_classes(:ghost, size: :lg, extra: "mt-2 w-full") %>">Ahora no</button>
     </div>
 
-    <%# Android sin permiso de instalar desde la página: el menú del navegador lo hace. %>
     <div data-install-panel="android-manual" hidden>
       <% intro.("Instala FSY en tu teléfono", "Se agrega desde el menú del navegador.") %>
       <div class="mt-5 rounded-card bg-sunken p-4">
@@ -81,7 +64,6 @@
       <button type="button" data-action="install#done" class="<%= button_classes(:primary, size: :lg, extra: "mt-6 w-full") %>">Entendido</button>
     </div>
 
-    <%# iPhone: cuatro láminas que se deslizan; «Siguiente» avanza y los puntos dicen dónde vas. %>
     <div data-install-panel="ios" hidden>
       <div data-install-target="track" data-action="scroll->install#track" class="install-track -mx-5 flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain">
         <div class="w-full shrink-0 snap-center px-5" data-install-slide>
@@ -180,7 +162,6 @@
       <button type="button" data-action="install#installed" class="mt-1 w-full h-9 text-label font-semibold text-ink-500 cursor-pointer">Ya la tengo instalada</button>
     </div>
 
-    <%# Dentro de Facebook, Instagram o Messenger: se abre la misma dirección en el navegador del teléfono. %>
     <div data-install-panel="inapp" hidden>
       <div class="flex flex-col items-center text-center">
         <span class="size-16 rounded-tile bg-sun/15 text-sun-ink flex items-center justify-center"><%= icon "compass", class: "size-8" %></span>
@@ -206,7 +187,6 @@
       <button type="button" data-action="install#later" class="<%= button_classes(:ghost, size: :lg, extra: "mt-3 w-full") %>">Ahora no</button>
     </div>
 
-    <%# Tras el sí de Android: dónde quedó. %>
     <div data-install-panel="installed" hidden>
       <div class="flex flex-col items-center text-center py-2">
         <span class="size-16 rounded-full bg-cat-green/15 text-cat-green-ink flex items-center justify-center"><%= icon "check", class: "size-8 stroke-[2.6]" %></span>

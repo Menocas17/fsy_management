@@ -1,11 +1,9 @@
 <%
   assignments = participant.assignments.includes(:activity).chronological
   editable = can_assign_to?(participant)
-  # Quien la recibe confirma las pendientes desde su propia ficha (AssignmentsController#confirm).
   own = participant == Current.user&.participant
 %>
 <section class="<%= card_classes("p-5 md:p-6 2xl:order-4 2xl:col-span-full") %>" data-assignments>
-  <%# La acción principal de la ficha es Editar: aquí «Nueva» va como secundaria, a la derecha del encabezado. %>
   <%= section_heading "Asignaciones", "clipboard-check", tone: :green do %>
     <% if editable %>
       <%= link_to new_participant_assignment_path(participant), class: button_classes(:secondary, size: :sm, extra: "shrink-0") do %>

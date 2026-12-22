@@ -1,6 +1,3 @@
-<%# Turbo pide la confirmación aquí (confirm_controller). El formulario que dispara puede cambiar el
-    detalle y el botón con data-turbo-confirm-detail / data-turbo-confirm-button; si no, se asume un borrado.
-    data-turbo-confirm-tone="primary" es para lo que no destruye nada (abrir un registro): candado abierto y botón azul. %>
 <div data-controller="confirm">
   <dialog data-confirm-target="modal" aria-labelledby="confirm-title" aria-describedby="confirm-detail"
           data-action="close->confirm#settle click->confirm#clickOutside"

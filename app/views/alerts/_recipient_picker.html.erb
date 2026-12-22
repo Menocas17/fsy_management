@@ -1,11 +1,8 @@
-<%# Las personas de una alerta «Personas específicas»: el mismo buscador de los responsables de la agenda
-    (participant-picker), que al elegir a alguien marca esa opción. Busca por nombre, rol o barrio. %>
 <%
   selected = Participant.where(id: alert.recipient_ids).order(:first_name, :last_name)
   chip_classes = "inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-control bg-sunken border border-line-soft"
 %>
 <div data-controller="participant-picker" data-participant-picker-check-value="alert_audience_personas">
-  <%# Un valor vacío para que quitar a todos mande una lista vacía. %>
   <%= hidden_field_tag "alert[recipient_ids][]", "", id: nil %>
 
   <label for="alert-recipient-search" class="sr-only">Buscar personas</label>

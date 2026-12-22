@@ -2,12 +2,9 @@
   hint = "mt-1.5 text-label font-medium text-ink-500"
   agenda = Activity.visible_to(participant).chronological.to_a
   activities = agenda.map { |activity| [ "#{SpanishDates.long(activity.day)} · #{SpanishDates.clock(activity.starts_at)} · #{activity.title}", activity.id ] }
-  # Sin actividad pero con nombre (un error al guardar «Otra tarea»): vuelve en ese modo.
   mode = assignment.activity_id.blank? && assignment.title.present? ? "otra" : "agenda"
   toggle = ->(value) { value == mode ? SegmentedToggleComponent::ACTIVE : SegmentedToggleComponent::IDLE }
 %>
-<%# assignment_picker_controller: elige entre «De la agenda» y «Otra tarea» (solo se envía la parte elegida) y
-    cambia el select de 91 actividades por la agenda en un modal. Sin JavaScript queda el select de siempre. %>
 <%= form_with model: assignment, url: participant_assignments_path(participant), id: "assignment-form", class: card_classes("px-5 py-6 md:px-7"),
       data: { controller: "assignment-picker dialog", assignment_picker_mode_value: mode, action: "submit->assignment-picker#submit",
               assignment_picker_active_value: SegmentedToggleComponent::ACTIVE, assignment_picker_idle_value: SegmentedToggleComponent::IDLE } do |form| %>

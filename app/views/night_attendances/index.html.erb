@@ -1,7 +1,6 @@
 <% content_for :title, "Conteo" %>
 <% content_for :eyebrow, "Seguimiento" %>
 <% content_for :head do %>
-  <%# Cada lista que se confirma refresca el panel abierto (NightAttendance#after_commit), sin perder el scroll. %>
   <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% end %>
 <%= turbo_stream_from "night_attendance" %>
@@ -21,7 +20,6 @@
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro { "Noche del #{SpanishDates.long(@night, capitalize: false)}#{" · prueba" if test_night}#{" · esta noche" if current && !test_night}" } %>
   <% page.with_actions do %>
-    <%# Flechas como en la agenda: un riel con todas las noches no cabe en el teléfono. %>
     <div class="flex items-center gap-3">
       <%= render DayPagerComponent.new(previous_label: "Noche anterior", next_label: "Noche siguiente", data: { night_pager: @night.iso8601 },
             previous_href: (night_attendances_path(noche: previous_night.iso8601) if previous_night),
@@ -49,8 +47,6 @@
             text: "El conteo se pasa por compañía; aparece aquí cuando los jóvenes tengan la suya.") %>
     </div>
   <% else %>
-    <%# La misma cuadrícula de Compañías. Cada lista (hombres, mujeres) es un botón que abre esa lista; quién falta
-        y por qué se ve adentro. %>
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 md:gap-5">
       <% lists.group_by(&:first).each do |company, company_lists| %>
         <article class="<%= card_classes("px-5 pt-[18px] pb-4 flex flex-col gap-3") %>" data-night-company="<%= company.number %>">

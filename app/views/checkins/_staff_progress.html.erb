@@ -1,8 +1,3 @@
-<%# Cuántos consejeros y cuántos de logística ya marcaron su asistencia a la capacitación (Training#progress), con
-    quién falta. Solo para acceso total (checkins/index). Se reemplaza entera por Turbo Streams cada vez que alguien
-    se registra o se anula su registro (CheckinsController#broadcast_staff_progress), así que no depende de quién mira.
-    Vive dentro de un contenedor con expand_panel_controller (checkins/index) que no se reemplaza: por eso la pantalla
-    grande sigue abierta con cada actualización. Las clases group-data-[expanded]/expand la agrandan para proyectarla. %>
 <% groups = training.progress %>
 <% looks = { "Consejeros" => [ "users", :blue ], "Logística" => [ "truck", :amber ] } %>
 <% attended = groups.sum { _1[:attended] } %>
@@ -73,7 +68,6 @@
                 <% end %>
               </ul>
             <% end %>
-            <%# En la tarjeta, plegado; en pantalla grande, siempre a la vista. %>
             <details class="group/missing mt-3 group-data-[expanded]/expand:hidden" data-memory="<%= group[:label].parameterize %>">
               <summary class="inline-flex items-center gap-1 text-label font-bold text-primary-600 dark:text-primary-300 cursor-pointer list-none">
                 Ver quiénes faltan

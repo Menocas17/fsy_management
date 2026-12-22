@@ -2,7 +2,6 @@
 <%= render layout: "shared/auth_screen",
            locals: { headline: "Elige una contraseña nueva.",
                      meta_icon: "lock", meta_text: "Este enlace es solo tuyo" } do %>
-  <%# bienvenida: llegó por el correo de su cuenta nueva, no por haber olvidado la contraseña. %>
   <% if @welcome %>
     <h1 class="text-display font-extrabold tracking-tight text-ink-900">Bienvenido a <%= Rails.configuration.x.event_name %></h1>
     <p class="mt-1.5 text-body leading-snug text-ink-500">Elige tu contraseña para entrar con <%= @user.email_address %>.</p>

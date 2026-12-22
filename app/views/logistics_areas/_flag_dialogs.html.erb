@@ -1,4 +1,3 @@
-<%# Lo que da cada bandera, para el teléfono: lo abre flag-help al tocar una pastilla. Va una vez por página. %>
 <% LogisticsArea::FLAGS.each do |flag, (label, description)| %>
   <% icon_name, tone = flag_style(flag) %>
   <dialog data-flag-help-target="dialog" data-flag="<%= flag %>" data-action="click->flag-help#clickOutside" aria-modal="true"

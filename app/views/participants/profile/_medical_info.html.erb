@@ -1,7 +1,5 @@
 <section class="<%= card_classes("p-6 2xl:order-3") %>">
   <%= section_heading "Información médica", "shield-plus", tone: :rose %>
-  <%# Solo lo crítico salta en rojo (alergias, asma, diabetes, epilepsia, corazón, sangrado), con lo que se encontró;
-      lo demás («Vitaminas diarias») se lee abajo como un dato más. %>
   <% if (critical = critical_medical_labels(participant.medical_information, participant.diet)).any? %>
     <p class="mb-4 flex items-center gap-2.5 rounded-tile border border-cat-rose/40 bg-cat-rose/15 px-4 py-3 text-body font-bold text-cat-rose-ink" role="note" data-medical-alert>
       <%= icon "triangle-alert", class: "size-[18px] shrink-0" %>
@@ -13,7 +11,6 @@
     <%= info_row "Dieta", "leaf", participant.diet %>
   </div>
 
-  <%# Privada: la ven enfermería, el director, sus consejeros y su auxiliar (y la persona misma). %>
   <% if can_read_emotional_information?(participant) %>
     <div class="mt-4 rounded-tile border border-cat-indigo/25 bg-cat-indigo/10 px-4 py-3.5" data-emotional-information>
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -31,7 +28,6 @@
     </div>
   <% end %>
 
-  <%# Sus visitas a enfermería: si está adentro ahora salta a la vista; si no, cuántas lleva. %>
   <% if participant.joven? && can_view_infirmary? %>
     <% visits = participant.infirmary_visits.to_a %>
     <% ongoing = visits.find { |visit| visit.discharged_at.nil? } %>

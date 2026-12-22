@@ -1,7 +1,5 @@
 <% content_for :title, "Asignaciones" %>
 <% content_for :eyebrow, "Seguimiento" %>
-<%# El seguimiento de lo delegado: cuántas faltan por confirmar y quién ya confirmó y cuándo. Las cifras filtran la
-    lista (tocar la elegida la quita). Acceso total ve todas o solo las suyas. %>
 <% tones = { "pendiente" => :amber, "confirmada" => :green, "completada" => :teal } %>
 <% icons = { "pendiente" => "hourglass", "confirmada" => "check-check", "completada" => "circle-check-big" } %>
 <% filter_path = ->(estado) { assignments_path(estado: estado, de: ("mi" unless @everyone || !Current.user.full_access?)) } %>

@@ -38,7 +38,6 @@
           <%= form.text_field :nickname, maxlength: 60, placeholder: "Ej. Guerreros de Helamán", class: field_input_classes %>
           <p class="<%= hint %>">Lo eligen los participantes de la compañía. Opcional.</p>
         </div>
-        <%# La rama solo la mueve quien tiene acceso total; el consejero únicamente renombra su compañía. %>
         <% level = company.new_record? ? :full : company_edit_level(company) %>
         <% if level == :full %>
           <div>

@@ -4,8 +4,6 @@
 <% modules = search_modules(@query) %>
 <% groups = @search.searchable? ? search_groups(@search, modules) : [] %>
 <%= render PageComponent.new(width: :form) do %>
-  <%# Como en Instagram: el campo arriba, ya enfocado, y «Cancelar» para volver. Los resultados llegan solos al
-      hacer una pausa (auto-submit) dentro del marco de abajo, sin recargar la página. %>
   <%= form_with url: search_path, method: :get, role: "search", class: "flex items-center gap-3",
         data: { turbo_frame: "search_results", turbo_action: "replace", controller: "auto-submit" } do |form| %>
     <label class="relative flex-1 min-w-0">
@@ -25,7 +23,6 @@
     <% elsif groups.empty? %>
       <%= render EmptyStateComponent.new(title: "Sin resultados", icon: "search-x", text: "No hay nada que coincida con «#{@query}».") %>
     <% else %>
-      <%# Los filtros cambian solo los resultados (el marco), no el campo. %>
       <nav aria-label="Filtrar resultados" class="-mx-4 px-4 flex gap-2 overflow-x-auto pb-1" data-search-filters>
         <% chip = "shrink-0 px-3.5 py-1.5 rounded-full text-label font-bold whitespace-nowrap transition-colors" %>
         <%= link_to "Todo", search_path(q: @query), data: { turbo_frame: "search_results", turbo_action: "replace" },

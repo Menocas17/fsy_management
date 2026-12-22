@@ -1,4 +1,3 @@
-<%# Cuántos y, si hay filtros, cómo quitarlos: aquí dentro del frame para que se actualice con cada filtro. %>
 <div class="flex items-center justify-between gap-3 mb-3 px-1 min-h-6">
   <p class="text-label font-medium text-ink-500" data-audit-total>
     <%= pagy.count.zero? ? "Sin registros" : pluralize(pagy.count, "registro", plural: "registros") %>
@@ -10,7 +9,6 @@
 </div>
 
 <% if audit_logs.load.any? %>
-  <%# Tabla en la compu y tarjetas en el teléfono; al teléfono que lo dice (DeviceHelper) solo le va la suya. %>
   <% if render_desktop_layout? %>
   <div class="hidden md:block">
     <div class="<%= card_classes("overflow-hidden") %>">
@@ -55,7 +53,6 @@
   </div>
   <% end %>
 
-  <%# Teléfono: una tarjeta por registro, todo a lo ancho y sin desplazamiento lateral; carga más al bajar. %>
   <div class="<%= layout_split("md:hidden") %>">
     <%= turbo_frame_tag "audit_logs_page_#{pagy.page}" do %>
       <% audit_logs.each do |log| %>

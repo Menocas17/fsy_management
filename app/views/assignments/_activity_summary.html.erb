@@ -1,5 +1,3 @@
-<%# Una actividad de la agenda como se ve en el selector y, ya elegida, en el formulario: hora, nombre, lugar,
-    con el borde del color de su tipo como en la Agenda. %>
 <div class="flex items-center gap-3 px-3.5 py-3 rounded-tile border-l-[3px] <%= activity.styles[:block] %>">
   <span class="w-14 shrink-0 text-label font-extrabold tabular-nums text-ink-700 whitespace-nowrap"><%= SpanishDates.clock(activity.starts_at) %></span>
   <span class="min-w-0 flex-1">

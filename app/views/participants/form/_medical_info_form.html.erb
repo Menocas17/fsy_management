@@ -2,7 +2,6 @@
   <%= section_heading "Médico", "shield-plus" %>
   <div class="space-y-4">
     <div>
-      <%# Los ejemplos no parecen un valor ya escrito (antes «Ninguna» se leía como respuesta), y vacío es «nada que atender». %>
       <%= form.label :medical_information, "Información médica", class: field_label_classes %>
       <%= form.text_area :medical_information, rows: 3, class: field_textarea_classes,
             placeholder: "Alergias, medicinas, condiciones. Ej. alérgica a la penicilina; usa inhalador. Déjalo vacío si no tiene." %>

@@ -1,4 +1,3 @@
-<%# Lo que se sabe al comprar: el monto real (puede no ser el estimado), cuándo y cómo se pagó. %>
 <div>
   <%= label_tag "#{prefix}_actual_amount", "Monto real (#{Money::CURRENCIES[expense.currency]})", class: field_label_classes %>
   <%= text_field_tag :actual_amount, Money.to_input(expense.estimated_cents), id: "#{prefix}_actual_amount", required: true,

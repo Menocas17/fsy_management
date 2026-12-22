@@ -1,7 +1,3 @@
-<%# Agregar a la ficha clínica de una visita (solo enfermería): una nota o un medicamento que se le dio y, si se
-    tomaron, sus signos vitales (desplegables: no siempre se toman). Un medicamento se elige del inventario de
-    enfermería con su cantidad, y al guardar se descuenta de ahí (InfirmaryNote#save_with_doses). Mostrar el
-    selector, buscar y armar las filas lo hace infirmary_note_controller.js. %>
 <%= form_with model: note, url: infirmary_visit_notes_path(visit), class: "m-5 mt-1 p-4 rounded-tile border border-line bg-canvas flex flex-col gap-3",
       data: { infirmary_note_form: visit.id, controller: "infirmary-note" } do |form| %>
   <% if note.errors.any? %>

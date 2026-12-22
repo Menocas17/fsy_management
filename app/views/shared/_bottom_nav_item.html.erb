@@ -1,5 +1,3 @@
-<%# Una opción de la barra inferior; la de la página abierta lleva la rayita de sol arriba. La que dirección todavía
-    no abre (item[:locked]) avisa al tocarla en vez de navegar. %>
 <% if item[:locked] %>
   <button type="button" data-controller="locked-access" data-action="locked-access#open" data-bottom-nav-item="<%= item[:text] %>" data-tour="<%= local_assigns[:tour] %>"
           data-locked-access-title-value="<%= item[:locked][:title] %>" data-locked-access-text-value="<%= item[:locked][:text] %>"

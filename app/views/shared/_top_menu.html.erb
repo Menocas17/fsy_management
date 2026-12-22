@@ -1,11 +1,6 @@
-<%# En el modo simple el teléfono usa la barra inferior: el cajón no se abre nunca, así que ni se dibuja. %>
 <div <%= tag.attributes(data: { controller: "mobile-menu", action: "keydown.esc@window->mobile-menu#closeOnEscape" }) unless simple_mode? %> class="relative shrink-0">
-  <%# Main nav bar %>
   <header class="h-[60px] md:h-[72px] px-3.5 md:px-8 flex items-center justify-between gap-4 bg-surface border-b border-line-soft">
     <div class="flex items-center gap-2 min-w-0">
-      <%# En el teléfono, una página que se abre desde otra (page_back) cambia el menú por el volver, como en iPhone:
-          la flecha ‹ y, en el lugar de la sección, a dónde vuelve; la flecha y los dos textos se tocan para volver.
-          El menú lateral queda en las páginas principales; en el modo simple no hay menú lateral: lo reemplaza la barra inferior. %>
       <% unless simple_mode? %>
         <button type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu" data-mobile-menu-target="trigger"
                 class="<%= "max-sm:hidden" if page_back %> md:hidden -ml-2.5 size-11 inline-flex items-center justify-center rounded-inner text-ink-700 hover:bg-muted cursor-pointer"
@@ -32,9 +27,6 @@
     </div>
 
     <div class="flex items-center gap-2 md:gap-[18px] shrink-0">
-      <%# La barra no es del joven ni del staff con los jóvenes cerrados: no les sale. Mientras se escribe abre un menú
-          con jóvenes y staff (SearchesController#suggestions, desktop_search_controller); Enter sin nada elegido
-          lleva a la lista de jóvenes, como siempre. %>
       <% unless Current.user.participant&.joven? || Current.user.jovenes_hidden? %>
       <%= form_with url: participants_path, method: :get, role: "search", class: "hidden lg:block relative",
             data: { controller: "desktop-search", desktop_search_url_value: search_suggestions_path,
@@ -53,8 +45,6 @@
 
       <%= render "shared/notifications_bell" %>
 
-      <%# El joven no tiene menú de cuenta: su foto lo lleva a su perfil; lo demás está en «Más» (teléfono) o en el
-          menú lateral (computadora), con Cerrar sesión. %>
       <% if Current.user.participant&.joven? %>
         <%= link_to myprofile_participants_path, aria: { label: "Mi perfil" }, data: { profile_link: true },
               class: "relative ml-1 md:ml-0 flex items-center gap-2.5 rounded-tile after:absolute after:-inset-1.5 md:after:hidden md:py-1.5 md:pl-1.5 md:pr-3 hover:bg-muted transition" do %>
@@ -65,8 +55,6 @@
           </span>
         <% end %>
       <% else %>
-      <%# En el teléfono la foto sola no parecía botón: lleva colgada de su esquina una insignia redonda con la
-          flecha hacia abajo (como WhatsApp o Gmail). En escritorio, el nombre y la flecha van al lado. %>
       <div data-controller="dropdown" class="relative ml-1 md:ml-0">
         <button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menú de cuenta" data-tour="account"
                 class="relative flex items-center gap-2.5 rounded-tile after:absolute after:-inset-1.5 md:after:hidden md:py-1.5 md:pl-1.5 md:pr-3 hover:bg-muted cursor-pointer transition"
@@ -84,7 +72,6 @@
 
         <div class="dropdown-menu hidden absolute right-0 top-full mt-2 w-56 max-h-[calc(100dvh-80px)] overflow-y-auto z-50 py-1.5 bg-surface border border-line-soft rounded-tile shadow-lg"
              data-dropdown-target="menu">
-          <%# En el teléfono la barra no dice quién es la cuenta: el menú lo dice antes de las opciones. %>
           <div class="md:hidden flex items-center gap-2.5 mx-1.5 px-3 pt-1.5 pb-3 mb-1.5 border-b border-line-soft">
             <%= current_user_avatar_tag(class: "w-9 h-9 text-body") %>
             <span class="min-w-0 leading-tight">
@@ -104,7 +91,6 @@
             <%= icon "sparkles", class: "w-4 h-4" %>
             Novedades
           <% end %>
-          <%# Accesos es cosa de la cuenta del sistema, no del trabajo del evento: vive aquí y no en el menú lateral. %>
           <% if Current.user.superadmin? %>
             <%= link_to accesses_path, data: { account_menu: "accesses" },
                   class: "flex items-center gap-2.5 mx-1.5 px-3 py-2 rounded-inner text-body font-medium text-ink-700 hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-muted dark:hover:text-ink-900 transition" do %>
@@ -112,7 +98,6 @@
               Accesos
             <% end %>
           <% end %>
-          <%# «Ver como» (ViewAsController): el superadmin, o a quien él se lo prestó, prueba el menú y los permisos de cada rol. %>
           <% if Current.real_user.view_as_allowed? %>
             <div class="border-t border-line-soft my-1.5"></div>
             <% if Current.viewing_as? %>
@@ -146,11 +131,8 @@
   </header>
 
   <% unless simple_mode? %>
-  <%# backdrop %>
   <div class="fixed inset-0 z-100 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-200" data-mobile-menu-target="backdrop" data-action="click->mobile-menu#close">
   </div>
-  <%# slide mobile menu %>
-  <%# La curva de los paneles de iOS: arranca rápido y frena suave, en vez del ease-in-out que arranca lento. %>
   <div id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menú"
        class="fixed inset-y-0 left-0 z-200 w-72 max-w-[85vw] h-dvh flex flex-col bg-surface shadow-lg transform -translate-x-full transition-transform duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)]" data-mobile-menu-target="menu">
     <div class="flex items-center justify-between gap-2 mx-4 pt-5 pb-4 border-b border-line-soft">
