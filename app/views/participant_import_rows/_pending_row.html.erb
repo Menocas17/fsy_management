@@ -44,7 +44,11 @@
       Corregir
     <% end %>
     <% if row.blocking? %>
-      <span class="text-label font-semibold text-ink-500">Corrige lo que bloquea para poder aprobarla.</span>
+      <%# Lo que bloquea ya lo dice la etiqueta roja: el botón queda a la vista, apagado, hasta corregirlo. %>
+      <button type="button" disabled title="Corrige lo que bloquea para poder aprobarla" class="<%= button_classes(:secondary, size: :sm, extra: "opacity-50 cursor-not-allowed") %>">
+        <%= icon "lock", class: "w-4 h-4" %>
+        Aprobar
+      </button>
     <% else %>
       <%= button_to approve_participant_import_row_path(import, row), method: :patch, class: button_classes(size: :sm),
             data: { turbo_submits_with: "Aprobando…" } do %>

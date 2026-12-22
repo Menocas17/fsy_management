@@ -103,6 +103,15 @@ class ParticipantImportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-import-form='companias'] form[action='#{company_imports_path}']"
   end
 
+  test "the steps say how many there already are, the file goes in a drop zone and the columns fold away" do
+    get new_participant_import_path(tipo: "companias")
+
+    assert_select "[data-import-tab=companias][aria-current=page]", text: /1 compañía/
+    assert_select "[data-import-tab=jovenes]", text: /#{Participant.jovenes.count.positive? ? Participant.jovenes.count : "Sin cargar"}/
+    assert_select "form[data-controller=file-drop] label[data-file-drop-target=zone] input[type=file][data-file-drop-target=input]"
+    assert_select "details[data-import-help]:not([open])", text: /¿Qué columnas lee\?/
+  end
+
   test "companies are uploaded from their tab and come back with a summary" do
     post company_imports_path, params: { file: csv_upload("Número,Compañía auxiliar\n7,Alfa\n8,Alfa\n") }
 

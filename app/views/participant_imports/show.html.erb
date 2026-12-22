@@ -26,9 +26,9 @@
       <% end %>
     </div>
     <% if @import.pending_count.positive? %>
-      <p class="mt-4 text-body font-semibold text-cat-amber-ink" role="status">
-        Las filas por resolver <strong>no están en la base</strong>. Compáralas con la ficha con la que chocan, corrígelas y apruébalas, o descártalas.
-        Este informe queda guardado: puedes salir y volver cuando quieras.
+      <p class="mt-4 flex items-start gap-2 text-body font-semibold text-cat-amber-ink" role="status">
+        <%= icon "info", class: "mt-0.5 size-4 shrink-0" %>
+        <span>Las filas por resolver todavía no entran: corrígelas y apruébalas, o descártalas.</span>
       </p>
     <% end %>
   </section>
