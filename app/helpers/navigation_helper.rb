@@ -253,8 +253,8 @@ module NavigationHelper
 
   RECORD_PAGES = {
     "participants" => ->(id) { Participant.find_by(id: id)&.first_name },
-    "companies" => ->(param) { Company.from_param(param).name rescue nil },
-    "auxiliar_companies" => ->(param) { AuxiliarCompany.from_param(param).name rescue nil },
+    "companies" => ->(param) { Company.from_param(param).name },
+    "auxiliar_companies" => ->(param) { AuxiliarCompany.from_param(param).name },
     "logistics_areas" => ->(id) { LogisticsArea.find_by(id: id)&.name },
     "trainings" => ->(id) { Training.find_by(id: id)&.name },
     "inventories" => ->(id) { Inventory.find_by(id: id)&.name },
@@ -269,7 +269,7 @@ module NavigationHelper
     return unless route[:action] == "show" && route[:id]
 
     RECORD_PAGES[route[:controller]]&.call(route[:id])
-  rescue ActionController::RoutingError
+  rescue ActionController::RoutingError, ActiveRecord::RecordNotFound
     nil
   end
 

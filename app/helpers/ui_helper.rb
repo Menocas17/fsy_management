@@ -134,7 +134,7 @@ module UiHelper
           tag.p(label, class: "text-label font-semibold text-ink-500") +
             if links.present?
               anchors = links.map { |text, path| link_to(text, path, class: link_classes) }
-              tag.p(anchors.to_sentence(two_words_connector: " y ", last_word_connector: " y ").html_safe, class: value_classes)
+              tag.p(to_sentence(anchors, two_words_connector: " y ", last_word_connector: " y "), class: value_classes)
             elsif href && display != "—"
               tag.p(link_to(display, href, class: link_classes), class: value_classes)
             else

@@ -59,10 +59,6 @@ class InventoryItem < ApplicationRecord
     code
   end
 
-  def name_with_code
-    "#{name} · #{code}"
-  end
-
   private
     def assign_code
       return if code.present? || inventory.nil?

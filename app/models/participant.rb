@@ -374,10 +374,6 @@ class Participant < ApplicationRecord
   scope :auxiliars,    -> { where(rol: :auxiliar) }
   scope :counselors,   -> { where(rol: :consejero) }
 
-  def auxiliar_companies_with_counselors
-    AuxiliarCompany.for_coordinator(self)
-  end
-
   def auxiliar_scope
     @auxiliar_scope ||= begin
       company = auxiliar_companies.first

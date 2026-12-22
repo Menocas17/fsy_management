@@ -129,22 +129,6 @@ class Company < ApplicationRecord
     staff_status == :complete
   end
 
-  def male_counselor
-    counselors.find { |c| c.gender == "H" }
-  end
-
-  def female_counselor
-    counselors.find { |c| c.gender == "M" }
-  end
-
-  def male_auxiliar
-    auxiliars.find { |a| a.gender == "H" }
-  end
-
-  def female_auxiliar
-    auxiliars.find { |a| a.gender == "M" }
-  end
-
   private
     def name_from_number
       self.name = "Compañía #{number}" if number.present? && (new_record? || number_changed?)

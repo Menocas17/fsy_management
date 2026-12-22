@@ -12,8 +12,4 @@ class PushSubscription < ApplicationRecord
                          device: device.presence&.truncate(120), last_used_at: Time.current)
     subscription
   end
-
-  def push_params
-    { endpoint: endpoint, keys: { p256dh: p256dh_key, auth: auth_key } }
-  end
 end

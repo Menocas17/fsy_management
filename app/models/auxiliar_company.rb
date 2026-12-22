@@ -69,14 +69,6 @@ class AuxiliarCompany < ApplicationRecord
     staff_status == :complete
   end
 
-  def auxiliar_count
-    auxiliars.count
-  end
-
-  def counselor_count
-    counselors.count
-  end
-
   private
     def both_genders?(people)
       (%w[H M] - people.map(&:gender)).empty?
