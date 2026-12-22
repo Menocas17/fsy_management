@@ -17,7 +17,7 @@
       filtros tienen ancho fijo y, si no caben, se encogen hasta un mínimo con «…»; solo en el último caso se
       deslizan de lado en vez de bajar el último a una segunda fila. Por debajo, junto a la búsqueda queda el botón «Filtros» y los
       filtros suben en una hoja (shared/filter_sheet). %>
-  <div class="relative flex-1 min-w-0 lg:flex-[1_100_18rem] lg:min-w-44 lg:max-w-80">
+  <div class="relative flex-1 min-w-0 lg:flex-[1_100_18rem] lg:min-w-40 lg:max-w-80">
     <%= icon "search", class: "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
     <%= f.text_field :query,
           value: params[:query],
@@ -28,7 +28,7 @@
   </div>
   <%= render layout: "shared/filter_sheet", locals: {
         sheet_id: "participant-filters", clear_path: form_url, active_count: active_count, row_data: { participant_filters: true },
-        sheet_class: "lg:flex-none lg:min-w-0 lg:max-w-[calc(100%-11rem-0.75rem)]",
+        sheet_class: "lg:flex-none lg:min-w-0 lg:max-w-[calc(100%-10rem-0.75rem)]",
         row_class: "lg:flex lg:items-start lg:gap-2 lg:overflow-x-auto lg:p-0.5 lg:-m-0.5 lg:pb-1.5" } do %>
     <%= filter_field "Estaca / Distrito", "stake" do %>
       <%= f.select :stake,
