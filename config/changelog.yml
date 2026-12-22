@@ -7,14 +7,22 @@
 #   summary: una o dos frases, el cuerpo de la notificación
 #   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app
 #   roles:   opcional; sin roles le llega a todos, con roles solo a esos (participants.rol)
+- id: 2026-12-22-plan-de-apertura
+  date: 2026-12-22
+  title: Plan de apertura en Configuración
+  summary: Abrir las compañías, abrir los jóvenes, activar el registro de llegadas y finalizar el registro ahora están juntos, en orden, en Configuración.
+  changes:
+    - Cada paso dice si ya se hizo, quién lo hizo y cuándo, y cuál sigue.
+  roles: [ director, coordinador, director_logistica ]
+- id: 2026-12-22-menu-mas-por-grupos
+  date: 2026-12-22
+  title: «Más» ordenado por grupos
+  summary: En el teléfono, las opciones de «Más» ahora van en grupos con su color (Seguimiento, Participantes, Evento, Logística) para encontrarlas más rápido.
+  roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
 - id: 2026-12-22-inicio-10-de-enero
   date: 2026-12-22
   title: La cuenta regresiva llega al 10 de enero
-  summary: El FSY empieza para el staff el domingo 10 de enero, el día que llegamos. La cuenta regresiva del inicio ahora cuenta hasta ese día.
-  changes:
-    - La cuenta regresiva, «Comienza el…» y «Comienza el evento» en «Lo que sigue» dicen domingo 10 de enero.
-    - Los días que faltan son los mismos en toda la tarjeta; antes la cuenta decía un día menos que «Lo que sigue».
-    - Los jóvenes siguen llegando el lunes 11 y su cuenta regresiva sigue llegando a ese día.
+  summary: La cuenta regresiva del inicio ahora cuenta hasta el domingo 10 de enero.
   roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
 - id: 2026-12-20-conteo-reporte-enviado
   date: 2026-12-20
