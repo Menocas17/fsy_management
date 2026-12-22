@@ -19,8 +19,8 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
       assert_select "a[data-bottom-nav-item='Agenda'][href='#{agenda_path}']"
       assert_select "[data-bottom-nav-item='Buscar']", false
     end
-    assert_equal [ "Escanear gafete", "Conteo", "Organigrama", "Enfermería", "Compañías", "Jóvenes", "Manuales", "Videos" ],
-                 css_select("dialog[data-dialog-name='mas'] [data-more-items] > *").map { |item| item.text.squish }
+    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Organigrama", "Compañías", "Jóvenes", "Manuales", "Videos" ],
+                 css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     # Sin menú lateral en el teléfono: la barra lo reemplaza, y el cajón ni se dibuja.
     assert_select "button[aria-label='Abrir menú']", false
     assert_select "#mobile-menu", false
@@ -74,8 +74,8 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     assert_select "a[data-bottom-nav-item='Compañías'][href='#{companies_path}']"
     assert_select "[data-bottom-nav-item='Mi QR']", false
     assert_select "dialog[data-dialog-name='mas'] button[data-dialog-name='qr']", text: /Mi QR/
-    assert_equal [ "Mi QR", "Escanear gafete", "Alertas", "Enfermería", "Conteo", "Historial", "Manuales", "Videos" ],
-                 css_select("dialog[data-dialog-name='mas'] [data-more-items] > *").map { |item| item.text.squish }
+    assert_equal [ "Mi QR", "Escanear gafete", "Enfermería", "Conteo", "Historial", "Alertas", "Manuales", "Videos" ],
+                 css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_select "[data-simple-kpi='Jóvenes']"
     assert_select "[data-simple-kpi='Staff']"
   end
@@ -89,7 +89,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     assert_select "a[data-bottom-nav-item='Registro'][href='#{checkins_path}'] [data-tour='center']"
     assert_select "a[data-bottom-nav-item='Inventario'][href='#{inventories_path}']"
     assert_select "[data-bottom-nav-item='Mi QR']", false
-    more = css_select("dialog[data-dialog-name='mas'] [data-more-items] > *").map { |item| item.text.squish }
+    more = css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_equal [ "Mi QR", "Escanear gafete" ], more.first(2)
     assert_not_includes more, "Registro", "ya está en el centro"
   end
@@ -123,7 +123,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     end
     # Los avisos los trae la campanita: «Más» no los repite, y al pie está Cerrar sesión.
     assert_equal [ "Mi perfil", "Manuales", "Videos", "Configuración" ],
-                 css_select("dialog[data-dialog-name='mas'] [data-more-items] > *").map { |item| item.text.squish }
+                 css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     # Y lo confirma antes: un toque de más no lo saca de la app.
     assert_select "dialog[data-dialog-name='mas'] form[action='#{session_path}'][data-turbo-confirm='¿Cerrar sesión?'] button[data-more-sign-out]", text: /Cerrar sesión/
     # Su inicio: su compañía, no el último aviso, ni las cifras de un rol ni las gráficas del evento.
@@ -143,7 +143,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
 
     get settings_path
     assert_select "#settings-simple"
-    assert_select "#settings-companies", false
+    assert_select "#settings-opening", false
   end
 
   test "viewing as someone doesn't change their setting" do

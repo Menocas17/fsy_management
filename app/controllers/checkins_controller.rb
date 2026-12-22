@@ -65,7 +65,7 @@ class CheckinsController < ApplicationController
       sender = Current.user.participant
       CompanyReveal.announce_to_jovenes!(sender: sender, sender_name: sender&.full_name || "Logística")
     end
-    redirect_to checkins_path, notice: "Registro finalizado: los jóvenes ya ven su compañía y les llegó el aviso."
+    redirect_to helpers.safe_return_to(checkins_path), notice: "Registro finalizado: los jóvenes ya ven su compañía y les llegó el aviso."
   end
 
   # Deshacerlo (se finalizó antes de tiempo): los jóvenes vuelven a ver «Próximamente». No les avisa nada.
@@ -75,7 +75,7 @@ class CheckinsController < ApplicationController
       record_audit!(category: :registro, action: "registro_reopened", target: nil,
                     summary: "Reabrió el registro de llegadas: los jóvenes vuelven a ver «Próximamente» en su compañía")
     end
-    redirect_to checkins_path, notice: "Registro reabierto: los jóvenes vuelven a ver «Próximamente»."
+    redirect_to helpers.safe_return_to(checkins_path), notice: "Registro reabierto: los jóvenes vuelven a ver «Próximamente»."
   end
 
   private

@@ -167,13 +167,13 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
   test "direction opens the companies, the counselors get an alert and it stays in Historial" do
     sign_in_as(users(:one))
     get settings_path
-    assert_select "#settings-companies [data-company-reveal-state='cerradas']"
-    assert_select "#settings-companies form[data-turbo-confirm]"
+    assert_select "#settings-opening [data-company-reveal-state='cerradas']"
+    assert_select "#settings-opening form[data-turbo-confirm]"
 
     assert_difference -> { Alert.where(audience: :por_roles).count } => 1, -> { AuditLog.where(action: "companies_opened").count } => 1 do
       patch company_reveal_settings_path, params: { abrir: "1" }
     end
-    assert_redirected_to settings_path(anchor: "settings-companies")
+    assert_redirected_to settings_path(anchor: "settings-opening")
     assert CompanyReveal.open?
     assert_equal [ "consejero" ], Alert.where(audience: :por_roles).last.target_roles
 
@@ -213,7 +213,7 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_select "[data-reveal-switch='jovenes'] [aria-disabled='true']"
 
     patch jovenes_reveal_settings_path, params: { abrir: "1" }
-    assert_redirected_to settings_path(anchor: "settings-companies")
+    assert_redirected_to settings_path(anchor: "settings-opening")
     assert_not CompanyReveal.jovenes_open?
 
     CompanyReveal.open!
@@ -267,7 +267,7 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_not CompanyReveal.open?
 
     get settings_path
-    assert_select "#settings-companies", false
+    assert_select "#settings-opening", false
   end
 
   test "the joven sees their company: counselors by name and companions by first name only" do

@@ -1,9 +1,14 @@
 module DashboardHelper
+  # El FSY empieza el domingo 10 para el staff (el Día 0 del manual, cuando llega) y el lunes para los jóvenes: la
+  # cuenta regresiva, «Comienza el…» y «Comienza el evento» cuentan hasta el día de quien mira.
+  def countdown_start_on(participant = Current.user&.participant)
+    config = Rails.configuration.x
+    participant&.joven? ? config.event_start_on : config.staff_start_on
+  end
+
   def event_start_at
-    Time.zone.local(Rails.configuration.x.event_start_on.year,
-                    Rails.configuration.x.event_start_on.month,
-                    Rails.configuration.x.event_start_on.day,
-                    Rails.configuration.x.event_start_hour)
+    start_on = countdown_start_on
+    Time.zone.local(start_on.year, start_on.month, start_on.day, Rails.configuration.x.event_start_hour)
   end
 
   # Days, hours and minutes left before the event opens; all zeros once it has started.
@@ -105,12 +110,12 @@ module DashboardHelper
           icon: "graduation-cap", tone: :amber,
           url: agenda_training_path(training, volver: return_here) }
       end
-      start_on = Rails.configuration.x.event_start_on
+      start_on = countdown_start_on
       trainings + [ { key: "event", eyebrow: Rails.configuration.x.event_name, title: "Comienza el evento",
                       meta: "#{SpanishDates.long(start_on)} de #{start_on.year} · Managua-Caribe",
-                      days: days_until(start_on), icon: "party-popper", tone: :indigo, url: agenda_path } ]
+                      days: days_until(start_on), chip: event_countdown_label, icon: "party-popper", tone: :indigo, url: agenda_path } ]
     end
-    items.first(3)
+    items.first(3).each { |item| item[:chip] = countdown_label(item[:days]) unless item.key?(:chip) }
   end
 
   def next_trainings(limit = 2)
@@ -135,8 +140,20 @@ module DashboardHelper
     end
   end
 
+  # Lo que falta para el inicio con el mismo número que la cuenta regresiva (días completos hasta las 7 de la
+  # mañana): contado por fecha, el banner decía «20 días» y «Lo que sigue» «21» en la misma tarjeta. El último día,
+  # «Mañana» o «Es hoy» según la fecha.
+  def event_countdown_label(now = Time.current)
+    countdown = event_countdown(now)
+    return if countdown[:started]
+    return (event_start_at.to_date == now.to_date ? "Es hoy" : "Mañana") if countdown[:days].zero?
+
+    countdown[:days] == 1 ? "Falta 1 día" : "Faltan #{countdown[:days]} días"
+  end
+
   def event_start_label
-    "#{SpanishDates.long(Rails.configuration.x.event_start_on, capitalize: false)} de #{Rails.configuration.x.event_start_on.year}"
+    start_on = countdown_start_on
+    "#{SpanishDates.long(start_on, capitalize: false)} de #{start_on.year}"
   end
 
   # A dónde lleva cada cifra del inicio simple (DashboardFacade#simple_kpis), solo si la persona puede abrirla.

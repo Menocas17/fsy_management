@@ -15,7 +15,7 @@
               <span class="block text-meta font-bold tracking-[.07em] uppercase text-ink-500"><%= item[:eyebrow] %></span>
               <span class="block mt-0.5 text-title font-extrabold leading-tight text-ink-900"><%= item[:title] %></span>
               <span class="block mt-0.5 text-label font-semibold text-ink-500"><%= item[:meta] %></span>
-              <% if (label = countdown_label(item[:days])) %>
+              <% if (label = item[:chip]) %>
                 <span class="mt-2 inline-flex"><%= render ChipComponent.new(label: label, tone: item[:tone]) %></span>
               <% end %>
             </span>

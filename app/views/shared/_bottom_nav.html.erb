@@ -50,32 +50,47 @@
          data-controller="sheet-drag" data-action="sheet-drag:dismiss->dialog#close">
       <div class="w-10 h-1 mx-auto mb-3.5 rounded-full bg-line" aria-hidden="true"></div>
       <h2 id="more-sheet-title" class="mb-3 text-meta font-bold tracking-[.08em] uppercase text-sun-ink">Más opciones</h2>
-      <div class="grid grid-cols-3 gap-2.5" data-more-items>
-        <% if center != :qr && me %>
-          <button type="button" data-action="dialog#close dialog#open" data-dialog-name="qr"
-                  class="flex flex-col items-center gap-2 px-1.5 py-3.5 rounded-tile bg-sunken text-label font-bold text-ink-900 text-center cursor-pointer">
-            <span class="size-[46px] rounded-tile bg-sun text-primary-900 flex items-center justify-center"><%= icon "qr-code", class: "size-[22px]" %></span>
-            Mi QR
-          </button>
-        <% end %>
-        <% simple_more_items.each do |item| %>
-          <% if item[:locked] %>
-            <%# Lo que dirección todavía no abre: se queda, con candado, y al tocarlo avisa (locked_access_controller). %>
-            <button type="button" data-controller="locked-access" data-action="locked-access#open" data-nav-locked="<%= item[:text] %>"
-                    data-locked-access-title-value="<%= item[:locked][:title] %>" data-locked-access-text-value="<%= item[:locked][:text] %>"
-                    class="relative flex flex-col items-center gap-2 px-1.5 py-3.5 rounded-tile bg-sunken text-label font-bold text-ink-500 text-center cursor-pointer">
-              <span class="relative size-[46px] rounded-tile bg-line text-ink-500 flex items-center justify-center">
-                <%= icon item[:icon], class: "size-[22px]" %>
-                <span class="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-surface text-cat-amber-ink border border-line flex items-center justify-center"><%= icon "lock", class: "size-3" %></span>
-              </span>
-              <span><%= item[:text] %><span class="sr-only"> (cerrado por ahora)</span></span>
-            </button>
-          <% else %>
-          <%= link_to item[:url], class: "flex flex-col items-center gap-2 px-1.5 py-3.5 rounded-tile bg-sunken text-label font-bold text-ink-900 text-center" do %>
-            <span class="size-[46px] rounded-tile bg-sun text-primary-900 flex items-center justify-center"><%= icon item[:icon], class: "size-[22px]" %></span>
-            <%= item[:text] %>
-          <% end %>
-          <% end %>
+      <%# En grupos, como el menú lateral, y cada uno con su color (NavigationHelper#simple_more_groups). %>
+      <div class="space-y-3.5" data-more-items>
+        <% simple_more_groups.each do |group| %>
+          <%
+            tile = group[:tone] == :sun ? "bg-sun text-primary-900" : Tones.tint(group[:tone])
+            with_qr = group[:key].in?(%w[atajos joven]) && center != :qr && me
+          %>
+          <% next if group[:items].empty? && !with_qr %>
+          <section data-more-group="<%= group[:key] %>">
+            <% if group[:label] %>
+              <h3 class="mb-2 text-meta font-bold tracking-[.08em] uppercase text-ink-500"><%= group[:label] %></h3>
+            <% end %>
+            <div class="grid grid-cols-3 gap-2.5">
+              <% if with_qr %>
+                <button type="button" data-action="dialog#close dialog#open" data-dialog-name="qr" data-more-item
+                        class="flex flex-col items-center gap-2 px-1.5 py-3.5 rounded-tile bg-sunken text-label font-bold text-ink-900 text-center cursor-pointer">
+                  <span class="size-[46px] rounded-tile bg-sun text-primary-900 flex items-center justify-center"><%= icon "qr-code", class: "size-[22px]" %></span>
+                  Mi QR
+                </button>
+              <% end %>
+              <% group[:items].each do |item| %>
+                <% if item[:locked] %>
+                  <%# Lo que dirección todavía no abre: se queda, con candado, y al tocarlo avisa (locked_access_controller). %>
+                  <button type="button" data-controller="locked-access" data-action="locked-access#open" data-nav-locked="<%= item[:text] %>" data-more-item
+                          data-locked-access-title-value="<%= item[:locked][:title] %>" data-locked-access-text-value="<%= item[:locked][:text] %>"
+                          class="relative flex flex-col items-center gap-2 px-1.5 py-3.5 rounded-tile bg-sunken text-label font-bold text-ink-500 text-center cursor-pointer">
+                    <span class="relative size-[46px] rounded-tile bg-line text-ink-500 flex items-center justify-center">
+                      <%= icon item[:icon], class: "size-[22px]" %>
+                      <span class="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-surface text-cat-amber-ink border border-line flex items-center justify-center"><%= icon "lock", class: "size-3" %></span>
+                    </span>
+                    <span><%= item[:text] %><span class="sr-only"> (cerrado por ahora)</span></span>
+                  </button>
+                <% else %>
+                  <%= link_to item[:url], data: { more_item: true }, class: "flex flex-col items-center gap-2 px-1.5 py-3.5 rounded-tile bg-sunken text-label font-bold text-ink-900 text-center" do %>
+                    <span class="size-[46px] rounded-tile <%= tile %> flex items-center justify-center"><%= icon item[:icon], class: "size-[22px]" %></span>
+                    <%= item[:text] %>
+                  <% end %>
+                <% end %>
+              <% end %>
+            </div>
+          </section>
         <% end %>
       </div>
       <%# El joven no tiene menú de cuenta en la barra superior: sale desde aquí. %>

@@ -16,7 +16,14 @@ class SettingsController < ApplicationController
     training = Training.find_by(id: scan.delete_prefix("training:")) if scan.start_with?("training:")
     window = scan == "arrival" ? ScanWindow.arrival : (training && ScanWindow.for(training))
 
+    was_arrival = ScanWindow.arrival.active?
     ScanWindow.activate!(window)
+    # La llegada es un paso del «Plan de apertura»: queda en Historial quién la abrió o la cerró.
+    if window&.arrival? && !was_arrival
+      record_audit!(category: :registro, action: "arrival_scan_opened", target: nil, summary: "Activó el registro de llegadas de los jóvenes")
+    elsif was_arrival && !window&.arrival?
+      record_audit!(category: :registro, action: "arrival_scan_closed", target: nil, summary: "Cerró el registro de llegadas de los jóvenes")
+    end
     notice = window ? "Se activó el registro de #{training&.name || "la llegada"}." : "Se cerró el registro por escaneo."
     # Desde la pantalla del escáner (registro cerrado) se activa ahí mismo y se vuelve a ella.
     redirect_to helpers.safe_return_to(settings_path(anchor: "settings-scan")), notice: notice
@@ -48,14 +55,14 @@ class SettingsController < ApplicationController
     end
     notice = open ? "Compañías abiertas: los consejeros ya ven a su compañero(a) y el número de su compañía." :
                     "Compañías cerradas: los consejeros solo ven su compañía en cifras."
-    redirect_to settings_path(anchor: "settings-companies"), notice: notice
+    redirect_to settings_path(anchor: "settings-opening"), notice: notice
   end
 
   # Abrir o cerrar al staff los jóvenes (CompanyReveal.jovenes_open?): va después de las compañías.
   def jovenes_reveal
     open = params[:abrir] == "1"
     if open && !CompanyReveal.open?
-      return redirect_to(settings_path(anchor: "settings-companies"), alert: "Primero abre las compañías.")
+      return redirect_to(settings_path(anchor: "settings-opening"), alert: "Primero abre las compañías.")
     end
 
     if open != CompanyReveal.jovenes_open?
@@ -69,7 +76,7 @@ class SettingsController < ApplicationController
       end
     end
     notice = open ? "Jóvenes abiertos: el staff ya ve sus nombres y fichas." : "Jóvenes cerrados: el staff solo ve cuántos tiene cada compañía."
-    redirect_to settings_path(anchor: "settings-companies"), notice: notice
+    redirect_to settings_path(anchor: "settings-opening"), notice: notice
   end
 
   # Prestar o quitar «Ver como» a un grupo (ViewAsAccess). Queda en Historial.

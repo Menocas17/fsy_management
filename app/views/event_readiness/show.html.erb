@@ -14,13 +14,8 @@
   totals = readiness_totals(groups)
   ready = totals[:pending].zero?
   done_count = totals[:total] - totals[:pending]
-  start_on = Rails.configuration.x.event_start_on
-  days_left = (start_on - Date.current).to_i
-  when_text = if days_left.positive?
-    "#{days_left == 1 ? "Falta 1 día" : "Faltan #{days_left} días"} para el #{SpanishDates.long(start_on, capitalize: false)}"
-  else
-    "El FSY ya comenzó"
-  end
+  # El mismo número que la cuenta regresiva del inicio.
+  when_text = (label = event_countdown_label) ? "#{label} para el #{SpanishDates.long(countdown_start_on, capitalize: false)}" : "El FSY ya comenzó"
 %>
 <%= render PageComponent.new(width: :page, data: { event_readiness_page: true }) do |page| %>
   <% page.with_intro { "Lo que falta revisar antes del evento. Cada pendiente lleva a la lista de quiénes son." } %>

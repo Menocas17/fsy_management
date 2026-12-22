@@ -3,7 +3,7 @@
   initials = participant.initials
   saved_avatar = participant.avatar_attachment&.persisted?
 %>
-<section class="<%= card_classes("p-6 md:p-7") %>" data-controller="avatar-preview"
+<section id="ficha-esencial" class="scroll-mt-16 <%= card_classes("p-6 md:p-7") %>" data-controller="avatar-preview"
          data-avatar-preview-direct-upload-url-value="<%= direct_uploads_path %>">
   <div class="flex flex-col md:flex-row gap-6 md:gap-8">
     <div class="flex md:flex-col items-center gap-4 md:gap-2.5 shrink-0">

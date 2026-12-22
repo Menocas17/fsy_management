@@ -10,7 +10,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: /Inicio/
     assert_select "[data-controller='countdown'][data-countdown-starts-at-value]", text: /Faltan para el inicio/
     assert_select "[data-countdown-target='days']"
-    assert_includes response.body, "Comienza el lunes 11 de enero de 2027"
+    assert_includes response.body, "Comienza el domingo 10 de enero de 2027" # el día del staff
     assert_select "[data-kpi='total_jovenes']", text: "1"
     assert_select "[data-kpi='total_staff']", text: "1"
     assert_select "[data-kpi='total_participants']", text: "2"

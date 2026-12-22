@@ -79,7 +79,7 @@
                 <span class="block text-sm font-bold leading-tight text-white truncate max-[374px]:whitespace-normal max-[374px]:line-clamp-2"><%= item[:title] %></span>
                 <span class="block text-[12px] font-medium text-white/70 truncate max-[374px]:whitespace-normal max-[374px]:line-clamp-2"><%= item[:meta] %></span>
               </span>
-              <% if (label = countdown_label(item[:days])) %>
+              <% if (label = item[:chip]) %>
                 <span class="shrink-0 px-2 py-0.5 rounded-full bg-sun/20 text-[11px] font-bold text-sun whitespace-nowrap"><%= label.sub(/\AFaltan? /, "") %></span>
               <% end %>
             <% end %>

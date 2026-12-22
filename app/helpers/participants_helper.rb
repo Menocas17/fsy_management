@@ -26,6 +26,22 @@ module ParticipantsHelper
     value.to_s.strip.present? && !Participant::MEDICAL_NONE.include?(value.to_s.strip.downcase)
   end
 
+  # Lo que de verdad pide atención en la ficha médica (y en la dieta: «alérgica al maní»): si todo se marcara en rojo,
+  # «Vitaminas diarias» incluido, nadie le haría caso al rojo. Devuelve las etiquetas de lo encontrado, en orden.
+  CRITICAL_MEDICAL = {
+    "Alergia" => /alerg|anafila|epipen|epinefrina/,
+    "Asma" => /asma|inhalador|salbutamol/,
+    "Diabetes" => /diabet|insulina|glucosa|glucemia/,
+    "Epilepsia" => /epilep|convulsi/,
+    "Corazón" => /cardi|corazon|marcapaso|arritmia/,
+    "Sangrado" => /hemofil|anticoagul/
+  }.freeze
+
+  def critical_medical_labels(*values)
+    text = I18n.transliterate(values.select { |value| medical_note?(value) }.join(" ").downcase)
+    CRITICAL_MEDICAL.select { |_, pattern| text.match?(pattern) }.keys
+  end
+
   # Solo dígitos y el «+» inicial: lo que el teléfono necesita para marcar.
   def tel_href(number)
     digits = number.to_s.gsub(/[^\d+]/, "")

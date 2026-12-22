@@ -1,5 +1,6 @@
-<div class="<%= card_classes("px-5 py-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3") %>">
-  <div class="flex flex-wrap items-center gap-2">
+<%# Borrar, reserva y contraseña: acciones de una vez, en su tarjeta (no salen si no aplica ninguna). Guardar y
+    Cancelar van aparte, fijos abajo mientras se baja por la ficha: en el teléfono estaban a 3 000 px. %>
+<% secondary = capture do %>
     <% if participant.persisted? && can_delete_participant?(participant) %>
       <%= button_to participant_path(participant), method: :delete,
             form: { data: { turbo_confirm: "¿Seguro que deseas borrar este registro? Esta acción es irreversible." } },
@@ -28,8 +29,12 @@
         Cambiar contraseña
       <% end %>
     <% end %>
-  </div>
-  <div class="flex gap-2.5 sm:justify-end">
+<% end %>
+<% if secondary.present? && secondary.strip.present? %>
+  <div class="<%= card_classes("px-5 py-4 flex flex-wrap items-center gap-2") %>" data-form-secondary-actions><%= secondary %></div>
+<% end %>
+<div class="sticky bottom-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 pt-2 pb-3 bg-gradient-to-t from-canvas from-70% to-transparent" data-form-save-bar>
+  <div class="<%= card_classes("px-4 py-3 flex gap-2.5 sm:justify-end shadow-lg") %>">
     <%# Sin volver, cancelar vuelve a la ficha que se editaba o a la lista de la que se vino, no a Inicio. %>
     <% cancel_fallback = if participant.persisted? then participant_path(participant)
                          elsif params[:from] == "staff" then staff_participants_path
