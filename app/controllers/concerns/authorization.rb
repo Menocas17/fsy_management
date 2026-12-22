@@ -384,9 +384,11 @@ module Authorization
     Current.user&.agenda_manager? || false
   end
 
-  # Assignments follow the same chain of command as the companies: the director couple and the coordinators
-  # reach everybody, an auxiliar reaches their branch, a consejero their own company, a consejero asistente
-  # their branch (like the auxiliar), and the logistics director their own team.
+  # Assignments follow the chain of command: the director couple and the coordinators reach everybody, a
+  # coordinador auxiliar everybody below them (anyone but direction, coordination and the logistics directors,
+  # ABOVE_AUXILIAR), a consejero asistente their branch, a consejero their own company, and the logistics
+  # director their own team.
+  ABOVE_AUXILIAR = %w[director coordinador director_logistica].freeze
   def can_assign_to?(participant)
     return false if Current.user.nil? || participant.nil? || participant.practice?
     return true if full_company_access?
@@ -397,7 +399,9 @@ module Authorization
     case actor.rol.to_s
     when "director_logistica"
       participant.logistica? || participant.director_logistica?
-    when "auxiliar", "consejero_asistente"
+    when "auxiliar"
+      ABOVE_AUXILIAR.exclude?(participant.rol.to_s)
+    when "consejero_asistente"
       scope = actor.auxiliar_scope
       # Su rama entera: los jóvenes y consejeros de sus compañías y el staff de la propia compañía auxiliar (su
       # compañero(a) coordinador auxiliar, los consejeros asistentes y él mismo), como el consejero con su compañía.
