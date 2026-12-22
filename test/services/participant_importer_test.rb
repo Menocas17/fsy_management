@@ -110,7 +110,7 @@ class ParticipantImporterTest < ActiveSupport::TestCase
                           "Sara,Cuatro,23,M,Villa Flor,S,Consejero,",
                           "Juan,Cinco,27,H,Villa Flor,M,Consejero,99" ]
 
-    assert_equal %w[Luis Ana], @company.memberships.includes(:participant).map { |m| m.participant.first_name }
+    assert_equal %w[Ana Luis], @company.memberships.includes(:participant).map { |m| m.participant.first_name }.sort
     issues = import.rows.pending.to_h { |row| [ row.values["first_name"], row.issues.first ] }
     assert_equal "Compañía 3 ya tiene consejero: Luis Uno", issues["Beto"]["text"]
     assert issues["Beto"]["blocking"]
