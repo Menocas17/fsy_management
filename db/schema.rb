@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -151,6 +151,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "bishop_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.integer "stake", null: false
+    t.integer "ward", null: false
+    t.string "bishop_name"
+    t.string "token", null: false
+    t.date "expires_on", null: false
+    t.datetime "revoked_at"
+    t.string "created_by_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token"], name: "index_bishop_links_on_token", unique: true
+  end
+
   create_table "checkins", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -176,6 +189,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
     t.integer "dining_hall"
     t.index ["auxiliar_company_id"], name: "index_companies_on_auxiliar_company_id"
     t.index ["number"], name: "index_companies_on_number", unique: true
+  end
+
+  create_table "document_submissions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "bishop_link_id", null: false
+    t.uuid "participant_id"
+    t.string "typed_name"
+    t.date "typed_birth_date"
+    t.integer "document_type", null: false
+    t.string "document_number", null: false
+    t.integer "status", default: 0, null: false
+    t.string "reviewed_by_name"
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bishop_link_id"], name: "index_document_submissions_on_bishop_link_id"
+    t.index ["participant_id"], name: "index_document_submissions_on_participant_id"
+    t.index ["status"], name: "index_document_submissions_on_status"
   end
 
   create_table "expense_categories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -566,6 +596,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
   add_foreign_key "checkins", "participants"
   add_foreign_key "checkins", "participants", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "companies", "auxiliar_companies"
+  add_foreign_key "document_submissions", "bishop_links"
+  add_foreign_key "document_submissions", "participants", on_delete: :nullify
   add_foreign_key "expenses", "expense_categories"
   add_foreign_key "expenses", "logistics_areas"
   add_foreign_key "expenses", "participants", column: "approved_by_id", on_delete: :nullify

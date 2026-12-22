@@ -125,6 +125,20 @@ Rails.application.routes.draw do
       end
     end
   end
+  # Documentos de identidad que mandan los obispos: el formulario público (sin sesión, con el token del enlace),
+  # los enlaces por barrio y la revisión de lo que llega, que solo pasa a la ficha al aprobarlo.
+  get "formulario/:token", to: "bishop_forms#show", as: :bishop_form
+  post "formulario/:token", to: "bishop_forms#create"
+  resources :bishop_links, only: %i[index create], path: "documentos-obispos/enlaces" do
+    patch :revoke, on: :member, path: "revocar"
+  end
+  resources :document_submissions, only: %i[index], path: "documentos-obispos" do
+    member do
+      patch :approve, path: "aprobar"
+      patch :discard, path: "descartar"
+      get "foto/:kind", action: :photo, as: :photo, constraints: { kind: /documento|retrato/ }
+    end
+  end
   resources :notifications, only: [ :index, :destroy ], path: "notificaciones" do
     collection do
       delete "limpiar" => "notifications#clear", as: :clear

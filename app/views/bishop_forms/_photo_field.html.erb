@@ -1,0 +1,22 @@
+<%# Un selector de foto con vista previa: el navegador la achica antes de mandarla (avatar_preview_controller.js, sin
+    subida directa: el obispo no tiene sesión y la foto viaja con el formulario). %>
+<% field_id = "submission_#{attribute}" %>
+<div data-controller="avatar-preview" data-avatar-preview-max-size-value="<%= max_size %>" data-photo-field="<%= attribute %>">
+  <p class="<%= field_label_classes %>"><%= label %><%= tag.span(" (opcional)", class: "font-semibold text-ink-500") unless required %></p>
+  <label for="<%= field_id %>" class="flex items-center gap-3.5 rounded-tile border border-dashed border-line bg-canvas px-3.5 py-3 cursor-pointer hover:border-primary-500 transition">
+    <span class="size-16 shrink-0 rounded-inner overflow-hidden bg-surface border border-line-soft flex items-center justify-center text-ink-500">
+      <span data-avatar-preview-target="placeholder"><%= icon icon_name, class: "w-6 h-6" %></span>
+      <img alt="" class="hidden w-full h-full object-cover" data-avatar-preview-target="image">
+    </span>
+    <span class="min-w-0">
+      <span class="block text-body font-bold text-primary-700"><%= icon "camera", class: "inline w-4 h-4 -mt-0.5" %> Tomar o elegir foto</span>
+      <span class="block mt-0.5 text-label text-ink-500"><%= hint %></span>
+      <span class="hidden mt-0.5 text-label font-semibold text-primary-700" role="status" data-avatar-preview-target="status"></span>
+    </span>
+  </label>
+  <%= form.file_field attribute, id: field_id, accept: "image/*", required: required, class: "sr-only",
+        data: { avatar_preview_target: "input", action: "change->avatar-preview#preview" } %>
+  <% form.object.errors.full_messages_for(attribute).each do |message| %>
+    <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
+  <% end %>
+</div>

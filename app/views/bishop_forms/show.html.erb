@@ -1,0 +1,77 @@
+<% content_for :title, "Documentos de identidad · #{@link.ward_label}" %>
+<%# El formulario público de un obispo (BishopFormsController): un joven por envío. Solo muestra los nombres de los
+    jóvenes de su barrio; nada más de sus fichas. %>
+<%= render layout: "shared/auth_screen",
+           locals: { headline: "Documentos de identidad de los jóvenes", meta_icon: "map-pin", meta_text: @link.place_label } do %>
+  <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar un documento</h1>
+  <p class="mt-1.5 text-body leading-snug text-ink-500">
+    Un joven por envío: elige a quién corresponde, escribe el número de su documento y sube una foto clara del documento.
+    El equipo del evento lo revisa antes de pasarlo a su ficha.
+  </p>
+
+  <% submission = @submission %>
+  <% base_errors = submission.errors.full_messages_for(:base) %>
+  <%= form_with model: submission, scope: :submission, url: bishop_form_path(@link.token), method: :post,
+        class: "mt-6 space-y-5", data: { turbo: false }, html: { multipart: true } do |form| %>
+    <div>
+      <%= form.label :participant_id, "Joven", class: field_label_classes %>
+      <%= form.select :participant_id,
+            options_for_select(@jovenes.map { |joven| [ "#{joven.full_name}#{" · ya enviado" if @sent_ids.include?(joven.id)}", joven.id ] }, submission.participant_id),
+            { include_blank: @jovenes.any? ? "Elige al joven" : "No hay jóvenes registrados en este barrio" },
+            class: field_select_classes, data: { joven_select: true } %>
+      <% base_errors.each do |message| %>
+        <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
+      <% end %>
+
+      <details class="mt-2 group" <%= "open" if submission.typed_name.present? || @jovenes.none? %>>
+        <summary class="text-label font-bold text-primary-700 cursor-pointer hover:underline">¿No aparece en la lista?</summary>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <%= form.label :typed_name, "Nombre completo", class: field_label_classes %>
+            <%= form.text_field :typed_name, class: field_input_classes, autocomplete: "off", maxlength: 120 %>
+          </div>
+          <div>
+            <%= label_tag "submission_typed_birth_date", "Fecha de nacimiento", class: field_label_classes %>
+            <%= date_input "submission[typed_birth_date]", submission.typed_birth_date, id: "submission_typed_birth_date", max: Date.current %>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <fieldset>
+      <legend class="<%= field_label_classes %>">Documento</legend>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <% DocumentSubmission::DOCUMENT_TYPE_LABELS.each do |value, text| %>
+          <label class="flex items-center gap-2 h-11 px-3 rounded-control border border-line bg-surface text-body font-semibold text-ink-700 cursor-pointer has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10 has-[:checked]:text-ink-900">
+            <%= form.radio_button :document_type, value, class: "accent-primary-700" %>
+            <%= text %>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <div>
+      <%= form.label :document_number, "Número del documento", class: field_label_classes %>
+      <%= form.text_field :document_number, required: true, autocomplete: "off", autocapitalize: "characters", maxlength: 80,
+            placeholder: "001-010203-1000A", class: field_input_classes %>
+      <p class="mt-1 text-meta text-ink-500">En la partida de nacimiento, escribe también el tomo y el folio si los trae.</p>
+      <% submission.errors.full_messages_for(:document_number).each do |message| %>
+        <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
+      <% end %>
+    </div>
+
+    <%= render "bishop_forms/photo_field", form: form, attribute: :document_photo, label: "Foto del documento", required: true,
+               icon_name: "id-card", max_size: 2000, hint: "Que se lea el número completo, sin reflejos." %>
+    <%= render "bishop_forms/photo_field", form: form, attribute: :portrait, label: "Foto del joven", required: false,
+               icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
+
+    <%= tag.button type: "submit", class: auth_button_classes, data: { turbo_submits_with: "Enviando…" } do %>
+      <%= icon "send", class: "w-4 h-4" %>
+      Enviar
+    <% end %>
+  <% end %>
+
+  <p class="mt-6 pt-4 border-t border-line-soft text-label leading-snug text-ink-500">
+    Este enlace es solo para <%= @link.ward_label %> y vale hasta el <%= @link.expires_on.strftime("%d/%m/%Y") %>. No lo compartas fuera del obispado.
+  </p>
+<% end %>

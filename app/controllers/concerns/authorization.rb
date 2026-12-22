@@ -16,7 +16,7 @@ module Authorization
                   :can_view_infirmary?, :can_operate_infirmary?, :can_announce_infirmary?, :can_read_infirmary_notes?,
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
                   :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_suggest_company?,
-                  :can_manage_reserve?, :can_reserve_participant?
+                  :can_manage_reserve?, :can_reserve_participant?, :can_manage_bishop_forms?
   end
 
   # Todo el mundo ve el sistema completo; quién edita qué se decide ficha por ficha más abajo.
@@ -190,6 +190,13 @@ module Authorization
   # Quien puede ponerle compañía a un joven (acceso total, registro y el director de logística) ve las sugeridas.
   def can_suggest_company?
     allowed_participant_attributes(Participant.new(rol: "joven")).include?(:company_id)
+  end
+
+  # Documentos de los obispos ------------------------------------------------------
+  # Crear los enlaces públicos de los obispos y revisar lo que mandan (BishopLinksController,
+  # DocumentSubmissionsController): solo acceso total, porque son documentos de menores.
+  def can_manage_bishop_forms?
+    Current.user&.bishop_forms_manager? || false
   end
 
   # Reserva -------------------------------------------------------------------
@@ -381,6 +388,10 @@ module Authorization
                              rol company_id logistics_area_id].freeze
 
     # El filtro de casi todos los require_…!: sin permiso, de vuelta a una página que sí puede abrir, con el porqué.
+    def require_bishop_forms_manager!
+      deny_unless(can_manage_bishop_forms?, dashboard_path, "No estás autorizado para ver los documentos de los obispos")
+    end
+
     def deny_unless(allowed, fallback, message)
       redirect_to fallback, alert: message unless allowed
     end

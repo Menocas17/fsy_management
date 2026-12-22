@@ -1,0 +1,80 @@
+require "test_helper"
+
+class BishopFormsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    @link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin")
+    @juan = participants(:juan)
+  end
+
+  def photo
+    fixture_file_upload("tiny.png", "image/png")
+  end
+
+  test "the form opens without signing in and lists only the jóvenes of its ward, by name" do
+    get bishop_form_path(@link.token)
+
+    assert_response :success
+    assert_select "select[data-joven-select] option", text: "Juan Pérez"
+    assert_select "select[data-joven-select] option", text: /María García/, count: 0
+    assert_select "input[type=file][name='submission[document_photo]'][required]"
+    assert_select "input[type=file][name='submission[portrait]']"
+    assert_not_includes response.body, "la_rotonda"
+  end
+
+  test "a bishop sends a document: it waits for review and touches no ficha" do
+    assert_difference -> { DocumentSubmission.pending.count }, 1 do
+      post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula",
+                                                                  document_number: "001-140310-1000A", document_photo: photo, portrait: photo } }
+    end
+    assert_redirected_to bishop_form_path(@link.token)
+    submission = DocumentSubmission.last
+    assert_equal @juan, submission.participant
+    assert submission.document_photo.attached?
+    assert submission.portrait.attached?
+    assert_nil @juan.reload.identity_document
+
+    follow_redirect!
+    assert_select "#notice", text: /Recibido: Juan Pérez/
+    assert_select "select[data-joven-select] option", text: "Juan Pérez · ya enviado"
+  end
+
+  test "a joven from another ward can't be chosen through the link" do
+    post bishop_form_path(@link.token), params: { submission: { participant_id: participants(:maria).id, document_type: "pasaporte",
+                                                                document_number: "C123456", document_photo: photo } }
+
+    assert_response :unprocessable_entity
+    assert_equal 0, DocumentSubmission.count
+  end
+
+  test "someone not on the list can be named, with their birth date" do
+    post bishop_form_path(@link.token), params: { submission: { participant_id: "", typed_name: "Pedro  Ruiz", typed_birth_date: "14/03/2010",
+                                                                document_type: "partida", document_number: "Tomo 3 Folio 20", document_photo: photo } }
+
+    submission = DocumentSubmission.last
+    assert_nil submission.participant
+    assert_equal "Pedro Ruiz", submission.typed_name
+    assert_equal Date.new(2010, 3, 14), submission.typed_birth_date
+  end
+
+  test "a bad number shows what to fix" do
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula", document_number: "123", document_photo: photo } }
+
+    assert_response :unprocessable_entity
+    assert_includes response.body, "no parece una cédula"
+  end
+
+  test "an expired, revoked or made-up link opens nothing" do
+    @link.update!(expires_on: Date.current - 1)
+    get bishop_form_path(@link.token)
+    assert_response :not_found
+    assert_includes response.body, "ya no está activo"
+
+    @link.update!(expires_on: Date.current + 1, revoked_at: Time.current)
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula", document_number: "0011403101000A", document_photo: photo } }
+    assert_response :not_found
+    assert_equal 0, DocumentSubmission.count
+
+    get bishop_form_path("inventado")
+    assert_response :not_found
+  end
+end
