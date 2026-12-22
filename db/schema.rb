@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -493,6 +493,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "survey_responses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "survey_id", null: false
+    t.uuid "participant_id", null: false
+    t.jsonb "answers", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["participant_id"], name: "index_survey_responses_on_participant_id"
+    t.index ["survey_id", "participant_id"], name: "index_survey_responses_on_survey_id_and_participant_id", unique: true
+    t.index ["survey_id"], name: "index_survey_responses_on_survey_id"
+  end
+
+  create_table "surveys", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "title", null: false
+    t.text "description"
+    t.jsonb "fields", default: [], null: false
+    t.integer "audience", default: 0, null: false
+    t.string "target_roles", default: [], null: false, array: true
+    t.integer "status", default: 0, null: false
+    t.date "closes_on"
+    t.uuid "created_by_id"
+    t.string "created_by_name"
+    t.datetime "published_at"
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_surveys_on_created_by_id"
+    t.index ["status"], name: "index_surveys_on_status"
+  end
+
   create_table "training_attendances", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "training_id", null: false
     t.uuid "participant_id", null: false
@@ -597,6 +626,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "rooms", "hallways"
   add_foreign_key "sessions", "users"
+  add_foreign_key "survey_responses", "participants", on_delete: :cascade
+  add_foreign_key "survey_responses", "surveys", on_delete: :cascade
+  add_foreign_key "surveys", "participants", column: "created_by_id", on_delete: :nullify
   add_foreign_key "training_attendances", "participants"
   add_foreign_key "training_attendances", "participants", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "training_attendances", "trainings"

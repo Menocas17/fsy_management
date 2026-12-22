@@ -1,0 +1,116 @@
+<%# Resultados de una encuesta (SurveysController#results): el resumen por pregunta, cada respuesta y quiénes
+    faltan. El Excel trae todas las respuestas (SurveyWorkbook). %>
+<% content_for :title, @survey.title %>
+<% content_for :eyebrow, "Encuestas" %>
+<% missing = [ @expected_count - @responses_count, 0 ].max %>
+<% percent = @expected_count.zero? ? 0 : (@responses_count * 100.0 / @expected_count).round %>
+<%= render PageComponent.new(width: :page, data: { survey_results: @tab }) do |page| %>
+  <% page.with_intro do %>
+    <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <%= survey_status_chip(@survey) %>
+      <span><%= @survey.audience_label %><% if (deadline = survey_deadline_line(@survey)) %> · <%= deadline %><% end %></span>
+    </span>
+  <% end %>
+  <% page.with_actions do %>
+    <%= link_to "Volver", surveys_path(vista: "gestionar"), class: button_classes(:secondary) %>
+    <%= link_to survey_path(@survey), class: button_classes(:secondary) do %>
+      <%= icon "eye", class: "w-4 h-4" %>
+      Ver encuesta
+    <% end %>
+    <%= link_to edit_survey_path(@survey), class: button_classes(:secondary) do %>
+      <%= icon "pencil", class: "w-4 h-4" %>
+      Editar
+    <% end %>
+    <% if @survey.effective_status == "abierta" %>
+      <%= button_to close_survey_path(@survey), method: :patch, class: button_classes(:secondary),
+            form: { data: { turbo_confirm: "¿Cerrar la encuesta?", turbo_confirm_detail: "Ya no se podrá responder. Puedes volver a abrirla después.", turbo_confirm_button: "Sí, cerrar" } } do %>
+        <%= icon "lock", class: "w-4 h-4" %>
+        Cerrar
+      <% end %>
+    <% elsif !@survey.borrador? %>
+      <%= button_to reopen_survey_path(@survey), method: :patch, class: button_classes(:secondary) do %>
+        <%= icon "lock-open", class: "w-4 h-4" %>
+        Volver a abrir
+      <% end %>
+    <% end %>
+    <%= link_to export_survey_path(@survey), class: button_classes(:primary), data: { turbo: false } do %>
+      <%= icon "file-spreadsheet", class: "w-4 h-4" %>
+      Excel
+    <% end %>
+  <% end %>
+
+  <section class="grid grid-cols-3 gap-3 md:gap-5">
+    <%= render StatTileComponent.new(value: @responses_count, label: "Respuestas", icon: "clipboard-check", tone: :green, value_data: { survey_kpi: "respuestas" }) %>
+    <%= render StatTileComponent.new(value: missing, label: "Faltan", icon: "user-x", tone: :amber, value_data: { survey_kpi: "faltan" }) %>
+    <%= render StatTileComponent.new(value: "#{percent} %", label: "Respondió", icon: "chart-column", tone: :blue, value_data: { survey_kpi: "porcentaje" }) %>
+  </section>
+
+  <%= render SegmentedToggleComponent.new(label: "Resultados", items: [
+        { text: "Resumen", href: results_survey_path(@survey, vista: "resumen"), active: @tab == "resumen" },
+        { text: "Respuestas (#{@responses_count})", href: results_survey_path(@survey, vista: "respuestas"), active: @tab == "respuestas" },
+        { text: "Faltan (#{missing})", href: results_survey_path(@survey, vista: "faltan"), active: @tab == "faltan" }
+      ]) %>
+
+  <% case @tab %>
+  <% when "resumen" %>
+    <%= render "surveys/summary", summary: @summary %>
+  <% when "respuestas" %>
+    <% if @responses.empty? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>">
+        <%= render EmptyStateComponent.new(title: "Todavía no hay respuestas", icon: "clipboard-pen-line", name: "survey-responses") %>
+      </section>
+    <% else %>
+      <div class="flex flex-col gap-3" data-survey-responses>
+        <% @responses.each do |response| %>
+          <details class="<%= card_classes("group") %>" id="respuesta-<%= response.id %>">
+            <summary class="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer list-none">
+              <span class="min-w-0">
+                <span class="block text-body font-bold text-ink-900 truncate"><%= response.participant.full_name %></span>
+                <span class="block text-label text-ink-500"><%= response.participant.role_label %> · <%= response.created_at.strftime("%d/%m/%Y %H:%M") %></span>
+              </span>
+              <%= icon "chevron-down", class: "w-5 h-5 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
+            </summary>
+            <dl class="px-5 pb-4 divide-y divide-line-soft border-t border-line-soft">
+              <% @survey.fields.each do |field| %>
+                <div class="py-2.5">
+                  <dt class="text-label font-bold text-ink-500"><%= field["label"] %></dt>
+                  <dd class="mt-0.5 text-body text-ink-900">
+                    <% if field["type"] == "file" && response.files_for(field).any? %>
+                      <% response.files_for(field).each do |upload| %>
+                        <%= link_to survey_file_path(@survey, upload.id), target: "_blank", rel: "noopener", class: "inline-flex items-center gap-1.5 mr-3 font-semibold text-primary-700 dark:text-primary-300 hover:underline" do %>
+                          <%= icon "paperclip", class: "w-4 h-4" %><%= upload.filename.to_s %>
+                        <% end %>
+                      <% end %>
+                    <% else %>
+                      <%= response.display_value(field) ? tag.span(response.display_value(field), class: "whitespace-pre-line") : tag.span("—", class: "text-ink-500") %>
+                    <% end %>
+                  </dd>
+                </div>
+              <% end %>
+            </dl>
+          </details>
+        <% end %>
+      </div>
+    <% end %>
+  <% when "faltan" %>
+    <section class="<%= card_classes("p-5 md:p-6") %>">
+      <% if @missing.empty? %>
+        <%= render EmptyStateComponent.new(title: @expected_count.zero? ? "Nadie con cuenta en su público" : "Ya respondieron todos", icon: "circle-check", tone: :green, name: "survey-missing") %>
+      <% else %>
+        <p class="mb-2 text-label text-ink-500">Quienes tienen cuenta y todavía no la responden.</p>
+        <ul class="divide-y divide-line-soft" data-survey-missing>
+          <% @missing.each do |participant| %>
+            <li class="flex items-center justify-between gap-3 py-2.5 text-body">
+              <%= link_to participant.full_name, participant_path(participant, volver: return_here), class: "min-w-0 truncate font-semibold text-ink-900 hover:text-primary-700" %>
+              <span class="shrink-0 text-label text-ink-500"><%= participant.role_label %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @pagy && @pagy.pages > 1 %>
+    <div class="overflow-x-auto"><%== @pagy.series_nav %></div>
+  <% end %>
+<% end %>

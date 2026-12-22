@@ -184,6 +184,12 @@ class User < ApplicationRecord
     participant&.director? || participant&.coordinador? || participant&.director_logistica?
   end
 
+  # Quién hace encuestas y ve sus resultados: acceso total (todas) y el director de logística (las suyas, para su
+  # comité: Authorization#can_manage_survey?).
+  def survey_manager?
+    full_access? || participant&.director_logistica? || false
+  end
+
   # Quién crea cuentas y las restablece: el matrimonio director, los coordinadores, el director de logística
   # (que lleva el registro y da de alta a quien llega, sea del comité o no) y el superadmin.
   def account_manager?

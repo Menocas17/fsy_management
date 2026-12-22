@@ -1,0 +1,19 @@
+<% content_for :title, @survey.title %>
+<% content_for :eyebrow, "Encuestas" %>
+<%= render PageComponent.new(width: :page, data: { survey_builder_page: "edit" }) do |page| %>
+  <% page.with_intro do %>
+    <span class="inline-flex flex-wrap items-center gap-2">
+      <%= survey_status_chip(@survey) %>
+      <% if @survey.borrador? %>Nadie la ve todavía.<% else %>Lo que cambies se ve en cuanto guardes; las respuestas que ya llegaron se quedan.<% end %>
+    </span>
+  <% end %>
+  <% page.with_actions do %>
+    <%= link_to "Volver", surveys_path(vista: "gestionar"), class: button_classes(:secondary) %>
+    <%= button_to survey_path(@survey), method: :delete, class: button_classes(:secondary, extra: "text-cat-rose-ink"),
+          form: { data: { turbo_confirm: "¿Borrar «#{@survey.title}»?", turbo_confirm_detail: "Se borran también sus respuestas y archivos.", turbo_confirm_button: "Sí, borrar" } } do %>
+      <%= icon "trash-2", class: "w-4 h-4" %>
+      Borrar
+    <% end %>
+  <% end %>
+  <%= render "surveys/form", survey: @survey %>
+<% end %>

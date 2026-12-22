@@ -157,6 +157,18 @@ Rails.application.routes.draw do
   end
   # Videos del FSY (los bailes): los ve todos o solo el staff; los sube el acceso total, directo a R2.
   resources :videos, path_names: { new: "nuevo", edit: "editar" }
+  # Encuestas hechas en la app (Survey): las hacen acceso total y el director de logística; las responde su público.
+  resources :surveys, path: "encuestas", path_names: { new: "nueva", edit: "editar" } do
+    member do
+      patch :publish, path: "abrir"
+      patch :close, path: "cerrar"
+      patch :reopen, path: "reabrir"
+      get :results, path: "resultados"
+      get :export, path: "excel"
+    end
+    resource :response, only: :create, controller: "survey_responses", path: "responder"
+    get "archivos/:attachment_id" => "survey_files#show", as: :file
+  end
   # «Mi compañía» del joven; al consejero y al auxiliar los lleva a la suya (DashboardHelper#my_company_link).
   get "mi-compania" => "my_companies#show", as: :my_company
   get "instalar-app" => "install_sheets#show", as: :install_sheet

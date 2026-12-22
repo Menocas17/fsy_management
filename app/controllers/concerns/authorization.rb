@@ -16,7 +16,7 @@ module Authorization
                   :can_view_infirmary?, :can_operate_infirmary?, :can_announce_infirmary?, :can_read_infirmary_notes?,
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
                   :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_suggest_company?,
-                  :can_manage_reserve?, :can_reserve_participant?
+                  :can_manage_reserve?, :can_reserve_participant?, :can_manage_survey?
   end
 
   # Todo el mundo ve el sistema completo; quién edita qué se decide ficha por ficha más abajo.
@@ -379,6 +379,19 @@ module Authorization
     IDENTITY_ATTRIBUTES = %i[first_name last_name preferred_name birth_date age m_person_in_charge h_person_in_charge
                              identity_document gender stake ward other_stake other_ward bishop_name bishop_email
                              rol company_id logistics_area_id].freeze
+
+    # Una encuesta la maneja (edita, abre, cierra, ve resultados) acceso total, o el director de logística si es suya.
+    def can_manage_survey?(survey)
+      user = Current.user
+      return false unless user&.survey_manager?
+      return true if user.full_access?
+
+      survey.created_by_id.present? && survey.created_by_id == user.participant&.id
+    end
+
+    def require_survey_manager!
+      deny_unless(Current.user&.survey_manager?, surveys_path, "Las encuestas las hacen la dirección y el director de logística")
+    end
 
     # El filtro de casi todos los require_…!: sin permiso, de vuelta a una página que sí puede abrir, con el porqué.
     def deny_unless(allowed, fallback, message)

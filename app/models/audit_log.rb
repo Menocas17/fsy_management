@@ -2,18 +2,18 @@ class AuditLog < ApplicationRecord
   belongs_to :actor, class_name: "Participant", optional: true
 
   enum :category, { logistica: 0, companias: 1, asignaciones: 2, alertas: 3, agenda: 4, finanzas: 5, cuentas: 6, registro: 7,
-                    participantes: 8, asistencia: 9, enfermeria: 10, cuartos: 11, manuales: 12, videos: 13 }
+                    participantes: 8, asistencia: 9, enfermeria: 10, cuartos: 11, manuales: 12, videos: 13, encuestas: 14 }
 
   CATEGORY_LABELS = { "participantes" => "Participantes", "asignaciones" => "Asignaciones", "companias" => "Compañías",
                       "agenda" => "Agenda", "registro" => "Registro", "alertas" => "Alertas", "logistica" => "Logística",
                       "finanzas" => "Finanzas", "cuentas" => "Cuentas",
-                      "asistencia" => "Conteo", "enfermeria" => "Enfermería", "cuartos" => "Cuartos", "manuales" => "Manuales", "videos" => "Videos" }.freeze
+                      "asistencia" => "Conteo", "enfermeria" => "Enfermería", "cuartos" => "Cuartos", "manuales" => "Manuales", "videos" => "Videos", "encuestas" => "Encuestas" }.freeze
 
   # Qué clase de cosa se hizo, para el ícono de cada fila y el filtro «Acción». La frase completa (quién,
   # qué y a quién) ya viene en summary; esto solo la agrupa. Las acciones que no estén aquí caen en «Otro».
   ACTION_KINDS = {
     "creo" => { label: "Creó", icon: "plus", tone: "bg-cat-green/15 text-cat-green-ink", actions: %w[created imported] },
-    "edito" => { label: "Editó", icon: "pencil", tone: "bg-cat-blue/15 text-cat-blue-ink", actions: %w[updated reset reserved restored companies_opened companies_closed staff_jovenes_opened staff_jovenes_closed registro_finished registro_reopened] },
+    "edito" => { label: "Editó", icon: "pencil", tone: "bg-cat-blue/15 text-cat-blue-ink", actions: %w[updated reset reserved restored companies_opened companies_closed staff_jovenes_opened staff_jovenes_closed registro_finished registro_reopened published closed reopened] },
     "elimino" => { label: "Eliminó", icon: "trash-2", tone: "bg-cat-rose/15 text-cat-rose-ink", actions: %w[destroyed deleted] },
     "anulo" => { label: "Anuló", icon: "undo-2", tone: "bg-cat-amber/20 text-cat-amber-ink", actions: %w[voided] },
     "staff" => { label: "Movió staff", icon: "users", tone: "bg-cat-indigo/15 text-cat-indigo-ink", actions: %w[assigned_staff removed_staff] },

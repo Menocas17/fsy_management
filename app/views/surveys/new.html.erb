@@ -1,0 +1,11 @@
+<% content_for :title, "Nueva encuesta" %>
+<% content_for :eyebrow, "Encuestas" %>
+<%= render PageComponent.new(width: :page, data: { survey_builder_page: "new" }) do |page| %>
+  <% page.with_intro do %>
+    Elige las preguntas y a quién va. Se guarda como borrador hasta que la abras.
+  <% end %>
+  <% page.with_actions do %>
+    <%= link_to "Volver", surveys_path(vista: "gestionar"), class: button_classes(:secondary) %>
+  <% end %>
+  <%= render "surveys/form", survey: @survey %>
+<% end %>
