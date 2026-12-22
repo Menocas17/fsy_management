@@ -1,9 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { DirectUpload } from '@rails/activestorage';
 
-// Subir el PDF de un manual (manuals/show): al elegirlo sube directo a R2 (DirectUploadsController) con su
-// barra y su porcentaje, y el formulario manda solo la referencia firmada. Si la subida directa falla (sin
-// regla CORS en el bucket, sin conexión), el PDF viaja con el formulario y se avisa que puede tardar.
 export default class extends Controller {
   static targets = ['input', 'picker', 'status', 'bar', 'fill', 'message'];
   static values = { directUploadUrl: String, maxBytes: Number };
@@ -24,7 +21,6 @@ export default class extends Controller {
         this.element.requestSubmit();
       })
       .catch(() => {
-        // Sin subida directa el archivo va con el formulario: no hay porcentaje, pero sí aviso.
         this.#show('Subiendo… puede tardar un par de minutos, no cierres la página.', null);
         this.element.requestSubmit();
       });
@@ -51,7 +47,6 @@ export default class extends Controller {
     this.#show('Subiendo… 0 %', 0);
   }
 
-  // percent null: sin porcentaje, la barra se queda en movimiento.
   #show(text, percent) {
     this.messageTarget.textContent = percent === null || text.includes('%') || percent === 100 ? text : `${text} ${percent} %`;
     this.barTarget.dataset.indeterminate = percent === null ? 'true' : 'false';

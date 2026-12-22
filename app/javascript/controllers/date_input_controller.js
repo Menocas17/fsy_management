@@ -1,12 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 
-// El campo de fecha día/mes/año (UiHelper#date_input): pone las barras mientras se escribe, revisa que la fecha
-// exista y esté en su rango, y el botón abre el calendario del teléfono, cuya elección vuelve como dd/mm/aaaa.
 export default class extends Controller {
   static targets = ['text', 'picker'];
   static values = { min: String, max: String };
 
-  // 14032010 → 14/03/2010, sin pelear con quien borra o escribe las barras.
   typed(event) {
     if (event.inputType?.startsWith('delete')) return this.textTarget.setCustomValidity('');
 
@@ -49,7 +46,6 @@ export default class extends Controller {
   }
 }
 
-// «14/03/2010» → Date (o null si no existe: 31/02 no pasa).
 function parse(value) {
   const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!match) return null;

@@ -10,7 +10,6 @@ export default class extends Controller {
   static targets = ['themeToggle', 'motionToggle', 'textSizeToggle'];
 
   connect() {
-    // Lo que se ve, no lo guardado: sin elección, el teléfono ya viene en oscuro (layouts/application).
     this.themeToggleTarget.checked = document.documentElement.classList.contains('dark');
     this.motionToggleTarget.checked = this.read(KEYS.reduceMotion) === 'true';
     this.textSizeToggleTarget.checked = this.read(KEYS.textSize) === 'large';
@@ -30,7 +29,6 @@ export default class extends Controller {
 
   applyAndPersist(className, enabled, key, onValue, offValue) {
     document.documentElement.classList.toggle(className, enabled);
-    // El fondo del navegador donde la página aún no dibujó sigue al tema (meta color-scheme del layout).
     if (className === 'dark') document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', enabled ? 'dark' : 'light');
     this.write(key, enabled ? onValue : offValue);
   }
@@ -47,7 +45,6 @@ export default class extends Controller {
     try {
       localStorage.setItem(key, value);
     } catch (e) {
-      // ignore — preference just won't persist this session
     }
   }
 }

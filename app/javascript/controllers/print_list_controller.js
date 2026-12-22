@@ -1,8 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// El botón «Imprimir» de las listas de Jóvenes y Staff vive en la cabecera, fuera del frame de la tabla: los
-// filtros cambian la dirección (turbo-action advance) sin redibujarlo. Cada vez que el frame carga, el enlace
-// toma la dirección de la lista con sus filtros, en .pdf y sin la página (se imprime la lista entera).
 export default class extends Controller {
   connect() {
     this.update = this.update.bind(this)

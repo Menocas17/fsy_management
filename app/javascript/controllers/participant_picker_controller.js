@@ -7,11 +7,8 @@ const normalize = (text) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 
-// Search box over the staff list: picking somebody moves them into the chosen box, where each
-// one carries its own hidden field and a button to take them out again.
 export default class extends Controller {
   static targets = ['query', 'option', 'results', 'selected', 'empty', 'template', 'status'];
-  // Opcional: el id de una casilla que se marca al elegir a alguien (en Alertas, «Personas específicas»).
   static values = { check: String };
 
   connect() {
@@ -39,7 +36,6 @@ export default class extends Controller {
     }
   }
 
-  // Enter picks the first match instead of submitting the form.
   keydown(event) {
     if (event.key !== 'Enter') return;
 

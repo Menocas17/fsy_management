@@ -1,7 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Los avisos se cierran solos; los errores (timeout 0) esperan a que alguien los lea y los cierre.
-// El tiempo se detiene mientras el puntero está encima.
 export default class extends Controller {
   static values = { timeout: { type: Number, default: 4000 } };
 
@@ -29,7 +27,6 @@ export default class extends Controller {
 
     const remove = () => this.element.remove();
     this.element.addEventListener('transitionend', remove, { once: true });
-    // Con movimiento reducido no hay transición que termine.
     setTimeout(remove, 250);
   }
 }

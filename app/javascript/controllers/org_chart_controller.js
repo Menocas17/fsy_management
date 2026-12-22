@@ -6,9 +6,6 @@ const ZOOM_STEP = 1.25;
 const DRAG_THRESHOLD = 4;
 const PAN_STEP = 60;
 
-// Pan & zoom canvas for the organigrama.
-// Drag (mouse or touch) to move, pinch or Ctrl/⌘ + wheel to zoom, plain wheel/trackpad to pan,
-// and the toolbar or keyboard (arrows, + / −, 0 to fit) for everything else.
 export default class extends Controller {
   static targets = ['viewport', 'canvas', 'zoomLabel', 'fullscreenButton', 'branch', 'toggleAllButton', 'toggleAllLabel'];
 
@@ -28,13 +25,11 @@ export default class extends Controller {
     this.handleFullscreenChange = () => requestAnimationFrame(() => this.fit());
     document.addEventListener('fullscreenchange', this.handleFullscreenChange);
 
-    // The canvas is hidden on phones; fit it the first time it gets a real size.
     this.resizeObserver = new ResizeObserver(() => {
       if (!this.fitted) this.fit();
     });
     this.resizeObserver.observe(this.viewportTarget);
 
-    // Web fonts change node sizes, so refit once they load unless the user already moved around.
     document.fonts?.ready.then(() => {
       if (!this.interacted) this.fit();
     });
@@ -45,10 +40,6 @@ export default class extends Controller {
     this.resizeObserver?.disconnect();
   }
 
-  // Toolbar ---------------------------------------------------------------
-
-  // Desde los botones de la barra el salto se anima (se ve de dónde a dónde fue); con teclado, rueda o
-  // arrastre no, porque ahí el movimiento ya lo lleva la mano. Solo los clics traen evento.
   zoomIn(event) {
     this.animateNext = Boolean(event);
     this.zoomAtCenter(ZOOM_STEP);
@@ -72,8 +63,6 @@ export default class extends Controller {
     this.fitted = true;
     this.apply();
   }
-
-  // Collapsible branches -------------------------------------------------
 
   toggleBranch(event) {
     const branch = this.branchTargets.find((element) => element.id === event.currentTarget.dataset.branch);
@@ -108,8 +97,6 @@ export default class extends Controller {
     }
   }
 
-  // Pointer panning and pinch zoom ----------------------------------------
-
   pointerDown(event) {
     if (event.button !== 0 || event.target.closest('[data-org-chart-controls]')) return;
 
@@ -142,7 +129,6 @@ export default class extends Controller {
 
     if (!this.dragged) {
       if (Math.hypot(current.x - this.start.x, current.y - this.start.y) < DRAG_THRESHOLD) return;
-      // Capture only once it's a real drag, so a plain click still reaches the node's link.
       this.dragged = true;
       this.viewportTarget.setPointerCapture(event.pointerId);
       this.viewportTarget.dataset.dragging = '';
@@ -157,7 +143,6 @@ export default class extends Controller {
     if (this.pointers.size === 0) delete this.viewportTarget.dataset.dragging;
   }
 
-  // A drag that ends over a node shouldn't also follow its link.
   suppressClick(event) {
     if (!this.dragged) return;
     event.preventDefault();
@@ -196,8 +181,6 @@ export default class extends Controller {
     event.preventDefault();
     action();
   }
-
-  // Helpers ---------------------------------------------------------------
 
   panBy(dx, dy) {
     this.x += dx;

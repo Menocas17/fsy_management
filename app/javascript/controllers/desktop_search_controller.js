@@ -1,8 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// La barra de búsqueda del escritorio: mientras se escribe pide el menú de jóvenes y staff
-// (SearchesController#suggestions) a su turbo-frame; ↑ ↓ recorren las opciones, Enter abre la elegida
-// (sin ninguna, el formulario va a la lista de jóvenes como siempre) y Esc o un clic afuera lo cierran.
 export default class extends Controller {
   static targets = ["input", "menu", "option"]
   static values = { url: String }

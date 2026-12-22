@@ -1,31 +1,18 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Instalar la app en el teléfono (shared/_install_sheet). Al entrar desde el navegador del teléfono sube una
-// hoja, una vez por visita: en Android con el botón de instalar de verdad (el permiso que Chrome da con
-// beforeinstallprompt, guardado en application.js), en iPhone con los pasos en láminas, y dentro de Facebook,
-// Instagram o Messenger pidiendo abrirla en el navegador. Abierta ya como app (standalone), nunca sale.
-// «Ahora no» (o cerrarla) la calla un día; «Ya la tengo instalada», un mes. Configuración la abre a mano.
-//
-// El tutorial espera a que esta hoja se cierre: mientras puede salir, <html data-install-prompt> lo avisa y al
-// terminar se dispara install:settled.
-//
-// Demo (el superadmin en «Ver como»): sale también en la compu con la ventana al ancho del teléfono (nunca en
-// la vista de escritorio), una vez por persona en la visita, con un selector iPhone / Android y el botón de instalar simulado. No guarda nada: ni «Ahora no» ni «Ya la tengo».
 const SNOOZE_KEY = 'fsy:install-snooze';
 const SHOWN_KEY = 'fsy:install-shown';
 const PHONE = '(max-width: 47.99rem)';
 const DAY = 24 * 60 * 60 * 1000;
-const ANDROID_WAIT = 2500; // ms que se espera el permiso de Chrome antes de rendirse
+const ANDROID_WAIT = 2500;
 
-// La hoja no viaja con cada página (InstallSheetsController): se pide la primera vez que va a abrirse y su HTML
-// queda aquí para las visitas siguientes.
 let sheetHtml = null;
 
 const storage = (store, action, key, value) => {
   try {
     return action === 'get' ? store.getItem(key) : store.setItem(key, value);
   } catch (e) {
-    return null; // sin almacenamiento (navegación privada) la hoja simplemente no recuerda
+    return null;
   }
 };
 
@@ -53,11 +40,8 @@ export default class extends Controller {
     document.removeEventListener('fsy:installable', this.onInstallable);
     clearTimeout(this.timer);
     clearTimeout(this.glideTimer);
-    // Al cambiar de página no se avisa al tutorial (el de la página que se va): el de la nueva vuelve a mirar.
     delete document.documentElement.dataset.installPrompt;
   }
-
-  // ---------- Cuándo sale ----------
 
   get standalone() {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -80,8 +64,6 @@ export default class extends Controller {
     document.documentElement.dataset.installPrompt = 'pending';
     if (this.platform !== 'android' || this.demoValue) return this.open(this.platform);
 
-    // Chrome da el permiso solo si la app no está instalada. Si no llega, o ya está o este navegador no
-    // instala (Firefox sí se explica: tiene menú pero no permiso).
     if (window.fsyInstallPrompt) return this.open('android');
     if (/Firefox/i.test(navigator.userAgent)) return this.open('android-manual');
 
@@ -93,7 +75,6 @@ export default class extends Controller {
     }, ANDROID_WAIT);
   }
 
-  // Qué teléfono es: ios, android, inapp, o nada (computadora: no sale).
   detect() {
     const ua = navigator.userAgent;
     const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -104,15 +85,12 @@ export default class extends Controller {
     if (/FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|LinkedInApp/.test(ua)) return 'inapp';
     if (!ios) return 'android';
 
-    // Safari 26 escondió Compartir en el menú ⋯ (su versión va en Version/, la del sistema quedó fija en 18).
-    // Chrome, Firefox y Edge del iPhone tienen Compartir junto a la dirección o en su menú.
     const safari = !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
     const version = Number((ua.match(/Version\/(\d+)/) || [])[1] || 0);
     this.variant = !safari ? 'other' : version >= 26 ? 'safari26' : 'safari';
     return 'ios';
   }
 
-  // Lo que la demo muestra en la compu (o al cambiar con el selector): el Safari de hoy o Chrome de Android.
   setPlatform(platform) {
     this.platform = platform;
     this.os = platform;
@@ -124,17 +102,13 @@ export default class extends Controller {
     this.open(platform);
   }
 
-  // Chrome pide un service worker para considerar la app instalable; el de las notificaciones sirve.
   registerWorker() {
     navigator.serviceWorker?.register('/service-worker', { scope: '/' }).catch(() => {});
   }
 
-  // ---------- La hoja ----------
-
   async open(platform) {
     clearTimeout(this.timer);
     this.waiting = false;
-    // Sin la hoja (sin señal) no hay nada que mostrar: el tutorial no se queda esperándola.
     if (!(await this.loadSheet())) return this.settle();
 
     let panel = platform;
@@ -169,7 +143,6 @@ export default class extends Controller {
         return response.text();
       });
       const html = await sheetHtml;
-      // Dos pedidos a la vez (sale sola y además se tocó el botón): la pone uno solo.
       if (!this.hasSheetTarget) this.element.insertAdjacentHTML('beforeend', html);
     } catch (e) {
       sheetHtml = null;
@@ -183,7 +156,7 @@ export default class extends Controller {
     if (this.demoValue) return this.open('installed');
     if (!prompt) return this.open('android-manual');
 
-    window.fsyInstallPrompt = null; // cada permiso se usa una sola vez
+    window.fsyInstallPrompt = null;
     prompt.prompt();
     const { outcome } = await prompt.userChoice;
     if (outcome !== 'accepted') return this.later();
@@ -192,15 +165,12 @@ export default class extends Controller {
     this.open('installed');
   }
 
-  // Cerrar sin instalar: vuelve a salir mañana.
   later() {
     if (this.demoValue) return this.close();
     storage(localStorage, 'set', SNOOZE_KEY, String(Date.now() + DAY));
     this.close();
   }
 
-  // Ya instalada (o vio los pasos hasta el final): no se insiste en un mes. Si la agregó, el tutorial se ve
-  // en la app instalada, no aquí en el navegador.
   installed() {
     if (this.demoValue) return this.close();
     storage(localStorage, 'set', SNOOZE_KEY, String(Date.now() + 30 * DAY));
@@ -217,7 +187,6 @@ export default class extends Controller {
     this.settle();
   }
 
-  // Esc o el botón atrás de Android: como «Ahora no».
   cancel(event) {
     event.preventDefault();
     this.later();
@@ -238,15 +207,11 @@ export default class extends Controller {
     storage(sessionStorage, 'set', 'fsy:tour:dismissed', '1');
   }
 
-  // ---------- Láminas del iPhone ----------
-
   next() {
     if (this.index >= this.slides.length - 1) return this.installed();
     this.goTo(this.index + 1);
   }
 
-  // Mientras la lámina se desliza sola, el scroll no cambia el paso (un segundo toque seguido saltaba atrás);
-  // si el dedo la interrumpe, a los 600 ms vuelve a mandar el scroll.
   goTo(index, { instant = false } = {}) {
     this.index = index;
     this.gliding = !instant;
@@ -256,7 +221,6 @@ export default class extends Controller {
     this.paint();
   }
 
-  // Al deslizar con el dedo, los puntos y el botón siguen a la lámina que quedó.
   track() {
     if (this.gliding) return;
 
@@ -277,9 +241,6 @@ export default class extends Controller {
     return this.trackTarget.querySelectorAll('[data-install-slide]');
   }
 
-  // ---------- Fuera de Facebook o Instagram ----------
-
-  // Safari se abre con su esquema propio (iOS 17+); en Android, una intención directa a Chrome.
   get externalUrl() {
     const here = location.href;
     if (this.os === 'ios') return here.replace(/^https?:\/\//, 'x-safari-https://');
