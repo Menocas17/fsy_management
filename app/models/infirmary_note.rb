@@ -1,12 +1,8 @@
-# Una entrada de la ficha clínica de una visita: una nota de lo que se observó o un medicamento que se le dio
-# (medication) y, si se tomaron, sus signos vitales. Lo que se da sale del inventario de enfermería: cada dosis es
-# una salida de inventario atada a la nota (doses), y se descuenta al guardarla (save_with_doses). No se edita ni se borra (como los movimientos del inventario): un error se corrige con otra nota.
 class InfirmaryNote < ApplicationRecord
   belongs_to :visit, class_name: "InfirmaryVisit", foreign_key: :infirmary_visit_id, touch: true
   belongs_to :author, class_name: "Participant", optional: true
   has_many :doses, -> { order(:created_at) }, class_name: "InventoryMovement", inverse_of: :infirmary_note
 
-  # Cada signo con cómo se escribe en la ficha («38.4 °C», «FC 96»).
   VITALS = {
     "temperature" => { label: "Temperatura", unit: "°C", format: "%s °C" },
     "heart_rate" => { label: "Frecuencia cardiaca", unit: "lpm", format: "FC %s" },
@@ -30,8 +26,6 @@ class InfirmaryNote < ApplicationRecord
     persisted?
   end
 
-  # Lo que se le dio, como llega del formulario: [{ item_id:, quantity: }]. Las filas sin artículo no cuentan y
-  # el mismo artículo dos veces se suma. Solo aplica a un medicamento.
   def doses_to_give=(rows)
     pairs = Array(rows).filter_map do |row|
       row = row.to_h.with_indifferent_access
@@ -40,7 +34,6 @@ class InfirmaryNote < ApplicationRecord
     @doses_to_give = pairs.group_by(&:first).map { |id, same| [ id, same.sum { |_, quantity| quantity.to_i }, same.any? { |_, quantity| quantity !~ /\A\d+\z/ } ] }
   end
 
-  # Los medicamentos elegidos con su artículo: [[item, cantidad]].
   def pending_doses
     return [] unless medication? && @doses_to_give.present?
 
@@ -48,8 +41,6 @@ class InfirmaryNote < ApplicationRecord
     @doses_to_give.filter_map { |id, quantity, _| [ items[id], quantity ] if items[id] }
   end
 
-  # Guarda la nota y descuenta del inventario cada medicamento dado, todo o nada: si a uno no le alcanza la
-  # existencia (otro lo acaba de dar), no se guarda la nota ni se descuenta ninguno.
   def save_with_doses(by:)
     return false unless valid?
 
@@ -66,12 +57,10 @@ class InfirmaryNote < ApplicationRecord
     false
   end
 
-  # «Acetaminofén 500 mg × 2 tabletas», por cada medicamento dado.
   def dose_labels
     doses.map { |dose| "#{dose.inventory_item.name} × #{-dose.delta} #{dose.inventory_item.unit}" }
   end
 
-  # Los signos anotados, en el orden de VITALS: [["38.4 °C", true], ["FC 96", false]] (true = fiebre).
   def vital_readings
     VITALS.filter_map do |key, meta|
       value = vitals[key]
@@ -91,7 +80,6 @@ class InfirmaryNote < ApplicationRecord
       errors.add(:base, "escribe la nota o anota algún signo vital")
     end
 
-    # Un medicamento dice cuál: elegido del inventario o, si no está en él, escrito en la nota.
     def medicine_named
       return if body.present? || @doses_to_give.present?
 

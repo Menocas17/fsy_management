@@ -1,5 +1,3 @@
-# Lo que necesita la ficha de enfermería de un joven (infirmary_charts/show): la abre InfirmaryChartsController
-# y la vuelve a pintar InfirmaryNotesController cuando una nota no se pudo guardar.
 module InfirmaryChart
   extend ActiveSupport::Concern
 
@@ -11,7 +9,6 @@ module InfirmaryChart
       @ongoing = @visits.find { |visit| visit.discharged_at.nil? }
       @read_notes = can_read_infirmary_notes?(participant)
       @company = participant.company
-      # Lo que enfermería puede dar al anotar un medicamento (los artículos de los inventarios de enfermería).
       @medicines = can_operate_infirmary? ? InventoryItem.medicines.to_a : []
     end
 end

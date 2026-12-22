@@ -14,29 +14,21 @@ module UiHelper
     ghost: "text-ink-700 hover:bg-muted"
   }.freeze
 
-  # Un solo lugar para los botones: antes cada vista copiaba su propia cadena y ninguna coincidía del todo.
-  # extra suma lo que es del sitio (ancho, márgenes), no del botón.
   def button_classes(variant = :primary, size: :md, extra: nil)
     [ BUTTON_BASE, BUTTON_SIZES.fetch(size), BUTTON_VARIANTS.fetch(variant), extra ].compact.join(" ")
   end
 
-  # Los filtros de una lista (shared/filter_sheet): el form los aplica solos y la hoja del teléfono lleva la
-  # cuenta de cuántos hay puestos y se cierra con Esc.
   def filter_sheet_form_data(frame)
     { turbo_frame: frame, turbo_action: "advance", controller: "auto-submit filter-sheet",
       action: "change->filter-sheet#recount input->filter-sheet#recount keydown.esc@window->filter-sheet#close" }
   end
 
-  # Un filtro dentro de la hoja: en el teléfono, su nombre encima; desde lg el envoltorio desaparece
-  # (contents) y el campo queda suelto en la fila, donde el select ya dice qué filtra.
   def filter_field(label, id, &block)
     tag.div(class: "lg:contents") do
       label_tag(id, label, class: "lg:hidden mb-1 block text-label font-semibold text-ink-500") + capture(&block)
     end
   end
 
-  # Unas iniciales en un mosaico, con el mismo algoritmo de color que los avatares: «C3» para la compañía 3,
-  # la inicial de una compañía auxiliar. seed decide el color (el nombre), así cada una conserva el suyo.
   def initials_tile(text, seed:, size: :md)
     box = size == :sm ? "size-8 rounded-avatar-sm text-label" : "size-11 rounded-avatar text-body"
     tag.span(text, class: "#{box} shrink-0 flex items-center justify-center font-extrabold #{AvatarComponent.colors_for(seed)}",
@@ -55,9 +47,6 @@ module UiHelper
     INPUT_CLASSES
   end
 
-  # Campo de fecha que se escribe y se lee siempre día/mes/año. El <input type="date"> del navegador sigue el idioma
-  # del teléfono (en inglés, mes/día/año) y no se puede cambiar; este es de texto, se llena solo con las barras
-  # (date_input_controller) y el botón del calendario abre el selector nativo. Rails lee «14/03/2010» como 14 de marzo.
   def date_input(name, value, id: nil, required: false, min: nil, max: nil)
     date = value.is_a?(String) ? (Date.strptime(value, "%Y-%m-%d") rescue nil) : value
     text = date ? date.strftime("%d/%m/%Y") : value.presence
@@ -69,15 +58,12 @@ module UiHelper
                        class: "#{field_input_classes} pr-12 tabular-nums", data: { date_input_target: "text", action: "input->date-input#typed blur->date-input#check" }),
         tag.button(type: "button", aria: { label: "Elegir en el calendario" }, data: { action: "date-input#openPicker" },
                    class: "absolute inset-y-0 right-0 w-11 flex items-center justify-center text-ink-500 hover:text-ink-900 cursor-pointer") { icon("calendar", class: "w-[18px] h-[18px]") },
-        # El selector nativo, invisible: solo se usa su calendario, nunca su forma de escribir la fecha.
         tag.input(type: "date", value: date&.iso8601, min: min&.iso8601, max: max&.iso8601, tabindex: -1, aria: { hidden: true },
                   class: "absolute right-0 bottom-0 size-px opacity-0 pointer-events-none", data: { date_input_target: "picker", action: "change->date-input#picked" })
       ])
     end
   end
 
-  # La hora de 1 a 12 con am/pm, en tres listas (hora, minutos, am/pm), y no un time_field, cuyo formato sigue el
-  # idioma del teléfono. Lo que se envía es el campo oculto «HH:MM» de 24 h que time_input_controller.js arma.
   def time_input(name, value, id: nil, label: nil)
     hours, minutes = value.to_s.split(":").map(&:to_i) if value.to_s.match?(/\A\d{1,2}:\d{2}\z/)
     hour12 = hours && ((hours % 12).zero? ? 12 : hours % 12)
@@ -100,7 +86,6 @@ module UiHelper
     end
   end
 
-  # Las pantallas de acceso van siempre en claro y el formulario es todo el contenido: campos algo más altos.
   def auth_input_classes
     "w-full h-11 px-3.5 rounded-control bg-surface border border-line text-body text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-3 focus:ring-primary-500/15 focus:border-primary-500"
   end
@@ -117,26 +102,19 @@ module UiHelper
     INPUT_CLASSES.sub("h-10", "min-h-20 py-2.5 leading-relaxed resize-y")
   end
 
-  # QR en SVG, sin archivos intermedios: lo usan el inventario y las fichas de participante. Armarlo cuesta
-  # ~16 ms (rqrcode, en Ruby) y el «Mi QR» va en la barra de todas las páginas, así que se guarda en la caché:
-  # el QR de una ficha no cambia.
   def qr_svg_tag(payload, label:, size: 132, classes: nil)
-    # El nombre (label) va en el div, escapado por tag.div: rqrcode escribe svg_attributes sin escapar, y un
-    # apellido con comillas metía atributos (y código) en el <svg>. El SVG solo lleva el dibujo.
+    # rqrcode no escapa svg_attributes: el texto del usuario va en el div, escapado por tag.div.
     svg = Rails.cache.fetch([ "qr-svg", 2, payload ]) do
       RQRCode::QRCode.new(payload, level: :m).as_svg(
         module_size: 4, use_path: true, standalone: true, viewbox: true, color: "1D2B4A",
         svg_attributes: { "aria-hidden": "true" }
-      ).sub(/\A<\?xml.*?\?>/, "") # la declaración XML que antepone rqrcode no va dentro de un documento HTML
+      ).sub(/\A<\?xml.*?\?>/, "")
     end
     tag.div(svg.html_safe, role: "img", aria: { label: label },
             class: [ "bg-white rounded-tile p-2.5 inline-block [&>svg]:block [&>svg]:w-full [&>svg]:h-auto", classes ].compact.join(" "),
             style: "width: #{size}px")
   end
 
-  # Título de tarjeta en tipo de oración: las etiquetas en mayúsculas quedan solo para la barra superior.
-  # El encabezado de sección de toda la aplicación (DESIGN.md): mosaico teñido de 34 px y título de 15. Lo que
-  # vaya en el bloque (un conteo, un enlace) queda a la derecha.
   def section_heading(title, icon_name, tone: :primary, &block)
     tag.div(class: "flex items-center justify-between gap-3 mb-4", data: { section_heading: true }) do
       tag.div(class: "flex items-center gap-3 min-w-0") do
@@ -145,8 +123,6 @@ module UiHelper
     end
   end
 
-  # href convierte el valor en enlace (p. ej. tel: para llamar desde la ficha); sin valor no hay enlace.
-  # links: varios valores que llevan cada uno a su página, como [[nombre, ruta], …]; se unen con «y».
   def info_row(label, icon_name, value, href: nil, links: nil)
     display = Array(value).compact_blank.join(" · ").presence || "—"
     value_classes = "mt-px text-body font-semibold text-ink-900 [overflow-wrap:anywhere]"
@@ -168,9 +144,6 @@ module UiHelper
     end
   end
 
-  # Only same-site paths: a raw param in an href would allow javascript: URLs and open redirects.
-  # La página actual, para mandarla como volver en los enlaces a una página de detalle: así su botón de
-  # volver regresa aquí. Las cadenas largas (perfil → compañía → perfil → …) se cortan a la dirección sola.
   def return_here
     path = request.fullpath
     path.length > 1500 ? request.path : path

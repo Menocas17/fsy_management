@@ -1,7 +1,3 @@
-# Crea de una vez las cuentas de todas las fichas de unos roles, como «Crear cuenta» en cada ficha: una
-# contraseña aleatoria que nadie conoce y el correo con el enlace para elegirla (PasswordsMailer.invitation).
-# Lo corre `bin/rails 'cuentas:invitar[auxiliar]'`, que primero solo muestra a quiénes les llegaría.
-# Se saltan las fichas que ya tienen cuenta; las sin correo, o con uno que ya usa otra cuenta, se listan aparte.
 class AccountInvitations
   attr_reader :roles, :invited, :without_email, :email_taken, :left_for_later
 
@@ -15,7 +11,6 @@ class AccountInvitations
     scan
   end
 
-  # Crea las cuentas y manda los correos. Devuelve [creadas, fallidas], con la ficha y el motivo en las fallidas.
   def run
     created, failed = [], []
     invited.each do |participant, email|

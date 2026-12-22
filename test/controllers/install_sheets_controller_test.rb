@@ -1,6 +1,5 @@
 require "test_helper"
 
-# La hoja de instalar no viaja con cada página: install_controller.js la pide a /instalar-app al abrirla.
 class InstallSheetsControllerTest < ActionDispatch::IntegrationTest
   test "the pages carry only the empty holder, not the sheet" do
     sign_in_as(users(:one))

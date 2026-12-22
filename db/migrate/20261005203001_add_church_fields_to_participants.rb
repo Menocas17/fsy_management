@@ -1,6 +1,3 @@
-# Lo que trae el archivo oficial de la Iglesia y la app no guardaba: el nombre que prefiere, la fecha de
-# nacimiento (de la que sale la edad) y, para el staff, una estaca y un barrio fuera de los que participan.
-# Alergias y medicinas pasan a ser una sola «Información médica», como la escribe la familia en la inscripción.
 class AddChurchFieldsToParticipants < ActiveRecord::Migration[8.1]
   NONE = [ "ninguna", "ninguno", "ninguna.", "sin restricciones", "sin restriccion", "sin alergias",
            "sin dieta", "n/a", "na", "no", "-", "--" ].freeze

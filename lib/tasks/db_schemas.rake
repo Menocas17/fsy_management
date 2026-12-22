@@ -1,6 +1,3 @@
-# En producción cache, cola y cable comparten la base de la primaria, cada una en su propio esquema
-# (config/database.yml). db:prepare no crea esquemas, así que se crean aquí justo antes. En desarrollo y
-# pruebas ninguna base usa schema_search_path y esto no hace nada.
 namespace :db do
   task create_schemas: :load_config do
     configs = ActiveRecord::Base.configurations.configs_for(env_name: Rails.env)

@@ -1,6 +1,5 @@
 class CreateTrainings < ActiveRecord::Migration[8.1]
   def up
-    # Las capacitaciones dejan de ser tres constantes en un initializer: agregar otra es llenar un formulario.
     create_table :trainings, id: :uuid do |t|
       t.string :name, null: false
       t.date :held_on, null: false
@@ -15,12 +14,9 @@ class CreateTrainings < ActiveRecord::Migration[8.1]
       t.references :training, type: :uuid, null: false, foreign_key: true
       t.references :participant, type: :uuid, null: false, foreign_key: true
       t.references :recorded_by, type: :uuid, null: true, foreign_key: { to_table: :participants }
-      # Denormalizado: la asistencia sobrevive aunque se borre la ficha de quien la marcó.
       t.string :recorded_by_name, null: false
-      # Cuándo se marcó, que sin señal no es cuándo se sincronizó.
       t.datetime :recorded_at, null: false
       t.integer :source, null: false, default: 0
-      # Lo genera el dispositivo: reenviar la cola no duplica.
       t.string :client_token
 
       t.timestamps
@@ -28,7 +24,6 @@ class CreateTrainings < ActiveRecord::Migration[8.1]
     add_index :training_attendances, [ :training_id, :participant_id ], unique: true
     add_index :training_attendances, :client_token, unique: true
 
-    # Se siembran las fechas que ya estaban configuradas, para no perderlas.
     names = [ "Primera capacitación", "Segunda capacitación", "Tercera capacitación" ]
     Array(Rails.configuration.x.training_dates).sort.each_with_index do |date, index|
       execute <<~SQL.squish

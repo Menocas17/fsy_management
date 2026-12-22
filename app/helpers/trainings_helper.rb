@@ -1,6 +1,4 @@
 module TrainingsHelper
-  # La confirmación de borrar una capacitación, igual desde su formulario que desde su tarjeta: dice cuántas
-  # asistencias se pierden con ella.
   def training_delete_confirm(training)
     attended = training.attended_count
     detail = if attended.zero? then "No tiene asistencias registradas. No se puede deshacer."

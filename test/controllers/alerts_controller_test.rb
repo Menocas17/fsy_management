@@ -89,7 +89,6 @@ class AlertsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "critical alerts can also be emailed, other priorities can't" do
-    # A second account so there is somebody to email; users(:one) stays the superadmin sending the alert.
     User.create!(email_address: "consejera@fsy.com", password: "Consejera1!", participant: participants(:maria))
 
     assert_no_difference -> { Alert.count } do
@@ -109,7 +108,6 @@ class AlertsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, users(:one).reload.unread_alerts_count
 
     get notifications_path
-    # La insignia se dibuja siempre y se oculta: así la campanita puede corregirse sola al volver de la caché.
     assert_select "[data-unread-count]:not([hidden])", 0
     assert_select "[data-unread-count][hidden]", 2
     assert_equal 0, users(:one).reload.unread_alerts_count
@@ -131,7 +129,7 @@ class AlertsControllerTest < ActionDispatch::IntegrationTest
     alert = Alert.create!(title: "Aviso", body: "Texto", audience: :todos, priority: :informativa, sender_name: "Administrador del sistema")
 
     get alerts_path
-    assert_select "[data-alert-item='#{alert.id}'] [data-alert-dismiss]" # la X, no el bote de basura
+    assert_select "[data-alert-item='#{alert.id}'] [data-alert-dismiss]"
     assert_select "[data-alert-item='#{alert.id}'] [data-alert-swipe-delete]"
 
     Alert.where.not(id: alert.id).delete_all

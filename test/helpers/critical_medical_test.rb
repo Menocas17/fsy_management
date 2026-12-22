@@ -1,6 +1,5 @@
 require "test_helper"
 
-# Solo lo crítico de la ficha médica se marca en rojo («Requiere atención»); lo demás es un dato más.
 class CriticalMedicalTest < ActionView::TestCase
   include ParticipantsHelper
 

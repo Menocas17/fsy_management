@@ -1,6 +1,3 @@
-# La respuesta al mensaje del tema personal (shared/_theme_greeting): «¡Me encanta!» lo deja y, sin recargar,
-# cierra el mensaje y hace caer unos pétalos (shared/_petals); «Prefiero los colores de siempre» lo quita y
-# recarga la página con los colores de todos. En cualquier caso el mensaje no vuelve a salir.
 class ThemesController < ApplicationController
   allow_jovenes
 

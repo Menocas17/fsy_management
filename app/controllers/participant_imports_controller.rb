@@ -1,10 +1,6 @@
-# La carga masiva: se sube el archivo y se va al informe de esa carga, que queda guardado. Las filas con
-# problemas se resuelven ahí (ParticipantImportRowsController).
 class ParticipantImportsController < ApplicationController
   before_action :require_participant_import!
 
-  # Cuatro pestañas, en el orden en que se cargan: compañías, consejeros (que se sientan en ellas), el resto
-  # del staff y jóvenes. Las tres primeras arman el personal: solo con acceso total.
   TABS = %w[companias consejeros staff jovenes].freeze
 
   def new
@@ -18,9 +14,6 @@ class ParticipantImportsController < ApplicationController
     staff = params[:tipo] == "staff" && can_import_staffing?
     return redirect_to(new_participant_import_path(tipo: params[:tipo]), alert: "Elige un archivo para cargar.") if file.blank?
 
-    # Sin acceso total (el registro), todas las filas entran como jóvenes, diga lo que diga la columna «Rol»:
-    # un Excel no puede crear staff que el formulario no deja crear.
-    # El staff toma el rol de su columna «Rol»; la fila que no lo trae es de logística, no un joven.
     role = counselors ? "consejero" : ("joven" unless can_import_staffing?)
     importer = ParticipantImporter.new(file, uploaded_by: Current.user.participant, role: role,
                                        default_role: ("logistica" if staff)).call

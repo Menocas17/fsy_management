@@ -1,6 +1,3 @@
-# La cuenta de una ficha: crearla o restablecerla. En los dos casos la persona recibe por correo un enlace
-# para elegir su contraseña (PasswordsMailer.invitation); nadie más la conoce nunca. Quién puede, en
-# Authorization#can_create_account_for? y #can_reset_account_of?.
 class ParticipantAccountsController < ApplicationController
   before_action :set_participant
 
@@ -36,7 +33,6 @@ class ParticipantAccountsController < ApplicationController
 
     user = @participant.user
     previous_email = user.email_address
-    # «A otro correo»: la persona ya no usa el de su cuenta. El nuevo pasa a ser el de la cuenta y el de la ficha.
     if params[:email_choice] == "otro"
       user.email_address = params[:email_address]
       user.email_address_confirmation = params[:email_address_confirmation].to_s.strip
@@ -67,7 +63,6 @@ class ParticipantAccountsController < ApplicationController
       @participant = Participant.includes(:user).find(params[:participant_id])
     end
 
-    # «Usar el de su ficha» no pide escribirlo de nuevo: ya está en la ficha. Si no, el escrito dos veces.
     def chosen_email
       if params[:email_choice] == "ficha" && @participant.email_address.present?
         [ @participant.email_address, @participant.email_address ]
@@ -76,8 +71,6 @@ class ParticipantAccountsController < ApplicationController
       end
     end
 
-    # La cuenta y la ficha quedan con el mismo correo. Sin validar el resto de la ficha: una ficha cargada
-    # a medias (sin talla, por ejemplo) no debe impedir que se le cree la cuenta.
     def save_email_on_ficha(email)
       return if @participant.email_address.to_s.strip.downcase == email
 
@@ -85,7 +78,6 @@ class ParticipantAccountsController < ApplicationController
       @participant.save!(validate: false)
     end
 
-    # En desarrollo sin correo real (los correos solo van al log), el enlace se muestra aquí para poder probar.
     def link_for_testing(user)
       return "" unless Rails.env.development? && ActionMailer::Base.delivery_method != :smtp
 

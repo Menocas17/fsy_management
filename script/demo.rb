@@ -1,24 +1,4 @@
 #!/usr/bin/env ruby
-# Demo guiada de la app: abre Chrome (escritorio y teléfono, lado a lado), entra como superadmin y recorre lo
-# que hace cada rol con «Ver como», sola, mientras alguien la va explicando. En pantalla un letrero dice qué
-# se está mostrando y en la terminal sale el guion de cada escena.
-#
-# Solo mira: abre formularios, busca y filtra, pero no guarda nada, así que se puede correr contra producción.
-#
-#   bin/dev                                   # en otra terminal (o DEMO_URL apunta a producción)
-#   bundle exec ruby script/demo.rb
-#
-# Variables:
-#   DEMO_URL        http://localhost:3000 por defecto
-#   DEMO_EMAIL      correo del superadmin (si falta, lo pregunta)
-#   DEMO_PASSWORD   su contraseña (si falta, la pregunta sin mostrarla; nunca va en el repo)
-#   DEMO_DEVICE     ambos (por defecto), escritorio o telefono
-#   DEMO_ROLES      solo esos recorridos, p. ej. "consejero,auxiliar" (superadmin, director, coordinador,
-#                   director_logistica, logistica, auxiliar, consejero)
-#   DEMO_PACE       multiplica las pausas: 1.5 más lento, 0.5 más rápido
-#   DEMO_PASOS=1    espera Enter antes de cada escena (para ir al ritmo de la explicación)
-#   DEMO_HEADLESS=1 sin ventanas (para probar el guion)
-#   DEMO_CAPTURAS   carpeta donde guardar una captura al final de cada escena
 require "bundler/setup"
 require "selenium-webdriver"
 require "io/console"
@@ -32,7 +12,6 @@ module Demo
     sleep(seconds * PACE)
   end
 
-  # Una ventana de Chrome: el escritorio o el teléfono (emulado: ancho de iPhone, toque y su user agent).
   class Device
     PHONE = { width: 390, height: 844 }.freeze
     IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 " \
@@ -69,8 +48,6 @@ module Demo
       nil
     end
 
-    # Navegación ---------------------------------------------------------------
-
     def visit(path)
       driver.navigate.to("#{BASE_URL}#{path}")
       settle
@@ -89,7 +66,6 @@ module Demo
       raise "No se pudo entrar: revisa DEMO_EMAIL y DEMO_PASSWORD." if path == "/session/new"
     end
 
-    # Si la página se redibuja entre encontrar algo y tocarlo (Turbo), se vuelve a intentar.
     def self.retrying(*names)
       names.each do |name|
         original = instance_method(name)
@@ -107,7 +83,6 @@ module Demo
       end
     end
 
-    # Abre una opción del menú lateral (en el teléfono, desde el cajón). false si este rol no la tiene.
     def nav_to(text)
       phone? ? open_drawer : nil
       scope = phone? ? "//div[@id='mobile-menu']" : "//aside"
@@ -135,7 +110,6 @@ module Demo
           Demo.pause 0.6
           return
         end
-        # En una página de detalle el teléfono cambia el menú por «‹ Volver».
         back = find_css("a[data-page-back-mobile]", wait: 1)
         back ? click(back) : break
       end
@@ -151,7 +125,6 @@ module Demo
       Demo.pause 0.6
     end
 
-    # «Ver como» desde el menú de cuenta, como lo haría el superadmin.
     def view_as(role_label)
       account_menu
       button = find_xpath("//div[@data-view-as-roles]//button[normalize-space()=#{xpath_literal(role_label)}]")
@@ -166,9 +139,6 @@ module Demo
       click button if button
     end
 
-    # Acciones dentro de la página ---------------------------------------------
-
-    # El primer enlace del contenido cuya dirección cumple el patrón (una ficha, una compañía…).
     def open_first(pattern, description)
       link = driver.find_elements(css: "main a[href]").find do |a|
         a.displayed? && URI(a.attribute("href")).path.match?(pattern)
@@ -216,7 +186,6 @@ module Demo
       Demo.pause 0.4
     end
 
-    # Baja por la página de a poco, como quien la va leyendo, y vuelve arriba.
     def tour_page(steps: 3, back_up: true)
       steps.times do
         driver.execute_script(<<~JS)
@@ -231,7 +200,6 @@ module Demo
       Demo.pause 0.8
     end
 
-    # El letrero de abajo: vive en <html>, fuera del <body> que Turbo reemplaza, y se repone tras cada carga.
     def caption(text)
       @caption = text
       paint_caption
@@ -259,7 +227,6 @@ module Demo
         options.add_argument("--no-first-run")
         options.add_argument("--no-default-browser-check")
         options.add_argument("--disable-search-engine-choice-screen")
-        # El escáner de Registro pide la cámara: una de mentira, sin preguntar.
         options.add_argument("--use-fake-ui-for-media-stream")
         options.add_argument("--use-fake-device-for-media-stream")
         options.exclude_switches << "enable-automation"
@@ -281,7 +248,6 @@ module Demo
         settle
       end
 
-      # Antes de cada clic, un aro alrededor de lo que se va a tocar: quien mira sigue el recorrido.
       def highlight(element)
         driver.execute_script(<<~JS, element)
           const el = arguments[0];
@@ -305,7 +271,6 @@ module Demo
         end
       end
 
-      # Espera a que termine la visita de Turbo (html[aria-busy]) y a que la página esté cargada.
       def settle
         sleep [ 0.3 * PACE, 0.3 ].max
         wait_until(timeout: 15) do
@@ -359,7 +324,6 @@ module Demo
       end
   end
 
-  # Los recorridos: por rol, escenas con lo que dice el letrero (title) y el guion para quien presenta (say).
   class Tour
     ROLE_LABELS = {
       "director" => "Director", "coordinador" => "Coordinador", "director_logistica" => "Director de logística",
@@ -371,8 +335,6 @@ module Demo
       @step_by_step = step_by_step
     end
 
-    # Cada escena corre a la vez en todas las ventanas (un hilo por ventana); la siguiente empieza
-    # cuando todas terminaron.
     def scene(title, say:, &block)
       if @step_by_step
         print "\n   ⏎  Enter para «#{title}»… "
@@ -583,12 +545,10 @@ module Demo
       end
     end
 
-    # La ficha de un registro (los ids son UUID): /participants/<id>, no /participants/new.
     def record(prefix)
       %r{\A/#{prefix}/\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z}
     end
 
-    # Una compañía va por su número y nombre (/companias/12-los-halcones) o, para quien no ve el número, por su id.
     def company_record
       %r{\A/companias/(\d+(-[a-z0-9-]+)?|\h{8}-\h{4}-\h{4}-\h{4}-\h{12})\z}
     end
@@ -631,7 +591,6 @@ module Demo
     devices&.each(&:quit)
   end
 
-  # Escritorio a la izquierda y el teléfono a la derecha, llenando la pantalla.
   def self.arrange(devices)
     width, height = ENV["DEMO_HEADLESS"] == "1" ? [ 1800, 1000 ] : devices.first.screen
     phone_width = 430

@@ -1,7 +1,3 @@
-# Los números del panel de Finanzas, todo en córdobas: por categoría y del evento completo.
-#   comprometido = aprobados sin consolidar (por lo estimado)
-#   ejecutado    = consolidados (por lo real)
-#   disponible   = presupuesto − comprometido − ejecutado
 class FinanceSummary
   Row = Struct.new(:category, :name, :budget, :committed, :executed, :presented, keyword_init: true) do
     def spent = committed + executed
@@ -25,8 +21,6 @@ class FinanceSummary
     @total ||= build(nil, "Presupuesto general", FinanceSettings.budget_cents, @expenses)
   end
 
-  # Una tarjeta por categoría, más «General» con los gastos sin categoría. Sin categorías no hay tarjetas:
-  # todo es el presupuesto general, que el panel ya muestra arriba.
   def rows
     @rows ||= begin
       categories = ExpenseCategory.by_name.to_a
@@ -41,7 +35,6 @@ class FinanceSummary
     end
   end
 
-  # Suma de los presupuestos por categoría: si pasa del general, el panel lo avisa.
   def assigned_cents
     ExpenseCategory.sum(:budget_cents)
   end

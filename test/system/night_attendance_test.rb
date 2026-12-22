@@ -1,6 +1,5 @@
 require "application_system_test_case"
 
-# El consejero pasa la lista de su compañía a mano. SCREENSHOTS=dir guarda capturas.
 class NightAttendanceTest < ApplicationSystemTestCase
   setup do
     travel_to Time.zone.local(2027, 1, 11, 21)
@@ -34,7 +33,7 @@ class NightAttendanceTest < ApplicationSystemTestCase
       click_on "Marcar ausente"
     end
     within("[data-night-joven='#{@pedro.id}']") { assert_text "Ausente · Con sus papás" }
-    assert_selector "li[data-night-joven]:first-child[data-night-joven='#{@pedro.id}']" # el ausente sube al principio
+    assert_selector "li[data-night-joven]:first-child[data-night-joven='#{@pedro.id}']"
     assert_text "3 de 3"
     save_screenshot(File.join(ENV["SCREENSHOTS"], "asistencia-escritorio.png")) if ENV["SCREENSHOTS"]
 
@@ -45,7 +44,6 @@ class NightAttendanceTest < ApplicationSystemTestCase
     assert_equal %w[presente presente], [ list.mark_for(@juan).status, list.mark_for(@luis).status ]
     assert_equal "Con sus papás", list.mark_for(@pedro).reason_label
 
-    # Enviado, queda cerrado: para cambiarlo hay que dar el motivo.
     assert_no_button "Confirmar asistencia"
     assert_no_selector "[data-night-falta]"
     click_on "Modificar"
@@ -57,7 +55,7 @@ class NightAttendanceTest < ApplicationSystemTestCase
       click_on "Modificar"
     end
     assert_selector "[data-night-modifying]", text: "Pedro volvió a su cuarto"
-    find("[data-night-joven='#{@pedro.id}'] [data-night-toggle]").click # de ausente a presente
+    find("[data-night-joven='#{@pedro.id}'] [data-night-toggle]").click
     within("[data-night-joven='#{@pedro.id}']") { assert_text "Presente" }
     click_on "Enviar corrección"
     assert_text "Reporte modificado"

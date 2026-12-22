@@ -18,10 +18,9 @@ class InfirmaryTest < ApplicationSystemTestCase
     assert_current_path infirmary_visits_path
     within("dialog[open]") { click_on "Cancelar" }
 
-    # Un toque sobre el cuerpo de la tarjeta (el motivo), lejos del nombre: el enlace estirado lo recibe.
     detail = card.find("[data-infirmary-detail]")
     box, spot = card.rect, detail.rect
-    card.click(x: spot.x + 20 - (box.x + box.width / 2), y: spot.y + 8 - (box.y + box.height / 2)) # desde el centro (w3c)
+    card.click(x: spot.x + 20 - (box.x + box.width / 2), y: spot.y + 8 - (box.y + box.height / 2))
     assert_current_path infirmary_chart_path(@joven)
   end
 

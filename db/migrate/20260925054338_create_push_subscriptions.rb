@@ -1,6 +1,5 @@
 class CreatePushSubscriptions < ActiveRecord::Migration[8.1]
   def change
-    # Una fila por dispositivo: la misma persona puede tener el teléfono y la computadora suscritos.
     create_table :push_subscriptions, id: :uuid do |t|
       t.references :user, type: :uuid, null: false, foreign_key: true
       t.string :endpoint, null: false

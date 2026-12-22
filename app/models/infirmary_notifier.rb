@@ -1,8 +1,3 @@
-# Los avisos de enfermería. Van a quienes cuidan al joven (InfirmaryVisit#care_team: los consejeros de su
-# compañía y los auxiliares de su rama), en una sola alerta compartida, en la campanita y como push:
-#   - cuando entra a enfermería;
-#   - cuando sale, solo si se fue a casa o al hospital. Volver a su compañía no avisa.
-# El aviso dice el motivo pero no el detalle: el detalle va en su ficha, que solo leen quienes deben.
 module InfirmaryNotifier
   module_function
 

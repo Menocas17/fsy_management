@@ -1,7 +1,5 @@
 require "test_helper"
 
-# El joven no ve su compañía hasta que el director de logística finaliza el registro (CompanyReveal): mientras,
-# «Próximamente». Al finalizarlo la ve completa y le llega un aviso.
 class JovenCompanyComingSoonTest < ActionDispatch::IntegrationTest
   setup do
     CompanyReveal.close_to_jovenes!

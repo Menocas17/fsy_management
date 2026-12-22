@@ -1,6 +1,5 @@
 require "test_helper"
 
-# La cadena de mando completa: quién puede editar a quién y qué parte de cada compañía.
 class AuthorizationChainTest < ActionDispatch::IntegrationTest
   setup do
     @auxiliar_company = AuxiliarCompany.create!(name: "Auxiliar Alfa")
@@ -16,8 +15,6 @@ class AuthorizationChainTest < ActionDispatch::IntegrationTest
     Membership.create!(associable: @company, participant: @counselor)
     Membership.create!(associable: @auxiliar_company, participant: @auxiliar)
   end
-
-  # Consejero ------------------------------------------------------------------
 
   test "a consejero edits the jóvenes of their own company" do
     sign_in_as_participant(@counselor)
@@ -63,8 +60,6 @@ class AuthorizationChainTest < ActionDispatch::IntegrationTest
     assert_redirected_to @auxiliar_company
   end
 
-  # Consejero asistente ----------------------------------------------------------
-
   test "a consejero asistente has the auxiliar's reach over their branch, and only their branch" do
     assistant = create_participant(rol: :consejero_asistente, gender: "H")
     Membership.create!(associable: @auxiliar_company, participant: assistant)
@@ -97,8 +92,6 @@ class AuthorizationChainTest < ActionDispatch::IntegrationTest
     refute_equal "403", @joven.reload.room
   end
 
-  # Auxiliar -------------------------------------------------------------------
-
   test "an auxiliar edits the jóvenes of their branch but not its counselors" do
     sign_in_as_participant(@auxiliar)
 
@@ -130,8 +123,6 @@ class AuthorizationChainTest < ActionDispatch::IntegrationTest
     patch auxiliar_company_path(@auxiliar_company), params: { auxiliar_company: { name: "Rama Alfa" } }
     assert_equal "Rama Alfa", @auxiliar_company.reload.name
   end
-
-  # Logística ------------------------------------------------------------------
 
   test "the logistics director only reaches their own committee" do
     director = create_participant(rol: :director_logistica, gender: "H")
@@ -176,8 +167,6 @@ class AuthorizationChainTest < ActionDispatch::IntegrationTest
     assert_equal "L9", @logistics_member.room, "su propia ficha sí la edita"
     assert_equal "logistica", @logistics_member.rol, "pero no se cambia el rol"
   end
-
-  # La bandera Registro y el acceso total -----------------------------------------
 
   test "logística without the Registro flag registers nobody" do
     sign_in_as_participant(create_participant(rol: :logistica, gender: "M"))

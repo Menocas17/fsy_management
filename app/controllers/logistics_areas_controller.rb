@@ -1,6 +1,3 @@
-# Las áreas del comité de logística. Las banderas de un área (LogisticsArea::FLAGS) dan permisos a todos sus
-# miembros: quién registra llegadas, quién lleva las finanzas, quién tendrá alimentación. Los miembros se
-# agregan y quitan en LogisticsAreaMembersController.
 class LogisticsAreasController < ApplicationController
   before_action :require_logistics_areas_access!
   before_action :set_area, only: %i[show edit update destroy]
@@ -37,7 +34,6 @@ class LogisticsAreasController < ApplicationController
   def edit
   end
 
-  # Además del formulario, aquí llegan los interruptores de las banderas (uno por envío).
   def update
     if @area.update(area_params)
       audit_update
@@ -64,7 +60,6 @@ class LogisticsAreasController < ApplicationController
       @area = LogisticsArea.find(params[:id])
     end
 
-    # Los miembros posibles: todo el comité de logística, su director incluido.
     def committee
       Participant.where(rol: %w[logistica director_logistica])
     end

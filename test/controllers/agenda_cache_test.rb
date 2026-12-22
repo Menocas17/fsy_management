@@ -1,12 +1,9 @@
 require "test_helper"
 
-# Las listas de la agenda van en caché (agenda/show): con la caché encendida, como en producción, una
-# actividad nueva, editada o borrada se ve en la visita siguiente.
 class AgendaCacheTest < ActionDispatch::IntegrationTest
   setup do
     @cache, @perform, @fragments = Rails.cache, ActionController::Base.perform_caching, ActionController::Base.cache_store
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
-    # Los fragmentos de las vistas van a la caché del controlador, no a Rails.cache (ver company_page_cache_test).
     ActionController::Base.cache_store = Rails.cache
     ActionController::Base.perform_caching = true
     sign_in_as(users(:one))

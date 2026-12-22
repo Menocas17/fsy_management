@@ -1,5 +1,3 @@
-# Cuánto tarda cada pantalla con el servidor tranquilo: 2 de calentamiento y 10 medidas.
-#   ruby -Iscript/carga script/carga/pantallas.rb
 require "cliente"
 require "config"
 

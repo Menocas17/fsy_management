@@ -1,7 +1,6 @@
 require "test_helper"
 
 class ChartsHelperTest < ActionView::TestCase
-  # Contra la escala, no contra los hex: cambiar de paleta no debería romper estas pruebas.
   test "age bars get darker as the count approaches the busiest age" do
     lightest = ChartsHelper::AGE_LIGHTEST
     half = ChartsHelper::AGE_SHADES[2].last

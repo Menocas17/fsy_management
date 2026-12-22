@@ -1,5 +1,3 @@
-# Los gastos y sus tres etapas (docs/finanzas.md). El modelo decide si el paso vale (etapa y que no sea la
-# misma persona del paso anterior); aquí solo se ve quién puede entrar y se deja constancia.
 class ExpensesController < ApplicationController
   APPROVAL_STEPS = %i[approve reject approve_justification reject_justification].freeze
 
@@ -41,7 +39,6 @@ class ExpensesController < ApplicationController
     end
   end
 
-  # Solo mientras está presentado y solo quien lo presentó.
   def edit
     redirect_to @expense, alert: "Solo se edita un gasto presentado, y solo quien lo presentó." unless editable?
   end
@@ -98,7 +95,6 @@ class ExpensesController < ApplicationController
       @expense = Expense.find(params[:id])
     end
 
-    # El superadmin no tiene ficha: aprueba firmando como «Administrador del sistema».
     def actor
       Current.user.participant || (Expense::SYSTEM_SIGNER if Current.user.superadmin?)
     end
@@ -123,7 +119,6 @@ class ExpensesController < ApplicationController
       params[:exchange_rate].to_s.tr(",", ".").presence
     end
 
-    # notify: el aviso de FinanceNotifier que corresponde al paso (a quien le toca el siguiente, o a quien lo pidió).
     def run(done, summary, notice, notify: nil)
       if done
         audit(@expense, "updated", summary)

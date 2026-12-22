@@ -1,8 +1,6 @@
 require "test_helper"
 require "rake"
 
-# Las listas usan la miniatura chica (:small, 128 px en WebP) y el perfil la de 300 (:thumb). Una foto anterior a
-# :small sigue con :thumb hasta que fotos:miniaturas le hace la suya: así nadie la procesa en medio de un pedido.
 class AvatarSizesTest < ActionView::TestCase
   include ApplicationHelper
   include ActiveJob::TestHelper
@@ -50,7 +48,6 @@ class AvatarSizesTest < ActionView::TestCase
       Participant.includes(Participant::AVATAR_PRELOAD).find(@participant.id)
     end
 
-    # La huella de la variante va en su dirección (/rails/active_storage/representations/…/<variation key>/…).
     def key_of(name)
       @participant.avatar.variant(name).variation.key
     end

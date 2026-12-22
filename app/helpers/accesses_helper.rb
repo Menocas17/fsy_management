@@ -5,7 +5,6 @@ module AccessesHelper
     "blocked" => "bg-cat-amber/20 text-cat-amber-ink"
   }.freeze
 
-  # «ahora», «hace 12 min», «hace 3 h»; más atrás, la fecha y hora.
   def ago_label(time)
     seconds = Time.current - time
     if seconds < 60 then "ahora"

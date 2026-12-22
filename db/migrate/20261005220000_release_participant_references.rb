@@ -1,7 +1,3 @@
-# Borrar una ficha fallaba (500) si la persona era responsable de una actividad, había registrado llegadas o
-# capacitaciones, movido inventario, presentado o aprobado un gasto, o coordinaba una compañía auxiliar: esas
-# llaves no decían qué hacer. Ser responsable se borra con ella; en lo demás queda su nombre guardado
-# (recorded_by_name, participant_name, approved_by_name…), así que solo se suelta el enlace.
 class ReleaseParticipantReferences < ActiveRecord::Migration[8.1]
   CASCADE = [ [ :activity_responsibles, :participant_id ] ].freeze
   NULLIFY = [

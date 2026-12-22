@@ -1,6 +1,3 @@
-# El rol registrador se retira: registrar jóvenes y llegadas ahora es de logística con la bandera Registro.
-# Quien lo tenía pasa a logística (sin área: su director le da la que corresponda) y los avisos o
-# actividades dirigidos a registradores lo dejan de nombrar. El 4 queda libre en el enum para no mover los demás.
 class RetireRegistradorRole < ActiveRecord::Migration[8.1]
   REGISTRADOR = 4
   LOGISTICA = 5

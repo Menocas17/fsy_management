@@ -1,4 +1,3 @@
-# Un joven en la asistencia nocturna de su compañía: presente, o ausente con su motivo.
 class NightAttendanceMark < ApplicationRecord
   belongs_to :night_attendance
   belongs_to :participant
@@ -14,7 +13,6 @@ class NightAttendanceMark < ApplicationRecord
   validates :absence_detail, presence: { message: "escribe el motivo" }, if: -> { ausente? && otro? }
   validates :absence_detail, length: { maximum: 200 }
 
-  # «Enfermería» u «Otro: se fue con sus papás».
   def reason_label
     return unless ausente?
 

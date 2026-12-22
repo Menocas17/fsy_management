@@ -1,17 +1,5 @@
-# Dónde va cada actividad en la cuadrícula de la semana (agenda/_week).
-#
-# La cuadrícula es una escala de tiempo: cada minuto vale unos píxeles y una actividad mide lo que dura. A
-# 64 px la hora, un traslado de 10 minutos mediría 10 px, y no cabe ni el título; antes se le daba un alto
-# mínimo y se montaba sobre la actividad siguiente. Aquí la escala se estira donde hace falta: cada actividad
-# pide tantos píxeles por minuto como necesita para medir al menos MIN_BLOCK, y cada tramo de tiempo usa lo
-# que pida la más exigente de las que lo cubren (nunca menos que la escala base). Como la escala es la misma
-# para todos los días, las horas siguen alineadas entre columnas y con su etiqueta; solo las horas con
-# actividades cortas salen más altas.
-#
-# Si dos actividades sí coinciden en el tiempo, van lado a lado (carriles), nunca una encima de otra.
 class AgendaGridLayout
   BASE_PX_PER_MINUTE = 64 / 60.0
-  # Lo que ocupa una actividad corta: 30 px de bloque (una línea de título) más 4 px de aire hasta la siguiente.
   MIN_BLOCK = 34
   GAP = 4
 
@@ -24,12 +12,10 @@ class AgendaGridLayout
     build_scale
   end
 
-  # Alto de la cuadrícula entera.
   def total_height
     y_at(@last_minute).round
   end
 
-  # Alto de la fila de una hora (la etiqueta de la izquierda y las líneas de cada día).
   def hour_height(hour)
     (y_at((hour + 1) * 60) - y_at(hour * 60)).round(2)
   end
@@ -45,8 +31,6 @@ class AgendaGridLayout
       end
     end
 
-    # Minutos desde la medianoche del día de la actividad, recortados a las horas de la cuadrícula (una que
-    # termina a medianoche termina en el minuto 1440).
     def minutes(day, time)
       ((time - day.in_time_zone) / 60).round.clamp(@first_minute, @last_minute)
     end
@@ -68,7 +52,6 @@ class AgendaGridLayout
       index = @breakpoints.bsearch_index { |point| point >= minute } || (@breakpoints.size - 1)
       return @offsets[index] if @breakpoints[index] == minute || index.zero?
 
-      # Entre dos puntos de corte la escala es lineal.
       from, to = @breakpoints[index - 1], @breakpoints[index]
       @offsets[index - 1] + (@offsets[index] - @offsets[index - 1]) * (minute - from) / (to - from)
     end
@@ -82,8 +65,6 @@ class AgendaGridLayout
       end
     end
 
-    # Agrupa las que coinciden en el tiempo (encadenadas) y reparte cada grupo en carriles: cada actividad
-    # toma el primer carril libre a su hora.
     def lanes_for(day_spans)
       groups = []
       day_spans.sort_by { |_, from, to| [ from, -to ] }.each do |span|

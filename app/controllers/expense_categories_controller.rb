@@ -1,4 +1,3 @@
-# Categorías de gasto: se agregan cuando hacen falta, con su icono y color y, si se quiere, presupuesto propio.
 class ExpenseCategoriesController < ApplicationController
   before_action :require_finance_configurator!
   before_action :set_category, only: %i[edit update destroy]
@@ -29,7 +28,6 @@ class ExpenseCategoriesController < ApplicationController
     end
   end
 
-  # Solo si no tiene gastos: los gastos ya registrados no pueden quedar sin su categoría.
   def destroy
     if @category.destroy
       record_audit!(category: :finanzas, action: "deleted", target: @category, summary: "Borró la categoría «#{@category.name}»")

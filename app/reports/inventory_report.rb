@@ -1,4 +1,3 @@
-# Existencias del inventario, para el conteo físico y para tesorería.
 class InventoryReport < ApplicationReport
   filename_stem "inventario"
 

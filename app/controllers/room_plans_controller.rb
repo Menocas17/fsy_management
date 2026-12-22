@@ -1,5 +1,3 @@
-# El ordenamiento de cuartos (RoomPlanner): show arma una propuesta sin guardar nada (?semilla= para
-# «Reordenar», ?llegados=1 para solo quienes ya pasaron por Registro) y create la aplica a las fichas.
 class RoomPlansController < ApplicationController
   before_action :require_rooms_manager!
   before_action :set_options
@@ -15,8 +13,7 @@ class RoomPlansController < ApplicationController
   end
 
   def create
-    # Si entre la vista previa y el clic cambió alguien, un cuarto o un pasillo, la misma semilla ya no da la
-    # misma propuesta: se vuelve a mostrar en vez de aplicar algo que nadie vio.
+    # Si algo cambió desde la vista previa, la misma semilla ya no da la misma propuesta: se vuelve a mostrar.
     if params[:huella] != RoomPlanner.fingerprint(arrived_only: @arrived_only)
       return redirect_to room_plan_path(plan_options), alert: "Algo cambió mientras veías la propuesta. Esta es la nueva: revísala antes de aplicarla."
     end

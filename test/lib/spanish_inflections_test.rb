@@ -1,6 +1,5 @@
 require "test_helper"
 
-# pluralize sigue al idioma de la app: sin reglas del español dejaba «4 inventario · 17 artículo».
 class SpanishInflectionsTest < ActionView::TestCase
   test "counts in the views are pluralized in Spanish" do
     I18n.with_locale(:es) do

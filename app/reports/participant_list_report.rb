@@ -1,14 +1,8 @@
-# Lo que se ve en la lista de Jóvenes o de Staff, con sus filtros, para imprimir (botón «Imprimir» de la lista):
-# las mismas columnas de la tabla, en orden alfabético y sin paginar. Los reportes fijos siguen en Reportes.
-# Filtrando por cocina o salud se agrega lo que dice la ficha (la dieta o la información médica), que es lo que
-# la cocina o enfermería necesita tener en papel; la información emocional nunca se imprime.
 class ParticipantListReport < ApplicationReport
   self.page_layout = :landscape
 
   CARE_COLUMNS = { "diet" => "Dieta", "medical_information" => "Información médica" }.freeze
 
-  # filters: las etiquetas de los filtros aplicados («Estaca Villa Flor», «Sin cuarto»…), para el subtítulo.
-  # company_label: cómo se nombra la compañía a quien imprime (ParticipantsHelper#company_label_for).
   def initialize(participants, staff:, filters: [], care: nil, company_label: ->(person) { person.company&.name })
     @participants = participants.to_a
     @staff = staff
@@ -64,7 +58,6 @@ class ParticipantListReport < ApplicationReport
       @staff ? 4 : 3
     end
 
-    # Con la columna de cocina o salud el nombre cede ancho: el texto de la ficha es lo que más ocupa.
     def widths
       name = @care ? 150 : 190
       base = { 0 => name, age_column => 38, age_column + 1 => 56, age_column + 3 => 52 }

@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Áreas de logística en un teléfono angosto: nada la estira de lado (las notas de las banderas, las pastillas,
-# los nombres largos), ni con el toque ni en un teléfono que se declara con ratón.
 class LogisticsAreasOnPhoneTest < ApplicationSystemTestCase
   setup do
     @admin = users(:one)
@@ -29,7 +27,6 @@ class LogisticsAreasOnPhoneTest < ApplicationSystemTestCase
       visit logistics_areas_path
       assert_selector "[data-areas]"
 
-      # El que se desliza es <main> (la barra inferior queda fija abajo), no el documento.
       assert_equal evaluate_script("document.querySelector('main').clientWidth"), evaluate_script("document.querySelector('main').scrollWidth"),
                    "a #{width} px #{touch ? "con toque" : "con ratón"} la página se desliza de lado"
     end

@@ -1,6 +1,3 @@
-# Manuales: los PDF del FSY (Manual) y los enlaces a la Biblioteca del Evangelio (ManualLinks). El joven ve su
-# manual y los enlaces; el staff también el de líderes. Subir, reemplazar o quitar un PDF es del acceso total;
-# cambiar los enlaces, solo del superadmin.
 class ManualsController < ApplicationController
   allow_jovenes only: %i[show read]
   before_action :set_manual, only: %i[read upload remove]
@@ -12,7 +9,6 @@ class ManualsController < ApplicationController
     @links = ManualLinks.all
   end
 
-  # El lector dentro de la app (pdf_reader_controller.js, con PDF.js): el joven solo abre el suyo.
   def read
     unless Manual.kinds_for(Current.user).include?(@manual.kind)
       return redirect_to(manuals_path, alert: "Ese manual es para el staff.")
@@ -66,8 +62,6 @@ class ManualsController < ApplicationController
       @manual = Manual.for(params[:kind])
     end
 
-    # Con R2 público el lector baja el PDF directo del bucket (pide CORS en R2, docs/deploy_render.md); sin él,
-    # Rails lo pasa por su propia dirección, del mismo origen.
     def pdf_source(manual)
       if Rails.configuration.x.public_storage_url.present?
         helpers.storage_url(manual.file)

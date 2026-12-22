@@ -17,12 +17,10 @@ class ExpensesTest < ApplicationSystemTestCase
     visit new_expense_path
     fill_in "Concepto", with: "Agua"
     fill_in "Monto", with: "1500"
-    # "Presentar gasto" en main y "Presentar" con los textos cortos: el clic sirve para los dos.
     click_on "Presentar"
 
     assert_text "Gasto presentado. Ahora lo tiene que aprobar otra persona."
     expense = Expense.find_by!(concept: "Agua")
-    # Quien lo presenta no lo aprueba.
     within("[data-next-step='approve']") do
       assert_text "lo aprueban el matrimonio director o el director de logística"
       assert_no_button "Aprobar"

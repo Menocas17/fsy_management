@@ -1,21 +1,9 @@
-# El formulario «Confirmación de correo electrónico» de los consejeros (nombre completo, correo y teléfono, el Excel
-# que baja Google Forms) contra las fichas: a quien se encuentra y escribió otro correo se le cambia el de su ficha,
-# que es al que después le llega su cuenta (AccountInvitations). Quien no llenó el formulario se queda con el suyo.
-# Lo corre `bin/rails 'correo:confirmar[archivo.xlsx]'`, que primero solo muestra qué cambiaría.
-#
-# - Se busca entre los consejeros por el teléfono (sus últimos 8 dígitos) y el nombre tiene que cuadrar; si el
-#   teléfono no da con nadie, por el nombre, solo si un único consejero cuadra.
-# - Quien ya tiene cuenta y ya entró se salta: su correo ya funciona. Con cuenta sin entrar, se cambia la ficha y
-#   se avisa: el correo de la cuenta no cambia solo (se arregla con «Restablecer contraseña › A otro correo»).
-# - Si alguien respondió dos veces, cuenta la última respuesta.
 class EmailConfirmations
   class UnreadableFile < StandardError; end
 
   EMAIL = /\A[^@\s]+@[^@\s]+\.[a-z]{2,}\z/i
-  # Dominios mal escritos que se ven a menudo: no se guardan, se listan para revisarlos.
   SUSPICIOUS_DOMAINS = %w[gomail.com gmial.com gmai.com gmail.co gmal.com gmil.com gamil.com hotmial.com hotmal.com
                           hotmail.co yaho.com outlok.com].to_set.freeze
-  # Los grandes solo con sus terminaciones reales: «gmail.comrbanizacion» es un correo pegado a otra cosa.
   KNOWN_PROVIDERS = /\A(?:gmail|googlemail|hotmail|outlook|live|yahoo|icloud)\./
   KNOWN_DOMAINS = %w[gmail.com googlemail.com hotmail.com hotmail.es outlook.com outlook.es live.com yahoo.com yahoo.es
                      icloud.com].to_set.freeze
@@ -29,7 +17,6 @@ class EmailConfirmations
   Row = Struct.new(:number, :name, :email, :phone, keyword_init: true)
   Result = Struct.new(:row, :participant, :status, :detail, keyword_init: true)
 
-  # Cada respuesta con lo que pasaría: status es uno de STATUSES.
   STATUSES = {
     update: "Se les cambia el correo de la ficha",
     update_by_name: "Se les cambia el correo (encontrados por el nombre: el teléfono no coincidía)",
@@ -84,8 +71,6 @@ class EmailConfirmations
     ImportRowEvaluator.normalize(name).gsub(/[^a-z ]+/, " ").split
   end
 
-  # El nombre del formulario y el de la ficha son de la misma persona si el más corto (de dos palabras o más) está
-  # completo dentro del otro: «David Calero» y «David Ezequiel Calero Pérez».
   def self.same_person?(form_name, participant)
     short, long = [ words(form_name), words(participant.full_name) ].sort_by(&:size)
     short.size >= 2 && (short - long).empty?
@@ -107,7 +92,6 @@ class EmailConfirmations
         Row.new(number: number, name: cells[name].to_s.squish, email: cells[email].to_s.strip.downcase.delete(" "),
                 phone: self.class.digits(cells[phone]))
       end
-      # La última respuesta de cada persona (por teléfono, o por nombre si no lo puso).
       rows.reverse.uniq { |row| row.phone || self.class.words(row.name).join(" ") }.reverse
     rescue Roo::Error, Zip::Error, IOError, ArgumentError => error
       raise UnreadableFile, "No se pudo leer el archivo (#{error.class}). Usa el .xlsx que baja Google Forms."

@@ -33,9 +33,6 @@ module Authentication
       Current.session
     end
 
-    # «Ver como» (ViewAsController): solo vale para quien lo tiene (User#view_as_allowed?: si el superadmin se lo
-    # quita, se acaba en la siguiente página); si la ficha ya no existe, se olvida. Nadie más que el superadmin
-    # ve como su cuenta.
     def view_as_user
       participant_id = session[:view_as_participant_id]
       return if participant_id.blank?
@@ -49,8 +46,6 @@ module Authentication
       nil
     end
 
-    # Una sesión vencida (Session#expired?) o de una cuenta que perdió su ficha se cierra en vez de revivir;
-    # si sigue viva, se anota que se usó (cada pocos minutos), que es lo que «Accesos» muestra como «en línea».
     def find_session_by_cookie
       session = Session.includes(:user).find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
       return unless session

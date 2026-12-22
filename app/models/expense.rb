@@ -1,6 +1,3 @@
-# Un gasto del evento. Pasa por tres etapas, cada una dada por una persona distinta de la anterior:
-#   presentado → aprobado → consolidado (con la factura, o con una justificación que otro aprueba).
-# Ver docs/finanzas.md. Consolidado ya no cambia: un error se corrige con otro movimiento.
 class Expense < ApplicationRecord
   belongs_to :expense_category, optional: true
   belongs_to :logistics_area, optional: true
@@ -19,7 +16,6 @@ class Expense < ApplicationRecord
   PAYMENT_LABELS = { "efectivo" => "Efectivo", "transferencia" => "Transferencia", "tarjeta" => "Tarjeta" }.freeze
   RECEIPT_TYPES = %w[image/jpeg image/png image/heic image/heif image/webp application/pdf].freeze
   RECEIPT_MAX = 15.megabytes
-  # Quien firma un paso cuando lo da el superadmin, que no tiene ficha (el mismo nombre que usa el Historial).
   SYSTEM_SIGNER = Data.define(:id, :full_name).new(id: nil, full_name: "Administrador del sistema")
 
   validates :concept, presence: true, length: { maximum: 120 }
@@ -33,10 +29,8 @@ class Expense < ApplicationRecord
   validate :receipt_is_an_image_or_pdf
 
   scope :recent, -> { order(created_at: :desc) }
-  # Lo que pesa sobre el presupuesto: aprobado (por lo estimado) y consolidado (por lo real).
   scope :committed, -> { where(status: %i[approved justification_pending]) }
 
-  # El Historial nombra lo que se tocó.
   def name
     concept
   end
@@ -53,7 +47,6 @@ class Expense < ApplicationRecord
     currency == "USD"
   end
 
-  # A córdobas, la moneda base.
   def to_base(cents)
     cents && (usd? ? (cents * exchange_rate).round : cents)
   end
@@ -66,7 +59,6 @@ class Expense < ApplicationRecord
     to_base(actual_cents)
   end
 
-  # Cuánto le resta al presupuesto hoy.
   def budget_cents
     if consolidated? then actual_base_cents.to_i
     elsif approved? || justification_pending? then estimated_base_cents.to_i
@@ -77,9 +69,6 @@ class Expense < ApplicationRecord
   def without_receipt?
     consolidated? && !receipt.attached?
   end
-
-  # Pasos ------------------------------------------------------------------
-  # Cada uno devuelve true o deja el motivo en errors. «by» es el Participant que actúa (o SYSTEM_SIGNER).
 
   def approve(by)
     step(by, from: :presented, not_by: presented_by_id, rule: "Quien presenta un gasto no puede aprobarlo.") do
@@ -104,7 +93,6 @@ class Expense < ApplicationRecord
     step(by, from: :presented) { self.status = :withdrawn }
   end
 
-  # Con la factura: el gasto queda consolidado por el monto real.
   def consolidate(by, receipt:, actual_cents:, spent_on:, payment_method:, exchange_rate: nil)
     return fail_with("Sube la foto de la factura.") if receipt.blank?
 
@@ -116,7 +104,6 @@ class Expense < ApplicationRecord
     end
   end
 
-  # Sin factura: la justificación la tiene que aprobar otra persona para consolidar.
   def justify(by, text:, actual_cents:, spent_on:, payment_method:, exchange_rate: nil)
     return fail_with("Explica por qué no hay factura.") if text.blank?
 
@@ -137,7 +124,6 @@ class Expense < ApplicationRecord
     end
   end
 
-  # Vuelve a «aprobado»: sigue faltando la factura (o una justificación mejor).
   def reject_justification(by, reason)
     return fail_with("Escribe por qué no se acepta la justificación.") if reason.blank?
 
@@ -149,8 +135,7 @@ class Expense < ApplicationRecord
   end
 
   private
-    # Con la fila bloqueada y releída: dos personas aprobando (o una aprobando y otra rechazando) a la vez
-    # pasaban las dos la revisión de la etapa, y quedaban sellos contradictorios y avisos dobles.
+    # Fila bloqueada y releída: dos aprobaciones simultáneas pasaban la revisión de la etapa.
     def step(by, from:, not_by: nil, rule: nil)
       return fail_with("Este paso lo da alguien con ficha de participante.") if by.nil?
 

@@ -1,7 +1,5 @@
 require "test_helper"
 
-# La página de la compañía guarda sus listas en caché según el updated_at de cada ficha: cuando la miniatura
-# termina de procesarse, la ficha se toca para que la lista deje el enlace provisional y use el definitivo.
 class AvatarVariantTouchTest < ActiveJob::TestCase
   test "processing a profile photo's variant touches its participant" do
     participant = participants(:juan)

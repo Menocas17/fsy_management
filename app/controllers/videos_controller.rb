@@ -1,6 +1,3 @@
-# Videos del FSY (Video): todos ven los de todos, el staff también los suyos. Subir, editar y quitar es del acceso
-# total, como los manuales. El archivo y la portada ya llegan subidos a R2 (video_upload_controller.js): el
-# formulario solo trae sus referencias firmadas, porque un video de cientos de MB no puede pasar por Rails.
 class VideosController < ApplicationController
   allow_jovenes only: %i[index show]
   before_action :require_video_manager!, except: %i[index show]
@@ -35,7 +32,6 @@ class VideosController < ApplicationController
 
   def update
     attributes = video_params
-    # Sin video nuevo, se queda el de antes (y su portada).
     attributes = attributes.except(:file, :poster, :duration_seconds) if attributes[:file].blank?
 
     if @video.update(attributes)

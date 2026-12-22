@@ -191,7 +191,7 @@ class ParticipantsControllerTest < ActionDispatch::IntegrationTest
   test "profile shows assignment data under Información general and an honest empty Asignaciones state" do
     juan = participants(:juan)
     company = Company.create!(name: "Alfa 3")
-    participants(:maria).update!(company: company) # su consejera, por el personal de la compañía
+    participants(:maria).update!(company: company)
     juan.update!(company: company, room: "204", m_person_in_charge: "Ana Ruiz", h_person_in_charge: "Pedro González")
 
     get participant_path(juan)

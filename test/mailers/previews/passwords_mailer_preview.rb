@@ -1,4 +1,3 @@
-# Ver los correos en http://localhost:3000/rails/mailers/passwords_mailer
 class PasswordsMailerPreview < ActionMailer::Preview
   def reset
     PasswordsMailer.reset(user)

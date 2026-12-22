@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Simplificar flujos: el aviso médico solo para lo crítico, la cuenta regresiva hasta el día del staff con un solo
-# cálculo, y «Más» en grupos.
 class SimplifyFlowsTest < ActionDispatch::IntegrationTest
   setup do
     @director = Participant.create!(first_name: "Dir", last_name: "Prueba", age: 40, stake: "bello_horizonte", ward: "la_rotonda",

@@ -1,5 +1,4 @@
 module AuditLogsHelper
-  # El nombre de lo afectado, enlazado si todavía existe (lo borrado queda como texto).
   def audit_target(log, targets, **options)
     name = log.target_name.presence
     return tag.span("—", class: "text-ink-300") if name.nil?
@@ -21,7 +20,6 @@ module AuditLogsHelper
     nil
   end
 
-  # «Hoy · 14:05», «Ayer · 09:12» o la fecha, para leer el historial de un vistazo.
   def audit_time(log, year: false)
     time = log.created_at.in_time_zone
     day = if time.to_date == Time.zone.today then "Hoy"

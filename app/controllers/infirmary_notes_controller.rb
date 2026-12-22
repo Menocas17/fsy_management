@@ -1,4 +1,3 @@
-# Agregar una nota a la ficha clínica de una visita: solo enfermería. Las notas no se editan ni se borran.
 class InfirmaryNotesController < ApplicationController
   include InfirmaryChart
 

@@ -1,6 +1,5 @@
 require "test_helper"
 
-# El tema personal: los colores y el mensaje solo para la cuenta que lo tiene, y el mensaje una sola vez.
 class ThemesControllerTest < ActionDispatch::IntegrationTest
   setup { @user = users(:one) }
 

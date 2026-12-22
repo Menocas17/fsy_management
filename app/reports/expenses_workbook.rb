@@ -1,7 +1,5 @@
 require "caxlsx"
 
-# La rendición de gastos en Excel, para que tesorería la trabaje: una hoja por vista y los montos como
-# números (no como texto), así se pueden sumar y filtrar.
 class ExpensesWorkbook
   CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".freeze
 

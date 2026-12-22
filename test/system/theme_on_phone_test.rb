@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Sin elección guardada, el teléfono arranca en oscuro y la computadora en claro; lo que se elige en
-# Configuración gana en los dos.
 class ThemeOnPhoneTest < ApplicationSystemTestCase
   teardown do
     cdp("Emulation.clearDeviceMetricsOverride")
@@ -17,7 +15,6 @@ class ThemeOnPhoneTest < ApplicationSystemTestCase
     visit settings_path
     assert dark?, "en el teléfono, oscuro por defecto"
     assert find("#theme-toggle", visible: :all).checked?, "el interruptor dice lo que se ve"
-    # Lo que asoma al abrirse el teclado (el fondo del documento y el del navegador) también es oscuro.
     assert_equal "dark", color_scheme
     assert_equal evaluate_script("getComputedStyle(document.body).backgroundColor"), root_background
 

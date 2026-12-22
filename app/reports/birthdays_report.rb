@@ -1,5 +1,3 @@
-# Los cumpleañeros del mes del FSY (enero) y, aparte, los que cumplen durante la semana del evento, para
-# celebrarlos ese día. Todos (jóvenes y staff) o solo los jóvenes, con la edad que cumplen.
 class BirthdaysReport < ApplicationReport
   filename_stem "cumpleaneros"
 
@@ -49,12 +47,10 @@ class BirthdaysReport < ApplicationReport
       end
     end
 
-    # Su compañía; el auxiliar, la compañía auxiliar que cuida; logística, su área.
     def group_of(person)
       person.company&.name || person.auxiliar_companies.first&.name || person.logistics_area&.name
     end
 
-    # [persona, su cumpleaños en el año del evento], del día 1 al último del mes.
     def month_people
       people = @scope == "jovenes" ? Participant.jovenes : Participant.all
       @month_people ||= people.includes(:company, :logistics_area, :auxiliar_companies)
@@ -67,7 +63,6 @@ class BirthdaysReport < ApplicationReport
       @week_people ||= month_people.select { |_, birthday| birthday.between?(@start_on, @end_on) }
     end
 
-    # El 29 de febrero, en un año que no es bisiesto, se celebra el 28.
     def birthday_in(person, year)
       Date.new(year, person.birth_date.month, person.birth_date.day)
     rescue Date::Error

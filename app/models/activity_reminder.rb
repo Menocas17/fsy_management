@@ -1,8 +1,3 @@
-# Durante los días del evento, cinco minutos antes de que termine cada actividad de la agenda avisa a quienes
-# va dirigida que está por terminar y qué les sigue (ActivityReminderJob, cada minuto, config/recurring.yml).
-# Lo que sigue depende del rol (la agenda tiene actividades solo para algunos), así que una actividad puede dar
-# varias alertas: una por cada grupo de roles con la misma actividad siguiente. Se avisa una sola vez por
-# actividad (activities.reminder_sent_at, que vuelve a nil si cambia su hora de fin).
 class ActivityReminder
   LEAD = 5.minutes
   SENDER_NAME = "Agenda".freeze
@@ -15,7 +10,6 @@ class ActivityReminder
     end
   end
 
-  # Lo que saldría un día si el trabajo corre a tiempo, sin guardar nada (bin/rails agenda:recordatorios).
   def self.preview(day)
     Activity.where(ends_at: day.all_day).order(:ends_at, :id).flat_map do |activity|
       new(activity, activity.ends_at - LEAD).alerts.map { |alert| { at: activity.ends_at - LEAD, alert: alert } }
@@ -33,7 +27,6 @@ class ActivityReminder
     alerts.each(&:save!)
   end
 
-  # Las alertas sin guardar: una por cada grupo de roles con la misma actividad siguiente.
   def alerts
     groups.map { |next_activity, roles| build_alert(next_activity, roles) }
   end
@@ -41,7 +34,6 @@ class ActivityReminder
   private
     attr_reader :activity, :now
 
-    # Dos trabajos a la vez (uno lento y el del minuto siguiente) no avisan dos veces: solo el que la marca.
     def claim
       Activity.where(id: activity.id, reminder_sent_at: nil).update_all(reminder_sent_at: now) == 1
     end
@@ -50,12 +42,10 @@ class ActivityReminder
       activity.audience_todos? ? Participant.rols.keys : activity.target_roles
     end
 
-    # { actividad siguiente (o nil si ya no hay más ese día) => [roles] }
     def groups
       roles.group_by { |role| upcoming.find { |candidate| for_role?(candidate, role) } }
     end
 
-    # Lo que aún no empieza ese día.
     def upcoming
       @upcoming ||= Activity.where(starts_at: (now + 1.second)..activity.ends_at.end_of_day).where.not(id: activity.id).chronological.to_a
     end
