@@ -5,7 +5,8 @@
 #   date:    el día en que sale
 #   title:   corto, va en la campanita
 #   summary: una o dos frases, el cuerpo de la notificación
-#   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app
+#   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app; un punto puede ser
+#            { text:, roles: } para que solo lo vean esos roles (una novedad general, a cada quien lo suyo)
 #   roles:   opcional; sin roles le llega a todos, con roles solo a esos (participants.rol)
 - id: 2026-12-26-jovenes-sin-conexion
   date: 2026-12-26
@@ -20,23 +21,34 @@
   date: 2026-12-26
   title: ¡Llegó una actualización grande a la app! ✨
   summary: Preparamos la app para el FSY. Funciona sin internet, te dice qué está pasando ahora y es más fácil de usar en el teléfono. Ábrela para ver todo lo nuevo.
+  # Cada quien ve solo los puntos de su rol (los que no dicen roles son para todo el staff).
   changes:
-    - "Sin internet: la agenda, tu QR y la lista del Conteo quedan guardados en el teléfono."
-    - "El Conteo se confirma aunque no haya señal y se envía solo cuando vuelve la conexión."
+    - "Sin internet: la agenda y tu QR quedan guardados en el teléfono."
+    - text: "El Conteo funciona sin internet: tu lista queda guardada, se confirma sin señal y se envía sola al volver la conexión."
+      roles: [ director, coordinador, auxiliar, consejero, consejero_asistente ]
     - "«Ahora» en el inicio: qué actividad está pasando, cuánto le falta y qué sigue."
     - "La agenda marca la actividad en curso y te lleva directo a ella."
-    - "Las cifras del inicio muestran esta noche: si ya enviaste el Conteo y quién va a Enfermería. (Quien pasa Conteo)"
-    - "«Cumpleaños de hoy» en el inicio. (Coordinación, consejeros y coordinadores auxiliares)"
-    - "«Avisos recientes»: las alertas del último día, en el inicio. (Consejeros)"
-    - "Preparación del evento: todo lo que falta, en un solo lugar y con atajo a cada lista. (Coordinación)"
+    - text: "Las cifras del inicio muestran esta noche: si ya enviaste el Conteo y quién va a Enfermería."
+      roles: [ auxiliar, consejero, consejero_asistente ]
+    - text: "«Cumpleaños de hoy» en el inicio."
+      roles: [ director, coordinador, auxiliar, consejero, consejero_asistente ]
+    - text: "«Avisos recientes»: las alertas del último día, en el inicio."
+      roles: [ consejero ]
+    - text: "Preparación del evento: todo lo que falta, en un solo lugar y con atajo a cada lista."
+      roles: [ director, coordinador, director_logistica ]
+    - text: "Plan de apertura en Configuración: abrir compañías, jóvenes y el registro, paso a paso."
+      roles: [ director, coordinador, director_logistica ]
+    - text: "Activar el registro desde el escáner."
+      roles: [ director, coordinador, director_logistica ]
     - "Filtro «Pendientes» e «Imprimir» la lista de jóvenes o staff como PDF."
-    - "Plan de apertura en Configuración: abrir compañías, jóvenes y el registro, paso a paso. (Coordinación)"
-    - "Activar el registro desde el escáner. (Quien abre los registros)"
     - "La cuenta regresiva llega al domingo 10 de enero."
-    - "«Más» ordenado por grupos de colores y con más opciones: Jóvenes, Staff, Asignaciones y Cuartos."
+    - "«Más» ordenado por grupos de colores, para encontrar todo más rápido."
+    - text: "Más opciones en «Más»: Jóvenes, Staff, Asignaciones y Cuartos, sin usar la lupa."
+      roles: [ director, coordinador, consejero ]
     - "Ficha más cómoda: índice de secciones arriba y «Guardar» siempre a la mano."
     - "«Requiere atención» sale solo para lo crítico: alergias, asma, diabetes, epilepsia, corazón o sangrado."
-    - "Los coordinadores auxiliares asignan tareas a todo el staff de su rama, incluido su compañero(a). (Coordinadores auxiliares)"
+    - text: "Puedes asignar tareas a todo el staff de tu rama, incluido tu compañero(a) y los consejeros asistentes."
+      roles: [ auxiliar, consejero_asistente ]
   roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
 - id: 2026-12-20-conteo-reporte-enviado
   date: 2026-12-20
@@ -201,7 +213,7 @@
   title: Reporte de cumpleañeros
   summary: En Reportes ya se imprime la lista de quienes cumplen años en enero y durante la semana del FSY.
   changes:
-    - Reportes → Cumpleañeros: primero los que cumplen durante el FSY, con el día de la semana, y luego todo enero; de todos o solo de los jóvenes.
+    - "Reportes → Cumpleañeros: primero los que cumplen durante el FSY, con el día de la semana, y luego todo enero; de todos o solo de los jóvenes."
     - Cada uno con su rol, su compañía (o área) y la edad que cumple.
   roles: [ director, coordinador ]
 - id: 2026-10-08-edad-de-hoy

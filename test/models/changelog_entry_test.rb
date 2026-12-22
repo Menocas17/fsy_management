@@ -50,6 +50,16 @@ class ChangelogEntryTest < ActiveSupport::TestCase
     assert_equal [ "e1", "e2" ], ChangelogEntry.visible_to(nil, entries).map(&:id)
   end
 
+  test "a point with its own roles shows only to them; plain points to everyone in the entry" do
+    entry = ChangelogEntry.new(id: "x", date: "2026-12-26", title: "T", summary: "S",
+                               changes: [ "Para todos", { "text" => "Solo coordinación", "roles" => %w[coordinador] } ])
+
+    assert_equal [ "Para todos" ], entry.changes_for(participants(:maria)).map(&:text)
+    coordinator = Participant.new(rol: "coordinador")
+    assert_equal [ "Para todos", "Solo coordinación" ], entry.changes_for(coordinator).map(&:text)
+    assert_equal 2, entry.changes_for(nil).size, "the superadmin sees every point"
+  end
+
   test "the deploy schedules the announcement for after the old container is gone" do
     Rails.application.load_tasks unless Rake::Task.task_defined?("novedades:programar")
 
