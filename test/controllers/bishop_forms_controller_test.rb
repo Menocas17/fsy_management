@@ -34,8 +34,46 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @juan.reload.identity_document
 
     follow_redirect!
-    assert_select "#notice", text: /Recibido: Juan Pérez/
-    assert_select "select[data-joven-select] option", text: "Juan Pérez · ya enviado"
+    assert_select "#notice", text: /Recibido: Juan Pérez. ¡Ya mandaste a todos/
+    assert_select "select[data-joven-select] optgroup[label='Ya enviados'] option", text: "Juan Pérez · en revisión"
+  end
+
+  test "the bishop sees who is missing, and after each one the next is already chosen" do
+    ana = Participant.create!(first_name: "Ana", last_name: "López", rol: "joven", stake: "bello_horizonte", ward: "la_rotonda",
+                              shirt_number: "s", gender: "M", age: 15)
+
+    get bishop_form_path(@link.token)
+    assert_select "[data-bishop-progress] [data-sent-count]", text: "0"
+    assert_select "[data-missing-count='2']"
+    assert_select "[data-joven-status='falta'] a[data-send-joven='#{ana.id}']"
+
+    get bishop_form_path(@link.token, joven: ana.id)
+    assert_select "select[data-joven-select] option[selected][value='#{ana.id}']"
+
+    post bishop_form_path(@link.token), params: { submission: { participant_id: ana.id, document_type: "pasaporte",
+                                                                document_number: "C123456", document_photo: photo } }
+    assert_redirected_to bishop_form_path(@link.token, joven: @juan.id)
+    follow_redirect!
+    assert_select "#notice", text: "Recibido: Ana López. Sigue Juan Pérez, ya está elegido."
+    assert_select "select[data-joven-select] option[selected][value='#{@juan.id}']"
+    assert_select "[data-sent-count]", text: "1"
+    assert_select "[data-joven-status='revision']", text: /Ana López/
+  end
+
+  test "an approved joven shows as done, a discarded one asks to be sent again" do
+    sent = @link.submissions.new(participant: @juan, document_type: :pasaporte, document_number: "C123456")
+    sent.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
+    sent.save!
+
+    sent.discard!(by_name: "Admin")
+    get bishop_form_path(@link.token)
+    assert_select "[data-joven-status='reenviar']", text: /Juan Pérez.*Volver a enviar/m
+    assert_select "[data-missing-count='1']"
+
+    sent.update!(status: :approved)
+    get bishop_form_path(@link.token)
+    assert_select "[data-joven-status='listo']", text: /Listo/
+    assert_select "[data-missing-count='0']", text: "No falta nadie"
   end
 
   test "a joven from another ward can't be chosen through the link" do
@@ -77,5 +115,28 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
 
     get bishop_form_path("inventado")
     assert_response :not_found
+  end
+
+  test "sending a joven again replaces what was still waiting, and the form says so" do
+    first = @link.submissions.new(participant: @juan, document_type: :pasaporte, document_number: "C111111")
+    first.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
+    first.save!
+
+    get bishop_form_path(@link.token)
+    assert_select "[data-joven-status='revision'] a[data-send-joven='#{@juan.id}']", text: "Cambiar"
+    get bishop_form_path(@link.token, joven: @juan.id)
+    assert_select "[data-resending]", text: /reemplaza al anterior/
+
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "pasaporte",
+                                                                document_number: "C222222", document_photo: photo } }
+    assert first.reload.discarded?
+    assert_equal DocumentSubmission::REPLACED_BY, first.reviewed_by_name
+    assert_equal [ "C222222" ], DocumentSubmission.pending.where(participant: @juan).pluck(:document_number)
+  end
+
+  test "the optional photo can be removed before sending" do
+    get bishop_form_path(@link.token)
+    assert_select "[data-photo-field='portrait'] button[data-clear-photo='portrait']"
+    assert_select "[data-photo-field='document_photo'] button[data-clear-photo]", 0
   end
 end

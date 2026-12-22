@@ -10,6 +10,8 @@ class DocumentSubmission < ApplicationRecord
   enum :status, { pending: 0, approved: 1, discarded: 2 }
 
   DOCUMENT_TYPE_LABELS = { "cedula" => "Cédula", "pasaporte" => "Pasaporte", "partida" => "Partida de nacimiento" }.freeze
+  # Quien «descartó» un envío que el obispo reemplazó mandando otro para el mismo joven (BishopFormsController).
+  REPLACED_BY = "el obispo, que mandó otro más nuevo".freeze
   STATUS_LABELS = { "pending" => "Por revisar", "approved" => "Aprobado", "discarded" => "Descartado" }.freeze
 
   # Las fotos llegan achicadas por el navegador (avatar_preview_controller.js); si no, igual tienen un tope.

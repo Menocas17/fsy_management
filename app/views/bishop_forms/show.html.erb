@@ -9,16 +9,29 @@
     El equipo del evento lo revisa antes de pasarlo a su ficha.
   </p>
 
+  <% if @jovenes.any? %>
+    <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, sent: @sent, statuses: @statuses,
+               typed_count: @typed_count, token: @link.token %>
+  <% end %>
+
   <% submission = @submission %>
   <% base_errors = submission.errors.full_messages_for(:base) %>
   <%= form_with model: submission, scope: :submission, url: bishop_form_path(@link.token), method: :post,
-        class: "mt-6 space-y-5", data: { turbo: false }, html: { multipart: true } do |form| %>
+        id: "formulario", class: "mt-6 space-y-5 scroll-mt-4", data: { turbo: false }, html: { multipart: true } do |form| %>
     <div>
       <%= form.label :participant_id, "Joven", class: field_label_classes %>
-      <%= form.select :participant_id,
-            options_for_select(@jovenes.map { |joven| [ "#{joven.full_name}#{" · ya enviado" if @sent_ids.include?(joven.id)}", joven.id ] }, submission.participant_id),
+      <%# Primero los que faltan; los ya enviados se pueden volver a mandar (una foto mejor, un número corregido). %>
+      <% groups = { "Faltan" => @missing.map { |joven| [ "#{joven.full_name}#{" · volver a enviar" if @statuses[joven.id] == :reenviar}", joven.id ] },
+                    "Ya enviados" => @sent.map { |joven| [ "#{joven.full_name} · #{BishopLink::JOVEN_STATUS_LABELS.fetch(@statuses[joven.id]).downcase}", joven.id ] } }.reject { |_, options| options.empty? } %>
+      <%= form.select :participant_id, grouped_options_for_select(groups, submission.participant_id),
             { include_blank: @jovenes.any? ? "Elige al joven" : "No hay jóvenes registrados en este barrio" },
             class: field_select_classes, data: { joven_select: true } %>
+      <% if @resending %>
+        <p class="mt-1.5 text-label font-semibold text-cat-blue-ink" data-resending>
+          <%= @resending == :listo ? "Ya está listo en su ficha. Si lo mandas de nuevo, el equipo lo vuelve a revisar y reemplaza lo anterior." :
+                                     "Ya lo mandaste. Si lo mandas de nuevo, este envío reemplaza al anterior." %>
+        </p>
+      <% end %>
       <% base_errors.each do |message| %>
         <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
       <% end %>

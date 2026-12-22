@@ -49,6 +49,27 @@ class BishopLink < ApplicationRecord
     Participant.jovenes.where(stake: stake, ward: ward).order(:first_name, :last_name)
   end
 
+  # Cómo va cada joven de la lista, por lo que se mandó por este enlace: :revision (hay uno por revisar), :listo (aprobado),
+  # :reenviar (lo descartaron y no hay otro) o :falta. Lo que ve el obispo para saber quiénes le faltan.
+  JOVEN_STATUS_LABELS = { listo: "Listo", revision: "En revisión", reenviar: "Volver a enviar", falta: "Falta" }.freeze
+
+  def joven_statuses
+    found = submissions.where.not(participant_id: nil).distinct.pluck(:participant_id, :status).group_by(&:first)
+    found.transform_values do |pairs|
+      statuses = pairs.map(&:last)
+      # Uno por revisar es siempre el más reciente (al mandar otro se descartan los anteriores sin revisar).
+      if statuses.include?("pending") then :revision
+      elsif statuses.include?("approved") then :listo
+      else :reenviar
+      end
+    end
+  end
+
+  # Los que el obispo mandó escribiendo el nombre porque no estaban en la lista (no se descartaron).
+  def typed_submissions_count
+    submissions.where(participant_id: nil).where.not(status: :discarded).count
+  end
+
   private
     def ward_in_stake
       return if stake.blank? || ward.blank?

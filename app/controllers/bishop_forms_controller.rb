@@ -16,9 +16,13 @@ class BishopFormsController < ApplicationController
 
   before_action :set_link
 
+  # ?joven= deja elegido a ese joven (el botón «Enviar» de la lista, o el siguiente tras un envío).
   def show
     @submission = DocumentSubmission.new(document_type: :cedula)
     load_form
+    @submission.participant_id = @jovenes.find { |joven| joven.id == params[:joven] }&.id
+    # Volver a mandar a alguien ya enviado (una foto mejor, un número corregido): se avisa que reemplaza lo anterior.
+    @resending = @statuses[@submission.participant_id] if @submission.participant_id && @statuses[@submission.participant_id].in?(%i[revision listo])
   end
 
   def create
@@ -28,7 +32,17 @@ class BishopFormsController < ApplicationController
     @submission.typed_name = @submission.typed_birth_date = nil if @submission.participant
 
     if @submission.save
-      redirect_to bishop_form_path(@link.token), notice: "Recibido: #{@submission.name}. Puedes mandar el siguiente."
+      replace_earlier(@submission)
+      load_form
+      following = @missing.first
+      notice = if following
+        "Recibido: #{@submission.name}. Sigue #{following.full_name}, ya está elegido."
+      elsif @jovenes.any?
+        "Recibido: #{@submission.name}. ¡Ya mandaste a todos los jóvenes de la lista!"
+      else
+        "Recibido: #{@submission.name}."
+      end
+      redirect_to bishop_form_path(@link.token, joven: following&.id), notice: notice
     else
       load_form
       # El navegador no guarda los archivos elegidos al volver a pintar el formulario: hay que elegirlos otra vez.
@@ -44,9 +58,24 @@ class BishopFormsController < ApplicationController
       render :inactive, status: :not_found unless @link
     end
 
+    # Los jóvenes del barrio con su estado: los que faltan (o hay que volver a mandar) van primero.
+    # Lo nuevo reemplaza a lo que el obispo mandó antes para ese joven y nadie revisó todavía: el revisor solo ve
+    # el más reciente. Lo ya aprobado se queda (está en la ficha): el nuevo se revisa y, al aprobarlo, lo reemplaza.
+    def replace_earlier(submission)
+      return unless submission.participant_id
+
+      DocumentSubmission.pending.where(participant_id: submission.participant_id).where.not(id: submission.id)
+                        .update_all(status: DocumentSubmission.statuses[:discarded], reviewed_at: Time.current,
+                                    reviewed_by_name: DocumentSubmission::REPLACED_BY, updated_at: Time.current)
+    end
+
     def load_form
-      @jovenes = @link.jovenes.select(:id, :first_name, :last_name)
-      @sent_ids = @link.submissions.where.not(status: :discarded).where.not(participant_id: nil).distinct.pluck(:participant_id).to_set
+      @jovenes = @link.jovenes.select(:id, :first_name, :last_name).to_a
+      statuses = @link.joven_statuses
+      @statuses = @jovenes.to_h { |joven| [ joven.id, statuses.fetch(joven.id, :falta) ] }
+      @missing = @jovenes.select { |joven| @statuses[joven.id].in?(%i[falta reenviar]) }
+      @sent = @jovenes - @missing
+      @typed_count = @link.typed_submissions_count
     end
 
     def submission_params

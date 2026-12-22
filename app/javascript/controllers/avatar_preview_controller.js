@@ -6,7 +6,8 @@ import { DirectUpload } from '@rails/activestorage';
 // firmada, y el servidor no recibe cientos de fotos la mañana en que se cargan todas. Si la subida directa
 // falla (sin conexión, CORS mal puesto en el bucket), la foto achicada se manda con el formulario como antes.
 export default class extends Controller {
-  static targets = ['input', 'image', 'placeholder', 'status'];
+  // empty/chosen (opcionales): el texto de «Tomar foto» o «Cambiar foto», según haya una elegida (formulario de los obispos).
+  static targets = ['input', 'image', 'placeholder', 'status', 'empty', 'chosen'];
   static values = { maxSize: { type: Number, default: 1600 }, directUploadUrl: String };
 
   connect() {
@@ -30,6 +31,7 @@ export default class extends Controller {
     this.imageTarget.src = this.objectUrl;
     this.imageTarget.classList.remove('hidden');
     if (this.hasPlaceholderTarget) this.placeholderTarget.classList.add('hidden');
+    this.#toggleChosen(true);
 
     // Otra foto elegida antes de que termine la anterior: la anterior ya no cuenta.
     const attempt = (this.attempt = {});
@@ -39,6 +41,25 @@ export default class extends Controller {
       if (this.pending === pending) this.pending = null;
     });
     this.pending = pending;
+  }
+
+  // «Quitar»: el campo vuelve a quedar vacío, sin foto ni subida pendiente.
+  clear() {
+    this.attempt = {};
+    this.pending = null;
+    this.#revoke();
+    this.#useFileInput();
+    this.inputTarget.value = '';
+    this.imageTarget.removeAttribute('src');
+    this.imageTarget.classList.add('hidden');
+    if (this.hasPlaceholderTarget) this.placeholderTarget.classList.remove('hidden');
+    this.#status('');
+    this.#toggleChosen(false);
+  }
+
+  #toggleChosen(chosen) {
+    this.emptyTargets.forEach((element) => element.classList.toggle('hidden', chosen));
+    this.chosenTargets.forEach((element) => element.classList.toggle('hidden', !chosen));
   }
 
   async #prepare(file, attempt) {

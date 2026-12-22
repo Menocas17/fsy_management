@@ -9,11 +9,19 @@
       <img alt="" class="hidden w-full h-full object-cover" data-avatar-preview-target="image">
     </span>
     <span class="min-w-0">
-      <span class="block text-body font-bold text-primary-700"><%= icon "camera", class: "inline w-4 h-4 -mt-0.5" %> Tomar o elegir foto</span>
+      <span class="block text-body font-bold text-primary-700">
+        <%= icon "camera", class: "inline w-4 h-4 -mt-0.5" %>
+        <span data-avatar-preview-target="empty">Tomar o elegir foto</span>
+        <span class="hidden" data-avatar-preview-target="chosen">Cambiar foto</span>
+      </span>
       <span class="block mt-0.5 text-label text-ink-500"><%= hint %></span>
       <span class="hidden mt-0.5 text-label font-semibold text-primary-700" role="status" data-avatar-preview-target="status"></span>
     </span>
   </label>
+  <% unless required %>
+    <button type="button" class="hidden mt-1.5 text-label font-bold text-cat-rose-ink hover:underline cursor-pointer"
+            data-avatar-preview-target="chosen" data-action="avatar-preview#clear" data-clear-photo="<%= attribute %>">Quitar la foto</button>
+  <% end %>
   <%= form.file_field attribute, id: field_id, accept: "image/*", required: required, class: "sr-only",
         data: { avatar_preview_target: "input", action: "change->avatar-preview#preview" } %>
   <% form.object.errors.full_messages_for(attribute).each do |message| %>
