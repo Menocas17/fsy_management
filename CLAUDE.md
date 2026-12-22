@@ -20,6 +20,10 @@ bin/importmap audit             # JS dependency vulnerability scan
 bin/rails db:schema:load:queue  # load Solid Queue's separate queue DB schema (needed once per fresh DB; create it first with bin/rails db:create if it doesn't exist)
 ```
 
+## Comments
+
+No comments in code by default. Write one only when the code can't say it and someone could break something without it: a lock or transaction against a race, a security constraint, a platform or browser quirk, a pinned gem, a Rails/Turbo trap. One short line, the why, never the what. No headers describing a file or method, no history («antes…»), no restating the code. Keep magic comments and directives (`frozen_string_literal`, `rubocop:`, `# syntax=`), usage lines of scripts run by hand, and `<%# locals: (…) %>`, which Rails reads as code.
+
 CI (`.github/workflows`) runs scan_ruby (brakeman, bundler-audit), scan_js (importmap audit), lint (rubocop), and test (Minitest against Postgres) on every PR/push to main — all must pass before deploy.
 
 ## Architecture
