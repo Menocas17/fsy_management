@@ -1,0 +1,68 @@
+<%
+  days = Activity.days_for(participant).to_a
+  by_day = activities.group_by(&:day)
+  today = Date.current
+  first_day = days.include?(today) ? today : days.first
+%>
+<%# La agenda en un modal para elegir la actividad (assignment_picker_controller): en el teléfono una hoja que
+    sube desde abajo y se cierra arrastrándola, en la computadora una ventana. Un día a la vista; al buscar,
+    las coincidencias de todos los días. Las que ya pasaron van atenuadas. %>
+<dialog data-dialog-target="modal" data-dialog-name="agenda" data-action="click->dialog#clickOutside" aria-labelledby="agenda-picker-title"
+        class="app-dialog p-0 w-full max-w-none mt-auto mb-0 mx-0 bg-transparent md:m-auto md:max-w-xl md:w-[calc(100%-2rem)] backdrop:bg-black/50 backdrop:backdrop-blur-[2px]">
+  <div class="flex flex-col max-h-[85dvh] md:max-h-[80dvh] rounded-t-panel md:rounded-card bg-surface shadow-lg"
+       data-controller="sheet-drag" data-sheet-drag-media-value="(max-width: 47.99rem)" data-action="sheet-drag:dismiss->dialog#close">
+    <div class="shrink-0 px-[18px] md:px-6 pt-2.5 md:pt-5 pb-3 border-b border-line-soft">
+      <div class="md:hidden w-10 h-1 mx-auto mb-3.5 rounded-full bg-line" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="agenda-picker-title" class="text-title font-bold text-ink-900">Elegir actividad</h2>
+        <button type="button" data-action="dialog#close" aria-label="Cerrar"
+                class="size-9 shrink-0 rounded-control flex items-center justify-center text-ink-500 hover:bg-muted cursor-pointer">
+          <%= icon "x", class: "size-5" %>
+        </button>
+      </div>
+      <label class="mt-3 relative block">
+        <span class="sr-only">Buscar actividad</span>
+        <%= icon "search", class: "absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500 pointer-events-none" %>
+        <input type="search" placeholder="Buscar por nombre o lugar…" autocomplete="off" data-assignment-picker-target="search"
+               data-action="input->assignment-picker#filter keydown.enter->assignment-picker#ignore" class="<%= field_input_classes %> pl-9">
+      </label>
+      <div class="mt-3 -mx-[18px] md:mx-0 px-[18px] md:px-0 flex gap-1.5 overflow-x-auto [scrollbar-width:none] transition-opacity data-[searching]:opacity-50" data-assignment-picker-target="tabs" role="tablist" aria-label="Días">
+        <% days.each do |day| %>
+          <% active = day == first_day %>
+          <button type="button" role="tab" aria-selected="<%= active %>" data-day="<%= day.iso8601 %>" data-action="assignment-picker#showDay"
+                  class="shrink-0 flex flex-col items-center min-w-[3.25rem] px-2.5 py-1.5 rounded-control border text-center cursor-pointer transition-colors
+                         aria-selected:bg-primary-700 aria-selected:border-primary-700 aria-selected:text-white border-line text-ink-700 hover:bg-muted">
+            <span class="text-meta font-bold uppercase tracking-[.06em]"><%= SpanishDates.abbr(day) %></span>
+            <span class="text-body font-extrabold tabular-nums"><%= day.day %></span>
+          </button>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] md:px-6 py-4 pb-[max(env(safe-area-inset-bottom),20px)] flex flex-col gap-5">
+      <% days.each do |day| %>
+        <section data-assignment-picker-target="day" data-day="<%= day.iso8601 %>" <%= "hidden" unless day == first_day %>>
+          <h3 class="mb-2 text-meta font-bold tracking-[.08em] uppercase text-ink-500"><%= spanish_date(day) %></h3>
+          <% list = by_day.fetch(day, []) %>
+          <% if list.empty? %>
+            <p class="py-6 text-center text-body font-semibold text-ink-500" data-empty-day>Sin actividades este día</p>
+          <% else %>
+            <ul class="flex flex-col gap-2">
+              <% list.each do |activity| %>
+                <li data-assignment-picker-target="option" data-search="<%= I18n.transliterate([ activity.title, activity.location ].compact.join(" ")).downcase %>"
+                    data-ends-at="<%= activity.ends_at.iso8601 %>">
+                  <button type="button" class="w-full text-left cursor-pointer rounded-tile hover:ring-2 hover:ring-primary-500/40 focus-visible:ring-2 focus-visible:ring-primary-500 outline-none"
+                          data-action="assignment-picker#pick" data-activity-id="<%= activity.id %>">
+                    <%= render "assignments/activity_summary", activity: activity, with_day: false %>
+                  </button>
+                  <template data-chosen-summary><%= render "assignments/activity_summary", activity: activity %></template>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        </section>
+      <% end %>
+      <p hidden data-assignment-picker-target="noMatches" class="py-8 text-center text-body font-semibold text-ink-500">Ninguna actividad con ese nombre</p>
+    </div>
+  </div>
+</dialog>

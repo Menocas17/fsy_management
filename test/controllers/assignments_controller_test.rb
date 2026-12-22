@@ -28,6 +28,27 @@ class AssignmentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-assignments]", text: /Martes 12 de enero/
   end
 
+  test "the form offers the agenda in a picker by day, keeping the select underneath for the form" do
+    get new_participant_assignment_path(@joven)
+
+    assert_select "form[data-controller~='assignment-picker'][data-assignment-picker-mode-value=agenda]"
+    assert_select "button[data-mode=agenda]", text: /De la agenda/
+    assert_select "button[data-mode=otra]", text: /Otra tarea/
+    assert_select "select#assignment_activity_id option[value='#{@activity.id}']"
+    assert_select "dialog[data-dialog-name=agenda]" do
+      assert_select "[role=tab]", Activity.days_for(@joven).count
+      assert_select "button[data-action='assignment-picker#pick'][data-activity-id='#{@activity.id}']", text: /Servicio comunitario/
+    end
+  end
+
+  test "a joven is offered only their own agenda days" do
+    sunday = Activity.create!(title: "Capacitación del staff", category: :clase, date: Rails.configuration.x.staff_start_on.to_s,
+                              start_time: "09:00", end_time: "10:00")
+
+    get new_participant_assignment_path(@joven)
+    assert_select "button[data-action='assignment-picker#pick'][data-activity-id='#{sunday.id}']", false
+  end
+
   test "an assignment outside the agenda keeps its own title, time and place" do
     post participant_assignments_path(@joven), params: {
       assignment: { title: "Primera oración", starts_at: "#{Rails.configuration.x.event_start_on}T06:30", location: "Auditorio", status: "confirmada" }
