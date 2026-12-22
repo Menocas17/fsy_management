@@ -7,22 +7,36 @@
 #   summary: una o dos frases, el cuerpo de la notificación
 #   changes: lo que cambió, una línea por cosa, en palabras de quien usa la app
 #   roles:   opcional; sin roles le llega a todos, con roles solo a esos (participants.rol)
-- id: 2026-12-22-plan-de-apertura
-  date: 2026-12-22
-  title: Plan de apertura en Configuración
-  summary: Abrir las compañías, abrir los jóvenes, activar el registro de llegadas y finalizar el registro ahora están juntos, en orden, en Configuración.
+- id: 2026-12-26-jovenes-sin-conexion
+  date: 2026-12-26
+  title: ¡Tu agenda y tu QR, aun sin internet! 📲
+  summary: Prepara tu teléfono para el FSY. Ábrela para ver lo nuevo.
   changes:
-    - Cada paso dice si ya se hizo, quién lo hizo y cuándo, y cuál sigue.
-  roles: [ director, coordinador, director_logistica ]
-- id: 2026-12-22-menu-mas-por-grupos
-  date: 2026-12-22
-  title: «Más» ordenado por grupos
-  summary: En el teléfono, las opciones de «Más» ahora van en grupos con su color (Seguimiento, Participantes, Evento, Logística) para encontrarlas más rápido.
-  roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
-- id: 2026-12-22-inicio-10-de-enero
-  date: 2026-12-22
-  title: La cuenta regresiva llega al 10 de enero
-  summary: La cuenta regresiva del inicio ahora cuenta hasta el domingo 10 de enero.
+    - "Sin internet: tu agenda y tu QR quedan guardados en el teléfono."
+    - "«Ahora» en el inicio: qué actividad está pasando, cuánto le falta y qué sigue."
+    - "La agenda marca la actividad en curso y te lleva directo a ella."
+  roles: [ joven ]
+- id: 2026-12-26-cambios-generales
+  date: 2026-12-26
+  title: ¡Llegó una actualización grande a la app! ✨
+  summary: Preparamos la app para el FSY. Funciona sin internet, te dice qué está pasando ahora y es más fácil de usar en el teléfono. Ábrela para ver todo lo nuevo.
+  changes:
+    - "Sin internet: la agenda, tu QR y la lista del Conteo quedan guardados en el teléfono."
+    - "El Conteo se confirma aunque no haya señal y se envía solo cuando vuelve la conexión."
+    - "«Ahora» en el inicio: qué actividad está pasando, cuánto le falta y qué sigue."
+    - "La agenda marca la actividad en curso y te lleva directo a ella."
+    - "Las cifras del inicio muestran esta noche: si ya enviaste el Conteo y quién va a Enfermería. (Quien pasa Conteo)"
+    - "«Cumpleaños de hoy» en el inicio. (Coordinación, consejeros y coordinadores auxiliares)"
+    - "«Avisos recientes»: las alertas del último día, en el inicio. (Consejeros)"
+    - "Preparación del evento: todo lo que falta, en un solo lugar y con atajo a cada lista. (Coordinación)"
+    - "Filtro «Pendientes» e «Imprimir» la lista de jóvenes o staff como PDF."
+    - "Plan de apertura en Configuración: abrir compañías, jóvenes y el registro, paso a paso. (Coordinación)"
+    - "Activar el registro desde el escáner. (Quien abre los registros)"
+    - "La cuenta regresiva llega al domingo 10 de enero."
+    - "«Más» ordenado por grupos de colores y con más opciones: Jóvenes, Staff, Asignaciones y Cuartos."
+    - "Ficha más cómoda: índice de secciones arriba y «Guardar» siempre a la mano."
+    - "«Requiere atención» sale solo para lo crítico: alergias, asma, diabetes, epilepsia, corazón o sangrado."
+    - "Los coordinadores auxiliares asignan tareas a todo el staff de su rama, incluido su compañero(a). (Coordinadores auxiliares)"
   roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
 - id: 2026-12-20-conteo-reporte-enviado
   date: 2026-12-20
