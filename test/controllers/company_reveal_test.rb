@@ -229,7 +229,7 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     get dashboard_path
 
     locked = css_select("dialog[data-dialog-name='mas'] [data-nav-locked]").map { |item| item["data-nav-locked"] }
-    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Compañías", "Jóvenes" ], locked
+    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Compañías", "Jóvenes", "Staff", "Cuartos" ], locked
     assert_select "nav[aria-label='Navegación principal'] button[data-nav-locked='Staff']"
     assert_select "nav[aria-label='Navegación principal'] button[data-nav-locked='Jóvenes']"
     assert_select "dialog#locked-access-dialog", text: /Dirección abrirá las compañías/
@@ -242,7 +242,7 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     get dashboard_path
 
     locked = css_select("dialog[data-dialog-name='mas'] [data-nav-locked]").map { |item| item["data-nav-locked"] }
-    assert_equal [ "Conteo", "Enfermería", "Jóvenes" ], locked
+    assert_equal [ "Conteo", "Enfermería", "Jóvenes", "Cuartos" ], locked
     assert_select "[data-nav-locked='Jóvenes'][data-locked-access-title-value='Los jóvenes aún están cerrados']"
     assert_select "dialog[data-dialog-name='mas'] a[href='#{scan_path}']"
     assert_select "dialog[data-dialog-name='mas'] a[href='#{companies_path}']"

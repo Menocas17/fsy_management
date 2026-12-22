@@ -54,7 +54,7 @@ class SimplifyFlowsTest < ActionDispatch::IntegrationTest
     @user.update!(simple_mode: true)
     get dashboard_path
 
-    assert_equal %w[atajos seguimiento evento], css_select("[data-more-items] [data-more-group]").map { |group| group["data-more-group"] }
+    assert_equal %w[atajos seguimiento participantes evento logistica], css_select("[data-more-items] [data-more-group]").map { |group| group["data-more-group"] }
     assert_select "[data-more-group=seguimiento] h3", text: "Seguimiento"
     assert_select "[data-more-group=seguimiento] a[data-more-item] span.bg-cat-rose\\/15"
     assert_select "[data-more-group=evento] a[data-more-item] span.bg-cat-indigo\\/15"

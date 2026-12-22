@@ -105,6 +105,33 @@ class AssignmentsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to participant_path(outsider)
   end
 
+  test "an auxiliar assigns across their whole branch, its own staff included, but not outside it" do
+    branch = AuxiliarCompany.create!(name: "Auxiliar Alfa")
+    company = Company.create!(number: 1, auxiliar_company: branch)
+    @joven.update!(company: company)
+    staff = ->(name, rol, gender) { Participant.create!(first_name: name, last_name: "Rama", age: 30, stake: "villa_flor", shirt_number: "m", gender: gender, rol: rol) }
+    auxiliar = staff.("Aux", "auxiliar", "H")
+    partner = staff.("Auxi", "auxiliar", "M")
+    assistant = staff.("Asis", "consejero_asistente", "H")
+    counselor = staff.("Cons", "consejero", "M")
+    [ auxiliar, partner, assistant ].each { |person| branch.memberships.create!(participant: person) }
+    company.memberships.create!(participant: counselor)
+    other_branch = AuxiliarCompany.create!(name: "Auxiliar Beta")
+    outsider = staff.("Fuera", "auxiliar", "H").tap { |person| other_branch.memberships.create!(participant: person) }
+
+    sign_out
+    sign_in_as(User.create!(email_address: "aux@fsy.com", password: "Auxiliar1!", participant: auxiliar))
+
+    [ @joven, counselor, partner, assistant, auxiliar ].each do |person|
+      assert_difference -> { Assignment.count }, 1, "#{person.first_name} es de su rama" do
+        post participant_assignments_path(person), params: { assignment: { activity_id: @activity.id } }
+      end
+    end
+    assert_no_difference -> { Assignment.count } do
+      post participant_assignments_path(outsider), params: { assignment: { activity_id: @activity.id } }
+    end
+  end
+
   test "a joven sees their assignments but gets no buttons" do
     post participant_assignments_path(@joven), params: { assignment: { activity_id: @activity.id } }
 

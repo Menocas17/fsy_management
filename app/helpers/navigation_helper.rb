@@ -166,10 +166,13 @@ module NavigationHelper
     end
   end
 
-  # Acceso total en el teléfono va a lo que pasa durante la semana; lo demás lo trabaja en la computadora.
-  FULL_ACCESS_MORE_ITEMS = [ "Alertas", "Enfermería", "Conteo", "Historial", "Manuales", "Videos" ].freeze
+  # Acceso total en el teléfono va a lo que pasa durante la semana y a las listas que consulta sin la lupa;
+  # Reportes, Registro, Áreas, Inventario, Finanzas y Reserva se trabajan en la computadora.
+  FULL_ACCESS_MORE_ITEMS = [ "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama",
+                             "Alertas", "Manuales", "Videos", "Cuartos" ].freeze
   # El consejero, lo que usa con su compañía en la semana, en este orden (tras el escáner).
-  COUNSELOR_MORE_ITEMS = [ "Conteo", "Organigrama", "Enfermería", "Compañías", "Jóvenes", "Manuales", "Videos" ].freeze
+  COUNSELOR_MORE_ITEMS = [ "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff",
+                          "Manuales", "Videos", "Cuartos" ].freeze
 
   # «Más»: el resto del menú que la persona puede abrir (lo que ya está en la barra no se repite) y el
   # escáner de gafetes; para acceso total y el consejero, solo su lista. Configuración, Mi perfil y Cerrar

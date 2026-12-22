@@ -399,7 +399,11 @@ module Authorization
       participant.logistica? || participant.director_logistica?
     when "auxiliar", "consejero_asistente"
       scope = actor.auxiliar_scope
-      scope[:companies].map(&:id).include?(participant.company_id) || scope[:counselors].include?(participant)
+      # Su rama entera: los jóvenes y consejeros de sus compañías y el staff de la propia compañía auxiliar (su
+      # compañero(a) coordinador auxiliar, los consejeros asistentes y él mismo), como el consejero con su compañía.
+      branch_staff = scope[:auxiliar_company]&.memberships&.map(&:participant_id) || []
+      scope[:companies].map(&:id).include?(participant.company_id) || scope[:counselors].include?(participant) ||
+        branch_staff.include?(participant.id)
     when "consejero"
       actor.counselor_scope.map(&:id).include?(participant.company_id)
     else

@@ -51,7 +51,8 @@
       <div class="w-10 h-1 mx-auto mb-3.5 rounded-full bg-line" aria-hidden="true"></div>
       <h2 id="more-sheet-title" class="mb-3 text-meta font-bold tracking-[.08em] uppercase text-sun-ink">Más opciones</h2>
       <%# En grupos, como el menú lateral, y cada uno con su color (NavigationHelper#simple_more_groups). %>
-      <div class="space-y-3.5" data-more-items>
+      <%# Con muchas opciones (acceso total) la lista se desliza por dentro; el asa y el título quedan fijos. %>
+      <div class="space-y-3.5 max-h-[68dvh] overflow-y-auto overscroll-contain -mx-[18px] px-[18px] pb-1" data-more-items>
         <% simple_more_groups.each do |group| %>
           <%
             tile = group[:tone] == :sun ? "bg-sun text-primary-900" : Tones.tint(group[:tone])
