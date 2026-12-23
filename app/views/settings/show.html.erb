@@ -1,6 +1,7 @@
 <% content_for :title, "Configuración" %>
 <% content_for :eyebrow, "Cuenta" %>
 <% back_to "Inicio", dashboard_path %>
+<%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% card_heading = "flex items-center gap-[9px] mb-[18px] text-title font-bold text-ink-900" %>
 
 <%= render PageComponent.new(width: :form, data: { controller: "preferences" }) do %>
