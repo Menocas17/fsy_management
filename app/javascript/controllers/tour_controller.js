@@ -1,17 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
 
-// El tutorial (Tutorial en el servidor): un recorrido por las páginas de verdad que oscurece la pantalla e
-// ilumina una parte a la vez, con una tarjeta que explica qué es o pide hacer algo. Solo en el teléfono.
-//
-// Sigue entre páginas: el paso en curso vive en sessionStorage, y en cada página este controlador (que está
-// en el layout) lo retoma; si la página no es la del paso, va a ella. Lo iluminado es lo único que se puede
-// tocar. En los pasos de práctica el gesto es real pero el envío se frena aquí, y por si acaso el formulario
-// lleva tutorial_practice=1, que el servidor descarta (PracticeMode).
 const KEY = 'fsy:tour';
 const PHONE = '(max-width: 47.99rem)';
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
-// Los textos vienen del servidor, y el saludo lleva el nombre de la ficha: se escapan antes de pintarlos.
+// Los textos llevan el nombre de la ficha: se escapan antes de pintarlos.
 const escapeHTML = (text) => String(text ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 const HINTS = {
@@ -26,8 +19,6 @@ export default class extends Controller {
   static values = { url: String, autostart: Boolean, home: String, owner: String };
 
   connect() {
-    // En la vista previa de Turbo (la copia guardada que pinta mientras llega la página) no se dibuja: la página
-    // real la reemplaza enseguida y un toque en el foco de la copia se perdía con ella. Al llegar, se conecta otra vez.
     if (document.documentElement.hasAttribute('data-turbo-preview')) return;
 
     this.onClick = this.click.bind(this);
@@ -42,7 +33,6 @@ export default class extends Controller {
     window.addEventListener('resize', this.onReposition);
     document.querySelector('main')?.addEventListener('scroll', this.onReposition, { passive: true });
 
-    // Un recorrido de otra persona (el superadmin cambió de «Ver como» a medias) no se retoma.
     this.state = this.read();
     if (this.state && this.state.owner !== this.ownerValue) this.state = null;
     const params = new URLSearchParams(location.search);
@@ -53,7 +43,6 @@ export default class extends Controller {
     } else if (this.state) {
       this.show();
     } else if (this.autostartValue && this.onPhone && location.pathname === this.homeValue && !this.dismissed) {
-      // Si la hoja de instalar la app está por salir o abierta, primero ella (install_controller.js).
       if (!document.documentElement.dataset.installPrompt) return this.start();
 
       this.onInstallSettled = () => !this.dismissed && this.start();
@@ -75,8 +64,6 @@ export default class extends Controller {
     this.overlay?.remove();
   }
 
-  // ---------- Recorrido ----------
-
   async start() {
     if (!this.onPhone || !document.querySelector('[data-bottom-nav]')) return;
 
@@ -93,8 +80,6 @@ export default class extends Controller {
     const step = this.step;
     if (!step) return this.finish();
 
-    // Si la página no es la del paso, se va a ella; si ya se intentó y no se llegó (una redirección), el paso
-    // se muestra igual, sin iluminar nada, para no quedar dando vueltas.
     if (!this.onPageOf(step) && this.state.visited !== this.state.index) {
       this.state.visited = this.state.index;
       this.write();
@@ -115,7 +100,6 @@ export default class extends Controller {
     this.go(this.state.index + 1);
   }
 
-  // Terminar o saltar: queda como visto en la cuenta y se borra su alerta de práctica.
   finish() {
     fetch(this.urlValue, { method: 'PATCH', headers: this.headers, keepalive: true });
     this.state = null;
@@ -123,17 +107,11 @@ export default class extends Controller {
       sessionStorage.removeItem(KEY);
       sessionStorage.setItem(`${KEY}:dismissed`, '1');
     } catch (e) {
-      // sin sessionStorage el tutorial simplemente no recuerda nada
     }
     this.overlay?.remove();
     this.overlay = null;
   }
 
-  // ---------- Lo que pasa en la página ----------
-
-  // Tocar lo iluminado. Un enlace lleva a la página del paso siguiente (con su ?practica=1 si hace falta);
-  // un botón (Más, la cuenta) o una actividad hacen lo suyo y el tutorial sigue un momento después.
-  // Fuera de lo iluminado no se toca nada (la capa de abajo ya lo tapa; esto cubre la tarjeta y la hoja).
   click(event) {
     if (!this.state || !this.overlay) return;
     if (this.overlay.contains(event.target)) return;
@@ -171,7 +149,6 @@ export default class extends Controller {
     this.timer = setTimeout(() => this.next(), 420);
   }
 
-  // El envío de un formulario de práctica (deslizar hasta el fondo lo manda sin tocar el botón): se frena.
   submit(event) {
     if (!this.state || !['practice', 'locked'].includes(this.step?.action)) return;
 
@@ -186,7 +163,6 @@ export default class extends Controller {
   practiced(form) {
     if (this.step.action === 'locked') return this.flash('Lo cambias cuando termines el tutorial.');
 
-    // La tarjeta deslizada vuelve a su lugar (alert_item_controller).
     const swiped = form?.closest('[data-controller~="alert-item"]');
     if (swiped) window.Stimulus?.getControllerForElementAndIdentifier(swiped, 'alert-item')?.close();
     this.state.result = true;
@@ -194,15 +170,12 @@ export default class extends Controller {
     this.render();
   }
 
-  // Borrar su alerta de bienvenida sí va de verdad: cuando el servidor responde, se muestra qué pasó.
   submitEnd(event) {
     if (!this.state || this.step?.action !== 'real' || !event.detail.success) return;
 
     this.realDone();
   }
 
-  // También cuando la alerta desaparece de la lista: el aviso del envío se puede perder si la página se
-  // refresca en vivo justo en ese momento.
   watchReal() {
     this.observer?.disconnect();
     if (this.step.action !== 'real' || this.state.result || !this.target) return;
@@ -228,15 +201,12 @@ export default class extends Controller {
     if (event.key === 'Escape') this.finish();
   }
 
-  // ---------- Dibujo ----------
-
   render() {
     this.overlay?.remove();
     const step = this.step;
     const target = this.target;
     const result = this.state.result && step.result;
 
-    // Con una hoja abierta (la de «Más»), el tutorial va dentro de ella: lo de afuera queda inerte.
     const host = document.querySelector('dialog[open]:modal') || document.body;
     this.overlay = document.createElement('div');
     this.overlay.className = 'tour';
@@ -294,8 +264,6 @@ export default class extends Controller {
     if (action === 'skip' || action === 'close') this.finish();
   }
 
-  // Lo iluminado puede seguir moviéndose un momento (el desplazamiento suave, la hoja «Más» que sube): el
-  // foco lo acompaña cuadro a cuadro durante el primer segundo.
   follow() {
     cancelAnimationFrame(this.frame);
     const until = performance.now() + 1000;
@@ -306,8 +274,6 @@ export default class extends Controller {
     tick();
   }
 
-  // Ilumina lo del paso: el foco con su sombra alrededor, la capa que tapa el resto (con un hueco justo ahí
-  // cuando hay que tocarlo o usarlo) y la tarjeta del lado con más espacio.
   place() {
     if (!this.overlay?.isConnected) return;
 
@@ -345,8 +311,6 @@ export default class extends Controller {
     Object.assign(this.coach.style, { top: `${coachTop}px`, transform: '', transition: this.reducedMotion ? '' : `top 300ms ${EASE}` });
   }
 
-  // Segundo candado: lo que se envíe desde lo iluminado en un paso de práctica va marcado para que el
-  // servidor lo descarte, aunque el envío se escape de aquí.
   markPractice(target) {
     if (this.step.action !== 'practice') return;
 
@@ -367,8 +331,6 @@ export default class extends Controller {
     note.hidden = false;
     this.place();
   }
-
-  // ---------- Ayudas ----------
 
   get step() {
     return this.state?.steps[this.state.index];
@@ -421,7 +383,6 @@ export default class extends Controller {
     try {
       sessionStorage.setItem(KEY, JSON.stringify(this.state));
     } catch (e) {
-      // sin sessionStorage el recorrido sigue en esta página, pero no entre páginas
     }
   }
 }

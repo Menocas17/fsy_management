@@ -1,20 +1,13 @@
-# Los avisos de Finanzas (fase 3 de docs/finanzas.md): llegan a la campanita y como push, y abren el gasto.
-#   - A quien aprueba: un gasto presentado o una justificación esperan su firma.
-#   - A quien lo presentó o justificó: su gasto o su justificación fueron aprobados o rechazados.
-#   - Al área de Finanzas y al director de logística: una categoría o el presupuesto general pasan del
-#     80 % o del 100 %. Cada umbral se avisa una vez (y otra vez si se baja y se vuelve a pasar).
 module FinanceNotifier
   THRESHOLDS = { warn: 80, over: 100 }.freeze
 
   module_function
 
-  # Quienes mueven gastos: el área de Finanzas y el director de logística.
   def operators
     Participant.where(rol: :director_logistica)
                .or(Participant.where(rol: :logistica, logistics_area_id: LogisticsArea.where(finance: true).select(:id)))
   end
 
-  # Quienes los aprueban: el matrimonio director y el director de logística (el superadmin los ve en su campanita).
   def approvers
     Participant.where(rol: %i[director director_logistica])
   end
@@ -56,7 +49,6 @@ module FinanceNotifier
     check_budget(expense)
   end
 
-  # Después de que cambia lo comprometido o lo ejecutado: la categoría del gasto y el presupuesto general.
   def check_budget(expense)
     summary = FinanceSummary.new
     rows = [ summary.total ]

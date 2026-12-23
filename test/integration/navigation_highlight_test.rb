@@ -1,6 +1,5 @@
 require "test_helper"
 
-# Creating or editing something should keep its section highlighted in the sidebar.
 class NavigationHighlightTest < ActionDispatch::IntegrationTest
   setup do
     sign_in_as(users(:one))

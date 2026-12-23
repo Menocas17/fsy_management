@@ -1,7 +1,4 @@
-# Delegar asignaciones desde la ficha (new/create/update/destroy, con can_assign_to?), confirmarlas quien las
-# recibe (confirm) y seguir las delegadas (index): las propias o, con acceso total, todas.
 class AssignmentsController < ApplicationController
-  # El joven confirma desde su ficha lo que le delegaron; lo demás de las asignaciones es del staff.
   allow_jovenes only: %i[confirm]
   before_action :set_participant, only: %i[new create]
   before_action :set_assignment, only: %i[update destroy confirm]
@@ -14,9 +11,7 @@ class AssignmentsController < ApplicationController
 
   def index
     @everyone = Current.user.full_access? && params[:de] != "mi"
-    # joins(:participant): las de un consejero en reserva no salen (default_scope de Participant).
     scope = (@everyone ? Assignment.all : Assignment.delegated_by(Current.user.participant)).joins(:participant)
-    # Con los jóvenes cerrados no se listan las delegadas a jóvenes: dirían quién es de la compañía de quién.
     scope = scope.merge(Participant.staff) if jovenes_hidden_here?
     @counts = scope.group(:status).count
     @status = params[:estado] if STATUS_FILTERS.key?(params[:estado])
@@ -24,7 +19,6 @@ class AssignmentsController < ApplicationController
                                  .includes(:activity, participant: [ :company, Participant::AVATAR_PRELOAD ]).chronological, limit: 30)
   end
 
-  # Quien la recibe dice que la vio y la va a hacer; a quien la delegó le llega el aviso.
   def confirm
     unless @participant == Current.user.participant
       return redirect_back fallback_location: dashboard_path, alert: "Solo quien recibe la asignación la confirma."
@@ -60,7 +54,6 @@ class AssignmentsController < ApplicationController
 
   def update
     status = params.dig(:assignment, :status).to_s
-    # Un estado que no existe (un formulario viejo o alterado) no llega al enum, que respondía con un error 500.
     if Assignment.statuses.key?(status) && @assignment.update(status: status)
       redirect_back fallback_location: participant_path(@assignment.participant), notice: "Asignación marcada como #{@assignment.status_label.downcase}."
     else
@@ -87,8 +80,6 @@ class AssignmentsController < ApplicationController
       @participant = @assignment.participant
     end
 
-    # Lo mismo que la ficha (ParticipantsController): con los jóvenes cerrados, el staff sin acceso total no
-    # delega a jóvenes; con las compañías cerradas, el consejero a nadie más que a sí mismo.
     def require_company_revealed_for_assignee!
       return if @participant == Current.user&.participant
 

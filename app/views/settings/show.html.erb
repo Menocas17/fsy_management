@@ -1,6 +1,7 @@
 <% content_for :title, "Configuración" %>
 <% content_for :eyebrow, "Cuenta" %>
 <% back_to "Inicio", dashboard_path %>
+<%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% card_heading = "flex items-center gap-[9px] mb-[18px] text-title font-bold text-ink-900" %>
 
 <%= render PageComponent.new(width: :form, data: { controller: "preferences" }) do %>
@@ -36,14 +37,15 @@
             action: "toggleTheme", target: "themeToggle")) %>
     </section>
 
-    <%# Las compañías, los jóvenes, la llegada y finalizar el registro, en orden y con quién lo hizo. %>
     <% if Current.user.company_reveal_manager? || Current.user.scan_manager? %>
       <%= render "settings/opening_plan" %>
     <% end %>
 
+    <% if Current.user.tv_screen_manager? %>
+      <%= render "settings/tv_screen", card_heading: card_heading %>
+    <% end %>
+
     <% if Current.user.superadmin? %>
-      <%# «Ver como» es del superadmin; aquí se lo presta a cada grupo (ViewAsAccess). Con él ven como cualquier rol,
-          solo mirando, y nunca como la cuenta del superadmin. %>
       <section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" id="settings-view-as" aria-labelledby="settings-view-as-title">
         <h2 id="settings-view-as-title" class="<%= card_heading %>">
           <%= icon "eye", class: "w-[17px] h-[17px]" %>
@@ -71,7 +73,6 @@
       </section>
     <% end %>
 
-    <%# Se guarda en la cuenta (no en el dispositivo): el servidor arma la barra inferior y el inicio. %>
     <section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" id="settings-simple" aria-labelledby="settings-simple-title">
       <h2 id="settings-simple-title" class="<%= card_heading %>">
         <%= icon "smartphone", class: "w-[17px] h-[17px]" %>
@@ -94,7 +95,6 @@
     </section>
 
     <% if Tutorial.available_to?(Current.user) %>
-      <%# El tutorial recorre la barra de abajo: solo existe en el teléfono con el modo simple. %>
       <section class="md:hidden <%= card_classes("px-5 py-6") %>" aria-labelledby="settings-tutorial" data-settings-tutorial>
         <h2 id="settings-tutorial" class="<%= card_heading %>">
           <%= icon "graduation-cap", class: "w-[17px] h-[17px]" %>
@@ -108,7 +108,6 @@
       </section>
     <% end %>
 
-    <%# Abre la hoja de instalar (shared/_install_sheet). Ya instalada no hace falta: abierta desde su ícono, no sale. %>
     <section class="md:hidden standalone:hidden <%= card_classes("px-5 py-6") %>" aria-labelledby="settings-install" data-settings-install>
       <h2 id="settings-install" class="<%= card_heading %>">
         <%= icon "smartphone", class: "w-[17px] h-[17px]" %>
@@ -121,7 +120,6 @@
       </button>
     </section>
 
-    <%# El permiso de notificaciones es por dispositivo: este bloque habla del teléfono o la compu que estás usando. %>
     <section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" aria-labelledby="settings-push" data-tour="push"
              data-controller="push" data-push-public-key-value="<%= Rails.application.credentials.dig(:vapid, :public_key) %>"
              data-push-url-value="<%= push_subscription_notifications_path %>"
@@ -138,7 +136,6 @@
         <button type="button" data-action="push#toggle" data-push-target="button" class="<%= button_classes(:primary) %>">
           Activar en este dispositivo
         </button>
-        <%# Un aviso real desde el servidor: cierra la app al tocarlo para ver si llega con ella cerrada. %>
         <button type="button" hidden data-action="push#sendTest" data-push-target="test" class="<%= button_classes(:secondary) %>">
           <%= icon "send", class: "w-4 h-4" %>
           Enviar una prueba
@@ -170,9 +167,7 @@
       </div>
     </section>
 
-    <%# La llegada vive en el «Plan de apertura»; aquí quedan las capacitaciones. %>
     <% if Current.user.scan_manager? && @trainings.any? %>
-      <%# El superadmin y el director de logística: un solo registro abierto a la vez, así nadie escanea en el equivocado. %>
       <section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" id="settings-scan" aria-labelledby="settings-scan-title">
         <h2 id="settings-scan-title" class="<%= card_heading %>">
           <%= icon "scan-line", class: "w-[17px] h-[17px]" %>
@@ -193,7 +188,6 @@
                   <% if active %> · <span class="text-cat-green-ink">abierto ahora</span><% end %>
                 </p>
               </div>
-              <%# Apagar el activo cierra el escaneo; encender otro lo cambia. Cada interruptor guarda al tocarlo. %>
               <%= button_to scan_windows_settings_path, method: :patch, params: { scan: active ? "" : key },
                     role: "switch", aria: { checked: active, label: "#{label}: #{active ? "cerrar" : "activar"} el registro" },
                     class: "relative shrink-0 w-[42px] h-6 rounded-full cursor-pointer transition-colors #{active ? "bg-primary-600" : "bg-line"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" do %>

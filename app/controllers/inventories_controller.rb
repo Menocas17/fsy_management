@@ -15,7 +15,6 @@ class InventoriesController < ApplicationController
     @pagy, @items = pagy(items, limit: 25)
   end
 
-  # La cámara vive en su propia pantalla: se escanea y se salta a la ficha del artículo.
   def scan
   end
 
@@ -67,7 +66,6 @@ class InventoriesController < ApplicationController
       @inventory = Inventory.find(params[:id])
     end
 
-    # El prefijo de los códigos se deriva del nombre y no se cambia: las etiquetas ya impresas mandan.
     def inventory_params
       params.expect(inventory: [ :name, :description, :icon, :color, :infirmary ])
     end

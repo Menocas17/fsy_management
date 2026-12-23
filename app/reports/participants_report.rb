@@ -1,4 +1,3 @@
-# Lista imprimible de participantes: todos, solo mujeres, solo hombres o solo staff.
 class ParticipantsReport < ApplicationReport
   self.page_layout = :landscape
 

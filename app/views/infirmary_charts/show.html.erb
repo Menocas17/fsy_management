@@ -50,7 +50,6 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] gap-5 items-start">
-    <%# Lo que ya dice su ficha, para no tener que buscarlo. Se corrige en la ficha del participante. %>
     <aside class="flex flex-col gap-4">
       <% if flags[:medical_information] %>
         <div class="rounded-tile border border-cat-rose/40 bg-cat-rose/15 px-4 py-3 text-cat-rose-ink" role="note" data-infirmary-medical-information>
@@ -120,7 +119,6 @@
                     <p class="text-label font-bold text-ink-900 truncate"><%= note.author_name %></p>
                     <p class="text-label font-semibold text-ink-500 tabular-nums shrink-0"><%= infirmary_time(note.created_at) %></p>
                   </div>
-                  <%# Lo dado del inventario ya se ve en sus pastillas; la etiqueta queda para el escrito a mano. %>
                   <% if note.medication? && note.doses.empty? %>
                     <div class="mt-1.5"><%= render ChipComponent.new(label: "Medicamento", tone: :teal, icon: "pill") %></div>
                   <% end %>

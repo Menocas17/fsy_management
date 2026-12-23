@@ -1,19 +1,3 @@
-# ¿Esta fila de un Excel es alguien que ya está en el sistema? Lo usa la carga de compañías con jóvenes
-# (CompanyRosterImporter), que tiene que encontrar a quien ya entró aunque el archivo lo escriba distinto.
-#
-# Busca por niveles, del más seguro al menos seguro, y se queda con el primero que encuentra a alguien:
-#   1. La cédula, si viene.
-#   2. La misma fecha de nacimiento y las mismas palabras del nombre completo, en cualquier orden y sin
-#      importar acentos ni mayúsculas: «Lopez Fonseca / Nadiuska Vanessa» (nombre y apellido al revés) es
-#      «Nadiuska Vanessa / López Fonseca».
-#   3. La misma fecha de nacimiento, el nombre y el apellido comparten alguna palabra con la ficha, y uno de
-#      los nombres contiene al otro («Ana Ruiz» y «Ana Victoria Ruiz Silva»). Teléfono y correo no cuentan:
-#      los gemelos Julio David y Julio César Castro Jara tienen la misma fecha, el mismo teléfono y el mismo
-#      correo de su mamá, y cada uno tiene una palabra que el otro no.
-#   4. Una ficha sin fecha de nacimiento (entró solo con la edad) con exactamente las mismas palabras.
-# Si un nivel encuentra a más de una persona, es ambiguo y lo decide alguien a mano.
-#
-# Las fichas se leen una sola vez (unas cientos) y se comparan en memoria: una consulta por fila tardaba.
 class JovenMatcher
   Match = Struct.new(:participant, :candidates, :reason, keyword_init: true) do
     def found? = participant.present?
@@ -26,7 +10,6 @@ class JovenMatcher
     @people = scope.to_a.map { |participant| Person.new(participant) }
   end
 
-  # values: la fila como la entiende la carga ({ first_name:, last_name:, birth_date: (Date), … }).
   def match(first_name:, last_name:, birth_date:, identity_document: nil)
     row = Person.from_values(first_name:, last_name:, birth_date:, identity_document:)
     return NONE if row.tokens.empty? && row.document.nil?
@@ -39,13 +22,10 @@ class JovenMatcher
     NONE
   end
 
-  # Una ficha que acaba de entrar en esta misma carga: así la fila repetida más abajo la encuentra.
   def add(participant)
     @people << Person.new(participant)
   end
 
-  # Las palabras del nombre completo, ordenadas, más la fecha: la misma persona escrita de otra manera da la
-  # misma llave. La carga la usa para ver si alguien viene dos veces en el archivo.
   def self.key(first_name, last_name, birth_date)
     tokens = Person.words("#{first_name} #{last_name}")
     [ tokens.sort.join(" "), birth_date ] if tokens.any?

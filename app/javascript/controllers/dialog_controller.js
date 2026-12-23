@@ -1,7 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Uno o varios diálogos en la misma pantalla: el botón dice cuál abre con data-dialog-name.
-// Sin nombre se abre el primero, que es como venía funcionando.
 export default class extends Controller {
   static targets = ['modal'];
 

@@ -3,9 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 const DEFAULT_DETAIL = 'Esta acción no se puede deshacer.';
 const DEFAULT_BUTTON = 'Sí, eliminar';
 
-// La respuesta sale siempre del evento close del <dialog>, que dispara igual con los botones, con Esc
-// o tocando fuera. Antes Esc dejaba la promesa colgada y la siguiente confirmación aprobaba también
-// la anterior.
+// La respuesta sale del evento close, que dispara también con Esc o tocando fuera: si no, la promesa quedaba colgada.
 export default class extends Controller {
   static targets = ['modal', 'message', 'detail', 'confirmButton', 'danger', 'primary'];
 
@@ -30,7 +28,6 @@ export default class extends Controller {
     return new Promise((resolve) => (this.resolve = resolve));
   }
 
-  // Rojo para borrar (lo de siempre); azul para lo que no destruye nada.
   applyTone(tone) {
     const button = this.confirmButtonTarget;
     const other = tone === 'primary' ? 'danger' : 'primary';
@@ -45,7 +42,6 @@ export default class extends Controller {
     this.resolve = null;
   }
 
-  // El <dialog> ocupa toda la pantalla detrás del cuadro: un clic en él es un clic en el fondo.
   clickOutside(event) {
     if (event.target === this.modalTarget) this.modalTarget.close();
   }

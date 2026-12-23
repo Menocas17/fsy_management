@@ -1,11 +1,3 @@
-# El tutorial practica sobre las páginas reales. Dos cosas lo hacen seguro:
-#
-# - Los jóvenes de práctica (Participant.practice_jovenes) solo se cargan con ?practica=1, como si fueran de la
-#   compañía de quien hace el tutorial. Fuera de eso no existen (default_scope), así que ninguna escritura
-#   puede tocarlos: avisar a enfermería o pasar el Conteo con uno de ellos no encuentra al joven.
-# - Lo que el tutorial deja practicar sobre registros reales (borrar una capacitación, enviar una alerta) lleva
-#   tutorial_practice=1 (tour_controller.js lo agrega, además de frenar el envío en el teléfono): el servidor
-#   lo descarta sin ejecutar la acción.
 module PracticeMode
   extend ActiveSupport::Concern
 
@@ -31,7 +23,6 @@ module PracticeMode
       Participant.practice_jovenes_for(practice_company).find { |participant| participant.id == id.to_s }
     end
 
-    # Para seguir en práctica al pasar de una página a otra con un joven de práctica.
     def practice_link_params(participant)
       participant&.practice? ? { practica: "1" } : {}
     end

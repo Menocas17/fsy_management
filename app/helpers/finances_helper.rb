@@ -9,7 +9,6 @@ module FinancesHelper
   }.freeze
   BAR_TONES = { ok: "bg-cat-green", warn: "bg-cat-amber", over: "bg-cat-rose", none: "bg-primary-500" }.freeze
 
-  # La baldosa de color con el icono de la categoría; «General» (sin categoría) va en gris con una billetera.
   def category_tile(category, size: :md)
     box = size == :sm ? "w-8 h-8 rounded-control" : "w-10 h-10 rounded-tile"
     glyph = size == :sm ? "w-4 h-4" : "w-5 h-5"
@@ -26,7 +25,6 @@ module FinancesHelper
     tag.span(expense.status_label, class: "inline-flex items-center px-2.5 py-1 rounded-full text-meta font-bold whitespace-nowrap #{STATUS_CHIPS.fetch(expense.status)}")
   end
 
-  # Monto en su moneda y, si es en dólares, su equivalente en córdobas.
   def expense_amount(expense, cents)
     return "—" if cents.nil?
 

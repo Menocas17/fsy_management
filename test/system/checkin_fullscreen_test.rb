@@ -1,8 +1,5 @@
 require "application_system_test_case"
 
-# En el teléfono la cámara del registro se abre en pantalla completa; el código se escribe desde ahí, y la ✕ o Esc
-# (el «atrás» de Android) la cierran sin salir de la página. La cámara es un canvas: la falsa de Chrome no siempre
-# abría en el CI, y sin cámara la pantalla completa se cierra sola.
 class CheckinFullscreenTest < ApplicationSystemTestCase
   setup do
     ScanWindow.activate!(ScanWindow.arrival)

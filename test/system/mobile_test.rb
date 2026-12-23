@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Lo propio del celular: la ficha a lo ancho de un teléfono y el jalar para recargar, con toques de verdad
-# (Chrome DevTools Protocol), no con clics. SCREENSHOTS=dir guarda capturas para revisarlas a ojo.
 class MobileTest < ApplicationSystemTestCase
   setup do
     @admin = users(:one)
@@ -10,15 +8,12 @@ class MobileTest < ApplicationSystemTestCase
     User.create!(email_address: "andrea.chavarria.martinez@gmail.com", password: "Consejera1!", participant: @andrea)
   end
 
-  # La emulación del teléfono vive en el navegador, que se reusa entre pruebas: sin esto, la siguiente
-  # prueba de sistema correría también como celular.
   teardown do
     cdp("Emulation.clearDeviceMetricsOverride")
     cdp("Emulation.setTouchEmulationEnabled", enabled: false)
   end
 
   test "the profile header stacks cleanly on a phone" do
-    # El volver de la barra reemplaza al botón del cajón, que solo existe con el modo simple apagado.
     @admin.update!(simple_mode: false)
     sign_in_as(@admin)
     emulate_phone
@@ -31,18 +26,15 @@ class MobileTest < ApplicationSystemTestCase
       assert_no_button "Restablecer contraseña"
     end
     assert_photo_over_the_banner
-    # El correo vive en Contacto, no bajo el nombre.
     within("[data-profile-actions]") { assert_no_text "andrea.chavarria.martinez@gmail.com" }
     assert_no_selector "[data-account-status]"
     within("[data-contact-account]") { assert_text "Todavía no entra" }
 
-    # Como en iPhone: la barra cambia el menú por «‹ Staff» (Andrea es consejera), y no hay otro volver sobre el contenido.
     assert_no_selector "[data-mobile-menu-target='trigger']", visible: true
     assert_selector "a[data-page-back-mobile]", text: "Staff", count: 1
     assert_no_selector "[data-page-back] a", visible: true
 
     save_screenshot(File.join(ENV["SCREENSHOTS"], "ficha-movil.png")) if ENV["SCREENSHOTS"]
-    # Toda la zona del título vuelve, no solo la flecha: lo que hay bajo el centro del título es el enlace.
     under_title = evaluate_script(<<~JS)
       (() => {
         const title = [...document.querySelectorAll("[data-page-header] p")].find((p) => p.textContent.includes("Perfil del participante"));
@@ -75,7 +67,6 @@ class MobileTest < ApplicationSystemTestCase
     assert_no_selector "select[aria-label='Filtrar por rol']", visible: true
     assert_text "Andrea Chavarría Martínez"
 
-    # Limpiar vuelve a la lista sin que la copia guardada (con la hoja abierta) se asome.
     click_link "Limpiar todo"
     assert_no_selector "[data-active-filters]"
     assert_no_selector "[data-filter-sheet-target][data-open]", visible: :all
@@ -83,7 +74,7 @@ class MobileTest < ApplicationSystemTestCase
   end
 
   test "on a wide screen the profile buttons stay in one row" do
-    page.driver.browser.manage.window.resize_to(1400, 1000) # otras pruebas dejan la ventana angosta
+    page.driver.browser.manage.window.resize_to(1400, 1000)
     sign_in_as(@admin)
     visit participant_path(@andrea)
 
@@ -147,7 +138,7 @@ class MobileTest < ApplicationSystemTestCase
     page.execute_script("document.body.dataset.beforeReload = '1'")
 
     pull(from: 300, by: 60)
-    assert_selector "body[data-before-reload]" # un jalón corto no recarga
+    assert_selector "body[data-before-reload]"
     assert_equal "idle", find("[data-pull-refresh-target=indicator]", visible: :all)["data-state"]
 
     pull(from: 300, by: 260, screenshot: "jalando.png")
@@ -156,7 +147,6 @@ class MobileTest < ApplicationSystemTestCase
   end
 
   private
-    # La foto sobresale de la tarjeta blanca hacia el banner, en vez de hundirse en ella.
     def assert_photo_over_the_banner
       photo = find("[data-profile-photo]").rect
       card = find("[data-profile-photo]").find(:xpath, "ancestor::div[contains(@class, '-mt-[58px]')]").rect

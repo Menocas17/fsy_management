@@ -31,7 +31,6 @@
           </p>
         </div>
       </div>
-      <%# grow (no flex-1): cada botón mide al menos su texto; si en el teléfono no caben juntos, bajan a otra línea. %>
       <div class="flex flex-wrap gap-2.5 w-full sm:w-auto sm:ml-auto shrink-0">
         <% if can_open_night_attendance?(@company) %>
           <%= link_to company_night_attendance_path(@company, volver: request.fullpath),
@@ -63,7 +62,6 @@
         </div>
       </section>
 
-      <%# En caché: es lo mismo para quien la abra, y sin ella eran una docena de consultas con sus fotos. %>
       <% cache [ "company-leaders", @company.id, @company.leaders_version ] do %>
         <%= render "companies/leaders", company: @company, counselors: @counselors, auxiliars: @auxiliars %>
       <% end %>
@@ -71,7 +69,6 @@
       <section class="<%= card_classes("p-6") %>">
         <%= section_heading "Cuartos asignados", "door-open" %>
         <% if @rooms.any? %>
-          <%# Rosa las de mujeres y azul los de hombres, para ver de un vistazo cómo quedó repartida la compañía. %>
           <div class="grid grid-cols-2 gap-2">
             <% @rooms.each do |room, genders| %>
               <% gender = genders.keys.one? ? genders.keys.first : nil %>
@@ -119,7 +116,6 @@
         <% end %>
       </div>
       <% if @practice_jovenes.any? %>
-        <%# Solo en el tutorial (?practica=1): los jóvenes de ejemplo con los que se practica, aparte de los de verdad. %>
         <div class="mb-4" data-practice-jovenes>
           <%= render "shared/practice_notice", text: "Estos jóvenes son de ejemplo y solo aparecen en el tutorial. Con ellos practicas sin cambiar nada." %>
           <ul class="divide-y divide-line-soft">
@@ -144,9 +140,7 @@
               text: "Dirección todavía no abre los jóvenes. Podrás ver sus nombres y fichas cuando te dé acceso.") %>
       <% else %>
       <%= turbo_frame_tag "company_participants" do %>
-        <%# @participants como parte de la llave: una consulta da cuántos son y su última edición (la página,
-            sin cargarlos); si nada cambió, la lista sale de la caché sin cargar ni dibujar sus fotos. El día va en
-            la llave porque la lista muestra la edad, que sube sola el día del cumpleaños sin que nadie edite la ficha. %>
+        <%# El día va en la llave: la lista muestra la edad, que sube sola. %>
         <% cache [ "company-jovenes", @company.id, request.fullpath, @pagy.count, @participants, Date.current, phone_hint? ] do %>
           <%= render "companies/participants", participants: @participants, pagy: @pagy %>
         <% end %>

@@ -8,7 +8,6 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     @company = Company.create!(number: 3)
     @joven = participants(:juan)
     @joven.update!(company: @company, room: "204", medical_information: "Alérgico al maní")
-    # Sin nada activo el escáner está cerrado; estas pruebas activan la llegada, como haría el admin.
     ScanWindow.activate!(ScanWindow.arrival)
   end
 
@@ -37,7 +36,6 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-all-checkins] [data-action*='askVoid']", false
     assert_select "[data-all-checkins-table] tbody tr", 12
 
-    # La búsqueda, sin importar tildes ni mayúsculas.
     jovenes.first.update!(first_name: "Sofía")
     get registered_checkins_path(query: "sofia prue")
     assert_select "[data-all-checkins-table] tbody tr", 1
@@ -52,7 +50,6 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-cable-stream-source"
     assert_select "ul#recent_checkins[data-recent-checkins]"
 
-    # Escanear dos veces a la misma persona solo la sube una vez: la segunda es «ya estaba».
     streams = perform_enqueued_jobs do
       capture_turbo_stream_broadcasts(:arrival_checkins) do
         2.times do |i|
@@ -342,7 +339,6 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-progress-group='consejeros'] [data-progress-expected]", text: counselors.to_s
     assert_select "[data-progress-group='logistica'] [data-progress-missing]", text: /Sergio Logística/
     assert_not_includes css_select("[data-staff-progress]").text, "Rita", "los de reserva no cuentan"
-    # El botón de pantalla grande vive en la tarjeta; el contenedor que se amplía queda fuera del reemplazo en vivo.
     assert_select "[data-controller~='expand-panel'] > #staff_progress [data-expand-toggle][data-action='expand-panel#toggle']"
 
     streams = perform_enqueued_jobs do
@@ -363,7 +359,6 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
           { kind: "void", client_token: "v", target_token: "l1", participant_id: logistics.id, reason: "otro" } ] }
       end
     end
-    # Escanear de nuevo a quien ya estaba no cambia nada: no se transmite.
     again = perform_enqueued_jobs do
       capture_turbo_stream_broadcasts([ training, :staff_progress ]) do
         post register_checkins_path(training_id: training.id), as: :json, params: { checkins: [ { participant_id: counselor.id, client_token: "c2" } ] }

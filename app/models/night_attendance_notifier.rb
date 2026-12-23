@@ -1,7 +1,3 @@
-# El aviso de la asistencia nocturna: a las 10 pm (NightAttendanceCheckJob), si en alguna compañía falta
-# alguien —su lista no se ha pasado o alguien quedó ausente—, sale un solo aviso con todo junto (aunque
-# falten 20, es un aviso, no 20). Lo reciben los auxiliares, los consejeros asistentes, los coordinadores y el matrimonio director, en
-# la campanita y como push, y abre el panel de esa noche.
 module NightAttendanceNotifier
   RECIPIENT_ROLES = %w[auxiliar consejero_asistente coordinador director].freeze
 
@@ -9,7 +5,6 @@ module NightAttendanceNotifier
 
   module_function
 
-  # Un reporte ya enviado que alguien modificó: los coordinadores y dirección reciben el motivo y cómo quedó la lista.
   def correction(attendance, reason:, by:)
     absent = attendance.marks.select(&:ausente?).map { |mark| "#{mark.participant.full_name} (#{mark.reason_label})" }
     body = [ "#{by} modificó el conteo de #{attendance.label}.", "Motivo: #{reason}", "Ahora: #{attendance.tally}.",
@@ -21,8 +16,7 @@ module NightAttendanceNotifier
                   link_path: url_helpers.company_night_attendance_path(attendance.company, genero: attendance.gender))
   end
 
-  # Una vez por noche aunque el job corra dos veces. Sin faltantes, no hay aviso. La marca de «ya avisé» y la
-  # alerta van en la misma transacción: si la alerta fallara, la marca no queda y el job puede volver a intentar.
+  # La marca y la alerta van en la misma transacción: si la alerta falla, el job puede reintentar.
   def nightly_check(night)
     key = "night_attendance_alerted:#{night.iso8601}"
     return if AppSetting[key].present?
@@ -32,7 +26,7 @@ module NightAttendanceNotifier
       alert_for(night)
     end
   rescue ActiveRecord::RecordNotUnique
-    nil # otra corrida del job ya avisó esta noche
+    nil
   end
 
   def alert_for(night)
@@ -49,7 +43,6 @@ module NightAttendanceNotifier
                   sender_name: "Conteo", link_path: url_helpers.night_attendances_path(noche: night.iso8601))
   end
 
-  # Una línea por lista con faltantes: «Compañía 3 · hombres: sin pasar» o «… : Pedro López (Enfermería)».
   def issues(night)
     attendances = NightAttendance.where(night_on: night).includes(marks: :participant).index_by { |a| [ a.company_id, a.gender ] }
     expected = Participant.joven.where.not(company_id: nil).where.not(gender: nil)

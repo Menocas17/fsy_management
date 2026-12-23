@@ -1,6 +1,5 @@
 require "application_system_test_case"
 
-# La barra de búsqueda del escritorio: mientras se escribe muestra jóvenes y staff. SCREENSHOTS=dir guarda capturas.
 class DesktopSearchTest < ApplicationSystemTestCase
   test "typing shows jóvenes and staff, the arrows pick one and Enter opens it" do
     sign_in_as(users(:one))

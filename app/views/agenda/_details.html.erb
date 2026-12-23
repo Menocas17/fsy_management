@@ -1,11 +1,9 @@
-<%# The body of an activity: shown in the side panel on desktop and inside the accordion on phones. %>
+<%# locals: (activity:) -%>
 <% notes = activity.notes_for(Current.user&.participant) %>
-<%# Las alertas de la actividad son de quien edita la agenda: los demás no ven «Alerta enviada» (la caché de la
-    agenda ya lleva can_manage_agenda? en su llave). %>
+<%# Depende de can_manage_agenda?, que ya va en la llave de la caché de la agenda. %>
 <% manager = can_manage_agenda? %>
 <% last_alert = activity.alerts.recent.first if manager %>
 
-<%# Sin gap: cada info_row ya trae su relleno y su línea; con gap el aire de abajo doblaba al de arriba. %>
 <div class="flex flex-col">
   <%= info_row "Horario", "clock", "#{spanish_date(activity.day)} · #{activity.time_range}" %>
   <%= info_row "Lugar", "map-pin", activity.location %>

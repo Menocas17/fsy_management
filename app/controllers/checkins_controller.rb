@@ -1,20 +1,20 @@
-
 class CheckinsController < ApplicationController
-  # Por qué se anula un registro hecho en la fila (ver #void).
   VOID_REASONS = { "otra_persona" => "No era la persona", "escaneo_incorrecto" => "Escaneo incorrecto", "otro" => "Otro" }.freeze
-  # Los últimos que se ven bajo el escáner: más empujaría «Finalizar registro» hasta el fondo; el resto, en «Ver todos».
   RECENT_LIMIT = 10
   MAX_BATCH = 200
 
   before_action :require_checkin_access!
   before_action :require_scan_manager!, only: %i[finish reopen]
   before_action :set_mode, except: %i[finish reopen]
-  helper_method :recent_stream
+  helper_method :recent_stream, :scan_params, :progress_stream, :progress_locals
 
   def index
-    # Sin nada elegido se entra directo al registro activo, si es una capacitación.
-    if @training.nil? && (active = ScanWindow.active_training)
-      return redirect_to checkins_path(training_id: active.id, volver: helpers.safe_return_to(nil))
+    if @training.nil? && !@staff && (active = ScanWindow.active)
+      if (training = ScanWindow.active_training)
+        return redirect_to checkins_path(training_id: training.id, volver: helpers.safe_return_to(nil))
+      elsif active.staff_arrival?
+        return redirect_to checkins_path(registro: "staff", volver: helpers.safe_return_to(nil))
+      end
     end
 
     @expected = expected_scope.count
@@ -22,15 +22,12 @@ class CheckinsController < ApplicationController
     @recent = registrations.limit(RECENT_LIMIT)
   end
 
-  # Todos los registrados, del último al primero (la página de Registro muestra solo los RECENT_LIMIT últimos),
-  # con búsqueda por nombre (sin importar tildes).
   def registered
     records = registrations
     records = records.joins(:participant).merge(Participant.search_full_name(params[:query])) if params[:query].present?
     @pagy, @records = pagy(records, limit: 25)
   end
 
-  # El padrón que el teléfono guarda para reconocer a quien escanea aunque no haya internet.
   def roster
     return render json: { error: @window.closed_reason }, status: :forbidden unless @window.open?
 
@@ -43,20 +40,14 @@ class CheckinsController < ApplicationController
     }
   end
 
-  # Acepta un escaneo o el montón que quedó pendiente sin señal; repetir un envío no duplica nada. En la misma
-  # cola van las anulaciones (kind: "void"), en orden: un escaneo y su anulación hechos sin señal llegan juntos.
   def create
-    # El teléfono manda de a 50 (checkin_scanner_controller.js); lo que no sea un escaneo bien formado se ignora.
     scans = Array(params[:checkins]).first(MAX_BATCH).select { |scan| scan.respond_to?(:key?) }
     results = scans.map { |scan| scan[:kind] == "void" ? void(scan) : register(scan) }
-    # Una sola actualización del avance por tanda, aunque el teléfono mande 50 escaneos que tenía sin señal.
-    broadcast_staff_progress if @training && results.any? { |result| %w[registered voided].include?(result[:status]) }
+    broadcast_staff_progress if (@training || @staff) && results.any? { |result| %w[registered voided].include?(result[:status]) }
 
     render json: { results: results, arrived: registered_count, total: expected_scope.count }
   end
 
-  # «Finalizar registro»: los jóvenes ya pueden ver su compañía (CompanyReveal) y les llega un aviso a todos.
-  # El escáner sigue abierto para quien llegue tarde.
   def finish
     unless CompanyReveal.open_to_jovenes?
       CompanyReveal.open_to_jovenes!
@@ -68,7 +59,6 @@ class CheckinsController < ApplicationController
     redirect_to helpers.safe_return_to(checkins_path), notice: "Registro finalizado: los jóvenes ya ven su compañía y les llegó el aviso."
   end
 
-  # Deshacerlo (se finalizó antes de tiempo): los jóvenes vuelven a ver «Próximamente». No les avisa nada.
   def reopen
     if CompanyReveal.open_to_jovenes?
       CompanyReveal.close_to_jovenes!
@@ -83,30 +73,39 @@ class CheckinsController < ApplicationController
       redirect_to checkins_path, alert: "Solo el director de logística o dirección finalizan el registro." unless Current.user.scan_manager?
     end
 
-    # El modo llega como "llegada" o como el id de una capacitación.
     def set_mode
       @training = Training.find_by(id: params[:training_id]) if params[:training_id].present?
-      @mode = @training ? "training" : "arrival"
-      @window = ScanWindow.for(@training)
+      @staff = @training.nil? && params[:registro] == "staff"
+      @mode = @training ? "training" : (@staff ? "staff" : "arrival")
+      @window = @training ? ScanWindow.for(@training) : (@staff ? ScanWindow.staff_arrival : ScanWindow.arrival)
+    end
+
+    def scan_params
+      { training_id: @training&.id, registro: ("staff" if @staff) }.compact
     end
 
     def expected_scope
-      @training ? Training.expected : Participant.joven
+      @training ? Training.expected : (@staff ? Participant.staff : Participant.joven)
+    end
+
+    def records_scope
+      @training ? @training.attendances : Checkin.joins(:participant).merge(expected_scope)
     end
 
     def registered_count
-      # joins(:participant): quien pasó a la reserva no cuenta (default_scope), igual que en el esperado.
-      (@training ? @training.attendances : Checkin).joins(:participant).count
+      records_scope.joins(:participant).count
     end
 
     def registered_ids
-      @training ? @training.attendances.pluck(:participant_id).to_set : Checkin.arrived_ids
+      records_scope.pluck(:participant_id).to_set
     end
 
-    # «Últimos registrados» se llena solo: lo que entra (de este teléfono o de otro que registra lo mismo) sube a
-    # la lista de quien tenga abierta la página, y lo anulado se va. Cada registro, su propia transmisión.
     def recent_stream
-      @training ? [ @training, :checkins ] : :arrival_checkins
+      @training ? [ @training, :checkins ] : (@staff ? :staff_checkins : :arrival_checkins)
+    end
+
+    def progress_stream
+      @training ? [ @training, :staff_progress ] : :staff_arrival_progress
     end
 
     def broadcast_recent(record)
@@ -114,21 +113,27 @@ class CheckinsController < ApplicationController
                                                        partial: "checkins/record", locals: { record: record, voidable: true })
     end
 
-    # El avance por grupo de la capacitación (checkins/_staff_progress) a quien lo tenga abierto (solo acceso total).
     def broadcast_staff_progress
-      Turbo::StreamsChannel.broadcast_replace_later_to([ @training, :staff_progress ], target: "staff_progress",
-                                                       partial: "checkins/staff_progress", locals: { training: @training })
+      Turbo::StreamsChannel.broadcast_replace_later_to(progress_stream, target: "staff_progress",
+                                                       partial: "checkins/staff_progress", locals: progress_locals)
+    end
+
+    def progress_locals
+      if @training
+        { title: "Avance de la capacitación", name: @training.name, groups: @training.progress, memory_key: "training-#{@training.id}" }
+      else
+        { title: "Avance de la llegada del staff", name: "Llegada del staff", groups: StaffProgress.staff_arrival, memory_key: "staff-arrival" }
+      end
     end
 
     def registrations
-      (@training ? @training.attendances : Checkin).joins(:participant).recent.includes(participant: :company)
+      records_scope.joins(:participant).recent.includes(participant: :company)
     end
 
     def register(scan)
-      # Se juzga por la hora del escaneo: lo que se tomó sin señal mientras estaba activo entra aunque llegue después.
+      # Cuenta la hora del escaneo: lo tomado sin señal mientras estaba activo entra aunque llegue después.
       return { client_token: scan[:client_token], status: "closed" } unless @window.open?(parse_time(scan[:recorded_at]))
 
-      # Normalmente llega el id (lo resuelve el teléfono con su padrón); por si acaso, también el código corto.
       participant = expected_scope.includes(:company).find_by_badge(scan[:participant_id])
       return { client_token: scan[:client_token], status: "unknown" } if participant.nil?
 
@@ -139,16 +144,11 @@ class CheckinsController < ApplicationController
         recorded_at: record&.recorded_at&.iso8601 }
     end
 
-    # Anular lo que registró un escaneo (llegó alguien con el gafete de otra persona, o se escaneó el que no
-    # era): la persona vuelve a quedar sin llegar y queda constancia en el Historial con el motivo.
-    # Solo se anula el registro que creó ese escaneo (su client_token) o el que se eligió en la lista
-    # (record_id): si el escaneo encontró a la persona «ya registrada», no hay nada suyo que anular, y así
-    # nunca se borra la llegada verdadera.
     def void(scan)
       reason = VOID_REASONS[scan[:reason].to_s]
       return { client_token: scan[:client_token], status: "invalid" } if reason.nil?
 
-      records = @training ? @training.attendances : Checkin.all
+      records = records_scope
       record = if scan[:record_id].present?
         records.find_by(id: scan[:record_id])
       elsif scan[:target_token].present?
@@ -183,8 +183,6 @@ class CheckinsController < ApplicationController
       end
     end
 
-    # Lo justo para confirmar a quién se escaneó. Sin datos médicos: el padrón queda guardado en el
-    # dispositivo y se ve en una pantalla que mira la fila; eso vive en la ficha, a un toque.
     def card(participant)
       {
         id: participant.id,
@@ -193,14 +191,11 @@ class CheckinsController < ApplicationController
         company: participant.company&.name || participant.logistics_area&.name || participant.role_label,
         stake: participant.stake_name,
         gender: Participant::GENDER_LABELS[participant.gender],
-        # Desde la ficha, «Volver» regresa a este mismo registro (llegada o la capacitación elegida), que a su
-        # vez sigue sabiendo a dónde volver (volver).
         url: participant_path(participant, from: "escaner",
-                              volver: checkins_path(training_id: @training&.id, volver: helpers.safe_return_to(nil)))
+                              volver: checkins_path(**scan_params, volver: helpers.safe_return_to(nil)))
       }
     end
 
-    # La hora la pone el dispositivo cuando escanea, no cuando logra sincronizar; si viene rara, manda el servidor.
     def parse_time(value)
       time = Time.zone.parse(value.to_s)
       time && time <= Time.current && time > 2.days.ago ? time : Time.current

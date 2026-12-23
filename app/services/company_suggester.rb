@@ -1,23 +1,14 @@
-# Sugiere compañías para un joven que llega a registrarse el día del evento (sin compañía todavía). Las
-# compañías se arman por edad, así que la edad pesa más que todo; después:
-#
-# - el balance de hombres y mujeres: mejor donde falta gente de su género;
-# - cuántos de su barrio ya hay en la compañía: mejor donde hay menos, para que se mezclen;
-# - el barrio de sus consejeros: mejor que ninguno sea de su mismo barrio.
-#
-# Devuelve las mejores primero, cada una con sus razones para que quien registra decida.
 class CompanySuggester
   Reason = Struct.new(:text, :tone, keyword_init: true)
   Suggestion = Struct.new(:company, :score, :reasons, :jovenes, keyword_init: true)
 
-  # Cuánto pesa cada cosa en el puntaje (menos es mejor).
-  AGE_OUTSIDE = 100     # por cada año fuera del rango de edades de la compañía
-  AGE_FROM_MIDDLE = 8   # por cada año de distancia a la edad del medio
-  AGE_UNKNOWN = 60      # una compañía sin jóvenes todavía: no se sabe su edad
-  GENDER_GAP = 6        # por cada uno de su género de más (o de menos, resta) frente al otro
-  SAME_WARD = 10        # por cada joven de su mismo barrio
-  COUNSELOR_WARD = 70   # si un consejero es de su mismo barrio
-  SIZE = 1              # por cada joven: a igualdad, la compañía más chica
+  AGE_OUTSIDE = 100
+  AGE_FROM_MIDDLE = 8
+  AGE_UNKNOWN = 60
+  GENDER_GAP = 6
+  SAME_WARD = 10
+  COUNSELOR_WARD = 70
+  SIZE = 1
 
   def initialize(age:, gender:, ward: nil, exclude: nil)
     @age = age

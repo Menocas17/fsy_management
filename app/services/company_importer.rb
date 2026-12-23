@@ -1,9 +1,5 @@
 require "roo"
 
-# Las compañías del evento desde un Excel, antes de cargar consejeros y jóvenes: una fila por compañía con
-# su Número (obligatorio), su Compañía auxiliar y su Comedor. El nombre sale solo («Compañía 7»); el que
-# eligen lo ponen ellos durante la semana. Un número que ya existe se actualiza en vez de duplicarse, y una
-# compañía auxiliar que no existe se crea. Cada fila entra o falla por su cuenta.
 class CompanyImporter
   HEADERS = {
     "numero" => :number, "numero de compania" => :number, "compania" => :number, "no" => :number,
@@ -66,7 +62,6 @@ class CompanyImporter
       end
     end
 
-    # «Alfa», «Auxiliar Alfa» o «auxiliar alfa» son la misma. La que no existe se crea como «Auxiliar Alfa».
     def auxiliar_company_for(name)
       wanted = ImportRowEvaluator.normalize(name).delete_prefix("auxiliar ").strip
       @auxiliar_companies ||= AuxiliarCompany.all.to_a
@@ -74,7 +69,6 @@ class CompanyImporter
         AuxiliarCompany.create!(name: name.to_s.strip.match?(/\Aauxiliar\b/i) ? name.to_s.strip : "Auxiliar #{name.to_s.strip}").tap { @auxiliar_companies << _1 }
     end
 
-    # «Salón Nicaragua», «Nicaragua» o la clave.
     def dining_hall_for(value)
       wanted = ImportRowEvaluator.normalize(value).delete_prefix("salon ").strip
       Company::DINING_HALL_LABELS.find do |key, label|

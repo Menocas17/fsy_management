@@ -1,5 +1,3 @@
-<%# Un video con el reproductor del navegador: se pide por partes (rangos), así que empieza a verse sin bajarlo
-    entero. Con R2 público sale directo del bucket (storage_url). %>
 <% content_for :title, @video.title %>
 <% content_for :eyebrow, "Videos" %>
 <% back_to "Videos", videos_path %>
@@ -19,8 +17,7 @@
   <% end %>
 
   <div class="<%= card_classes("overflow-hidden") %>">
-    <%# Un .mov del iPhone suele ser H.264 o HEVC dentro de otro envoltorio: anunciado como mp4, Chrome lo intenta
-        en vez de rendirse antes de probar. %>
+    <%# Un .mov anunciado como mp4: Chrome lo intenta en vez de rendirse. %>
     <% source_type = @video.file.blob.content_type == "video/quicktime" ? "video/mp4" : @video.file.blob.content_type %>
     <%= tag.video controls: true, playsinline: true, preload: "metadata", class: "block w-full aspect-video bg-black",
           poster: (url_for(storage_url(@video.poster)) if @video.poster.attached?), data: { video_player: true } do %>

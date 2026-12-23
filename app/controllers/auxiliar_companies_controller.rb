@@ -65,8 +65,6 @@ class AuxiliarCompaniesController < ApplicationController
   end
 
   def assign_staff
-    # Solo uno de los que ofrece la página (load_staff_options): auxiliar o consejero asistente, del género que le
-    # falta a ese rol y sin otra rama.
     load_staff_options
     candidate = @auxiliar_candidates.find_by(id: membership_params[:participant_id]) ||
                 @assistant_candidates.find_by(id: membership_params[:participant_id])
@@ -94,7 +92,6 @@ class AuxiliarCompaniesController < ApplicationController
   end
 
   private
-    # Dos pestañas asignando el mismo lugar a la vez: la validación pasa en las dos y la base frena a la segunda.
     def save_membership(membership)
       membership.save
     rescue ActiveRecord::RecordNotUnique
@@ -112,8 +109,6 @@ class AuxiliarCompaniesController < ApplicationController
       @assistants = @auxiliar_company.assistant_counselors.with_attached_avatar.order(gender: :desc)
     end
 
-    # Auxiliares and consejeros asistentes are the auxiliary company's own staff (1 man, 1 woman each); counselors
-    # are managed per company.
     def load_staff_options
       load_auxiliars
       @companies = @auxiliar_company.companies.by_number.includes(:counselors)
@@ -122,14 +117,12 @@ class AuxiliarCompaniesController < ApplicationController
       @assistant_candidates = branch_candidates(:consejero_asistente, @assistants)
     end
 
-    # Los de ese rol del género que le falta a la rama y que no están en otra.
     def branch_candidates(rol, seated)
       Participant.where(rol: rol, gender: %w[H M] - seated.map(&:gender))
                  .where.not(id: Membership.where(associable_type: "AuxiliarCompany", role: rol).select(:participant_id))
                  .order(:first_name, :last_name)
     end
 
-    # Solo el nombre: los coordinadores son los mismos para todas las ramas (los del rol coordinador).
     def auxiliar_company_params
       params.expect(auxiliar_company: [ :name ])
     end

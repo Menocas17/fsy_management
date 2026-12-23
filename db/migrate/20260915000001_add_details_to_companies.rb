@@ -4,7 +4,6 @@ class AddDetailsToCompanies < ActiveRecord::Migration[8.1]
     add_column :companies, :nickname, :string
     add_column :companies, :dining_hall, :integer
 
-    # Backfill the fixed number from names like "Compañía 12", skipping names with no number or a repeated one.
     reversible do |dir|
       dir.up do
         execute <<~'SQL'

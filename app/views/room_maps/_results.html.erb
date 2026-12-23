@@ -1,5 +1,4 @@
-<%# Lo que encuentra la búsqueda del mapa: personas con cuarto y cuartos por número. Cada resultado lleva el mapa
-    a ese cuarto (hotel_map_controller#pick), sin salir de la página. %>
+<%# locals: () -%>
 <%= turbo_frame_tag "room_map_results" do %>
   <% people, rooms = Array(@people), Array(@rooms) %>
   <% if @people_locked && rooms.empty? %>

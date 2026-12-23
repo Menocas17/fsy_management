@@ -1,4 +1,3 @@
-# El panel de Finanzas y su configuración (presupuesto general, tipo de cambio y categorías).
 class FinancesController < ApplicationController
   before_action :require_finance_viewer!
   before_action :require_finance_configurator!, only: %i[edit update]

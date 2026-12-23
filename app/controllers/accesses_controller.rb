@@ -1,5 +1,3 @@
-# «Accesos»: quién está usando la app, sus sesiones abiertas y los intentos de entrar. Solo lo ve el
-# superadmin, que es quien responde si alguien entra a una cuenta que no es suya.
 class AccessesController < ApplicationController
   before_action :require_superadmin!
 
@@ -14,7 +12,6 @@ class AccessesController < ApplicationController
     @grant_candidates = User.full_access_candidates
   end
 
-  # Acceso total a dedo: excepciones puntuales que decide el superadmin, fuera de lo que da el rol.
   def grant_full_access
     user = User.full_access_candidates.find_by(id: params[:user_id])
     return redirect_to accesses_path(anchor: "acceso-total"), alert: "Elige una cuenta de staff sin acceso total." unless user
@@ -33,7 +30,6 @@ class AccessesController < ApplicationController
     redirect_to accesses_path(anchor: "acceso-total"), notice: "Se quitó el acceso total a #{user.participant&.full_name || user.email_address}."
   end
 
-  # Cerrar una sesión la invalida en su dispositivo: en la próxima página le pide entrar de nuevo.
   def destroy_session
     session_record = Session.find(params[:id])
     session_record.destroy

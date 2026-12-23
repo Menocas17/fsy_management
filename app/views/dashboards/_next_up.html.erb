@@ -1,3 +1,4 @@
+<%# locals: (next_activities:) -%>
 <%
   items = next_up_items(next_activities)
   columns = { 1 => "", 2 => "lg:grid-cols-2", 3 => "lg:grid-cols-3" }.fetch(items.size, "lg:grid-cols-3")

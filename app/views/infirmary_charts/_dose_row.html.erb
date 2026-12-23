@@ -1,5 +1,4 @@
-<%# Un medicamento que se le da, con su cantidad (máximo, lo que queda). La plantilla del selector usa esta misma
-    fila vacía y infirmary_note_controller.js la llena. %>
+<%# locals: (item_id:, name:, unit:, stock:, quantity:) -%>
 <li class="flex items-center gap-3 rounded-control border border-cat-teal/40 bg-surface px-3 py-2" data-dose-row data-id="<%= item_id %>">
   <input type="hidden" name="infirmary_note[doses][][item_id]" value="<%= item_id %>" data-field="item">
   <%= icon "pill", class: "w-4 h-4 shrink-0 text-cat-teal-ink" %>

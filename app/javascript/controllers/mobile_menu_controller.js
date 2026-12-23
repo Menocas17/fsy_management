@@ -1,7 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// El menú lateral del teléfono. Cerrado queda inert (fuera de pantalla no se puede tabular ni leer);
-// abierto, bloquea el scroll de fondo, se cierra con Esc y devuelve el foco al botón que lo abrió.
 export default class extends Controller {
   static targets = ['menu', 'backdrop', 'trigger', 'closeButton'];
 
@@ -9,7 +7,6 @@ export default class extends Controller {
     this.menuTarget.inert = true;
     this.boundHandleResize = this.handleResize.bind(this);
     window.addEventListener('resize', this.boundHandleResize);
-    // Turbo guarda la página tal cual al salir: sin esto, volver atrás la muestra con el menú abierto.
     this.boundClose = () => this.close({ restoreFocus: false });
     document.addEventListener('turbo:before-cache', this.boundClose);
   }

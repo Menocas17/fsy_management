@@ -1,17 +1,11 @@
 require "application_system_test_case"
 
-# La hoja de instalar la app sale sola en el navegador del teléfono: en iPhone con los pasos, en Android con el
-# botón de verdad cuando Chrome da permiso, y desde Facebook o Instagram pide abrirla afuera. En la
-# computadora no sale (salvo la demo de «Ver como» a ancho de teléfono), y «Ahora no» la calla.
 class InstallSheetTest < ApplicationSystemTestCase
   IPHONE_SAFARI_26 = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1".freeze
   IPHONE_CHROME = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0.0.0 Mobile/15E148 Safari/604.1".freeze
   IPHONE_INSTAGRAM = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 390.0.0.0".freeze
   ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36".freeze
 
-  # El Chrome de la prueba también avisa de verdad que la app se puede instalar (la hoja registra el service
-  # worker), y ese aviso pisaba el que simula cada prueba: su userChoice nunca se resuelve sin nadie que toque, y la
-  # mitad de las veces la hoja esperaba para siempre. Se descarta en toda página antes de que cargue la app.
   IGNORE_REAL_INSTALL_PROMPT = <<~JS.freeze
     window.addEventListener('beforeinstallprompt', (event) => {
       if (event instanceof BeforeInstallPromptEvent) event.stopImmediatePropagation();
@@ -74,7 +68,6 @@ class InstallSheetTest < ApplicationSystemTestCase
     phone(ANDROID_CHROME)
     visit new_session_path
 
-    # Lo que haría Chrome al ver que la app se puede instalar.
     execute_script(<<~JS)
       const event = new Event('beforeinstallprompt', { cancelable: true });
       event.prompt = () => { window.prompted = true; };
@@ -167,8 +160,6 @@ class InstallSheetTest < ApplicationSystemTestCase
       cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)
     end
 
-    # La hoja sube deslizándose: un clic a medio camino cae debajo del botón y no hace nada (en el CI pasaba
-    # con «Android»). Se toca cuando ya llegó.
     def within_sheet(&block)
       sheet = find("dialog.install-sheet[open]")
       sheet.synchronize do

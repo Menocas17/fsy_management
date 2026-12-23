@@ -2,7 +2,6 @@
 
 require "test_helper"
 
-# Las piezas comunes de la guía de estilo (DESIGN.md): que cada una use los tokens y el color que le tocan.
 class DesignPiecesTest < ViewComponent::TestCase
   test "an icon tile is tinted by default and solid only when asked" do
     tint = render_inline(IconTileComponent.new(icon: "users", tone: :green)).css("[data-icon-tile]").first
@@ -44,7 +43,7 @@ class DesignPiecesTest < ViewComponent::TestCase
 
   test "a small stat tile that links looks like a button; one that doesn't stays a flat figure" do
     render_inline(StatTileComponent.new(value: 100, label: "con alergias", icon: "heart-pulse", tone: :rose, size: :sm, href: "/participants?care=allergies"))
-    assert_selector "a[data-stat-tile].bg-surface.border svg", count: 2 # su ícono y la flecha
+    assert_selector "a[data-stat-tile].bg-surface.border svg", count: 2
 
     render_inline(StatTileComponent.new(value: 220, label: "Salón Nicaragua", icon: "hand-platter", tone: :amber, size: :sm))
     assert_selector "div[data-stat-tile].bg-sunken"

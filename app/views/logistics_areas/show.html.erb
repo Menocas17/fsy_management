@@ -17,7 +17,6 @@
       </div>
     </section>
 
-    <%# Cada interruptor es su propio envío: enciende o apaga una bandera y vuelve aquí. %>
     <section class="<%= card_classes("px-5 py-5 md:px-6") %>" data-area-flags>
       <h2 class="text-title font-extrabold text-ink-900">Permisos del área</h2>
       <p class="mt-1 mb-2 text-label text-ink-500">Valen para todos sus miembros. Un área puede tener varias banderas, y varias áreas la misma.</p>
@@ -31,7 +30,6 @@
           <%= button_to logistics_area_path(@area), method: :patch, params: { logistics_area: { flag => !on } },
                 role: "switch", aria: { checked: on, label: label }, data: { flag_switch: flag },
                 class: "group relative shrink-0 w-[46px] h-7 rounded-full cursor-pointer transition-colors #{on ? "bg-primary-700" : "bg-ink-300 dark:bg-line"}" do %>
-            <%# Se mueve con transform (no left): no recalcula el layout en cada cuadro. %>
             <span class="absolute top-[3px] left-[3px] size-[22px] rounded-full bg-white shadow-sm transition-transform <%= "translate-x-[18px]" if on %>"></span>
           <% end %>
         </div>

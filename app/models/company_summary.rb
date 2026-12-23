@@ -1,6 +1,3 @@
-# Una compañía en cifras, sin nombres: cuántos jóvenes, mujeres y hombres, y de qué estacas y barrios vienen. Es
-# lo que ve el consejero mientras dirección no abra las compañías (CompanyReveal) y la cabecera de «Mi compañía»
-# del joven.
 class CompanySummary
   Stake = Struct.new(:name, :count, :wards, keyword_init: true)
 
@@ -8,7 +5,6 @@ class CompanySummary
 
   def initialize(company)
     @company = company
-    # Una compañía tiene una veintena de jóvenes: se cargan una vez y se cuenta en Ruby.
     @jovenes = company.participants.select(:id, :gender, :stake, :ward, :other_stake, :other_ward).to_a
   end
 
@@ -24,7 +20,6 @@ class CompanySummary
     @jovenes.count { |joven| joven.gender == "H" }
   end
 
-  # Las estacas de más jóvenes primero, cada una con sus barrios (y cuántos de cada uno).
   def stakes
     @stakes ||= @jovenes.group_by { |joven| stake_label(joven) }.map { |name, jovenes|
       wards = jovenes.group_by { |joven| joven.ward_name || "Sin barrio" }.transform_values(&:size)

@@ -1,9 +1,5 @@
-# Un director y una directora, un coordinador y una coordinadora, un director y una directora de logística
-# (Participant::LEADERSHIP_ROLES): la validación ya lo cuidaba, ahora también la base, para que dos altas a la
-# vez no dejen un tercero con acceso total. Si la base ya tiene un duplicado, no se crea el índice (y lo avisa):
-# el arranque no se cae por eso, y el duplicado se corrige a mano.
 class AddUniqueLeadershipIndexToParticipants < ActiveRecord::Migration[8.1]
-  ROLES = "rol IN (0, 1, 7)".freeze # director, coordinador, director_logistica
+  ROLES = "rol IN (0, 1, 7)".freeze
 
   def up
     duplicates = select_value(<<~SQL).to_i

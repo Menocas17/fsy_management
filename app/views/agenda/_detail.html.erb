@@ -1,3 +1,4 @@
+<%# locals: (activity:) -%>
 <section class="<%= card_classes("p-5 md:p-6") %>" aria-label="Detalle de la actividad">
   <% if activity %>
     <span class="inline-flex items-center h-6 px-2.5 rounded-full text-label font-bold <%= activity.styles[:pill] %>"><%= activity.category_label %></span>

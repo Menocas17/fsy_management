@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Las alertas se tocan para abrirlas y cada quien las quita de su lista: con la X en escritorio y
-# deslizándolas a la izquierda en el teléfono (toques de verdad por CDP). SCREENSHOTS=dir guarda capturas.
 class NotificationsTest < ApplicationSystemTestCase
   setup do
     @admin = users(:one)
@@ -26,10 +24,10 @@ class NotificationsTest < ApplicationSystemTestCase
       assert_no_selector "[data-alert-id='#{@first.id}']"
       assert_selector "[data-alert-id='#{@second.id}']", text: "Gasto aprobado"
     end
-    assert_selector "[data-dropdown-target=menu]", visible: true # el menú sigue abierto
+    assert_selector "[data-dropdown-target=menu]", visible: true
 
     within("[data-dropdown-target=menu]") { click_on "Limpiar todo" }
-    within("dialog[open]") { click_on "Sí, limpiar" } # el clic en el diálogo cierra el menú
+    within("dialog[open]") { click_on "Sí, limpiar" }
     assert_selector "[data-notifications-trigger] [data-unread-count]", visible: :hidden
     find("[data-notifications-trigger]").click
     within("[data-dropdown-target=menu]") { assert_selector "[data-empty-state='notifications']" }
@@ -40,7 +38,7 @@ class NotificationsTest < ApplicationSystemTestCase
     sign_in_as(@admin)
     visit notifications_path
 
-    find("main [data-alert-id='#{@first.id}']").click # en cualquier parte de la tarjeta, no solo el título
+    find("main [data-alert-id='#{@first.id}']").click
     assert_current_path alert_path(@first)
   end
 
@@ -49,12 +47,12 @@ class NotificationsTest < ApplicationSystemTestCase
     emulate_phone
     visit notifications_path
 
-    assert_no_selector "main [data-alert-dismiss]" # sin hover no hay X: se desliza
+    assert_no_selector "main [data-alert-dismiss]"
     swipe(@second, by: 110, screenshot: "deslizando.png")
     assert_selector "main [data-alert-swipe-delete]", visible: true
     save_screenshot(File.join(ENV["SCREENSHOTS"], "eliminar-visible.png")) if ENV["SCREENSHOTS"]
 
-    find("main [data-alert-id='#{@second.id}']").click # tocarla abierta la cierra, no la abre
+    find("main [data-alert-id='#{@second.id}']").click
     assert_current_path notifications_path
     assert_no_selector "main [data-alert-swipe-delete]", visible: true
 
@@ -68,7 +66,6 @@ class NotificationsTest < ApplicationSystemTestCase
     assert_equal 2, @admin.alert_dismissals.count
   end
 
-  # En Alertas (gestión) el mismo gesto borra la alerta para todos, por eso pide confirmación.
   test "the Alertas page deletes with the same X on desktop, after confirming" do
     page.driver.browser.manage.window.resize_to(1400, 1000)
     sign_in_as(@admin)

@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Los selectores que se salían de la pantalla del teléfono: las pestañas de la carga masiva y las noches de la
-# asistencia nocturna (ahora flechas, como la agenda).
 class DayPickersOnPhoneTest < ApplicationSystemTestCase
   setup do
     resize_to_mobile

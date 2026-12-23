@@ -1,9 +1,8 @@
 require "test_helper"
 
-# config/initializers/image_processing.rb: lo que mantiene el procesado de fotos dentro de los 512 MB de Render.
 class ImageProcessingTest < ActiveSupport::TestCase
   test "libvips trabaja con un hilo y sin caché" do
-    ActiveStorage::Blob # dispara el on_load que lo configura
+    ActiveStorage::Blob
     assert_equal 1, Vips.concurrency
     assert_equal 0, Vips.cache_max
   end

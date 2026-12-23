@@ -1,8 +1,4 @@
-# El tablero de cuartos: los pasillos del hotel con quién duerme en cada cuarto (participants.room), lo que hay
-# que revisar a mano y quién no tiene cuarto. Lo ve todo el staff; ordenar (RoomPlansController) y configurar
-# el hotel (HallwaysController) es de la dirección y el director de logística.
 class RoomsController < ApplicationController
-  # «Sin cuarto» solo pinta el nombre: antes de ordenar son todas las fichas, y venían con sus columnas jsonb.
   WITHOUT_ROOM_COLUMNS = %i[id first_name last_name gender].freeze
 
   before_action :require_rooms_viewer!

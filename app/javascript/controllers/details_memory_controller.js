@@ -1,7 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Los <details> que se reemplazan por Turbo Streams (el avance de la capacitación en Registro) se volverían a
-// cerrar con cada escaneo: este controlador recuerda en la pestaña cuáles dejó abiertos la persona.
 export default class extends Controller {
   static values = { key: String };
 
@@ -26,7 +24,6 @@ export default class extends Controller {
     try {
       sessionStorage.setItem(this.keyValue, JSON.stringify(open));
     } catch {
-      // Sin almacenamiento (modo privado): simplemente se cierran al actualizarse.
     }
   }
 }

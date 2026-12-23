@@ -1,14 +1,13 @@
-<%# Una opción de la barra inferior; la de la página abierta lleva la rayita de sol arriba. La que dirección todavía
-    no abre (item[:locked]) avisa al tocarla en vez de navegar. %>
+<%# locals: (item:, tour: nil) -%>
 <% if item[:locked] %>
-  <button type="button" data-controller="locked-access" data-action="locked-access#open" data-bottom-nav-item="<%= item[:text] %>" data-tour="<%= local_assigns[:tour] %>"
+  <button type="button" data-controller="locked-access" data-action="locked-access#open" data-bottom-nav-item="<%= item[:text] %>" data-tour="<%= tour %>"
           data-locked-access-title-value="<%= item[:locked][:title] %>" data-locked-access-text-value="<%= item[:locked][:text] %>"
           class="relative min-w-0 min-h-[60px] flex flex-col items-center justify-center gap-1 px-0.5 text-meta tracking-tight whitespace-nowrap font-semibold text-ink-500 cursor-pointer">
     <span class="relative"><%= icon item[:icon], class: "size-[22px]" %><%= icon "lock", class: "absolute -top-1 -right-2 size-3 text-cat-amber-ink" %></span>
     <span class="max-w-full truncate"><%= item[:text] %></span>
   </button>
 <% else %>
-<%= link_to item[:url], aria: { current: ("page" if item[:active]) }, data: { bottom_nav_item: item[:text], tour: local_assigns[:tour], turbo_prefetch: false },
+<%= link_to item[:url], aria: { current: ("page" if item[:active]) }, data: { bottom_nav_item: item[:text], tour: tour, turbo_prefetch: false },
       class: "relative min-w-0 min-h-[60px] flex flex-col items-center justify-center gap-1 px-0.5 text-meta tracking-tight whitespace-nowrap transition-colors #{item[:active] ? "font-extrabold text-ink-900" : "font-semibold text-ink-500 hover:text-ink-900"}" do %>
   <% if item[:active] %><span class="absolute top-0 inset-x-[24%] h-[3px] rounded-b-full bg-sun" aria-hidden="true"></span><% end %>
   <%= icon item[:icon], class: "size-[22px]" %>

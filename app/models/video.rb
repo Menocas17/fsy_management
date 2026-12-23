@@ -1,10 +1,4 @@
-# Los videos del FSY (VideosController, «Videos» en el menú): los bailes y lo que la dirección quiera que se vea
-# en la semana. Los sube el acceso total, directo a R2 desde el navegador (video_upload_controller.js), con su
-# portada sacada del mismo video. Se reproducen tal como se subieron: el servidor no los convierte, así que lo
-# que se vea en todos los teléfonos depende de subirlos en MP4 (lo que graban los teléfonos).
 class Video < ApplicationRecord
-  # La subida directa va a R2 en una sola petición, y R2 no acepta más de 5 GB por petición: 4 GB deja margen.
-  # Más que eso pediría subir por partes (multipart), que Active Storage no hace.
   MAX_BYTES = 4.gigabytes
   CONTENT_TYPES = %w[video/mp4 video/quicktime video/webm].freeze
   POSTER_MAX_BYTES = 5.megabytes
@@ -24,7 +18,6 @@ class Video < ApplicationRecord
 
   AUDIENCE_LABELS = { "todos" => "Todos", "staff" => "Solo el staff" }.freeze
 
-  # Los que ve quien entra: el joven, solo los de todos.
   def self.visible_to(user)
     user&.participant&.joven? ? audience_todos : all
   end
@@ -33,7 +26,6 @@ class Video < ApplicationRecord
     AUDIENCE_LABELS.fetch(audience)
   end
 
-  # «3:05», o «1:02:10» si pasa de la hora.
   def duration_label
     return if duration_seconds.blank?
 

@@ -1,7 +1,5 @@
 require "test_helper"
 
-# El mapa del hotel guarda en caché el fondo del plano y sus referencias (room_maps/show), que no cambian sin
-# desplegar; los cuartos se pintan en cada visita. Con la caché encendida, quién duerme dónde se ve al momento.
 class RoomMapCacheTest < ActionDispatch::IntegrationTest
   setup do
     @cache, @perform, @fragments = Rails.cache, ActionController::Base.perform_caching, ActionController::Base.cache_store

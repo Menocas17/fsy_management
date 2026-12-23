@@ -1,26 +1,21 @@
-<%# Cuántos consejeros y cuántos de logística ya marcaron su asistencia a la capacitación (Training#progress), con
-    quién falta. Solo para acceso total (checkins/index). Se reemplaza entera por Turbo Streams cada vez que alguien
-    se registra o se anula su registro (CheckinsController#broadcast_staff_progress), así que no depende de quién mira.
-    Vive dentro de un contenedor con expand_panel_controller (checkins/index) que no se reemplaza: por eso la pantalla
-    grande sigue abierta con cada actualización. Las clases group-data-[expanded]/expand la agrandan para proyectarla. %>
-<% groups = training.progress %>
-<% looks = { "Consejeros" => [ "users", :blue ], "Logística" => [ "truck", :amber ] } %>
+<%# locals: (title:, name:, groups:, memory_key:) -%>
+<% looks = { "Consejeros" => [ "users", :blue ], "Coordinadores auxiliares" => [ "users-round", :teal ], "Logística" => [ "truck", :amber ], "Dirección y coordinación" => [ "crown", :indigo ] } %>
 <% attended = groups.sum { _1[:attended] } %>
 <% expected = groups.sum { _1[:expected] } %>
 <section id="staff_progress" data-staff-progress
-         data-controller="details-memory" data-details-memory-key-value="staff-progress-<%= training.id %>"
+         data-controller="details-memory" data-details-memory-key-value="staff-progress-<%= memory_key %>"
          class="<%= card_classes("p-5 md:p-6") %> group-data-[expanded]/expand:min-h-full group-data-[expanded]/expand:md:p-10">
   <div class="flex items-start justify-between gap-3 mb-5 group-data-[expanded]/expand:mb-8">
     <div class="flex items-center gap-3 min-w-0">
       <%= render IconTileComponent.new(icon: "chart-column", tone: :indigo) %>
       <div class="min-w-0">
-        <h2 class="text-title font-bold text-ink-900 group-data-[expanded]/expand:text-display">Avance de la capacitación</h2>
+        <h2 class="text-title font-bold text-ink-900 group-data-[expanded]/expand:text-display"><%= title %></h2>
         <p class="flex items-center gap-1.5 min-w-0 text-label font-semibold text-ink-500">
           <span class="shrink-0 inline-flex items-center gap-1.5 font-bold text-cat-green-ink" title="Se actualiza solo con cada escaneo">
             <span class="size-2 rounded-full bg-cat-green-solid motion-safe:animate-pulse" aria-hidden="true"></span>
             En vivo
           </span>
-          <span class="truncate">· <%= training.name %><% if expected.positive? %> · <span class="tabular-nums" data-progress-total><%= attended %> de <%= expected %></span><% end %></span>
+          <span class="truncate">· <%= name %><% if expected.positive? %> · <span class="tabular-nums" data-progress-total><%= attended %> de <%= expected %></span><% end %></span>
         </p>
       </div>
     </div>
@@ -73,7 +68,6 @@
                 <% end %>
               </ul>
             <% end %>
-            <%# En la tarjeta, plegado; en pantalla grande, siempre a la vista. %>
             <details class="group/missing mt-3 group-data-[expanded]/expand:hidden" data-memory="<%= group[:label].parameterize %>">
               <summary class="inline-flex items-center gap-1 text-label font-bold text-primary-600 dark:text-primary-300 cursor-pointer list-none">
                 Ver quiénes faltan

@@ -1,4 +1,4 @@
-<%# Asignar coordinadores auxiliares y consejeros asistentes es cosa de la coordinación; ellos solo renombran su rama. %>
+<%# locals: (auxiliar_company:, auxiliars:, membership_ids:, candidates:, assistants:, assistant_candidates:) -%>
 <% staffing = can_edit_auxiliar_company_staffing?(auxiliar_company) %>
 <section id="lideres" class="<%= card_classes("p-6 min-w-0") %>">
   <%= section_heading "Personal de la rama", "user-check" %>

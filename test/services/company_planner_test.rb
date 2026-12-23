@@ -5,7 +5,6 @@ class CompanyPlannerTest < ActiveSupport::TestCase
 
   setup do
     @first, @second, @third = (1..3).map { |number| Company.create!(number: number) }
-    # El joven de los fixtures, de 20 años, ya en una compañía: que no cuente como pendiente.
     participants(:juan).update_column(:company_id, @third.id)
   end
 
@@ -75,7 +74,6 @@ class CompanyPlannerTest < ActiveSupport::TestCase
   end
 
   test "rebuilding never piles a big ward above its fair share, even when it costs a pair elsewhere" do
-    # 7 de un barrio en 3 compañías: el reparto justo es 3 (7 ÷ 3, hacia arriba), nunca 4 en una.
     7.times { |index| joven(15, %w[M H][index % 2], ward: "ducuali") }
     8.times { |index| joven(15, %w[M H][index % 2], ward: WARDS[index % 4]) }
 

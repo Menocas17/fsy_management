@@ -1,15 +1,7 @@
-# El plano del hotel para el mapa de cuartos (RoomMapsController): trazado del PDF «Mapa Hotel LasMercedes» y
-# guardado en config/hotel_las_mercedes_map.json. Solo es dibujo: dónde está cada cuarto (por su número), los
-# edificios, jardines y piscinas por capa, los pasillos, las referencias del hotel y las zonas de emergencia.
-# Quién duerme dónde, las camas y los pasillos de verdad siguen en Room/Hallway y participants.room; un cuarto
-# del plano que no está en el hotel configurado se dibuja como «no se usa», y uno configurado que no está en el
-# plano (el 165, o uno creado a mano) se lista aparte.
 class HotelMap
   FILE = Rails.root.join("config/hotel_las_mercedes_map.json")
 
-  # Las capas son formas limpias que dibuja script/hotel_map_layers.rb (rectángulos, arcos y rectas medidos en el
-  # PDF, que es una imagen); también los andenes (walks, trazos de ancho fijo) y las líneas finas (lines). El orden
-  # en que se pintan las capas: lo de abajo primero (jardines y canchas van debajo de los andenes).
+  # Las capas, los andenes y las líneas los escribe script/hotel_map_layers.rb: no se editan a mano en el JSON.
   LAYERS = %w[garden deck green water navy brown amber].freeze
   PLACE_KINDS = { "amenity" => "Área del hotel", "service" => "Servicio", "salon" => "Salón" }.freeze
 

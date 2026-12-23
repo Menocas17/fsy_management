@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Durante el evento: el modo sin conexión (la página «Sin conexión», lo que guarda cada teléfono y el service
-# worker), el inicio de consejeros y auxiliares en la semana, y la agenda con «Ahora».
 class DuringEventTest < ActionDispatch::IntegrationTest
   setup do
     @branch = AuxiliarCompany.create!(name: "Auxiliar Alfa")
@@ -13,8 +11,6 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     travel_to Time.zone.local(2027, 1, 12, 21)
     sign_in_as @user
   end
-
-  # ---------- Sin conexión ----------
 
   test "the offline page opens without signing in and carries nobody's data" do
     delete session_path
@@ -75,8 +71,6 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "X-Fsy-Offline"
   end
 
-  # ---------- El inicio en la semana ----------
-
   test "during the week the counselor's three figures speak of tonight, and the charts stay below" do
     get dashboard_path
 
@@ -84,7 +78,7 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     assert_select "a[data-simple-kpi=Conteo][href=?]", company_night_attendance_path(@company, genero: "H", volver: dashboard_path)
     assert_select "[data-simple-kpi=Enfermería]", text: /0.*Enfermería/m
     assert_includes response.body, "Jóvenes por estaca", "las gráficas siguen, después de las cifras"
-    assert_select "[data-now-next] a[data-now-agenda][href=?]", agenda_path, false # sin actividades no hay «Después»
+    assert_select "[data-now-next] a[data-now-agenda][href=?]", agenda_path, false
 
     patch company_night_attendance_path(@company, genero: "H"), params: { marks: { @juan.id => { status: "ausente", absence_reason: "enfermeria" } } }
     InfirmaryVisit.announce(@juan, by: @counselor, reason: "fiebre").start
@@ -157,8 +151,6 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select "[data-today]", false
   end
-
-  # ---------- La agenda ----------
 
   test "the agenda folds its legend and lets the browser mark what is on now" do
     activity = Activity.create!(title: "Devocional", category: :comida, date: "2027-01-12", start_time: "20:30", end_time: "21:30")

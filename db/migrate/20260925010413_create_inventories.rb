@@ -5,7 +5,6 @@ class CreateInventories < ActiveRecord::Migration[8.1]
       t.string :description
       t.string :color, null: false, default: "primary"
       t.string :icon, null: false, default: "package"
-      # Prefijo de los códigos de sus artículos: MAT-0031, MED-0007.
       t.string :code_prefix, null: false
 
       t.timestamps
@@ -19,7 +18,6 @@ class CreateInventories < ActiveRecord::Migration[8.1]
       t.string :code, null: false
       t.string :unit, null: false, default: "u"
       t.integer :minimum, null: false, default: 0
-      # Existencia actual: siempre la suma de los movimientos, que la mantienen al día.
       t.integer :quantity, null: false, default: 0
       t.string :location
       t.text :notes
@@ -32,7 +30,6 @@ class CreateInventories < ActiveRecord::Migration[8.1]
     create_table :inventory_movements, id: :uuid do |t|
       t.references :inventory_item, type: :uuid, null: false, foreign_key: true
       t.references :participant, type: :uuid, null: true, foreign_key: true
-      # Denormalizado: la entrada del historial sobrevive aunque la ficha se borre.
       t.string :participant_name, null: false
       t.integer :delta, null: false
       t.integer :reason, null: false, default: 0

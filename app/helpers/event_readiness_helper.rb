@@ -1,8 +1,3 @@
-# Preparación del evento: los cuatro grupos de revisiones con sus filas, compartidos por el resumen del inicio
-# (dashboards/_event_readiness) y el detalle (/preparacion). Cada fila es una revisión: cuántos faltan, cómo se
-# dice cuando falta y cuando ya está («Todos los jóvenes tienen cuarto»), qué lista abre y, en la computadora, el
-# atajo para resolverla donde lo hay (repartir jóvenes, ordenar cuartos). Lo que quien mira todavía no puede
-# abrir (CompanyReveal) se cuenta igual, pero sin enlace ni nombres de compañías.
 module EventReadinessHelper
   READINESS_ROWS = {
     "sin_compania" => { icon: "building-2", label: "Sin compañía", done_label: "Todos los jóvenes tienen compañía",
@@ -25,8 +20,6 @@ module EventReadinessHelper
                        hint: "Compañías sin consejera mujer asignada." }
   }.freeze
 
-  # readiness: DashboardFacade#event_readiness. with_companies: cargar las compañías incompletas para nombrarlas
-  # (el detalle; el resumen del inicio solo las cuenta).
   def readiness_groups(readiness, with_companies: false)
     jovenes_open = !Current.user.jovenes_hidden?
     missing = readiness[:companies]
@@ -52,7 +45,6 @@ module EventReadinessHelper
     ].each { |group| group[:pending] = group[:rows].count { |row| !row[:done] } }
   end
 
-  # Cuántas revisiones hay y cuántas quedan pendientes, para el contador y la barra de avance.
   def readiness_totals(groups)
     rows = groups.flat_map { |group| group[:rows] }
     { total: rows.size, pending: rows.count { |row| !row[:done] } }
@@ -64,8 +56,6 @@ module EventReadinessHelper
                                       url: (url if count.positive?), action: (action if count.positive?), companies: companies)
     end
 
-    # El atajo para resolverlo, a quien lo puede usar: repartir a los que no tienen compañía (acceso total) y
-    # ordenar los cuartos (quien los administra).
     def readiness_action(key)
       case key
       when "sin_compania" then { label: "Repartir jóvenes", url: company_plan_path(modo: "pendientes"), icon: "shuffle" } if full_company_access?

@@ -2,8 +2,6 @@
 <% content_for :eyebrow, "Seguimiento" %>
 <%
   card = card_classes("p-5 flex flex-col gap-3 h-full")
-  # Una pantalla de puros documentos: generar el de cada tarjeta es la acción de esa tarjeta, así que va en azul
-  # (excepción a «un botón principal por pantalla», pedida a propósito: en gris la página se veía apagada).
   action = button_classes
   secondary = "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-control border border-line bg-surface text-sm font-semibold text-ink-700 hover:bg-muted transition"
   inert = "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-control border border-line text-sm font-semibold text-ink-500 cursor-not-allowed"
@@ -68,7 +66,6 @@
                 <%= icon "printer", class: "w-4 h-4" %>
                 Generar PDF
               <% end %>
-              <%# Un extra con false es un enlace dentro de la app (se abre aquí mismo), no otro PDF. %>
               <% Array(report[:extras]).each do |label, url, pdf = true| %>
                 <%= link_to label, url, class: secondary, **(pdf ? { target: "_blank", rel: "noopener" } : {}) %>
               <% end %>
@@ -128,7 +125,6 @@
             </div>
           </article>
         <% end %>
-        <%# Espera a que exista la carga de ajustes en bloque. %>
         <% [
              { title: "Ajustes de inventario", text: "Subir un archivo con entradas y salidas en bloque, para no ajustar artículo por artículo.", icon: "upload", label: "Subir ajustes" }
            ].each do |report| %>

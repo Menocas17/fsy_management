@@ -1,8 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Las compañías sugeridas en el formulario de un joven sin compañía: con lo que va escrito (fecha de nacimiento,
-// género, barrio) el marco pide las sugerencias (CompanySuggestionsController) y «Elegir» llena la compañía.
-// Si el rol no es joven o ya tiene compañía, el marco se esconde.
 export default class extends Controller {
   static targets = [ "frame", "company" ]
   static values = { url: String }

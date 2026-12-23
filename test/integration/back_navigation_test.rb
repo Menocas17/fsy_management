@@ -1,6 +1,5 @@
 require "test_helper"
 
-# El botón de volver regresa a la página de donde se vino, con su nombre, no a una lista fija.
 class BackNavigationTest < ActionDispatch::IntegrationTest
   setup do
     sign_in_as(users(:one))
@@ -14,7 +13,7 @@ class BackNavigationTest < ActionDispatch::IntegrationTest
 
     get joven_link
     assert_select "a[title='Volver a Compañía 3'][href='#{company_path(@company, volver: companies_path)}']"
-    company_link = css_select("main a[href^='#{company_path(@company)}?volver=']").find { |a| a["title"].nil? && a.text.strip == "Compañía 3" }["href"] # el de la ficha, no el de volver
+    company_link = css_select("main a[href^='#{company_path(@company)}?volver=']").find { |a| a["title"].nil? && a.text.strip == "Compañía 3" }["href"]
 
     get company_link
     back = css_select("a[title='Volver a Juan']").first

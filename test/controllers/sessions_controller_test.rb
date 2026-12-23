@@ -8,6 +8,25 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the sign in page takes the event dates from the configuration" do
+    config = Rails.configuration.x
+    start_on, end_on = config.event_start_on, config.event_end_on
+    config.event_start_on, config.event_end_on = Date.new(2028, 1, 9), Date.new(2028, 1, 14)
+
+    get new_session_path
+    assert_includes response.body, "9 al 14 de enero de 2028"
+    assert_includes response.body, "9 al 14 de enero</p>"
+    assert_not_includes response.body, "11 al 16"
+  ensure
+    config.event_start_on, config.event_end_on = start_on, end_on
+  end
+
+  # Entrar cambia de layout: con Turbo el script del tema corría con el nonce de la página de login y la CSP lo frenaba.
+  test "signing in leaves the login page with a full load" do
+    get new_session_path
+    assert_select "form[action='#{session_url}'][data-turbo='false']"
+  end
+
   test "create with valid credentials" do
     post session_path, params: { email_address: @user.email_address, password: "password" }
 
@@ -65,5 +84,13 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     filtered = filter.filter("email_address" => "a@b.com", "password" => "x", "password_confirmation" => "x", "password_challenge" => "x")
 
     assert filtered.values.all?("[FILTERED]"), filtered.inspect
+  end
+
+  test "a page the service worker saves after signing out does not become where the next sign in lands" do
+    get dashboard_path, headers: { "X-Fsy-Warm" => "1" }
+    assert_response :unauthorized
+
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    assert_redirected_to dashboard_path
   end
 end

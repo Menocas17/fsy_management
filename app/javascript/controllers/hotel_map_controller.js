@@ -1,10 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// El mapa del hotel (room_maps/show). Se mueve cambiando el viewBox del SVG: arrastrar con un dedo o el ratón,
-// pellizcar o la rueda para acercar, doble toque para acercar ahí, y los botones + − y «ver todos». Tocar un
-// cuarto lo marca y carga su detalle en el panel (un turbo-frame; en el teléfono, una hoja que sube); la
-// búsqueda lleva al cuarto de una persona y le pone el punto verde. Lo que va encima de los cuartos (pasillos,
-// referencias, el punto) se mantiene del mismo tamaño en la pantalla al acercar: se escala con 1/zoom.
 const SLOP = 6; // px que se mueve el dedo antes de que un toque sea un arrastre
 const DOUBLE_TAP_MS = 300;
 const MIN_WIDTH = 90; // lo más cerca: 90 unidades del plano a lo ancho
@@ -58,8 +53,6 @@ export default class extends Controller {
     this.viewportTarget.removeEventListener('pointercancel', this.onUp);
   }
 
-  // ── El encuadre ──
-
   get width() {
     return this.viewportTarget.clientWidth || 1;
   }
@@ -72,15 +65,12 @@ export default class extends Controller {
     return this.width / this.view.w;
   }
 
-  // Una caja del plano estirada a la proporción del recuadro, con el mismo centro.
   fitBox([x, y, w, h]) {
     const ratio = this.width / this.height;
     const fitted = w / h < ratio ? { w: h * ratio, h } : { w, h: w / ratio };
     return { x: x + w / 2 - fitted.w / 2, y: y + h / 2 - fitted.h / 2, ...fitted };
   }
 
-  // El plano es apaisado: en un teléfono parado, todos los cuartos a lo ancho quedan diminutos y con franjas
-  // vacías arriba y abajo. Se arranca más cerca, en el centro de los cuartos; «ver todos» sigue mostrándolos enteros.
   startBox() {
     const [x, y, w, h] = this.roomsValue;
     if (this.width >= this.height) return this.fitBox(this.roomsValue);
@@ -89,7 +79,6 @@ export default class extends Controller {
     return this.fitBox([x + (w - width) / 2, y, width, h]);
   }
 
-  // Ni más cerca de MIN_WIDTH ni más lejos que el hotel entero, y sin perder el plano de vista.
   clamp(view) {
     const [fx, fy, fw, fh] = this.fullValue;
     const ratio = this.width / this.height;
@@ -143,7 +132,6 @@ export default class extends Controller {
     this.frameRequest = requestAnimationFrame(step);
   }
 
-  // Acerca o aleja por factor (menos de 1 acerca) dejando quieto el punto (x, y) del plano.
   zoomAt(factor, x, y, animate = false) {
     const { w, h } = this.view;
     const next = { w: w * factor, h: h * factor };
@@ -156,7 +144,6 @@ export default class extends Controller {
     this.render();
   }
 
-  // De un punto de la pantalla al plano.
   toMap(clientX, clientY) {
     const rect = this.viewportTarget.getBoundingClientRect();
     return { x: this.view.x + ((clientX - rect.left) / rect.width) * this.view.w, y: this.view.y + ((clientY - rect.top) / rect.height) * this.view.h };
@@ -168,14 +155,11 @@ export default class extends Controller {
     let w = Math.max(this.width / FOCUS_SCALE, 220);
     if (keepCloser) w = Math.min(w, Math.max(this.view.w, MIN_WIDTH));
     const h = w / (this.width / this.height);
-    // En el teléfono la hoja tapa la parte de abajo del mapa: el cuarto va al centro de lo que queda a la vista.
     const offset = (this.coveredHeight() / 2) * (h / this.height);
-    // En escritorio la tarjeta flota a la izquierda (se abre con cada cuarto enfocado): el cuarto va al centro del resto.
     const side = (this.coveredWidth() / 2) * (w / this.width);
     return { x: x - w / 2 - side, y: y - h / 2 + offset, w, h };
   }
 
-  // Cuánto tapa la tarjeta flotante de escritorio por la izquierda: hasta su borde derecho, con su margen.
   coveredWidth() {
     if (this.sheetCovers) return 0;
 
@@ -184,7 +168,6 @@ export default class extends Controller {
     return Math.min(this.width * 0.5, Math.max(0, right - left + 12));
   }
 
-  // Cuánto del mapa tapa la hoja abierta, contando con dónde va a quedar el mapa después de reveal.
   coveredHeight() {
     if (!this.sheetCovers || !this.panelTarget.hasAttribute('data-open')) return 0;
 
@@ -193,8 +176,6 @@ export default class extends Controller {
     return Math.min(this.height * 0.7, Math.max(0, top + this.height - sheetTop));
   }
 
-  // En el teléfono, al abrir la hoja se sube el mapa hasta la barra superior, para que quede a la vista lo más
-  // posible entre ella y la hoja.
   reveal(behavior = 'smooth') {
     this.revealedTop = null;
     if (!this.sheetCovers || this.fullscreen) return;
@@ -206,10 +187,7 @@ export default class extends Controller {
     this.viewportTarget.scrollIntoView({ behavior: this.reducedMotion ? 'auto' : behavior, block: 'start' });
   }
 
-  // ── Pantalla completa (teléfono), como la cámara de Registro ──
-  // Una capa fija sobre todo (.hotel-map-stage[data-fullscreen]). «Atrás» en Android cierra primero la hoja del
-  // cuarto y después la pantalla completa, con un CloseWatcher: una entrada propia en el historial no sirve,
-  // porque al volver de ella Turbo recargaba la página.
+  // «Atrás» va por CloseWatcher: con una entrada propia en el historial, Turbo recargaba la página al volver.
   expand() {
     this.enterFullscreen();
   }
@@ -279,8 +257,6 @@ export default class extends Controller {
     this.animateTo(this.fitBox([x1 - pad, y1 - pad, x2 - x1 + pad * 2, y2 - y1 + pad * 2]));
   }
 
-  // ── Dedos, ratón y rueda ──
-
   down(event) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (event.target.closest('[data-hotel-map-controls]')) return;
@@ -320,7 +296,6 @@ export default class extends Controller {
     this.pointers.delete(event.pointerId);
     const gesture = this.gesture;
     if (this.pointers.size === 1) {
-      // Queda un dedo después de pellizcar: sigue arrastrando desde donde está, sin saltar.
       const [rest] = this.pointers.values();
       this.gesture = { startX: rest.x, startY: rest.y, dragging: true };
       this.pinchState = null;
@@ -332,7 +307,7 @@ export default class extends Controller {
     this.pinchState = null;
     this.gesture = null;
     if (gesture?.dragging || gesture?.pinched) {
-      // El click que sigue a soltar no es un toque sobre un cuarto.
+      // El click que sigue a soltar un arrastre no es un toque sobre un cuarto.
       this.swallowClick = true;
       setTimeout(() => (this.swallowClick = false), 0);
       return;
@@ -365,7 +340,6 @@ export default class extends Controller {
     const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const unit = this.view.w / this.width;
-    // Primero se mueve con los dedos y después se acerca alrededor de su punto medio.
     this.view = { ...this.view, x: this.view.x - (mid.x - this.pinchState.mid.x) * unit, y: this.view.y - (mid.y - this.pinchState.mid.y) * unit };
     const point = this.toMap(mid.x, mid.y);
     this.zoomAt(this.pinchState.distance / distance, point.x, point.y);
@@ -374,14 +348,12 @@ export default class extends Controller {
 
   wheel(event) {
     event.preventDefault();
-    // Pellizcar en el trackpad llega como rueda con ctrl y pasos chicos.
+    // Pellizcar en el trackpad llega como rueda con ctrlKey.
     const speed = event.ctrlKey ? 0.01 : 0.0015;
     const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
     const point = this.toMap(event.clientX, event.clientY);
     this.zoomAt(Math.exp(delta * speed), point.x, point.y);
   }
-
-  // ── Cuartos, referencias y el panel ──
 
   roomNode(number) {
     return this.svgTarget.querySelector(`[data-room="${CSS.escape(number)}"]`);
@@ -400,8 +372,6 @@ export default class extends Controller {
     this.focusRoom(event.currentTarget.dataset.room, { pin: false });
   }
 
-  // Marca el cuarto, lo trae al centro, carga su detalle y deja la dirección en la barra (?cuarto=) para
-  // recargar o compartir. Con persona, el punto verde y su nombre resaltado en el panel.
   focusRoom(number, { pin = false, persona = '' } = {}) {
     const node = this.roomNode(number);
     if (!node) return false;
@@ -485,8 +455,6 @@ export default class extends Controller {
     if (persona) url.searchParams.set('persona', persona);
     window.history.replaceState(window.history.state, '', url);
   }
-
-  // ── Buscar ──
 
   search() {
     clearTimeout(this.searchTimer);

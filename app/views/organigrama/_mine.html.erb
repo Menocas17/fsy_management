@@ -1,4 +1,4 @@
-<%# Same shell as the general view — floating switch on desktop, inline on mobile — so it never moves or changes style. %>
+<%# locals: () -%>
 <div class="relative md:h-full md:overflow-auto bg-canvas">
   <div class="md:hidden px-4 pt-6"><%= render "organigrama/view_switch" %></div>
   <div class="hidden md:block absolute left-3 top-3 z-10"><%= render "organigrama/view_switch", floating: true %></div>

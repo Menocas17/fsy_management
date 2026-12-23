@@ -2,17 +2,13 @@ class Membership < ApplicationRecord
   belongs_to :associable, polymorphic: true
   belongs_to :participant
 
-  # consejero_asistente: como el auxiliar, de la compañía auxiliar (1 hombre y 1 mujer por rama).
   enum :role, { auxiliar: 0, consejero: 1, participant: 2, consejero_asistente: 3 }
-  # Los que son de la compañía auxiliar (no de una compañía): un hombre y una mujer de cada uno.
   BRANCH_ROLES = %w[auxiliar consejero_asistente].freeze
 
   before_validation :derive_from_participant
   validate :within_staffing_limit
   validate :gender_slot_free, :counselor_in_one_company
 
-  # El otro lado de Participant#sync_counselor_membership: asignar o quitar al consejero desde la compañía
-  # también cambia la «Compañía» de su ficha. update_all para no volver a disparar la sincronización.
   after_create_commit :place_counselor, if: :counselor_of_company?
   after_destroy_commit :unplace_counselor, if: :counselor_of_company?
 
@@ -25,7 +21,6 @@ class Membership < ApplicationRecord
       Participant.where(id: participant_id).update_all(company_id: associable_id)
     end
 
-    # Solo si sigue siendo consejero de esta compañía: si lo movieron o cambió de rol, su ficha ya dice dónde está.
     def unplace_counselor
       Participant.where(id: participant_id, rol: :consejero, company_id: associable_id).update_all(company_id: nil)
     end
@@ -43,8 +38,7 @@ class Membership < ApplicationRecord
       end
     end
 
-    # La base admite un hombre y una mujer por rol (índice único): sin esto, el segundo del mismo género pasaba el
-    # cupo de 2 y explotaba al guardar (error 500).
+    # El índice único de la base lo exige; sin esta validación el segundo del mismo género daba un 500.
     def gender_slot_free
       return if participant? || associable.nil? || gender.nil? || !formula_applies? || staffing_limit.infinite?
 
@@ -52,7 +46,6 @@ class Membership < ApplicationRecord
       errors.add(:base, "Ya hay #{role_name} #{gender == Participant.genders["M"] ? "mujer" : "hombre"} en esta compañía.") if taken.exists?
     end
 
-    # Un consejero es de una sola compañía (su ficha guarda una): nunca queda sentado en dos.
     def counselor_in_one_company
       return unless counselor_of_company? && participant_id
 

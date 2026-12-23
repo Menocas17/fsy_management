@@ -1,8 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Estaca y barrio en la ficha: cada estaca ofrece solo sus barrios. «Otra» (una estaca que no participa,
-// escrita a mano) es solo para el staff: con ella se esconde el barrio de la lista y aparecen los dos campos
-// de texto. Lo escondido va deshabilitado para que no viaje en el formulario.
 export default class extends Controller {
   static targets = [ "role", "stake", "ward", "wardField", "other", "otherOption" ]
   static values = { wards: Object, other: String }

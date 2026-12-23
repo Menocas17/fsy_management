@@ -1,5 +1,3 @@
-# Que alguien del staff estuvo en una capacitación. Una fila por persona y capacitación:
-# escanear dos veces avisa que ya estaba en vez de duplicar.
 class TrainingAttendance < ApplicationRecord
   belongs_to :training
   belongs_to :participant
@@ -14,7 +12,6 @@ class TrainingAttendance < ApplicationRecord
 
   scope :recent, -> { order(recorded_at: :desc, created_at: :desc) }
 
-  # Reenviar la cola al recuperar señal no crea otra asistencia.
   def self.register(training:, participant:, recorded_by:, recorded_at: nil, source: :qr, client_token: nil)
     existing = find_by(training: training, participant: participant)
     existing ||= find_by(client_token: client_token) if client_token.present?
@@ -24,7 +21,6 @@ class TrainingAttendance < ApplicationRecord
                          recorded_at: recorded_at || Time.current, source: source, client_token: client_token)
     [ attendance, :registered ]
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-    # Dos dispositivos marcando a la vez: gana el primero y el otro ve "ya estaba".
     [ find_by(training: training, participant: participant), :already ]
   end
 

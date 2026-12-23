@@ -1,10 +1,4 @@
-<%#
-  Preparación del evento en el inicio: solo el resumen, del alto de «Próximas fechas». Un mosaico por grupo dice
-  si queda algo y qué (en la computadora, la cifra de su primer pendiente; en el teléfono, cuántos pendientes
-  tiene, para que los cuatro quepan en dos filas cortas); el detalle, con la lista de cada uno, está en
-  /preparacion (EventReadinessController). Sin nada pendiente queda una sola línea, «Todo listo para el FSY».
-  Solo la coordinación del evento (can_view_event_readiness?). readiness: DashboardFacade#event_readiness.
-%>
+<%# locals: (readiness:) -%>
 <%
   groups = readiness_groups(readiness)
   totals = readiness_totals(groups)
@@ -26,7 +20,6 @@
 <% else %>
   <section class="<%= card_classes("p-5 md:p-6") %>" data-event-readiness data-readiness-total="<%= totals[:pending] %>">
     <%= section_heading "Preparación del evento", "list-checks", tone: :amber do %>
-      <%# En el teléfono no cabe junto al título: ahí lo dicen los mosaicos, que también abren el detalle. %>
       <%= link_to "#{totals[:pending]} por resolver ›", event_readiness_path, data: { readiness_detail: true },
             class: "max-md:hidden shrink-0 text-label font-bold text-primary-600 dark:text-primary-300 hover:underline" %>
     <% end %>

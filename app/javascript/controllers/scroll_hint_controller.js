@@ -1,9 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Avisa que una lista que se desliza por dentro (la hoja «Más») sigue más abajo: un degradado sobre el borde
-// inferior y una pastilla «Desliza para ver más». Sin ese aviso, los íconos cortados a la mitad parecían un
-// menú roto. Se apaga al llegar al final o si todo cabe; tocar la pastilla baja la lista.
-// ResizeObserver mide también cuando el <dialog> se abre (antes la lista mide cero).
+// ResizeObserver mide también cuando el <dialog> se abre: antes de abrirse la lista mide cero.
 export default class extends Controller {
   static targets = ['scroller', 'hint'];
 

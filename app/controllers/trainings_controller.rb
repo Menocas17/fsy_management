@@ -1,15 +1,11 @@
-# El resumen de capacitaciones, dentro de la agenda. Lo ve cualquiera del staff; crearlas, cambiarlas o
-# borrarlas es de quien edita la agenda, y marcar a mano, del mismo comité que registra llegadas.
 class TrainingsController < ApplicationController
   before_action :require_agenda_manager!, except: %i[index show]
-  # La lista del staff dice de qué compañía es cada consejero: con las compañías cerradas, el consejero no la abre.
   before_action :require_counselor_company_revealed!, only: %i[index show]
   before_action :set_training, only: %i[show edit update destroy]
 
   def index
     @trainings = Training.chronological.to_a
     @staff = Participant.staff.includes(:company, :logistics_area).order(:first_name, :last_name)
-    # Una sola consulta para toda la tabla: quién asistió a qué.
     @attended = TrainingAttendance.pluck(:training_id, :participant_id).group_by(&:first)
                                   .transform_values { |pairs| pairs.map(&:last).to_set }
     @by_role = (@trainings.select(&:past?).last || @trainings.first)&.role_breakdown || {}
@@ -59,14 +55,12 @@ class TrainingsController < ApplicationController
       @training = Training.find(params[:id])
     end
 
-    # El escaneo no va aquí: el registro activo se elige desde Configuración (ScanWindow).
     def training_params
       params.expect(training: [ :name, :held_on, :location, :notes ])
     end
 
     NUMERALS = %w[Primera Segunda Tercera Cuarta Quinta Sexta Séptima Octava Novena Décima].freeze
 
-    # «Cuarta capacitación» si ya hay tres: casi siempre es el nombre que se iba a escribir.
     def suggested_name
       "#{NUMERALS[Training.count] || "Nueva"} capacitación"
     end

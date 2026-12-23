@@ -1,6 +1,5 @@
 require "test_helper"
 
-# Pequeños cierres: respuestas que antes eran un error 500 o un registro silencioso.
 class HardeningTest < ActionDispatch::IntegrationTest
   setup do
     @admin = User.create!(email_address: "raiz@fsy.com", password: "Administrador1!", superadmin: true)
@@ -77,8 +76,6 @@ class HardeningTest < ActionDispatch::IntegrationTest
   end
 
   private
-    # En las pruebas la caché no guarda nada (null_store) y rate_limit se quedó con ella al cargar la clase: se
-    # le presta un contador de verdad mientras dura el bloque.
     def with_memory_cache
       counts = Hash.new(0)
       store = SessionsController.cache_store

@@ -3,7 +3,6 @@ module Auditable
 
   private
     def record_audit!(category:, action:, target:, summary:)
-      # En «Ver como» lo hizo quien lo usaba, no la persona cuya vista estaba usando.
       actor = Current.real_user&.participant
       actor_name = actor&.full_name || "Administrador del sistema"
       actor_name += " (viendo como #{Current.user.full_name})" if Current.viewing_as?
@@ -20,17 +19,13 @@ module Auditable
       )
     end
 
-    # Una carga masiva no apunta a un solo registro: la entrada queda sin objetivo.
     def target_name_for(target)
       return nil if target.nil?
 
       target.respond_to?(:full_name) ? target.full_name : target.name
     end
 
-    # Solo lo que de verdad cambió. Un formulario guardado sin tocar manda "" donde había nil, y en las
-    # columnas jsonb agrega llaves vacías: Rails lo ve como cambio y el historial decía «Actualizó contacto
-    # y notas» sin que nadie cambiara nada. Un valor de labels puede ser un Hash para una columna jsonb
-    # (llave → etiqueta), y entonces nombra lo que cambió adentro («teléfono», «alergias»).
+    # Un formulario guardado sin tocar manda "" donde había nil y llaves vacías en jsonb: no cuenta como cambio.
     def changed_field_labels(record, labels)
       labels.flat_map { |column, label|
         before, after = record.saved_changes[column]

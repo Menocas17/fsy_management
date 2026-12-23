@@ -26,20 +26,16 @@ class InventoryMovementsController < ApplicationController
       @item = InventoryItem.includes(:inventory).find_by!(code: params[:inventory_item_id])
     end
 
-    # El motivo por defecto también depende del signo: sumando nada se entrega a las compañías.
     def reason_param(sign)
       allowed = InventoryMovement.reasons_for(sign.positive? ? :in : :out)
       allowed.key?(params[:reason].to_s) ? params[:reason] : allowed.keys.first
     end
 
-    # Se vuelve a donde se hizo el ajuste: la tabla del inventario o la ficha del artículo.
     def redirect_back_with(alert, notice: nil)
       redirect_to return_path, alert: alert, notice: notice
     end
 
-    # Sin el «abrí el cuadro» de la URL: si no, al volver del escaneo el diálogo reaparece encima del
-    # resultado, con la cantidad en 1 y tapando el aviso, y parece que el ajuste no se guardó.
-    # A cambio se marca que el ajuste vino de un escaneo, para ofrecer seguir con la siguiente caja.
+    # Sin el parámetro que abre el cuadro: si no, el diálogo reaparece tapando el resultado del escaneo.
     def return_path
       referer = request.referer
       return inventory_item_path(@item, chained_params) if referer.blank?
@@ -51,7 +47,6 @@ class InventoryMovementsController < ApplicationController
       inventory_item_path(@item, chained_params)
     end
 
-    # `escaneado` solo enciende el botón de seguir escaneando; el origen del movimiento ya quedó guardado.
     def chained_params
       scanned? ? { escaneado: 1 } : {}
     end

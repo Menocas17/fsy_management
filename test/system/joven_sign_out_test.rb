@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# El joven sale desde «Más» (teléfono) o el menú lateral (computadora), y lo confirma antes: un toque de más
-# no lo saca de la app.
 class JovenSignOutTest < ApplicationSystemTestCase
   setup do
     @joven = User.create!(email_address: "juan@fsy.com", password: "Joven1234!", participant: participants(:juan))

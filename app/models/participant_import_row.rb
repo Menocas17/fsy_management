@@ -1,8 +1,3 @@
-# Una persona del archivo de una carga masiva. Las limpias entran directo (imported). Las que traen un
-# problema o un aviso quedan en espera (pending), fuera de la base: se corrigen, y entran solo cuando
-# alguien las aprueba (approved), o se descartan (discarded). Las reglas viven en ImportRowEvaluator.
-# En la carga de compañías con jóvenes (CompanyRosterImporter), quien ya estaba en el sistema no entra de
-# nuevo: se le pone su compañía (assigned), directo o desde el informe («Es esta persona»).
 class ParticipantImportRow < ApplicationRecord
   belongs_to :participant_import
   belongs_to :participant, optional: true
@@ -12,8 +7,6 @@ class ParticipantImportRow < ApplicationRecord
   STATUS_LABELS = { "imported" => "Entró", "pending" => "Por resolver", "approved" => "Aprobada", "discarded" => "Descartada",
                     "assigned" => "Ya estaba" }.freeze
 
-  # Los campos que se pueden corregir a mano, con su etiqueta: los mismos que reconoce la carga. La
-  # información emocional no: es privada, y quien carga el archivo no siempre puede leerla.
   EDITABLE = {
     first_name: "Nombres", last_name: "Apellidos", preferred_name: "Nombre que se prefiere",
     birth_date: "Fecha de nacimiento", date_of_inscription: "Fecha de inscripción", registration_status: "Estado de inscripción", age: "Edad", gender: "Sexo", stake: "Estaca / Distrito", ward: "Barrio / Rama",
@@ -43,18 +36,15 @@ class ParticipantImportRow < ApplicationRecord
     STATUS_LABELS.fetch(status, status)
   end
 
-  # Las fichas con las que choca, para abrirlas y comparar.
   def matches
     ids = issues.filter_map { |issue| issue["match_id"] }.uniq
     Participant.where(id: ids).index_by(&:id)
   end
 
-  # Vuelve a revisar la fila con sus datos actuales (tras editarla, o porque la base cambió).
   def reevaluate!
     update!(issues: evaluator.evaluate.issues)
   end
 
-  # Entra a la base si ya no tiene nada que la bloquee. by: quien aprueba (nombre para el informe).
   def approve!(by_name)
     evaluation = evaluator
     participant = evaluation.apply!
@@ -67,14 +57,11 @@ class ParticipantImportRow < ApplicationRecord
             resolved_by_name: by_name, resolved_at: Time.current)
   end
 
-  # La compañía que dice la fila (ya corregida, si la corrigieron).
   def company
     number = values["company_number"].to_s[/\d+/]
     Company.find_by(number: number.to_i) if number
   end
 
-  # La fila es un joven que ya estaba en el sistema: no entra otra ficha, se le pone la compañía de la fila.
-  # Falso (con el motivo en errors) si no es un joven o la compañía no existe.
   def assign_to!(participant, by_name)
     target = company
     errors.add(:base, "#{participant.full_name} no es un joven") unless participant.joven?

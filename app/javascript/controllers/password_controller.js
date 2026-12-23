@@ -1,6 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Los mismos requisitos que valida User#password_complexity, para verlos mientras se escribe.
 const RULES = {
   length: (value) => value.length >= 8,
   uppercase: (value) => /[A-Z]/.test(value),

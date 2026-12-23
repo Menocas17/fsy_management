@@ -19,8 +19,6 @@ class AgendaOnPhoneTest < ApplicationSystemTestCase
     end
   end
 
-  # El detalle llega en un frame perezoso: Editar tiene que abrir la página de edición entera, no buscarla
-  # dentro del frame (salía «Content missing»).
   test "editing an activity from its detail on the phone opens the edit page" do
     day = Rails.configuration.x.event_start_on + 1
     activity = Activity.create!(title: "Servicio comunitario", category: :actividad, location: "La Rotonda",

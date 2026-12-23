@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Simplificar flujos: el aviso médico solo para lo crítico, la cuenta regresiva hasta el día del staff con un solo
-# cálculo, y «Más» en grupos.
 class SimplifyFlowsTest < ActionDispatch::IntegrationTest
   setup do
     @director = Participant.create!(first_name: "Dir", last_name: "Prueba", age: 40, stake: "bello_horizonte", ward: "la_rotonda",
@@ -64,9 +62,9 @@ class SimplifyFlowsTest < ActionDispatch::IntegrationTest
     CompanyReveal.close!
     CompanyReveal.close_to_jovenes!
     get settings_path
-    assert_equal %w[companias jovenes arrival finalizar], css_select("[data-opening-step]").map { |step| step["data-opening-step"] }
+    assert_equal %w[companias jovenes staff_arrival arrival finalizar], css_select("[data-opening-step]").map { |step| step["data-opening-step"] }
     assert_select "[data-opening-step=companias][data-opening-state=siguiente]", text: /Siguiente/
-    assert_select "[data-opening-progress='0']", text: "0 de 4"
+    assert_select "[data-opening-progress='0']", text: "0 de 5"
 
     patch company_reveal_settings_path, params: { abrir: "1" }
     assert_redirected_to settings_path(anchor: "settings-opening")

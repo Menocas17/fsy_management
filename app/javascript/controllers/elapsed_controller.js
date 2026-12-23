@@ -1,7 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Cuánto lleva un joven en enfermería («12 min», «2 h 15»). El servidor pinta el primer valor
-// (InfirmaryHelper#infirmary_elapsed, con la misma forma) y aquí se repite cada minuto.
 export default class extends Controller {
   static values = { since: String };
 

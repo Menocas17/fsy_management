@@ -1,9 +1,3 @@
-# Subir las compañías desde un Excel, en la misma pantalla de la carga masiva. Dos archivos posibles:
-#   - Solo compañías (CompanyImporter): Número, Compañía auxiliar y Comedor, una fila por compañía.
-#   - Las compañías con sus jóvenes (CompanyRosterImporter): el archivo de la Iglesia con la compañía de cada
-#     joven. Crea las compañías que falten, hace entrar a quien no estaba y le pone su compañía a todos;
-#     deja un informe como la carga de jóvenes.
-# Se distinguen solos: si el archivo trae nombre y apellido, es el de jóvenes.
 class CompanyImportsController < ApplicationController
   before_action :require_staffing_import!
 

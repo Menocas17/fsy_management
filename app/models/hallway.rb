@@ -1,6 +1,3 @@
-# Un pasillo del hotel con sus cuartos en el orden en que se recorren (el primero y el último son sus
-# extremos). El ordenamiento de cuartos (RoomPlanner) llena los pasillos en orden: primero los de mujeres,
-# después los de hombres; gender lo fija a mano, y sin él lo decide el ordenamiento.
 class Hallway < ApplicationRecord
   has_many :rooms, -> { order(:position, :number) }, dependent: :destroy, inverse_of: :hallway
   accepts_nested_attributes_for :rooms, allow_destroy: true
@@ -8,13 +5,10 @@ class Hallway < ApplicationRecord
   enum :gender, { M: 0, H: 1 }, prefix: :for
 
   GENDER_LABELS = { "M" => "Mujeres", "H" => "Hombres" }.freeze
-  # Con tantos cuartos o más, un pasillo se crea largo: lleva un cuarto de consejeros en cada extremo.
   LONG_FROM = 12
-  # Lo más que se crea de una vez desde el formulario («17-32, 40»).
   MAX_NEW_ROOMS = 120
   LAYOUT_FILE = Rails.root.join("config/hotel_las_mercedes.yml")
 
-  # Los cuartos que se agregan desde el formulario del pasillo, escritos como «17-32, 40» o «017-032».
   attr_accessor :new_rooms, :new_rooms_capacity
 
   validates :name, presence: true, length: { maximum: 30 }, uniqueness: { case_sensitive: false }
@@ -25,7 +19,6 @@ class Hallway < ApplicationRecord
 
   scope :ordered, -> { order(:position, :name) }
 
-  # «17-32, 40» → ["17", …, "32", "40"]. Un rango conserva los ceros de su primer número: «017-032» → «017»…
   def self.parse_numbers(text)
     text.to_s.split(/[,;\s]+/).compact_blank.flat_map do |token|
       if (match = token.match(/\A(\d+)-(\d+)\z/))
@@ -37,8 +30,6 @@ class Hallway < ApplicationRecord
     end
   end
 
-  # Carga los pasillos del hotel del evento (config/hotel_las_mercedes.yml). Solo cuando no hay ninguno: no
-  # pisa lo que ya se configuró a mano.
   def self.load_layout!
     return 0 if exists?
 

@@ -1,9 +1,5 @@
 # frozen_string_literal: true
 
-# Los colores de las piezas comunes, en un solo lugar (DESIGN.md, «regla de color»). TINT es el fondo al 15 %
-# con el texto en su tinta (encabezados, categorías, chips); SOLID es el relleno con ícono blanco, solo para
-# las cifras clave y lo seleccionado. El ámbar va al 20 %: al 15 % casi no se distingue del lienzo.
-# Las clases van escritas enteras para que Tailwind las encuentre.
 module Tones
   TINT = {
     primary: "bg-primary-100 text-primary-700 dark:bg-primary-700/30 dark:text-primary-100",

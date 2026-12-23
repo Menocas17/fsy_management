@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Entrar a una ficha desde una lista filtrada y volver (con el «Volver» de la ficha o con el del navegador)
-# deja la lista como estaba, también en el teléfono, donde las tarjetas volvían a la lista sin filtros.
 class ParticipantFiltersReturnTest < ApplicationSystemTestCase
   setup { sign_in_as users(:one) }
 

@@ -1,9 +1,6 @@
-# Cada entrada o salida del inventario. No se editan ni se borran: un error se corrige con el
-# movimiento contrario, y así la existencia y el historial nunca se contradicen.
 class InventoryMovement < ApplicationRecord
   belongs_to :inventory_item
   belongs_to :participant, optional: true
-  # La salida de un medicamento dado en enfermería: la nota de la ficha clínica que lo registró.
   belongs_to :infirmary_note, optional: true
 
   enum :reason, { entrega: 0, compra: 1, devolucion: 2, perdida: 3, conteo: 4, inicial: 5, enfermeria: 6 }
@@ -15,16 +12,12 @@ class InventoryMovement < ApplicationRecord
     "enfermeria" => "Dado en enfermería"
   }.freeze
 
-  # Hay motivos que solo tienen sentido en un sentido: nada «se entrega a las compañías» sumando,
-  # ni «se compra» restando. El conteo físico sirve para los dos, que para eso se cuenta.
   REASON_DIRECTIONS = {
     "compra" => :in, "devolucion" => :in, "inicial" => :in,
     "entrega" => :out, "perdida" => :out, "enfermeria" => :out,
     "conteo" => :both
   }.freeze
 
-  # Los que se ofrecen al ajustar; «inicial» no, porque lo pone sola la creación del artículo, ni «enfermería»,
-  # que lo pone la ficha clínica al anotar un medicamento.
   def self.reasons_for(direction)
     REASON_LABELS.except("inicial", "enfermeria").select { |reason, _| [ direction.to_s, "both" ].include?(REASON_DIRECTIONS[reason].to_s) }
   end
@@ -34,8 +27,7 @@ class InventoryMovement < ApplicationRecord
   validate :reason_matches_direction
 
   before_validation :stamp_participant_name
-  # Dos salidas a la vez leían la misma existencia y las dos pasaban: el artículo se bloquea (y se relee) dentro
-  # de la transacción del guardado, antes de revisar que no quede en negativo.
+  # El artículo se bloquea y relee dentro de la transacción: dos salidas a la vez dejaban la existencia en negativo.
   before_validation :lock_item, on: :create
   after_create :update_item_quantity
 

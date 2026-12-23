@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <section class="<%= card_classes("p-6 2xl:order-2") %>">
   <%= section_heading "Contacto", "phone", tone: :blue %>
   <div class="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6">
@@ -6,9 +7,6 @@
     <div class="border-t border-line-soft pt-3 sm:border-t-0 sm:pt-0" data-contact-email><%= info_row "Correo", "mail", participant.email_address.presence || account&.email_address %></div>
   </div>
 
-  <%# Quien administra cuentas ve aquí si la persona ya entró a la app (y con qué correo, si no es el de la
-      ficha), y desde aquí la crea o le restablece la contraseña. Franja a todo lo ancho: el botón nunca se sale
-      de la tarjeta ni estira la columna del correo; si no cabe al lado del estado, baja a su propia fila. %>
   <% if can_manage_accounts? %>
     <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 p-3.5 rounded-control bg-sunken" data-contact-account data-controller="dialog">
       <div class="flex items-start gap-3 min-w-0 flex-1 basis-56">
@@ -52,7 +50,6 @@
       <% number = participant.public_send("emergency_contact_#{n}number") %>
       <% email = participant.public_send("emergency_contact_#{n}email") %>
       <% filled = [ number, email, participant.public_send("emergency_contact_#{n}name"), participant.public_send("emergency_contact_#{n}relation") ].any?(&:present?) %>
-      <%# Sin ningún dato, una sola línea: cuatro filas de «—» alargaban la ficha sin decir nada. %>
       <h3 class="<%= "mb-3" if filled %> text-meta font-bold tracking-[.07em] uppercase text-cat-amber-ink"><%= title %></h3>
       <% unless filled %>
         <p class="mt-1.5 text-body text-ink-500" data-emergency-empty>Sin registrar.</p>

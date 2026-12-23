@@ -1,4 +1,3 @@
-# Marcar o corregir una asistencia a mano, para quien llegó sin gafete o se escaneó por error.
 class TrainingAttendancesController < ApplicationController
   before_action :require_checkin_access!
   before_action :set_training
@@ -21,8 +20,6 @@ class TrainingAttendancesController < ApplicationController
   end
 
   private
-    # Desde la ficha de la capacitación se repinta solo el bloque de cifras y listas: se marcan
-    # decenas seguidas y recargar la página devolvía la lista al principio cada vez.
     def respond_with_roster(participant, notice)
       respond_to do |format|
         format.turbo_stream do

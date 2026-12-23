@@ -1,8 +1,4 @@
-<%# Lo que va encima de los cuartos a tamaño fijo en la pantalla (hotel_map_controller los escala al acercar):
-    el nombre de cada pasillo en una píldora, las referencias del hotel con su nombre y las zonas de emergencia.
-    Cada uno se dibuja alrededor de 0,0 y data-x/data-y dicen dónde va. De lejos solo se ven las referencias
-    principales (data-key); al acercar, todas con su nombre (.hotel-map en
-    application.css). Cacheado con la versión del plano. %>
+<%# locals: (map:) -%>
 <g class="hotel-map-markers">
   <% map.hallways.each do |name, (x, y)| %>
     <g class="hotel-map-hallway" data-marker data-x="<%= x %>" data-y="<%= y %>" transform="translate(<%= x %> <%= y %>)"

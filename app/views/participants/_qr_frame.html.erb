@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <%= turbo_frame_tag dom_id(participant, :qr) do %>
   <%= render "participants/qr_card", participant: participant %>
 <% end %>

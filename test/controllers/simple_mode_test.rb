@@ -21,7 +21,6 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     end
     assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Manuales", "Videos", "Cuartos", "Mapa del hotel" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
-    # Sin menú lateral en el teléfono: la barra lo reemplaza, y el cajón ni se dibuja.
     assert_select "button[aria-label='Abrir menú']", false
     assert_select "#mobile-menu", false
     assert_select "[data-controller~='mobile-menu']", false
@@ -121,19 +120,14 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
       assert_select "a[data-bottom-nav-item='Mi compañía'][href='#{my_company_path}']"
       assert_select "button[data-bottom-nav-item='Mi QR']"
     end
-    # Los avisos los trae la campanita: «Más» no los repite, y al pie está Cerrar sesión.
     assert_equal [ "Mi perfil", "Manuales", "Videos", "Configuración" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
-    # Y lo confirma antes: un toque de más no lo saca de la app.
     assert_select "dialog[data-dialog-name='mas'] form[action='#{session_path}'][data-turbo-confirm='¿Cerrar sesión?'] button[data-more-sign-out]", text: /Cerrar sesión/
-    # Su inicio: su compañía, no el último aviso, ni las cifras de un rol ni las gráficas del evento.
     assert_select "[data-joven-home] [data-joven-company][href='#{my_company_path}']", text: /Compañía 7/
     assert_select "[data-joven-latest-alert]", false
     assert_select "[data-simple-kpis]", false
-    # Sin menú de cuenta: la foto lleva a su perfil, junto a la campanita.
     assert_select "button[aria-label='Menú de cuenta']", false
     assert_select "header a[data-profile-link][href='#{myprofile_participants_path}']"
-    # En la computadora lo del menú de cuenta pasa al menú lateral, con Cerrar sesión al pie.
     assert_select "aside" do
       assert_select "a[href='#{myprofile_participants_path}']", text: /Mi perfil/
       assert_select "a[href='#{changelog_path}']", false

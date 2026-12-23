@@ -1,15 +1,5 @@
 require "roo"
 
-# Deja la base como si el evento ya estuviera armado, con las personas de los archivos de prueba
-# (docs/cargas_de_prueba): primero hace lo mismo que `datos:reiniciar` (EventReset) y luego crea las 25
-# compañías en sus 5 compañías auxiliares, la dirección, la logística en sus áreas, los 50 consejeros en su
-# compañía y los 512 jóvenes repartidos en las compañías y en sus cuartos. Después llena los demás módulos
-# (EventSeed::Operations): agenda, inventarios, capacitaciones, finanzas y asignaciones. Lo corre
-# `bin/rails datos:sembrar`.
-#
-# No crea superadmins, cuentas ni áreas de logística: los superadmins se quedan (sin ficha) y la logística
-# entra en las áreas que ya existen, buscadas por nombre como en la carga masiva (Finanzas, Registro,
-# Alimentación, Enfermería). Quien trae un área que no existe queda sin área.
 class EventSeed
   FILES = Rails.root.join("docs/cargas_de_prueba")
   COMPANIES_FILE = FILES.join("1_companias.xlsx")
@@ -20,7 +10,6 @@ class EventSeed
   DINING_HALLS = { "salon nicaragua" => "salon_nicaragua", "salon las americas" => "salon_las_americas" }.freeze
   ROOM_SIZE = 5
 
-  # Las áreas que nombran los archivos y no existen: sin ellas, esa logística queda sin área (y sin sus permisos).
   def self.missing_areas
     wanted = ParticipantImporter.new(LEADERSHIP_FILE.to_s).rows.filter_map { |_, values| values[:logistics_area] }.uniq
     existing = LogisticsArea.pluck(:name).map { |name| ImportRowEvaluator.normalize(name) }
@@ -60,7 +49,6 @@ class EventSeed
       end.index_by(&:number)
     end
 
-    # Dirección, coordinación, dirección de logística, auxiliares y logística: el rol lo dice la columna Rol.
     def create_leadership
       people = rows(LEADERSHIP_FILE).map { |values| [ build(values), values ] }
       people.each { |participant, _| participant.save! }
@@ -78,7 +66,6 @@ class EventSeed
       log "✔ Logística: #{Participant.logistica.count} personas, #{Participant.logistica.where.not(logistics_area_id: nil).count} con su área"
     end
 
-    # La «Compañía» de la ficha del consejero crea su lugar en el personal de la compañía (sync_counselor_membership).
     def create_counselors(companies)
       counselors = rows(COUNSELORS_FILE).map do |values|
         participant = build(values.merge(rol: "consejero"))
@@ -89,10 +76,6 @@ class EventSeed
       counselors.select(&:company_id).group_by(&:company_id)
     end
 
-    # Cada compañía recibe chicos y chicas de todas las estacas y edades: por género, ordenados por estaca, barrio
-    # y edad, se reparten como cartas entre las compañías. Las chicas empiezan donde terminaron los chicos, así
-    # las compañías quedan parejas (20 o 21). Luego, por compañía y género, cuartos de hasta cinco, parejos; cada
-    # consejero duerme en el primero de su género.
     def create_jovenes(companies, counselors)
       jovenes = rows(JOVENES_FILE).map { |values| build(values.merge(rol: "joven")) }
       list = companies.values.sort_by(&:number)

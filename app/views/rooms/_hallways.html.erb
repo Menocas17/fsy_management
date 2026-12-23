@@ -1,5 +1,4 @@
-<%# Los pasillos del hotel con sus cuartos en orden (RoomsHelper#room_tiles_*). En el tablero cada cuarto abre su
-    página; en la propuesta del ordenamiento (link_rooms: false) solo se mira, con las compañías de cada cuarto. %>
+<%# locals: (hallways:, tiles:, link_rooms:) -%>
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-5" data-hallways>
   <% hallways.each do |hallway| %>
     <% hall_tiles = hallway.rooms.map { |room| tiles.fetch(room.id) } %>

@@ -1,11 +1,5 @@
-# Redibuja el fondo del plano del hotel (las capas de config/hotel_las_mercedes_map.json) con formas limpias, leídas
-# del PDF «Mapa Hotel LasMercedes» (una imagen, sin vectores): rectángulos para los edificios, arcos exactos para los
-# andenes y rectas para lo demás. El hotel está trazado en círculos concéntricos —los tres arcos de las alas A, los
-# pasillos de B y C2 y las líneas entre columnas de cuartos comparten CENTER—, así que los arcos se miden una vez
-# (radio y dónde empiezan y terminan) en vez de copiar el contorno pixel a pixel.
-#
-# Las medidas están en píxeles de la página del PDF a 2000 px de ancho (pdftoppm -r 150); PLAN las pasa a las
-# unidades del plano, las mismas de los cuartos. Los cuartos, bloques, referencias y pasillos del JSON no se tocan.
+# Redibuja las capas de config/hotel_las_mercedes_map.json desde medidas del PDF (una imagen): rectángulos, arcos
+# alrededor de CENTER y rectas. Las medidas son píxeles de la página a 2000 px de ancho (pdftoppm -r 150).
 #
 #   bundle exec ruby script/hotel_map_layers.rb            # escribe las capas en el JSON
 #   bundle exec ruby script/hotel_map_layers.rb --image    # además, devuelve un SVG en coordenadas de la imagen,
@@ -54,7 +48,6 @@ def ellipse(x, y, rx, ry)
   "M#{num(cx - a)} #{num(cy)}A#{num(a)} #{num(b)} 0 1 0 #{num(cx + a)} #{num(cy)}A#{num(a)} #{num(b)} 0 1 0 #{num(cx - a)} #{num(cy)}Z"
 end
 
-# El punto de la mitad de arriba del círculo de radio r que cae en x.
 def on_ring(radius, x) = [ x, CENTER[1] - Math.sqrt(radius**2 - (x - CENTER[0])**2) ]
 
 def polar(radius, degrees)
@@ -62,7 +55,6 @@ def polar(radius, degrees)
   [ CENTER[0] + radius * Math.cos(angle), CENTER[1] + radius * Math.sin(angle) ]
 end
 
-# Un andén en arco sobre el círculo de radio r, de la x de la izquierda a la de la derecha.
 def ring(radius, from_x, to_x)
   r = num(len(radius))
   "M#{pt(*on_ring(radius, from_x))}A#{r} #{r} 0 0 1 #{pt(*on_ring(radius, to_x))}"
@@ -70,8 +62,7 @@ end
 
 def spoke(degrees, from_r, to_r) = line(polar(from_r, degrees), polar(to_r, degrees))
 
-# Un rectángulo girado: dos lados paralelos a la recta a→b, de la distancia t0 a t1 sobre ella y de o0 a o1
-# hacia su izquierda (en pantalla, con y hacia abajo).
+# Un rectángulo girado: lados paralelos a a→b, de t0 a t1 sobre ella y de o0 a o1 hacia su izquierda (y hacia abajo).
 def along(a, b, t0, t1, o0, o1)
   dx, dy = b[0] - a[0], b[1] - a[1]
   length = Math.hypot(dx, dy)
@@ -84,24 +75,20 @@ end
 C3 = [ [ 567, 432 ], [ 685, 356 ] ].freeze
 
 layers = {
-  # Jardines: la franja de arriba, que baja por la derecha.
   "garden" => [
     "M#{pt(172, 15)}L#{pt(1376, 15)}L#{pt(1376, 734)}L#{pt(1312, 734)}L#{pt(1312, 265)}" \
     "C#{pt(1240, 215)} #{pt(1120, 175)} #{pt(1040, 161)}L#{pt(1027, 100)}L#{pt(514, 100)}L#{pt(482, 130)}L#{pt(172, 130)}Z"
   ],
-  # Canchas y las terrazas de las piscinas.
   "deck" => [
     rect(258, 15, 402, 73),
     rect(235, 160, 305, 265),
     poly([ 388, 458 ], [ 484, 458 ], [ 550, 511 ], [ 536, 622 ], [ 388, 622 ]),
     circle(706, 332, 40)
   ],
-  # El agua.
   "water" => [
     poly([ 427, 528 ], [ 490, 502 ], [ 520, 536 ], [ 504, 558 ], [ 488, 546 ], [ 436, 568 ]),
     ellipse(706, 333, 23, 14)
   ],
-  # Las zonas verdes de verdad: el parqueo, la de emergencia junto a D5, los jardines de la calle.
   "green" => [
     rect(852, 135, 978, 150), rect(852, 150, 868, 158), rect(962, 150, 978, 158),
     rect(842, 202, 988, 217), rect(842, 217, 858, 226), rect(972, 217, 988, 226),
@@ -112,7 +99,6 @@ layers = {
     "M#{pt(1011, 829)}L#{pt(954, 829)}Q#{pt(932, 829)} #{pt(932, 850)}L#{pt(932, 861)}L#{pt(1011, 861)}Z",
     round_rect(865, 779, 984, 791, 6)
   ],
-  # Los edificios.
   "navy" => [
     rect(358, 383, 483, 452), rect(483, 410, 530, 434),                         # Salón Nicaragua y su paso
     poly([ 511, 456 ], [ 536, 435 ], [ 579, 479 ], [ 554, 503 ]),               # Pool bar
@@ -134,26 +120,21 @@ layers = {
   "amber" => [ rect(245, 297, 292, 343) ]                                       # Capilla
 }
 
-# Los andenes: líneas de ancho fijo, que la vista dibuja con trazo.
 walks = [
-  # Los tres arcos de las alas A, el que baja a la piscina y el que sube a la piscina pequeña.
   { "d" => ring(511.6, 548, 1218), "width" => len(17) },
   { "d" => "#{line([ 593, 470 ], [ 593, 636 ])}C#{pt(593, 650)} #{pt(615, 628)} #{pt(*on_ring(379.5, 655))}" \
            "A#{num(len(379.5))} #{num(len(379.5))} 0 0 1 #{pt(*on_ring(379.5, 1176))}", "width" => len(17) },
   { "d" => ring(245, 745, 1102), "width" => len(17) },
   { "d" => line([ 719, 368 ], [ 723, 400 ]), "width" => len(11) },
-  # Ala B: el que baja y sus dos pasillos en arco.
   { "d" => line([ 1040, 196 ], [ 1003, 366 ]), "width" => len(11) },
   { "d" => ring(588, 1026, 1258), "width" => len(11) },
   { "d" => ring(655.5, 1037, 1275), "width" => len(11) },
-  # Ala C: C1, C2 con sus pasillos en arco y C3.
   { "d" => line([ 956, 258 ], [ 956, 364 ]), "width" => len(11) },
   { "d" => line([ 797, 204 ], [ 829, 368 ]), "width" => len(11) },
   { "d" => ring(680, 718, 800), "width" => len(11) },
   { "d" => ring(615.6, 745, 807), "width" => len(10) },
   { "d" => ring(553, 757, 892), "width" => len(10) },
   { "d" => line([ 566, 505 ], [ 567, 432 ], C3[1]), "width" => len(11) },
-  # Ala D.
   { "d" => line([ 415, 222 ], [ 342.5, 222 ], [ 342.5, 284.5 ], [ 634, 284.5 ]), "width" => len(11) },
   { "d" => line([ 358, 349 ], [ 496, 349 ], [ 496, 284.5 ]), "width" => len(11) },
   { "d" => line([ 517, 412 ], [ 527, 368 ], [ 584, 333 ]), "width" => len(11) },
@@ -162,8 +143,6 @@ walks = [
   { "d" => line([ 352, 600 ], [ 386, 583 ]), "width" => len(10) }
 ]
 
-# Las líneas finas: entre las columnas de cuartos de las alas A (radios del mismo centro), las de las canchas y
-# la orilla de la calle.
 dividers = [ -127, -114.9, -102.2, -89.9, -77.7, -65, -53 ].flat_map { |degrees| [ spoke(degrees, 256, 371), spoke(degrees, 389, 503) ] }
 dividers.pop # a -53°, más allá del arco del medio, ya no hay cuartos
 court = [

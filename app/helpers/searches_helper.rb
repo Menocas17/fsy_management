@@ -1,5 +1,4 @@
 module SearchesHelper
-  # Los módulos del menú (y las páginas de la cuenta) cuyo nombre coincide, sin importar tildes.
   def search_modules(query)
     return [] if query.to_s.squish.length < GlobalSearch::MIN_LENGTH
 
@@ -9,7 +8,6 @@ module SearchesHelper
     pages.select { |page| GlobalSearch.normalize(page[:text]).include?(term) }
   end
 
-  # Los grupos de resultados en el orden en que se muestran: [clave, nombre, registros, total].
   def search_groups(search, modules)
     [
       [ "personas", search.people.records, search.people.total ],
@@ -20,7 +18,6 @@ module SearchesHelper
     ].map { |kind, records, total| [ kind, GlobalSearch::KINDS.fetch(kind), records, total ] }.select { |*, total| total.positive? }
   end
 
-  # Una fila de resultado: { title:, meta:, url:, icon:, tone:, participant: } (con participant va su foto).
   def search_row(kind, record)
     case kind
     when "personas"

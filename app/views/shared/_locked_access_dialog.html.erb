@@ -1,5 +1,4 @@
-<%# El aviso de las opciones del menú que dirección todavía no abre (CompanyReveal, NavigationHelper#nav_lock_for).
-    locked_access_controller le pone el título y el texto de la opción tocada. %>
+<%# locals: () -%>
 <% lock = NavigationHelper::NAV_LOCKS[Current.user.company_hidden? ? :companies : :jovenes] %>
 <dialog id="locked-access-dialog" aria-labelledby="locked-access-title" aria-describedby="locked-access-text"
         data-controller="locked-access" data-action="click->locked-access#clickOutside"

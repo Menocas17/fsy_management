@@ -1,12 +1,9 @@
-<%# Lo que se tocó en el mapa (RoomMapsController#load_detail): un cuarto del hotel con quién duerme ahí, un
-    cuarto del plano que el hotel configurado no tiene, un bloque sin número, o nada todavía. %>
+<%# locals: () -%>
 <% if @detail_room %>
   <% room, tile = @detail_room, @detail_tile %>
-  <%# Solo el plano (los jóvenes cerrados): el cuarto, su pasillo y sus camas, sin quién duerme ahí. %>
   <% tone = tile.count.zero? ? :neutral : (RoomsHelper::GENDER_TONES[tile.gender] || :indigo) %>
   <div data-map-detail="<%= room.number %>">
     <div class="flex items-center gap-3.5">
-      <%# Solo el número: «Cuarto» ya lo dice el título de al lado, y en mayúsculas no cabía en el cuadro. %>
       <span class="shrink-0 h-14 min-w-14 px-2.5 rounded-tile flex items-center justify-center text-title font-extrabold leading-none tabular-nums <%= Tones.tint(tone) %>" aria-hidden="true">
         <%= room.number %>
       </span>

@@ -1,7 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Keeps the dashboard countdown ticking. The server renders the first values, so the page is
-// already correct without JavaScript.
 export default class extends Controller {
   static targets = ['days', 'hours', 'minutes', 'seconds'];
   static values = { startsAt: String };
@@ -26,7 +24,6 @@ export default class extends Controller {
     if (remaining === 0) clearInterval(this.timer);
   }
 
-  // Un número que cambia sube en su ventana (.countdown-tick en application.css); el que no cambia, quieto.
   write(name, value) {
     const target = this[`${name}Target`];
     if (!target) return;

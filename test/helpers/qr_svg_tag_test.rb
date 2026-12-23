@@ -1,7 +1,5 @@
 require "test_helper"
 
-# El QR de una ficha lleva el nombre de la persona como etiqueta. rqrcode escribe sus atributos sin escapar: un
-# apellido con comillas metía atributos (y con ellos código) en el <svg>. La etiqueta va en el div, escapada.
 class QrSvgTagTest < ActionView::TestCase
   include UiHelper
 

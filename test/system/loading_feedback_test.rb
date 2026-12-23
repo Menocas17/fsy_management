@@ -1,8 +1,5 @@
 require "application_system_test_case"
 
-# Cambiar de página: sin la barrita de Turbo arriba, y con el círculo de «cargando» solo si la página tarda más de
-# 400 ms (application.js). Los eventos de Turbo se disparan a mano para mirar ese instante, que con la red de la
-# prueba dura casi nada.
 class LoadingFeedbackTest < ApplicationSystemTestCase
   test "a quick page shows nothing; a slow one shows the loading circle until it renders" do
     sign_in_as(users(:one))
@@ -31,7 +28,6 @@ class LoadingFeedbackTest < ApplicationSystemTestCase
     assert_equal "none", evaluate_script("getComputedStyle(document.querySelector('.turbo-progress-bar')).display")
   end
 
-  # Barra de abajo: la página se pide al apoyar el dedo (pointerdown), sin esperar el click.
   test "touching a bottom bar option starts its visit before the finger lifts, except during the tutorial" do
     sign_in_as(users(:one))
     touch = <<~JS

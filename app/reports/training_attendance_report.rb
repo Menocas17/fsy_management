@@ -1,4 +1,3 @@
-# La asistencia del staff a las capacitaciones: una columna por fecha, para pasar lista en papel.
 class TrainingAttendanceReport < ApplicationReport
   self.page_layout = :landscape
   filename_stem "capacitaciones"
@@ -42,7 +41,6 @@ class TrainingAttendanceReport < ApplicationReport
       end
     end
 
-    # Ni «sí» ni «no» a secas: lo que todavía no ocurre se distingue de lo que se faltó.
     def mark(training, person)
       return "Sí" if attended?(training, person)
       return "—" if training.held_on > Date.current

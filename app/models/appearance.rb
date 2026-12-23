@@ -1,6 +1,3 @@
-# Icono y color para identificar algo de un vistazo (un inventario, una categoría de gasto). Los iconos son
-# de Lucide (app/assets/svg/icons/lucide/outline): la clave es el nombre del archivo y el valor, lo que se
-# lee al elegir. Los colores llevan el icono en blanco encima, así que todos tienen contraste para eso.
 module Appearance
   ICON_GROUPS = {
     "Dinero" => {
@@ -62,7 +59,6 @@ module Appearance
     "rose" => "Rojo", "pink" => "Rosado", "indigo" => "Índigo", "violet" => "Morado", "slate" => "Gris"
   }.freeze
 
-  # La clase de fondo de cada color, en texto literal para que Tailwind la genere.
   COLOR_CLASSES = {
     "primary" => "bg-primary-600", "blue" => "bg-cat-blue", "sky" => "bg-sky-600", "teal" => "bg-cat-teal",
     "green" => "bg-cat-green", "lime" => "bg-lime-600", "amber" => "bg-cat-amber", "orange" => "bg-orange-600",

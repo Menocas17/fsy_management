@@ -1,7 +1,6 @@
 <% content_for :title, "Enfermería" %>
 <% content_for :eyebrow, "Seguimiento" %>
 <% content_for :head do %>
-  <%# Cada ingreso, nota o alta refresca el tablero abierto (InfirmaryVisit#after_commit), sin perder el scroll. %>
   <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% end %>
 <%= turbo_stream_from "infirmary" %>
@@ -67,7 +66,6 @@
   </section>
 
   <section class="<%= card_classes("p-5 md:p-6") %>" data-infirmary-section="pasaron">
-    <%# Un interruptor y no las pestañas Hoy / Todas: junto al título no cabían en el teléfono y la página se corría de lado. %>
     <%= section_heading "Pasaron por enfermería", "clipboard-clock", tone: :teal do %>
       <% today = @period == "hoy" %>
       <%= link_to infirmary_visits_path(periodo: ("todas" if today)), role: "switch", aria: { checked: today },

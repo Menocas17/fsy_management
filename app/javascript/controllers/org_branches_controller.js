@@ -1,7 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// El organigrama del teléfono (una lista con sangría, sin lienzo): cada compañía auxiliar abre y cierra
-// sus compañías, y «Mostrar compañías» las abre todas, igual que en el lienzo de escritorio (org_chart).
 export default class extends Controller {
   static targets = ['branch', 'toggleAllButton', 'toggleAllLabel'];
 
@@ -26,7 +24,6 @@ export default class extends Controller {
     button.querySelector('svg')?.classList.toggle('rotate-180', expanded);
   }
 
-  // El botón general dice lo que hará: si queda alguna cerrada, mostrar; si están todas abiertas, ocultar.
   syncToggleAll() {
     const allOpen = this.branchTargets.every((branch) => !branch.hidden);
     if (this.hasToggleAllLabelTarget) {

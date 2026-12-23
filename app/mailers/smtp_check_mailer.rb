@@ -1,4 +1,3 @@
-# Solo para comprobar que la cuenta de correo funciona: bin/rails 'correo:prueba[destino]'.
 class SmtpCheckMailer < ApplicationMailer
   skip_before_action :attach_mark
   def check(destination)

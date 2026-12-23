@@ -1,6 +1,3 @@
-# Los pasillos del Hotel Las Mercedes y sus cuartos, leídos del plano (PDF «Mapa Hotel LasMercedes»). Se cargan
-# desde Cuartos → Configurar el hotel (Hallway.load_layout!) cuando todavía no hay ninguno; las camas arrancan
-# en Room::DEFAULT_CAPACITY y se corrigen a mano. El cuarto 165 no está confirmado en el plano.
 name: Hotel Las Mercedes
 hallways:
   A1: "017-032"

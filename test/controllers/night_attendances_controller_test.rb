@@ -32,7 +32,7 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
       patch company_night_attendance_path(@company, genero: "M"), params: { marks: { @ana.id => { status: "presente" } } }
     end
     get company_night_attendance_path(@company, genero: "M")
-    assert_select "[data-night-toggle]", 0 # la de las mujeres de su compañía la ve, pero no la pasa
+    assert_select "[data-night-toggle]", 0
   end
 
   test "a sent report is locked, and modifying it needs a reason that coordination and direction receive" do
@@ -164,7 +164,7 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Administrador del sistema", NightAttendance.find_by!(company: @company, gender: "M").taken_by_name
 
     travel_to Time.zone.local(2027, 1, 12, 21)
-    sign_in_as users(:one) # la sesión de octubre ya venció
+    sign_in_as users(:one)
     get company_night_attendance_path(@company, genero: "H")
     assert_response :success
     assert_select "[data-night-toggle]", { minimum: 1 }, "full access takes any list tonight"

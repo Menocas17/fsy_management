@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Los filtros de Jóvenes y Staff tienen ancho fijo: un barrio de nombre largo ya no estira la fila hasta
-# tener que deslizarla de lado en un escritorio mediano.
 class ParticipantFilterWidthsTest < ApplicationSystemTestCase
   setup { sign_in_as users(:one) }
 

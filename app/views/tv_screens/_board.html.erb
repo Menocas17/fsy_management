@@ -1,0 +1,100 @@
+<%# locals: (board:) -%>
+<main class="tv-main <%= "tv-main--single" unless board.registro? || board.activities.any? %>" data-tv-day-label="<%= board.event_day? ? event_day_label(board.today) : SpanishDates.long(board.today) %>">
+  <section class="tv-left">
+    <% if (activity = board.current) %>
+      <div class="tv-card tv-now">
+        <p class="tv-eyebrow tv-sun"><span class="tv-dot"></span>Ahora</p>
+        <h2><%= activity.title %></h2>
+        <p class="tv-meta"><%= [ activity.time_range, activity.location.presence || Activity::CATEGORY_LABELS[activity.category] ].compact.join(" · ") %></p>
+        <div class="tv-bar"><i style="width: <%= activity_progress(activity, board.now) %>%"></i></div>
+        <div class="tv-bar-labels">
+          <span>Empezó hace <%= minutes_label(board.now, activity.starts_at) %></span>
+          <span>Faltan <b><%= minutes_label(activity.ends_at, board.now) %></b></span>
+        </div>
+      </div>
+    <% elsif (next_activity = board.upcoming.first) %>
+      <div class="tv-card tv-now">
+        <p class="tv-eyebrow tv-sun"><span class="tv-dot"></span>A continuación</p>
+        <h2><%= next_activity.title %></h2>
+        <p class="tv-meta"><%= [ next_activity.time_range, next_activity.location.presence ].compact.join(" · ") %></p>
+        <p class="tv-lead">Empieza en <b><%= minutes_label(next_activity.starts_at, board.now) %></b></p>
+      </div>
+    <% elsif board.activities.any? %>
+      <div class="tv-card tv-now">
+        <p class="tv-eyebrow tv-sun"><span class="tv-dot"></span>Por hoy terminamos</p>
+        <h2>Buenas noches</h2>
+        <% if (tomorrow = board.next_day_activity) %>
+          <p class="tv-meta">Mañana empieza a las <%= SpanishDates.clock(tomorrow.starts_at) %> con «<%= tomorrow.title %>».</p>
+        <% end %>
+      </div>
+    <% elsif board.days_to_event.positive? %>
+      <div class="tv-card tv-now">
+        <p class="tv-eyebrow tv-sun"><span class="tv-dot"></span>Cuenta regresiva</p>
+        <h2><%= board.days_to_event == 1 ? "Falta 1 día" : "Faltan #{board.days_to_event} días" %></h2>
+        <p class="tv-meta">El FSY empieza el <%= SpanishDates.long(Rails.configuration.x.staff_start_on, capitalize: false) %>.</p>
+      </div>
+    <% else %>
+      <div class="tv-card tv-now">
+        <p class="tv-eyebrow tv-sun"><span class="tv-dot"></span>Hoy</p>
+        <h2>No hay actividades en la agenda</h2>
+      </div>
+    <% end %>
+
+    <% if (after = board.current ? board.upcoming : board.upcoming.drop(1)).any? %>
+      <div class="tv-next">
+        <h3 class="tv-eyebrow tv-quiet">Después</h3>
+        <% after.each do |item| %>
+          <div class="tv-item">
+            <time><%= item.starts_at.strftime("%-l:%M") %></time>
+            <p><%= item.title %><% if item.location.present? %><small><%= item.location %></small><% end %></p>
+            <span class="tv-pill tv-cat-<%= item.category %>"><%= Activity::CATEGORY_LABELS[item.category] %></span>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <% if board.registro? %>
+    <% registro = board.registro %>
+    <section class="tv-card tv-registro" data-tv-registro>
+      <p class="tv-eyebrow tv-green"><span class="tv-dot"></span><%= board.registro_kind == :staff ? "Llegada del staff" : "Registro de llegada" %></p>
+      <div class="tv-donut-wrap">
+        <div class="tv-donut" role="img" aria-label="Llegaron <%= registro[:arrived] %> de <%= registro[:total] %> <%= registro[:who] %>">
+          <svg viewBox="0 0 340 340" aria-hidden="true">
+            <circle cx="170" cy="170" r="140" class="tv-donut-track"/>
+            <circle cx="170" cy="170" r="140" class="tv-donut-value" pathLength="100" stroke-dasharray="<%= registro[:percent] %> 100"/>
+          </svg>
+          <div class="tv-donut-center"><b><%= registro[:percent] %>%</b><span><%= registro[:who] %></span></div>
+        </div>
+        <div class="tv-legend">
+          <div><i class="tv-legend-arrived"></i><b><%= registro[:arrived] %></b><span>Ya llegaron</span></div>
+          <div><i class="tv-legend-missing"></i><b><%= registro[:missing] %></b><span>Faltan</span></div>
+        </div>
+      </div>
+      <div class="tv-stakes <%= "tv-stakes--groups" if board.registro_kind == :staff %>">
+        <% registro[:rows].each do |row| %>
+          <div class="tv-stake">
+            <span><%= row[:name] %></span>
+            <div class="tv-track"><i style="width: <%= (row[:arrived] * 100.0 / row[:expected]).floor %>%"></i></div>
+            <span><%= row[:arrived] %> / <%= row[:expected] %></span>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% elsif board.activities.any? %>
+    <section class="tv-card tv-day">
+      <p class="tv-eyebrow tv-quiet">Hoy · <%= pluralize(board.finished.size, "terminada", plural: "terminadas") %> · <%= board.activities.size - board.finished.size - (board.current ? 1 : 0) %> por venir</p>
+      <ol>
+        <% if board.earlier_count.positive? %><li class="tv-more">+ <%= board.earlier_count %> más temprano</li><% end %>
+        <% board.day_items.each do |item| %>
+          <li class="<%= "tv-past" if board.finished.include?(item) %> <%= "tv-current" if item == board.current %>">
+            <time><%= item.starts_at.strftime("%-l:%M") %></time>
+            <i class="tv-cat-dot tv-cat-<%= item.category %>"></i>
+            <span><%= item.title %><% if item.location.present? %><small><%= item.location %></small><% end %></span>
+          </li>
+        <% end %>
+        <% if board.later_count.positive? %><li class="tv-more">+ <%= board.later_count %> más tarde</li><% end %>
+      </ol>
+    </section>
+  <% end %>
+</main>

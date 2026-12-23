@@ -6,13 +6,9 @@ const normalize = (text) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 
-// La nota de la ficha clínica (infirmary_charts/_note_form): «Medicamento» muestra el selector del inventario de
-// enfermería. Buscar filtra la lista; tocar un medicamento lo agrega como fila con su cantidad (hasta lo que
-// queda), y la X lo quita. Lo descuenta el servidor al guardar.
 export default class extends Controller {
   static targets = ['medicines', 'query', 'option', 'noMatch', 'chosen', 'template', 'body'];
 
-  // Al volver con un error, los medicamentos ya elegidos no se repiten en la lista.
   connect() {
     if (this.hasQueryTarget) this.filter();
   }
@@ -37,7 +33,6 @@ export default class extends Controller {
     this.noMatchTarget.hidden = shown > 0;
   }
 
-  // Enter en el buscador agrega el primero que se ve, en vez de enviar la nota.
   pickFirst(event) {
     if (event.key !== 'Enter') return;
 

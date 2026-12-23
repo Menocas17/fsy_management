@@ -1,12 +1,8 @@
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
-/* La app abierta desde su ícono (instalada), no en el navegador. */
 @custom-variant standalone (@media (display-mode: standalone));
 
-/* Onest servida por la app (app/assets/fonts, licencia OFL en Onest-OFL.txt) y no desde Google: la primera
-   visita no espera a conectarse con dos dominios más antes de pintar. Latino y latino extendido, que cubren el
-   español y los nombres con otros acentos; el navegador baja el segundo solo si la página lo usa. */
 @font-face {
   font-family: 'Onest';
   font-style: normal;
@@ -28,7 +24,6 @@
   --background-image-fsy-pattern: url('top-header-4.png');
   --font-sans: 'Onest', sans-serif;
 
-  /* Color pallete */
   --color-primary: oklch(33% 0.095 258);
   --color-primary-50: oklch(97% 0.012 245);
   --color-primary-100: oklch(93% 0.025 245);
@@ -59,27 +54,22 @@
     oklch(46% 0.115 255),
     oklch(33% 0.095 258)
   );
-  /* El panel de marca: navy con una sola luz del mismo tono, sin el brillo índigo. */
   --background-image-hero:
     radial-gradient(120% 160% at 10% 0%, oklch(42% 0.11 256) 0%, transparent 55%),
     linear-gradient(155deg, oklch(27% 0.085 258), oklch(22% 0.075 258));
 
-  /* Acento «sol»: lo que está pasando ahora (el ítem activo, lo de hoy, la cuenta regresiva). Se usa poco
-     a propósito; el navy es la institución y el sol, el momento. */
   --color-sun: oklch(78% 0.14 78);
   --color-sun-ink: oklch(45% 0.1 65);
 
   --color-ink-900: oklch(24% 0.02 260);
   --color-ink-700: oklch(40% 0.018 260);
-  --color-ink-500: oklch(56% 0.015 260);
+  --color-ink-500: oklch(50% 0.015 260);
   --color-ink-300: oklch(78% 0.01 260);
 
   --color-surface: oklch(99% 0.003 260);
   --color-canvas: oklch(96.5% 0.006 258);
   --color-line: oklch(90% 0.008 258);
   --color-line-soft: oklch(93.5% 0.006 258);
-  /* Rellenos neutros que cambian en oscuro (antes, un dark:slate-* suelto en cada vista): muted para el hover y
-     los fondos neutros de mosaicos y botones; sunken para los bloques hundidos dentro de una tarjeta. */
   --color-muted: oklch(96.5% 0.006 258);
   --color-sunken: oklch(96.5% 0.006 258);
 
@@ -89,11 +79,9 @@
   --color-cat-amber: oklch(72% 0.14 70);
   --color-cat-rose: oklch(60% 0.17 15);
   --color-cat-teal: oklch(60% 0.1 195);
-  /* Para fondos de botones de borrado: cat-rose no llega a 4.5:1 con texto blanco. */
+  /* cat-rose no llega a 4.5:1 con texto blanco. */
   --color-danger: oklch(52% 0.17 25);
 
-  /* Texto sobre los tintes de categoría (chips, avisos, estados): el tono base no llega a 4.5:1 en letra
-     chica. En oscuro vuelven al tono base, que sí contrasta sobre fondo oscuro. */
   --color-cat-blue-ink: oklch(47% 0.12 230);
   --color-cat-indigo-ink: oklch(45% 0.16 275);
   --color-cat-green-ink: oklch(46% 0.13 148);
@@ -101,8 +89,6 @@
   --color-cat-rose-ink: oklch(48% 0.17 15);
   --color-cat-teal-ink: oklch(46% 0.09 195);
 
-  /* Rellenos sólidos de categoría (mosaicos de cifra, barras de gráfico). Un tono más oscuro que el base para
-     que el ícono blanco encima llegue a 3:1; el ámbar base no llegaba (2.5:1). Ver DESIGN.md, «regla de color». */
   --color-cat-blue-solid: oklch(56% 0.13 230);
   --color-cat-indigo-solid: oklch(52% 0.16 275);
   --color-cat-green-solid: oklch(56% 0.14 148);
@@ -110,23 +96,18 @@
   --color-cat-rose-solid: oklch(55% 0.17 15);
   --color-cat-teal-solid: oklch(56% 0.1 195);
 
-  /* Radios: controles (botones, campos, pestañas), baldosas (iconos, bloques internos), tarjetas y paneles. */
   --radius-control: 11px;
   --radius-tile: 13px;
   --radius-card: 18px;
   --radius-panel: 22px;
-  /* Avatares: cuadrados como la foto de la ficha (22 px a 92 px), en la misma proporción a 40 y 28 px. */
   --radius-avatar: 10px;
   --radius-avatar-sm: 7px;
-  /* Lo que va dentro de un control con 4 px de relleno (las opciones de un conmutador): 11 − 4. */
   --radius-inner: 7px;
 
   --shadow-sm: 0 1px 2px oklch(20% 0.02 260 / 0.06);
   --shadow-md: 0 6px 20px -6px oklch(20% 0.03 260 / 0.14), 0 1px 2px oklch(20% 0.02 260 / 0.06);
   --shadow-lg: 0 20px 40px -12px oklch(20% 0.05 260 / 0.22);
 
-  /* Escala de letra: cinco tamaños y la cifra grande (DESIGN.md, «Typography»). Siguen a --type-scale como los
-     tamaños sueltos de abajo, así el teléfono y «Texto grande» los agrandan igual. Se usan como text-body, etc. */
   --text-meta: calc(11px * var(--type-scale));
   --text-meta--line-height: 1.4;
   --text-label: calc(12px * var(--type-scale));
@@ -140,21 +121,15 @@
   --text-stat: 34px;
   --text-stat--line-height: 1;
 
-  /* Los dos anchos de página: max-w-page para listas y tableros, max-w-form para crear, editar y ajustes. */
   --container-page: 1400px;
   --container-form: 48rem;
 
-  /* Curvas de movimiento: salida fuerte para lo que entra o responde, la de cajón para lo que se desliza. */
   --ease-fluid: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  /* La curva de toda clase transition sin curva propia: la de la app, no la genérica de Tailwind. */
   --default-transition-timing-function: var(--ease-fluid);
 
 }
 
-/* Modo oscuro por tokens: las superficies, líneas y tintas cambian aquí, así que una clase como
-   bg-surface o text-ink-900 ya sirve para los dos temas sin su par dark:. Los valores son los slate de
-   Tailwind que la app usaba a mano. Solo hace falta dark: cuando algo se aparta del token. */
 .dark {
   --color-surface: oklch(27.9% 0.041 260.031);
   --color-canvas: oklch(20.8% 0.042 265.755);
@@ -164,23 +139,18 @@
   --color-sunken: oklch(24% 0.042 262);
   --color-ink-900: oklch(96.8% 0.007 247.896);
   --color-ink-700: oklch(86.9% 0.022 252.894);
-  --color-ink-500: oklch(70.4% 0.04 256.788);
+  --color-ink-500: oklch(74% 0.04 256.788);
   --color-ink-300: oklch(55.4% 0.046 257.417);
 
-  --color-cat-blue-ink: var(--color-cat-blue);
-  --color-cat-indigo-ink: var(--color-cat-indigo);
-  --color-cat-green-ink: var(--color-cat-green);
-  --color-cat-amber-ink: var(--color-cat-amber);
-  --color-cat-rose-ink: var(--color-cat-rose);
-  --color-cat-teal-ink: var(--color-cat-teal);
+  --color-cat-blue-ink: oklch(70% 0.13 230);
+  --color-cat-indigo-ink: oklch(71% 0.15 275);
+  --color-cat-green-ink: oklch(70% 0.15 148);
+  --color-cat-amber-ink: oklch(76% 0.14 70);
+  --color-cat-rose-ink: oklch(72% 0.16 15);
+  --color-cat-teal-ink: oklch(70% 0.1 195);
   --color-sun-ink: var(--color-sun);
 }
 
-/* Tema rosa (User::THEMES, la clase theme-rosa en el <body>): un tema propio, todo rosa pastel, aparte de la marca
-   de la app. Solo cambia tokens, así que ninguna vista se toca: la marca (primary-*) pasa a frambuesa, las seis
-   categorías (íconos, cifras, chips) a rosas vecinos que aún se distinguen entre sí, y en claro el lienzo, las
-   superficies y las líneas toman el mismo pastel. El banner es rosa limpio con letra blanca (abajo). --color-danger
-   no cambia: borrar sigue viéndose como borrar. */
 .theme-rosa {
   --color-primary: oklch(38% 0.13 355);
   --color-primary-50: oklch(97% 0.018 350);
@@ -196,12 +166,10 @@
   --background-image-primary-gradient-right: linear-gradient(100deg, oklch(54% 0.17 357), oklch(66% 0.14 352));
   --background-image-brand-tile: linear-gradient(155deg, oklch(80% 0.09 350), oklch(70% 0.11 354));
   --background-image-avatar-gradient: linear-gradient(155deg, oklch(64% 0.13 352), oklch(54% 0.14 356));
-  /* El banner en un rosa limpio, sin gris, con la letra blanca encima (abajo). */
   --background-image-hero:
     radial-gradient(120% 160% at 10% 0%, oklch(72% 0.12 348) 0%, transparent 55%),
     linear-gradient(155deg, oklch(66% 0.135 349), oklch(57% 0.15 354));
 
-  /* Las categorías, en rosas: frambuesa, lila, rubor, melocotón, malva y fucsia. */
   --color-cat-blue: oklch(66% 0.14 350);
   --color-cat-indigo: oklch(64% 0.13 328);
   --color-cat-green: oklch(68% 0.12 8);
@@ -234,18 +202,15 @@ html:not(.dark) .theme-rosa {
   --color-line-soft: oklch(92.5% 0.03 350);
   --color-ink-900: oklch(26% 0.04 355);
 }
-/* En oscuro la letra de las categorías vuelve al tono base, como en el tema de siempre. */
 .dark .theme-rosa {
-  --color-cat-blue-ink: var(--color-cat-blue);
-  --color-cat-indigo-ink: var(--color-cat-indigo);
-  --color-cat-green-ink: var(--color-cat-green);
-  --color-cat-amber-ink: var(--color-cat-amber);
-  --color-cat-rose-ink: var(--color-cat-rose);
-  --color-cat-teal-ink: var(--color-cat-teal);
+  --color-cat-blue-ink: oklch(from var(--color-cat-blue) 0.74 c h);
+  --color-cat-indigo-ink: oklch(from var(--color-cat-indigo) 0.74 c h);
+  --color-cat-green-ink: oklch(from var(--color-cat-green) 0.74 c h);
+  --color-cat-amber-ink: oklch(from var(--color-cat-amber) 0.76 c h);
+  --color-cat-rose-ink: oklch(from var(--color-cat-rose) 0.74 c h);
+  --color-cat-teal-ink: oklch(from var(--color-cat-teal) 0.74 c h);
   --color-sun-ink: var(--color-sun);
 }
-/* Dentro del banner la letra sigue blanca; el amarillo «sol» choca con el rosa, así que pasa a crema, y su
-   resplandor a un blanco suave. La marca de los perfiles también va en blanco rosado. */
 .theme-rosa .bg-hero {
   --color-sun: oklch(96% 0.04 85);
 }
@@ -256,8 +221,6 @@ html:not(.dark) .theme-rosa {
   color: oklch(97% 0.02 350);
 }
 
-/* Los pétalos que caen una vez al aceptar el tema rosa (shared/_petals): cada uno con su lugar, giro y ritmo en
-   variables; terminan transparentes y no estorban los toques. */
 .petals {
   position: fixed;
   inset: 0;
@@ -287,24 +250,17 @@ html:not(.dark) .theme-rosa {
 }
 .reduce-motion .petals { display: none; }
 
-/* Controles de formulario iguales en todos los navegadores. Safari dibuja <select>, fechas y buscadores
-   con su estilo nativo (degradado, bordes propios, altura y padding que ignora); quitándoselo, toman las
-   mismas clases de borde, radio y color que el resto de los campos. */
 @layer base {
   :root {
     color-scheme: light;
-    /* El fondo de la página es del documento, no solo del <body> (h-dvh): lo que asome al cambiar de alto
-       (el teclado que sube) es lienzo del tema, no blanco. */
     background-color: var(--color-canvas);
-    /* Casillas y radios nativos en el color de la marca. */
     accent-color: var(--color-primary-600);
   }
   .dark {
-    /* Listas de opciones, calendarios y barras de desplazamiento nativos en oscuro. */
     color-scheme: dark;
   }
 
-  /* La flecha la dibujamos nosotros (el chevron de Lucide); todos los selects ya dejan pr-8/pr-9 para ella. */
+  /* La flecha es el chevron de Lucide: todos los selects dejan pr-8/pr-9 para ella. */
   select:not([multiple], [size]) {
     -webkit-appearance: none;
     appearance: none;
@@ -317,7 +273,6 @@ html:not(.dark) .theme-rosa {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
-  /* Fecha y hora: en iOS salen centradas y más altas que los demás campos. */
   input:is([type='date'], [type='time'], [type='datetime-local']) {
     -webkit-appearance: none;
     appearance: none;
@@ -330,7 +285,6 @@ html:not(.dark) .theme-rosa {
     padding: 0;
   }
 
-  /* Buscadores: Safari les pone su propio borde redondeado y una lupa. La × para borrar se queda. */
   input[type='search'] {
     -webkit-appearance: none;
     appearance: none;
@@ -340,7 +294,6 @@ html:not(.dark) .theme-rosa {
   }
 }
 
-/* Pagy's series_nav emits bare anchors; style them by their ARIA state. */
 @layer components {
   .pagy.series-nav {
     @apply flex items-center gap-1.5;
@@ -356,7 +309,6 @@ html:not(.dark) .theme-rosa {
   }
 }
 
-/* Organigrama: connector lines drawn with pseudo-elements on nested lists. */
 .org-tree {
   --org-line: oklch(90% 0.008 258);
   text-align: center;
@@ -430,7 +382,6 @@ html:not(.dark) .theme-rosa {
   border-left: 2px solid var(--org-line);
 }
 
-/* Leaf groups (a branch's companies or logistics areas) stack vertically so the whole chart stays compact. */
 .org-tree ul.org-stack {
   display: flex;
   flex-direction: column;
@@ -466,7 +417,6 @@ html:not(.dark) .theme-rosa {
   min-width: 14rem;
 }
 
-/* Organigrama canvas in full screen fills the display. */
 .org-chart:fullscreen {
   padding: 1rem;
   background: var(--color-canvas);
@@ -478,13 +428,6 @@ html:not(.dark) .theme-rosa {
   height: 100%;
 }
 
-/* Entrada del panel, «Amanecer» (dashboard_entrance_controller.js): el sol de la marca es «lo que pasa ahora»,
-   así que al abrir el panel sube su luz detrás del hero, la cuenta regresiva entra rodando y las cifras suben.
-   Corre completa una vez por sesión. --entrance-slow estira toda la partitura (1.5, elegido a ojo con el
-   comité); si cambia, cambia también SLOW en el controlador, que cuenta las cifras con el mismo ritmo.
-   html.entrance-pending la arma antes del primer cuadro (script del <head>) y el controlador la cambia a
-   .entrance-play: las mismas animaciones, así que no se reinician. Todo está visible si nada de esto corre.
-   Solo transform, opacity, clip-path y un blur acotado al hero. */
 :root {
   --entrance-slow: 1.5;
   --ease-arrive: cubic-bezier(0.16, 1, 0.3, 1);
@@ -514,13 +457,11 @@ html:not(.dark) .theme-rosa {
   from { transform: scale(0.86); }
   to { transform: none; }
 }
-/* El segundo que pasa: el número nuevo sube. El único movimiento que se repite, porque el tiempo corre. */
 @keyframes countdown-tick {
   from { opacity: 0; transform: translateY(70%); }
   to { opacity: 1; transform: none; }
 }
 
-/* La luz del sol detrás de la cuenta regresiva: quieta (0.55) cuando no hay entrada. */
 .hero-sunglow {
   position: absolute;
   left: 4%;
@@ -563,15 +504,10 @@ html:not(.dark) .theme-rosa {
   [data-entrance="kpis"] > :nth-child(2) { --entrance-at: 520ms; }
   [data-entrance="kpis"] > :nth-child(3) { --entrance-at: 580ms; }
 }
-/* Durante la entrada manda el rodar; después, cada segundo que cambia. */
 html:not(.entrance-pending, .entrance-play) .countdown-tick {
   animation: countdown-tick calc(180ms * var(--entrance-slow)) var(--ease-arrive) both;
 }
 
-/* Accesibilidad: reducir movimiento. Vale igual la preferencia del sistema que el interruptor de
-   Configuración. Solo se animan fundidos y cambios de color, cortos, porque son la señal de que algo
-   pasó y no marean a nadie; lo que se desplaza o cambia de tamaño llega a su lugar sin recorrido.
-   (No se anula translate/scale: Tailwind posiciona con ellos, p. ej. el menú fuera de pantalla.) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -592,17 +528,10 @@ html:not(.entrance-pending, .entrance-play) .countdown-tick {
   transition-duration: 150ms !important;
 }
 
-/* Accessibility: larger text */
 html.text-lg-mode {
   font-size: 112.5%;
 }
 
-/* Escala de texto ------------------------------------------------------------
-   El diseño fija los tamaños en píxeles (text-[13px] y compañía), así que el modo de texto grande,
-   que solo cambiaba el tamaño raíz, no movía casi nada. Estas reglas los hacen responder a una sola
-   variable. En el teléfono la base ya es la letra grande, sin que nadie toque nada, y «Texto grande»
-   es un escalón más arriba de eso.
-   Los títulos de 19px para arriba se quedan como están: ahí el problema nunca fue el tamaño. */
 :root { --type-scale: 1; }
 @media (max-width: 767px) { :root { --type-scale: 1.15; } }
 html.text-lg-mode { --type-scale: 1.12; }
@@ -631,10 +560,7 @@ html.text-lg-mode { --type-scale: 1.12; }
   .md\:text-\[14\.5px\] { font-size: calc(14.5px * var(--type-scale)); }
 }
 
-
-/* Safari de iOS hace zoom al enfocar cualquier campo de menos de 16px, y con la escala del teléfono
-   los de 13.5px quedan en 15.5. En el teléfono los campos van a 16px como mínimo; no se usa
-   maximum-scale=1 porque eso le quita a la gente el zoom a propósito. */
+/* iOS hace zoom al enfocar un campo de menos de 16px; maximum-scale=1 quitaría el zoom a propósito. */
 @media (max-width: 767px) {
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
   select,
@@ -643,9 +569,6 @@ html.text-lg-mode { --type-scale: 1.12; }
   }
 }
 
-/* Teléfonos de menos de 414 px (casi todos: 320, 360, 375, 390): tres cifras en fila quedan de 70–85 px y partían
-   las palabras largas a la mitad («Pendien-tes», «Confirma-das»). Ahí van una debajo de otra, en renglón: icono,
-   cifra y etiqueta. Aplica a toda fila de tres mosaicos (StatTileComponent) sin que cada vista lo repita. */
 @media (max-width: 413px) {
   .grid-cols-3:has(> [data-stat-tile]) {
     grid-template-columns: minmax(0, 1fr);
@@ -656,12 +579,10 @@ html.text-lg-mode { --type-scale: 1.12; }
   }
 }
 
-/* El destello gris que pinta el navegador al tocar ignora los bordes redondeados. */
 * {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Avisos: la entrada confirma la acción, así que se nota; la salida es más corta que la entrada. */
 .toast {
   transition:
     opacity 220ms var(--ease-fluid),
@@ -678,7 +599,6 @@ html.text-lg-mode { --type-scale: 1.12; }
   transition-timing-function: var(--ease-fluid);
 }
 
-/* Diálogos modales: aparecen con un leve crecimiento en vez de saltar; el cierre es más corto. */
 .app-dialog {
   opacity: 0;
   transform: scale(0.96);
@@ -712,8 +632,6 @@ html.text-lg-mode { --type-scale: 1.12; }
   }
 }
 
-/* Mientras Turbo envía un formulario lo marca aria-busy y deshabilita el botón: que se note, para que
-   con la señal floja del evento nadie vuelva a tocar (y, por ejemplo, mande la alerta dos veces). */
 form[aria-busy='true'] [type='submit'],
 [type='submit'][form]:disabled {
   opacity: 0.6;
@@ -721,7 +639,6 @@ form[aria-busy='true'] [type='submit'],
   pointer-events: none;
 }
 
-/* Capacitaciones: la persona que se acaba de marcar o quitar entra con un leve fundido en su nueva lista. */
 .roster-moved {
   transition:
     opacity 200ms var(--ease-fluid),
@@ -734,18 +651,11 @@ form[aria-busy='true'] [type='submit'],
   }
 }
 
-/* Mientras un filtro trae resultados, la lista se atenúa un poco. El retraso evita el parpadeo cuando la
-   respuesta llega enseguida. Un frame que todavía muestra su esqueleto no: ya dice que está cargando. */
 turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
   opacity: 0.55;
   transition: opacity 150ms ease 120ms;
 }
 
-/* Menús desplegables (cuenta, campanita), a la manera de los menús de iOS/macOS: nacen del botón (esquina
-   de arriba a la derecha), crecen con un pequeño rebote y se cierran más rápido de lo que abren, encogiéndose
-   hacia el mismo punto. El cierre anima también el display (allow-discrete): donde el navegador no lo sabe,
-   se cierra de golpe como antes. Con «reducir movimiento» (del sistema o de Configuración) las reglas globales
-   dejan solo el fundido. */
 .dropdown-menu {
   transform-origin: top right;
   transition:
@@ -770,8 +680,6 @@ turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
     display 140ms allow-discrete;
 }
 
-/* Agenda en el teléfono: cada actividad se despliega en vez de aparecer de golpe. Mejora progresiva:
-   donde el navegador no sabe animar hasta height: auto, se abre como siempre. */
 @supports (interpolate-size: allow-keywords) {
   .agenda-details {
     interpolate-size: allow-keywords;
@@ -788,8 +696,6 @@ turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
   }
 }
 
-/* El tutorial (tour_controller.js): una capa que tapa la página (con un hueco donde hay que tocar), el foco
-   que oscurece todo lo demás con su sombra y deja ver lo iluminado con un borde de sol, y la tarjeta. */
 .tour { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
 .tour-blocker { position: fixed; inset: 0; z-index: 1000; pointer-events: auto; }
 .tour-blocker-dim { background: oklch(15% 0.03 262 / 0.66); }
@@ -802,10 +708,6 @@ turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
 .reduce-motion .tour-spot, .reduce-motion .tour-coach { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-coach { transition: none !important; } }
 
-/* Menú lateral: los grupos se despliegan en vez de aparecer de golpe. La fila de la grilla va de 0fr a 1fr
-   (anima hasta la altura justa sin medir nada) y el contenido se funde. El relleno con margen negativo deja
-   sitio a la barra de la opción activa y al anillo de foco, que el overflow recortaría. Con «reducir
-   movimiento» la regla de arriba deja solo el fundido. */
 .nav-group-panel {
   display: grid;
   grid-template-rows: 1fr;
@@ -825,13 +727,7 @@ turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
   opacity: 0;
 }
 
-/* Barra de desplazamiento del menú: delgada, del color de la tinta suave, y solo mientras se desplaza
-   (scroll_reveal_controller pone data-scrolling y lo quita al detenerse). Sin desplazar es invisible pero
-   su lugar está siempre reservado (scrollbar-gutter), así nada se mueve al aparecer ni al abrir un grupo. scrollbar-color para Chrome y Firefox; los pseudo
-   ::-webkit-scrollbar para Safari, que Chrome ignora cuando hay scrollbar-color. */
 .scroll-reveal {
-  /* El lugar de la barra queda reservado aunque no haga falta desplazar: si no, al abrir un grupo que
-     hace crecer la lista aparecía la barra y las opciones se angostaban de golpe. */
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
@@ -854,8 +750,6 @@ turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
   background: color-mix(in oklch, var(--color-ink-300) 85%, transparent);
 }
 
-/* Lo mismo para una fila que se desliza de lado (los filtros de las tablas): la barra solo mientras se
-   desliza. Sin scrollbar-gutter, que es para la barra vertical. */
 .scroll-reveal-x {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
@@ -875,9 +769,6 @@ turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
   background: color-mix(in oklch, var(--color-ink-300) 85%, transparent);
 }
 
-/* Hoja de instalar la app (shared/_install_sheet): sube desde abajo como las hojas del teléfono y baja más
-   rápido de lo que sube. Las láminas del iPhone se deslizan sin barra de scroll. El botón a tocar en cada
-   dibujo late con un aro suave, para que se reconozca en la pantalla de verdad. */
 .install-sheet {
   translate: 0 100%;
   transition:
@@ -919,9 +810,6 @@ turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
   70%, 100% { box-shadow: 0 0 0 10px oklch(78% 0.14 78 / 0); }
 }
 
-/* Cambiar de página: la barrita de Turbo no se muestra (arriba se leía como lentitud). Si la página tarda más
-   de PAGE_LOADING_DELAY (application.js), baja bajo la barra superior un círculo con un spinner, como el de
-   jalar para recargar; lo que llega antes no muestra nada. */
 html .turbo-progress-bar {
   display: none;
 }
@@ -936,7 +824,6 @@ html[data-page-loading] .page-loading {
   opacity: 1;
   translate: -50% 0;
 }
-/* Gira solo mientras se ve: escondido no gasta nada en ninguna página. */
 html[data-page-loading] .page-loading > span {
   animation: page-loading-spin 700ms linear infinite;
 }
@@ -944,8 +831,6 @@ html[data-page-loading] .page-loading > span {
   to { rotate: 1turn; }
 }
 
-/* Esqueletos (SkeletonComponent): la forma de lo que viene mientras llega un frame perezoso. Aparecen con un
-   retraso corto, así lo que llega enseguida no parpadea; con movimiento reducido el brillo no pasa. */
 .skeleton {
   --skeleton-glow: color-mix(in oklch, var(--color-line-soft) 45%, var(--color-surface));
   background-color: var(--color-line-soft);
@@ -969,9 +854,6 @@ html[data-page-loading] .page-loading > span {
   to { opacity: 1; }
 }
 
-/* Escáner del registro en pantalla completa (checkin_scanner_controller.js): una capa fija sobre todo, barra de
-   abajo incluida, en vez de la Fullscreen API, que el iPhone solo da a un <video>. Fuera de capas, para ganarle
-   a las utilidades del visor (aspect, max-h). */
 .scan-viewer[data-fullscreen] {
   position: fixed;
   inset: 0;
@@ -982,8 +864,6 @@ html[data-page-loading] .page-loading > span {
   aspect-ratio: auto;
 }
 .scan-viewer:not([data-fullscreen]) [data-fullscreen-only] { display: none; }
-/* «Pantalla grande» del avance de la capacitación (expand_panel_controller.js): una capa fija sobre todo, para
-   proyectarla; en pantalla completa de verdad, la misma, sin el fondo negro del navegador. */
 .staff-progress-frame[data-expanded] {
   position: fixed;
   inset: 0;
@@ -996,17 +876,9 @@ html[data-page-loading] .page-loading > span {
   .staff-progress-frame[data-expanded] { padding: 32px; }
 }
 .staff-progress-frame:fullscreen { background: var(--color-canvas); }
-/* «Últimos registrados» se llena solo (CheckinsController#broadcast_recent): nunca más de 10 (RECENT_LIMIT) y,
-   con una fila, sin el estado vacío. */
 .recent-checkins > li:nth-child(n + 11) { display: none; }
 .recent-checkins:has(> li) + [data-recent-checkins-empty] { display: none; }
-/* El resultado se aparta del borde redondeado (y la barra de gestos) del teléfono. */
 .scan-viewer[data-fullscreen] [data-checkin-scanner-target="card"] { bottom: max(env(safe-area-inset-bottom), 12px); }
-/* El mapa del hotel (room_maps/show, hotel_map_controller): el plano trazado del PDF en tonos suaves, para que
-   resalten los cuartos. Se pintan por data-state: rosa las jóvenes, azul los jóvenes, índigo los adultos,
-   blanco libre, rayado lo que no se usa. Lo
-   que está encima de los cuartos (pasillos, referencias, el punto verde) va a tamaño fijo en la pantalla: el
-   controlador lo escala al acercar, y data-zoom (far, mid, near) decide qué se lee a cada distancia. */
 .hotel-map, [data-hotel-map] {
   --map-ground: oklch(98.6% 0.006 95);
   --map-garden: oklch(95.5% 0.025 145);
@@ -1059,8 +931,6 @@ html[data-page-loading] .page-loading > span {
   --map-chip: oklch(28% 0.02 262);
   --map-chip-line: oklch(38% 0.02 262);
 }
-/* En el teléfono el mapa se abre en pantalla completa, como la cámara de Registro (hotel_map_controller):
-   una capa fija sobre el menú y la barra de abajo; la hoja del cuarto (z 200) sigue encima. */
 .hotel-map-stage[data-fullscreen] {
   position: fixed;
   inset: 0;
@@ -1134,7 +1004,6 @@ html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-full
 .hotel-map-numbers text:is([data-state="unused"], [data-state="off"], [data-state="pending"], [data-state="empty"]) { fill: var(--color-ink-500); }
 .hotel-map[data-zoom="near"] .hotel-map-numbers text { opacity: 1; }
 
-/* Las etiquetas: píldoras blancas con borde suave, como en un mapa de calle. */
 .hotel-map-hallway { cursor: pointer; outline: none; }
 .hotel-map-hallway rect, .hotel-map-place-chip rect {
   fill: var(--map-chip);
@@ -1153,8 +1022,6 @@ html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-full
 .hotel-map-place.is-selected .hotel-map-place-chip rect { stroke: var(--color-ink-900); stroke-width: 2px; }
 .hotel-map-emergency circle { fill: var(--color-cat-green-solid); stroke: var(--map-chip); stroke-width: 2px; }
 .hotel-map-emergency text { font: 800 10px var(--font-sans); text-anchor: middle; fill: white; pointer-events: none; }
-/* De lejos solo se leen las referencias principales con su nombre; las demás quedan como un punto y los
-   números de las zonas de emergencia se esconden. Los pasillos se achican. */
 .hotel-map[data-zoom="far"] .hotel-map-place:not([data-key]) { display: none; }
 .hotel-map[data-zoom="far"] .hotel-map-emergency { transform-box: fill-box; }
 .hotel-map[data-zoom="far"] .hotel-map-emergency text { display: none; }
@@ -1162,7 +1029,6 @@ html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-full
 .hotel-map[data-zoom="far"] .hotel-map-hallway rect { x: -13px; y: -9px; width: 26px; height: 18px; rx: 9px; }
 .hotel-map[data-zoom="far"] .hotel-map-hallway text { font-size: 10px; transform: translateY(-1px); }
 
-/* El punto verde: una gota con la punta en el centro del cuarto, para no tapar su número. */
 .hotel-map-pin { pointer-events: none; }
 .hotel-map-pin-drop { fill: var(--color-cat-green-solid); stroke: white; stroke-width: 2.5px; stroke-linejoin: round; filter: drop-shadow(0 2px 3px oklch(20% 0.03 260 / .3)); }
 .hotel-map-pin-eye { fill: white; }
@@ -1175,7 +1041,6 @@ html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-full
   to { transform: scale(2.4); opacity: 0; }
 }
 
-/* La figura de una referencia en la lista de abajo y en el panel, como su etiqueta en el mapa. */
 .hotel-map-place-badge {
   flex: none;
   display: inline-grid;
@@ -1199,3 +1064,86 @@ html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-full
 .hotel-map-place-badge[data-kind="emergency"] { background: var(--color-cat-green-solid); border-color: transparent; border-radius: 999px; }
 .hotel-map-place-badge-lg { width: 44px; height: 44px; }
 .hotel-map-place-badge-lg svg { width: 20px; height: 20px; }
+
+html.tv { font-size: calc(100vw / 120); background: var(--color-primary-950); color-scheme: dark; }
+.tv-body { margin: 0; min-height: 100vh; overflow: hidden; font-family: 'Onest', system-ui, sans-serif; color: oklch(97% 0.01 250);
+  background: radial-gradient(90% 70% at 0% 0%, oklch(30% 0.09 256) 0%, transparent 60%), var(--color-primary-950); }
+.tv-screen { display: flex; flex-direction: column; height: 100vh; padding: 2.6rem 3.2rem; box-sizing: border-box; gap: 2rem; }
+.tv-header { display: flex; align-items: center; justify-content: space-between; }
+.tv-brand { display: flex; align-items: center; gap: 1.4rem; }
+.tv-brand h1 { margin: 0; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.01em; }
+.tv-brand p { margin: 0.2rem 0 0; font-size: 1.35rem; color: oklch(80% 0.03 250); }
+.tv-logo { display: grid; place-items: center; width: 4.4rem; height: 4.4rem; border-radius: 1.1rem; background: var(--color-sun); color: var(--color-primary-950); font-weight: 800; font-size: 1.35rem; }
+.tv-clock { display: flex; align-items: baseline; gap: 0.6rem; font-variant-numeric: tabular-nums; }
+.tv-clock b { font-size: 4.6rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.tv-clock span { font-size: 1.6rem; color: oklch(80% 0.03 250); }
+.tv-offline { margin: -1rem 0 0; align-self: flex-end; font-size: 1.1rem; color: var(--color-sun); }
+[data-tv-board] { flex: 1; min-height: 0; }
+.tv-main { display: grid; grid-template-columns: 1.35fr 1fr; gap: 2rem; height: 100%; }
+.tv-main--single { grid-template-columns: 1fr; }
+.tv-left { display: flex; flex-direction: column; gap: 2rem; min-height: 0; }
+.tv-card { background: oklch(100% 0 0 / 0.06); border: 0.1rem solid oklch(100% 0 0 / 0.1); border-radius: 2rem; padding: 2.4rem 2.6rem; box-sizing: border-box; min-height: 0; }
+.tv-eyebrow { display: flex; align-items: center; gap: 0.8rem; margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.tv-dot { width: 0.9rem; height: 0.9rem; border-radius: 999px; background: currentColor; }
+.tv-sun { color: var(--color-sun); }
+.tv-green { color: oklch(78% 0.15 148); }
+.tv-quiet { color: oklch(78% 0.03 250); }
+.tv-now h2 { margin: 1rem 0 0.4rem; font-size: 4.4rem; font-weight: 750; letter-spacing: -0.025em; line-height: 1.05; }
+.tv-meta { margin: 0; font-size: 1.7rem; color: oklch(84% 0.03 250); }
+.tv-lead { margin: 1.6rem 0 0; font-size: 2rem; color: oklch(90% 0.02 250); }
+.tv-lead b { color: var(--color-sun); }
+.tv-bar { margin-top: 2rem; height: 1.1rem; border-radius: 999px; background: oklch(100% 0 0 / 0.12); overflow: hidden; }
+.tv-bar i { display: block; height: 100%; border-radius: inherit; background: var(--color-sun); }
+.tv-bar-labels { display: flex; justify-content: space-between; margin-top: 0.8rem; font-size: 1.35rem; color: oklch(80% 0.03 250); }
+.tv-bar-labels b { color: oklch(97% 0.01 250); }
+.tv-next { display: flex; flex-direction: column; gap: 1rem; }
+.tv-next h3 { margin: 0 0 0.2rem; }
+.tv-item { display: grid; grid-template-columns: 7rem 1fr auto; align-items: center; gap: 1.6rem; padding: 1.3rem 1.8rem; border-radius: 1.4rem; background: oklch(100% 0 0 / 0.05); }
+.tv-item time { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tv-item p { margin: 0; font-size: 1.9rem; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-item small, .tv-day small { display: block; font-size: 1.2rem; font-weight: 500; color: oklch(78% 0.03 250); }
+.tv-pill { padding: 0.45rem 1.1rem; border-radius: 999px; font-size: 1.1rem; font-weight: 700; color: var(--tv-cat); background: color-mix(in oklch, var(--tv-cat) 18%, transparent); }
+.tv-cat-devocional { --tv-cat: oklch(78% 0.08 250); }
+.tv-cat-comida { --tv-cat: oklch(80% 0.14 70); }
+.tv-cat-clase { --tv-cat: oklch(76% 0.13 275); }
+.tv-cat-actividad { --tv-cat: oklch(78% 0.15 148); }
+.tv-cat-especial { --tv-cat: oklch(76% 0.15 15); }
+.tv-cat-traslado { --tv-cat: oklch(80% 0.02 250); }
+.tv-registro { display: flex; flex-direction: column; gap: 2rem; }
+.tv-donut-wrap { display: flex; align-items: center; gap: 2.4rem; }
+.tv-donut { position: relative; width: 17rem; height: 17rem; flex-shrink: 0; }
+.tv-donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.tv-donut circle { fill: none; stroke-width: 34; }
+.tv-donut-track { stroke: oklch(100% 0 0 / 0.12); }
+.tv-donut-value { stroke: oklch(72% 0.15 148); stroke-linecap: round; }
+.tv-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tv-donut-center b { font-size: 3.8rem; font-weight: 750; letter-spacing: -0.03em; }
+.tv-donut-center span { font-size: 1.2rem; color: oklch(80% 0.03 250); }
+.tv-legend { display: flex; flex-direction: column; gap: 1.4rem; }
+.tv-legend div { display: grid; grid-template-columns: 1.2rem auto; column-gap: 1rem; align-items: center; }
+.tv-legend i { width: 1.2rem; height: 1.2rem; border-radius: 0.35rem; }
+.tv-legend b { font-size: 3rem; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.tv-legend span { grid-column: 2; font-size: 1.25rem; color: oklch(80% 0.03 250); }
+.tv-legend-arrived { background: oklch(72% 0.15 148); }
+.tv-legend-missing { background: oklch(100% 0 0 / 0.2); }
+.tv-stakes { display: flex; flex-direction: column; gap: 1.1rem; }
+.tv-stake { display: grid; grid-template-columns: 12rem 1fr 6.5rem; align-items: center; gap: 1.2rem; font-size: 1.35rem; }
+.tv-stake span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: oklch(84% 0.03 250); }
+.tv-track { height: 0.8rem; border-radius: 999px; background: oklch(100% 0 0 / 0.12); overflow: hidden; }
+.tv-track i { display: block; height: 100%; border-radius: inherit; background: oklch(72% 0.15 148); }
+.tv-day ol { list-style: none; margin: 1.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.tv-day li { display: grid; grid-template-columns: 6rem 0.9rem 1fr; align-items: center; gap: 1.2rem; padding: 0.75rem 1rem; border-radius: 1rem; font-size: 1.5rem; font-weight: 600; }
+.tv-day li time { font-variant-numeric: tabular-nums; color: oklch(84% 0.03 250); }
+.tv-day li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-day li small { display: none; }
+.tv-cat-dot { width: 0.9rem; height: 0.9rem; border-radius: 999px; background: var(--tv-cat); }
+.tv-day .tv-past { opacity: 0.45; }
+.tv-day .tv-past span { text-decoration: line-through; text-decoration-thickness: 0.08rem; }
+.tv-day .tv-current { background: color-mix(in oklch, var(--color-sun) 16%, transparent); box-shadow: inset 0.3rem 0 0 var(--color-sun); }
+.tv-day .tv-current time { color: var(--color-sun); }
+.tv-day .tv-more { display: block; padding: 0.4rem 1rem; font-size: 1.2rem; font-weight: 500; color: oklch(72% 0.03 250); }
+.tv-main--single .tv-left { justify-content: center; }
+.tv-main--single .tv-now { padding: 4rem 4.4rem; }
+.tv-main--single .tv-now h2 { font-size: 7rem; }
+.tv-main--single .tv-meta { font-size: 2.2rem; }
+.tv-stakes--groups .tv-stake { grid-template-columns: 17rem 1fr 6.5rem; }
