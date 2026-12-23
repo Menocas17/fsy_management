@@ -41,6 +41,10 @@
       <%= render "settings/opening_plan" %>
     <% end %>
 
+    <% if Current.user.tv_screen_manager? %>
+      <%= render "settings/tv_screen", card_heading: card_heading %>
+    <% end %>
+
     <% if Current.user.superadmin? %>
       <%# «Ver como» es del superadmin; aquí se lo presta a cada grupo (ViewAsAccess). Con él ven como cualquier rol,
           solo mirando, y nunca como la cuenta del superadmin. %>

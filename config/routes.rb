@@ -28,6 +28,7 @@ Rails.application.routes.draw do
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
   # Sin conexión: la página que muestra el service worker cuando no hay red, y las páginas que guarda cada teléfono.
   get "sin-conexion" => "offline#show", as: :offline
+  get "pantalla/:token" => "tv_screens#show", as: :tv_screen
   get "sin-conexion/paginas" => "offline#pages", as: :offline_pages
 
   # Defines the root path route ("/")
@@ -172,6 +173,7 @@ Rails.application.routes.draw do
     patch :company_reveal
     patch :jovenes_reveal
     patch :view_as_access
+    patch :tv_screen
   end
   # Las compañías y las auxiliares en español, con su número y nombre (Company#to_param, docs/enlaces_legibles.md).
   # Las direcciones de antes (/companies/<id>, /auxiliar_companies/<id>) llevan a las nuevas.

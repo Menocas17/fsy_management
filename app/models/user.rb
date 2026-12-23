@@ -122,6 +122,10 @@ class User < ApplicationRecord
     full_access_by_role?
   end
 
+  def tv_screen_manager?
+    company_reveal_manager? || scan_manager?
+  end
+
   # Staff sin acceso total mientras dirección no abra las compañías (CompanyReveal.open?): no ve compañías, ni su
   # número, ni el organigrama completo. El consejero, además, ve la suya en cifras y no sabe quién es su
   # compañero(a). Con acceso total, aunque sea dado a dedo, ve todo como siempre; el joven tiene sus propias

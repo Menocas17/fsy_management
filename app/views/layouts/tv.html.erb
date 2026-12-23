@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es" class="tv">
+  <head>
+    <title><%= Rails.configuration.x.event_name %> · Pantalla</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="preload" href="<%= asset_path("onest-latin.woff2") %>" as="font" type="font/woff2" crossorigin>
+    <%= stylesheet_link_tag :app %>
+    <%= javascript_importmap_tags "tv" %>
+  </head>
+  <body class="tv-body">
+    <%= yield %>
+  </body>
+</html>
