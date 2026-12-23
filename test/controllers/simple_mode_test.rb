@@ -19,7 +19,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
       assert_select "a[data-bottom-nav-item='Agenda'][href='#{agenda_path}']"
       assert_select "[data-bottom-nav-item='Buscar']", false
     end
-    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Manuales", "Videos", "Cuartos" ],
+    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Manuales", "Videos", "Cuartos", "Mapa del hotel" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     # Sin menú lateral en el teléfono: la barra lo reemplaza, y el cajón ni se dibuja.
     assert_select "button[aria-label='Abrir menú']", false
@@ -74,7 +74,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     assert_select "a[data-bottom-nav-item='Compañías'][href='#{companies_path}']"
     assert_select "[data-bottom-nav-item='Mi QR']", false
     assert_select "dialog[data-dialog-name='mas'] button[data-dialog-name='qr']", text: /Mi QR/
-    assert_equal [ "Mi QR", "Escanear gafete", "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Alertas", "Manuales", "Videos", "Cuartos" ],
+    assert_equal [ "Mi QR", "Escanear gafete", "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Alertas", "Manuales", "Videos", "Cuartos", "Mapa del hotel" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_select "[data-simple-kpi='Jóvenes']"
     assert_select "[data-simple-kpi='Staff']"
