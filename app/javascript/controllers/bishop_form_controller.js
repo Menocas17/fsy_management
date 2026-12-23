@@ -21,7 +21,10 @@ export default class extends Controller {
     this.statusAtLoad = this.statusesNow();
   }
 
-  update() {
+  // Elegir a otro joven también pide el avance al momento (bishop_progress_controller.js): es cuando importa saber
+  // si alguien más ya lo mandó.
+  update(event) {
+    if (event?.target === this.jovenTarget) window.dispatchEvent(new CustomEvent('bishop-form:joven-changed'));
     const option = this.selectedOption;
     const needsDocument = option?.value ? option.dataset.document === '1' : this.linkDocumentValue;
 

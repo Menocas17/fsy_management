@@ -15,8 +15,9 @@ class BishopFormsController < ApplicationController
              with: -> { redirect_to bishop_form_path(params[:token]), alert: "Son muchos envíos seguidos: espera unos minutos y sigue." }
 
   before_action :set_link
-  # Los que se consultan solos cada 20 s (avance) o antes de enviar (estado): baratos, pero con su tope.
-  rate_limit to: 120, within: 10.minutes, only: %i[progress status], name: "poll",
+  # Los que se consultan solos (avance: cada 10 s mientras alguien usa la página, cada 45 s si no, y al elegir un
+  # joven) o antes de enviar (estado). El tope va por IP: varias personas en el mismo WiFi lo comparten.
+  rate_limit to: 400, within: 10.minutes, only: %i[progress status], name: "poll",
              with: -> { head :too_many_requests }
 
   # Avance del barrio para las otras pantallas abiertas en el mismo enlace (bishop_progress_controller.js).
