@@ -10,7 +10,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: /Inicio/
     assert_select "[data-controller='countdown'][data-countdown-starts-at-value]", text: /Faltan para el inicio/
     assert_select "[data-countdown-target='days']"
-    assert_includes response.body, "Comienza el lunes 11 de enero de 2027"
+    assert_includes response.body, "Comienza el domingo 10 de enero de 2027" # el día del staff
     assert_select "[data-kpi='total_jovenes']", text: "1"
     assert_select "[data-kpi='total_staff']", text: "1"
     assert_select "[data-kpi='total_participants']", text: "2"
@@ -75,11 +75,13 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "every card heading carries its own icon tile" do
-    get dashboard_path
+    travel_to Time.zone.local(2026, 12, 20, 10) do
+      get dashboard_path
+    end
 
-    # Lo que viene, cocina, estaca, rol, género, tallas y edad; los tres totales no llevan cabecera.
-    assert_select "section h2", 7
-    %w[map-pin user-cog venus-and-mars shirt cake].each do |lucide|
+    # Preparación del evento, lo que viene, cocina, estaca, rol, género, tallas y edad; los tres totales no llevan cabecera.
+    assert_select "section h2", 8
+    %w[list-checks map-pin user-cog venus-and-mars shirt cake].each do |lucide|
       assert_select "[data-icon-tile='#{lucide}'] svg", { count: 1 }, "falta la baldosa con el icono #{lucide}"
     end
   end
@@ -115,7 +117,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "during the event week it shows the next two activities of the agenda" do
+  test "during the event week the countdown gives way to «Ahora»: what is on and what follows" do
     day = Rails.configuration.x.event_start_on + 1
     [ [ "Desayuno", "07:00", "08:00" ], [ "Clases FSY", "10:00", "12:00" ], [ "Cena", "18:00", "19:00" ] ].each do |title, from, to|
       Activity.create!(title: title, category: :comida, location: "Comedores",
@@ -126,11 +128,32 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
       sign_in_as(users(:one)) # la sesión creada «hoy» ya venció en la fecha simulada
       get dashboard_path
 
-      assert_select "[data-next-item^='activity-']", 2, "durante la semana manda la agenda"
-      assert_select "[data-next-up]", text: /Desayuno/
-      assert_select "[data-next-up]", text: /Clases FSY/
-      assert_select "[data-next-up]", { text: /Cena/, count: 0 }, "solo las dos próximas"
-      assert_select "[data-next-item='event']", 0
+      assert_select "[data-now]", 1
+      assert_select "[data-countdown-target]", 0, "ya no hay cuenta regresiva"
+      assert_select "[data-now-day]", text: /Día 2 · martes 12 de enero/
+      assert_select "[data-now-free]", text: /Sin actividad en este momento.*Desayuno.*Empieza en 1 h/m
+      assert_select "[data-now-next-item]", 2 do |rows|
+        assert_equal %w[Clases\ FSY Cena], rows.map { |row| row.at_css(".line-clamp-2").text.strip }
+      end
+      assert_select "[data-next-up]", 0, "lo que viene ya está arriba"
+    end
+
+    travel_to Time.zone.local(day.year, day.month, day.day, 10, 30) do
+      sign_in_as(users(:one))
+      get dashboard_path
+
+      assert_select "[data-now-activity]", text: /Ahora.*Clases FSY.*Termina en 1 h 30 min/m
+      assert_select "[data-now-next-item]", { count: 1, text: /Cena/ }
+    end
+  end
+
+  test "before the event week the countdown stays" do
+    travel_to Time.zone.local(2026, 12, 20, 10) do
+      sign_in_as(users(:one))
+      get dashboard_path
+
+      assert_select "[data-now]", 0
+      assert_select "[data-countdown-target='days']", 1
     end
   end
 

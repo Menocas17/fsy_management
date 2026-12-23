@@ -1,0 +1,102 @@
+<% content_for :title, "Sin conexión" %>
+<%# La muestra el service worker cuando una página no abre sin red. Es la misma para todos: lo de cada persona
+    (su QR, la agenda, sus listas del Conteo) lo saca el script de abajo de lo que el teléfono ya guardó
+    (offline_controller.js guarda la lista en localStorage, el service worker las copias en la caché fsy-pages). %>
+<div class="w-full max-w-form flex flex-col gap-4" data-offline-page>
+  <section class="<%= card_classes("p-6 flex flex-col items-center text-center") %>">
+    <%= render IconTileComponent.new(icon: "wifi-off", tone: :amber, size: :lg) %>
+    <h1 class="mt-4 text-display font-extrabold text-ink-900">Sin conexión</h1>
+    <p class="mt-1.5 text-body text-ink-700 text-balance">No hay señal en este momento. Cuando vuelva, esta página se abre sola.</p>
+    <button type="button" data-offline-retry class="<%= button_classes(extra: "mt-5 w-full sm:w-auto") %>">
+      <%= icon "refresh-cw", class: "w-4 h-4" %>
+      Reintentar
+    </button>
+  </section>
+
+  <%# Lo guardado: aparece solo si el teléfono tiene algo. %>
+  <section class="<%= card_classes("p-5 md:p-6") %>" data-offline-saved hidden>
+    <%= section_heading "Guardado en este teléfono", "cloud-off", tone: :indigo %>
+
+    <div class="mb-4 rounded-tile bg-sunken p-4 text-center [&_svg]:mx-auto [&_svg]:rounded-inner [&_svg]:bg-white [&_svg]:p-2" data-offline-qr hidden></div>
+
+    <ul class="flex flex-col gap-2" data-offline-links></ul>
+    <p class="mt-4 text-label font-semibold text-ink-500">Es la copia de la última vez que hubo señal. Un Conteo que confirmes sin señal se envía solo cuando vuelve.</p>
+  </section>
+
+  <template data-offline-link-template>
+    <li>
+      <a class="flex items-center gap-3 rounded-tile border border-line-soft bg-surface p-3.5 hover:bg-sunken transition-colors">
+        <span class="size-10 shrink-0 rounded-tile flex items-center justify-center bg-cat-indigo/15 text-cat-indigo-ink" data-icon></span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-body font-bold text-ink-900" data-label></span>
+          <span class="block text-label font-semibold text-ink-500" data-saved></span>
+        </span>
+        <%= icon "chevron-right", class: "w-[18px] h-[18px] shrink-0 text-ink-500" %>
+      </a>
+    </li>
+  </template>
+  <template data-offline-icon="agenda"><%= icon "calendar-days", class: "w-5 h-5" %></template>
+  <template data-offline-icon="conteo"><%= icon "moon-star", class: "w-5 h-5" %></template>
+</div>
+
+<script nonce="<%= content_security_policy_nonce %>">
+  (function () {
+    var PAGES_CACHE = 'fsy-pages';
+    var retry = function () { window.location.reload(); };
+    document.querySelector('[data-offline-retry]').addEventListener('click', retry);
+    window.addEventListener('online', retry);
+
+    var savedAt = function (time) {
+      if (!time) return 'Guardada en este teléfono';
+      var date = new Date(time);
+      var minutes = Math.round((Date.now() - time) / 60000);
+      if (minutes < 1) return 'Guardada hace un momento';
+      if (minutes < 60) return 'Guardada hace ' + minutes + ' min';
+      var clock = date.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' });
+      var today = new Date().toDateString() === date.toDateString();
+      return 'Guardada ' + (today ? 'hoy' : 'el ' + date.toLocaleDateString('es', { day: 'numeric', month: 'long' })) + ' a las ' + clock;
+    };
+
+    var pages = [];
+    try { pages = JSON.parse(localStorage.getItem('fsy:offline-pages')) || []; } catch (e) {}
+    if (!pages.length || !('caches' in window)) return;
+
+    caches.open(PAGES_CACHE).then(function (cache) {
+      return Promise.all(pages.map(function (page) {
+        return cache.match(page.url, { ignoreVary: true }).then(function (response) {
+          return response ? { page: page, response: response } : null;
+        });
+      }));
+    }).then(function (found) {
+      var saved = document.querySelector('[data-offline-saved]');
+      var list = document.querySelector('[data-offline-links]');
+      var template = document.querySelector('[data-offline-link-template]');
+      var any = false;
+
+      found.forEach(function (entry) {
+        if (!entry) return;
+        any = true;
+        var time = Number(entry.response.headers.get('X-Fsy-Saved-At')) || null;
+        // «Mi QR» se dibuja aquí mismo: es lo que más se pide sin señal (en la entrada, en el comedor).
+        if (entry.page.key === 'qr') {
+          entry.response.text().then(function (html) {
+            var box = document.querySelector('[data-offline-qr]');
+            box.innerHTML = html;
+            box.hidden = false;
+          });
+          return;
+        }
+        var item = template.content.cloneNode(true);
+        var link = item.querySelector('a');
+        link.href = entry.page.url;
+        link.dataset.offlineLink = entry.page.key;
+        item.querySelector('[data-label]').textContent = entry.page.label;
+        item.querySelector('[data-saved]').textContent = savedAt(time);
+        var icon = document.querySelector('[data-offline-icon="' + (entry.page.key.indexOf('conteo') === 0 ? 'conteo' : 'agenda') + '"]');
+        item.querySelector('[data-icon]').appendChild(icon.content.cloneNode(true));
+        list.appendChild(item);
+      });
+      saved.hidden = !any;
+    }).catch(function () {});
+  })();
+</script>

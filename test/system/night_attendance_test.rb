@@ -86,6 +86,19 @@ class NightAttendanceTest < ApplicationSystemTestCase
     assert_equal page.evaluate_script("document.documentElement.clientWidth"), page.evaluate_script("document.documentElement.scrollWidth")
   end
 
+  test "without signal, a saved list from another night opens locked; with signal it opens even if the phone's clock says another day" do
+    sign_in_as(@user, password: "Prueba123!")
+    offline = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument",
+                                              source: "Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false })")
+    visit company_night_attendance_path(@company)
+
+    assert_text "Es la lista de otra noche"
+    assert_no_selector "[data-night-joven='#{@pedro.id}'] [data-night-falta]"
+    assert_button "Confirmar asistencia", disabled: true
+  ensure
+    page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: offline["identifier"]) if offline
+  end
+
   private
     def person(name, rol, company: nil)
       Participant.create!(first_name: name, last_name: "Prueba", age: 17, stake: "bello_horizonte", ward: "la_rotonda",

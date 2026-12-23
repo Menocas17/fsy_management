@@ -1,8 +1,16 @@
 <%
   hint = "mt-1.5 text-label font-medium text-ink-500"
-  activities = Activity.chronological.map { |activity| [ "#{SpanishDates.long(activity.day)} · #{SpanishDates.clock(activity.starts_at)} · #{activity.title}", activity.id ] }
+  agenda = Activity.visible_to(participant).chronological.to_a
+  activities = agenda.map { |activity| [ "#{SpanishDates.long(activity.day)} · #{SpanishDates.clock(activity.starts_at)} · #{activity.title}", activity.id ] }
+  # Sin actividad pero con nombre (un error al guardar «Otra tarea»): vuelve en ese modo.
+  mode = assignment.activity_id.blank? && assignment.title.present? ? "otra" : "agenda"
+  toggle = ->(value) { value == mode ? SegmentedToggleComponent::ACTIVE : SegmentedToggleComponent::IDLE }
 %>
-<%= form_with model: assignment, url: participant_assignments_path(participant), id: "assignment-form", class: card_classes("px-5 py-6 md:px-7") do |form| %>
+<%# assignment_picker_controller: elige entre «De la agenda» y «Otra tarea» (solo se envía la parte elegida) y
+    cambia el select de 91 actividades por la agenda en un modal. Sin JavaScript queda el select de siempre. %>
+<%= form_with model: assignment, url: participant_assignments_path(participant), id: "assignment-form", class: card_classes("px-5 py-6 md:px-7"),
+      data: { controller: "assignment-picker dialog", assignment_picker_mode_value: mode, action: "submit->assignment-picker#submit",
+              assignment_picker_active_value: SegmentedToggleComponent::ACTIVE, assignment_picker_idle_value: SegmentedToggleComponent::IDLE } do |form| %>
   <% if assignment.errors.any? %>
     <div class="mb-5 rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-4 py-3 text-body font-semibold text-cat-rose-ink" role="alert">
       <% assignment.errors.full_messages.each do |message| %>
@@ -11,20 +19,63 @@
     </div>
   <% end %>
 
-  <%= section_heading "De la agenda", "calendar-days" %>
-  <div>
-    <%= form.label :activity_id, "Actividad", class: field_label_classes %>
-    <%= form.select :activity_id, activities, { include_blank: "Otra asignación (fuera de la agenda)" }, class: field_select_classes %>
-    <p class="<%= hint %>">Si eliges una actividad, se usan su fecha, hora y lugar.</p>
+  <div hidden data-assignment-picker-target="toggle" class="mb-6">
+    <p class="<%= field_label_classes %>">¿Qué le vas a asignar?</p>
+    <div class="<%= SegmentedToggleComponent::RAIL %>" role="group" aria-label="Tipo de asignación">
+      <button type="button" class="<%= toggle.("agenda") %>" data-assignment-picker-target="modeButton" data-mode="agenda"
+              data-action="assignment-picker#switch" aria-pressed="<%= mode == "agenda" %>">
+        <%= icon "calendar-days", class: "max-sm:hidden size-3.5" %>De la agenda
+      </button>
+      <button type="button" class="<%= toggle.("otra") %>" data-assignment-picker-target="modeButton" data-mode="otra"
+              data-action="assignment-picker#switch" aria-pressed="<%= mode == "otra" %>">
+        <%= icon "clipboard-list", class: "max-sm:hidden size-3.5" %>Otra tarea
+      </button>
+    </div>
   </div>
 
-  <div class="mt-7 pt-6 border-t border-line-soft">
-    <%= section_heading "Otra asignación", "clipboard-list" %>
+  <section data-assignment-picker-target="agendaPart" data-assignment-form-part="agenda">
+    <div data-assignment-picker-target="heading"><%= section_heading "De la agenda", "calendar-days" %></div>
+    <div data-assignment-picker-target="fallback">
+      <%= form.label :activity_id, "Actividad", class: field_label_classes %>
+      <%= form.select :activity_id, activities, { include_blank: "Otra asignación (fuera de la agenda)" },
+            class: field_select_classes, data: { assignment_picker_target: "select" } %>
+    </div>
+
+    <div hidden data-assignment-picker-target="picker">
+      <button type="button" data-action="dialog#open" data-dialog-name="agenda" data-assignment-picker-target="choose"
+              class="w-full flex items-center gap-3 px-4 py-4 rounded-tile border-2 border-dashed border-line hover:border-primary-500 hover:bg-primary-500/5 text-left cursor-pointer transition-colors <%= "hidden" if assignment.activity %>">
+        <span class="size-11 shrink-0 rounded-tile flex items-center justify-center <%= Tones.tint(:indigo) %>"><%= icon "calendar-search", class: "size-5" %></span>
+        <span class="min-w-0">
+          <span class="block text-body font-bold text-ink-900">Elegir actividad de la agenda</span>
+          <span class="block text-label font-medium text-ink-500">Por día o buscando su nombre</span>
+        </span>
+      </button>
+
+      <div data-assignment-picker-target="chosen" class="<%= "hidden" unless assignment.activity %>">
+        <div data-assignment-picker-target="summary" data-assignment-chosen>
+          <%= render "assignments/activity_summary", activity: assignment.activity if assignment.activity %>
+        </div>
+        <div class="mt-2.5 flex gap-2">
+          <button type="button" data-action="dialog#open" data-dialog-name="agenda" class="<%= button_classes(:secondary, size: :sm) %>">
+            <%= icon "repeat", class: "size-3.5" %>Cambiar
+          </button>
+          <button type="button" data-action="assignment-picker#clear" class="<%= button_classes(:ghost, size: :sm) %>">
+            <%= icon "x", class: "size-3.5" %>Quitar
+          </button>
+        </div>
+      </div>
+      <p hidden data-assignment-picker-target="error" class="mt-2 text-label font-semibold text-cat-rose-ink" role="alert">Elige una actividad de la agenda o cambia a «Otra tarea».</p>
+    </div>
+    <p class="<%= hint %>">Se usan su día, hora y lugar.</p>
+  </section>
+
+  <section class="mt-7 pt-6 border-t border-line-soft" data-assignment-picker-target="otherPart" data-assignment-form-part="otra">
+    <div data-assignment-picker-target="heading"><%= section_heading "Otra asignación", "clipboard-list" %></div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
       <div class="sm:col-span-2">
         <%= form.label :title, "Nombre de la asignación", class: field_label_classes %>
         <%= form.text_field :title, maxlength: 120, placeholder: "Ej. Primera oración en el devocional", class: field_input_classes %>
-        <p class="<%= hint %>">Solo hace falta si no elegiste una actividad de la agenda.</p>
+        <p class="<%= hint %>" data-assignment-picker-target="otherHint">Solo hace falta si no elegiste una actividad de la agenda.</p>
       </div>
       <div>
         <%= form.label :starts_at, "Fecha y hora", class: field_label_classes %>
@@ -35,7 +86,9 @@
         <%= form.text_field :location, placeholder: "Ej. Auditorio principal", class: field_input_classes %>
       </div>
     </div>
-  </div>
+  </section>
+
+  <%= render "assignments/agenda_picker", activities: agenda, participant: participant %>
 
   <div class="mt-7 pt-6 border-t border-line-soft">
     <%= section_heading "Detalle", "list" %>

@@ -1,9 +1,14 @@
 module DashboardHelper
+  # El FSY empieza el domingo 10 para el staff (el Día 0 del manual, cuando llega) y el lunes para los jóvenes: la
+  # cuenta regresiva, «Comienza el…» y «Comienza el evento» cuentan hasta el día de quien mira.
+  def countdown_start_on(participant = Current.user&.participant)
+    config = Rails.configuration.x
+    participant&.joven? ? config.event_start_on : config.staff_start_on
+  end
+
   def event_start_at
-    Time.zone.local(Rails.configuration.x.event_start_on.year,
-                    Rails.configuration.x.event_start_on.month,
-                    Rails.configuration.x.event_start_on.day,
-                    Rails.configuration.x.event_start_hour)
+    start_on = countdown_start_on
+    Time.zone.local(start_on.year, start_on.month, start_on.day, Rails.configuration.x.event_start_hour)
   end
 
   # Days, hours and minutes left before the event opens; all zeros once it has started.
@@ -43,6 +48,50 @@ module DashboardHelper
     end
   end
 
+  # La semana del FSY: del domingo del staff (el lunes para el joven, que llega ese día) al sábado de la salida.
+  # Mientras dura, el inicio cambia la cuenta regresiva por «Ahora» (dashboards/_now).
+  def event_week?(participant = Current.user&.participant)
+    config = Rails.configuration.x
+    first_day = participant&.joven? ? config.event_start_on : config.staff_start_on
+    Date.current.between?(first_day, config.agenda_end_on)
+  end
+
+  # «Día 2 · martes 12 de enero»: los días del manual, con el domingo del staff como día 0.
+  def event_day_label(date = Date.current)
+    "Día #{(date - Rails.configuration.x.staff_start_on).to_i} · #{SpanishDates.long(date, capitalize: false)}"
+  end
+
+  # Cuánto falta (o falta para que empiece): «25 min», «1 h 10 min».
+  def minutes_label(to, from = Time.current)
+    minutes = [ ((to - from) / 60.0).ceil, 1 ].max
+    minutes < 60 ? "#{minutes} min" : [ "#{minutes / 60} h", ("#{minutes % 60} min" if (minutes % 60).positive?) ].compact.join(" ")
+  end
+
+  # Cuánto lleva la actividad en curso, de 0 a 100, para su barra.
+  def activity_progress(activity, now = Time.current)
+    total = activity.ends_at - activity.starts_at
+    return 100 unless total.positive?
+
+    (((now - activity.starts_at) / total) * 100).clamp(0, 100).round
+  end
+
+  # Las que siguen en «Ahora»: hora, título, lugar y cuándo empieza («en 20 min», «mañana»).
+  def after_now_items(activities, now = Time.current)
+    activities.map do |activity|
+      day = activity.starts_at.to_date
+      when_label = if day == now.to_date
+        activity.starts_at - now <= 3.hours ? "en #{minutes_label(activity.starts_at, now)}" : SpanishDates.clock(activity.starts_at)
+      elsif day == now.to_date + 1
+        "Mañana"
+      else
+        SpanishDates.long(day)
+      end
+      { key: "activity-#{activity.id}", title: activity.title, when: when_label,
+        meta: [ SpanishDates.clock(activity.starts_at), activity.location.presence ].compact.join(" · "),
+        url: agenda_path(date: day, activity_id: activity.id) }
+    end
+  end
+
   # Lo que sigue, para «Próximas fechas» y para el banner del teléfono. Durante la semana del FSY manda la
   # agenda: las próximas actividades. Antes, las capacitaciones que faltan y el arranque del evento.
   def next_up_items(next_activities)
@@ -61,12 +110,12 @@ module DashboardHelper
           icon: "graduation-cap", tone: :amber,
           url: agenda_training_path(training, volver: return_here) }
       end
-      start_on = Rails.configuration.x.event_start_on
+      start_on = countdown_start_on
       trainings + [ { key: "event", eyebrow: Rails.configuration.x.event_name, title: "Comienza el evento",
                       meta: "#{SpanishDates.long(start_on)} de #{start_on.year} · Managua-Caribe",
-                      days: days_until(start_on), icon: "party-popper", tone: :indigo, url: agenda_path } ]
+                      days: days_until(start_on), chip: event_countdown_label, icon: "party-popper", tone: :indigo, url: agenda_path } ]
     end
-    items.first(3)
+    items.first(3).each { |item| item[:chip] = countdown_label(item[:days]) unless item.key?(:chip) }
   end
 
   def next_trainings(limit = 2)
@@ -91,8 +140,20 @@ module DashboardHelper
     end
   end
 
+  # Lo que falta para el inicio con el mismo número que la cuenta regresiva (días completos hasta las 7 de la
+  # mañana): contado por fecha, el banner decía «20 días» y «Lo que sigue» «21» en la misma tarjeta. El último día,
+  # «Mañana» o «Es hoy» según la fecha.
+  def event_countdown_label(now = Time.current)
+    countdown = event_countdown(now)
+    return if countdown[:started]
+    return (event_start_at.to_date == now.to_date ? "Es hoy" : "Mañana") if countdown[:days].zero?
+
+    countdown[:days] == 1 ? "Falta 1 día" : "Faltan #{countdown[:days]} días"
+  end
+
   def event_start_label
-    "#{SpanishDates.long(Rails.configuration.x.event_start_on, capitalize: false)} de #{Rails.configuration.x.event_start_on.year}"
+    start_on = countdown_start_on
+    "#{SpanishDates.long(start_on, capitalize: false)} de #{start_on.year}"
   end
 
   # A dónde lleva cada cifra del inicio simple (DashboardFacade#simple_kpis), solo si la persona puede abrirla.
@@ -104,6 +165,15 @@ module DashboardHelper
     when :staff then staff_participants_path
     when :infirmary then infirmary_visits_path if user.infirmary_viewer? && (user.infirmary_operator? || !user.jovenes_hidden?)
     when :night_attendance then night_attendance_nav_item&.dig(:url)
+    # La lista que esta persona pasa esta noche (si es una sola); con varias, el Conteo.
+    when :my_night_list
+      lists = own_night_attendance_lists
+      if lists.one?
+        company, gender = lists.first
+        company_night_attendance_path(company, genero: gender, volver: dashboard_path)
+      else
+        night_attendance_nav_item&.dig(:url)
+      end
     when :checkins then checkins_path if user.checkin_registrar?
     when :inventories then inventories_path if user.inventory_member?
     when :logistics_areas then logistics_areas_path if user.logistics_areas_manager?

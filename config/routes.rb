@@ -26,6 +26,9 @@ Rails.application.routes.draw do
   # PWA: el manifest permite instalar la app y el service worker recibe las notificaciones push.
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+  # Sin conexión: la página que muestra el service worker cuando no hay red, y las páginas que guarda cada teléfono.
+  get "sin-conexion" => "offline#show", as: :offline
+  get "sin-conexion/paginas" => "offline#pages", as: :offline_pages
 
   # Defines the root path route ("/")
   # root "posts#index"
@@ -65,6 +68,8 @@ Rails.application.routes.draw do
   # Lector general del panel: un gafete abre la ficha de la persona; un artículo, su ficha de inventario.
   # La búsqueda de toda la app (botón central de la barra inferior del modo simple).
   get "buscar" => "searches#show", as: :search
+  # Preparación del evento: el detalle de lo que falta (en el inicio va el resumen).
+  get "preparacion" => "event_readiness#show", as: :event_readiness
   # Lo que muestra la barra de búsqueda del escritorio mientras se escribe: jóvenes y staff.
   get "buscar/sugerencias" => "searches#suggestions", as: :search_suggestions
   # El tutorial: empezarlo (manda la alerta de práctica y devuelve los pasos) y terminarlo o saltarlo.
@@ -222,6 +227,11 @@ Rails.application.routes.draw do
   resources :hallways, except: :show, path: "cuartos/pasillos", path_names: { new: "nuevo", edit: "editar" } do
     post :load_layout, on: :collection, path: "cargar-hotel"
   end
+  # El mapa del hotel: el plano con cada cuarto pintado según quién duerme ahí (?cuarto= lo marca), el detalle de
+  # un cuarto o bloque del plano al tocarlo y la búsqueda de una persona o un cuarto.
+  get "cuartos/mapa" => "room_maps#show", as: :room_map
+  get "cuartos/mapa/buscar" => "room_maps#search", as: :room_map_search
+  get "cuartos/mapa/:id" => "room_maps#room", as: :room_map_room
   resources :rooms, only: %i[index show], path: "cuartos"
   # El panel: qué compañías ya pasaron la asistencia nocturna y quién falta.
   resources :night_attendances, only: :index, path: "asistencia-nocturna"

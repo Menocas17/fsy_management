@@ -4,14 +4,7 @@
   list_path = is_staff ? staff_participants_path : participants_path
 
   # La búsqueda no lleva ficha: ya se ve lo escrito en la barra, y una etiqueta que aparece letra por letra estorba.
-  active = []
-  active << { key: "stake", label: (Participant::STAKE_LABELS[params[:stake]] || "Estaca #{params[:stake].titleize}") } if params[:stake].present?
-  active << { key: "ward", label: Participant.ward_label(params[:ward]) } if params[:ward].present?
-  active << { key: "gender", label: Participant::GENDER_LABELS[params[:gender]] } if Participant::GENDER_LABELS.key?(params[:gender])
-  active << { key: "rol", label: Participant.role_label(params[:rol]) } if params[:rol].present?
-  active << { key: "company", label: "Compañía #{params[:company]}" } if params[:company].present?
-  care_filters = Participant.care_filters(emotional: can_filter_emotional_information?)
-  active << { key: "care", label: care_filters[params[:care]] } if care_filters.key?(params[:care])
+  active = active_participant_filters(staff: is_staff)
 
   without = ->(key) do
     rest = request.query_parameters.except(key, "page")

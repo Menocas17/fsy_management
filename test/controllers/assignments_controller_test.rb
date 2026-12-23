@@ -28,6 +28,27 @@ class AssignmentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-assignments]", text: /Martes 12 de enero/
   end
 
+  test "the form offers the agenda in a picker by day, keeping the select underneath for the form" do
+    get new_participant_assignment_path(@joven)
+
+    assert_select "form[data-controller~='assignment-picker'][data-assignment-picker-mode-value=agenda]"
+    assert_select "button[data-mode=agenda]", text: /De la agenda/
+    assert_select "button[data-mode=otra]", text: /Otra tarea/
+    assert_select "select#assignment_activity_id option[value='#{@activity.id}']"
+    assert_select "dialog[data-dialog-name=agenda]" do
+      assert_select "[role=tab]", Activity.days_for(@joven).count
+      assert_select "button[data-action='assignment-picker#pick'][data-activity-id='#{@activity.id}']", text: /Servicio comunitario/
+    end
+  end
+
+  test "a joven is offered only their own agenda days" do
+    sunday = Activity.create!(title: "Capacitación del staff", category: :clase, date: Rails.configuration.x.staff_start_on.to_s,
+                              start_time: "09:00", end_time: "10:00")
+
+    get new_participant_assignment_path(@joven)
+    assert_select "button[data-action='assignment-picker#pick'][data-activity-id='#{sunday.id}']", false
+  end
+
   test "an assignment outside the agenda keeps its own title, time and place" do
     post participant_assignments_path(@joven), params: {
       assignment: { title: "Primera oración", starts_at: "#{Rails.configuration.x.event_start_on}T06:30", location: "Auditorio", status: "confirmada" }
@@ -103,6 +124,37 @@ class AssignmentsControllerTest < ActionDispatch::IntegrationTest
       post participant_assignments_path(outsider), params: { assignment: { activity_id: @activity.id } }
     end
     assert_redirected_to participant_path(outsider)
+  end
+
+  [ "auxiliar", "consejero_asistente" ].each do |rol|
+    test "a #{rol} assigns to anyone below them, in any branch, but not to direction or coordination" do
+      branch = AuxiliarCompany.create!(name: "Auxiliar Alfa")
+      company = Company.create!(number: 1, auxiliar_company: branch)
+      @joven.update!(company: company)
+      staff = ->(name, role, gender) { Participant.create!(first_name: name, last_name: "Rama", age: 30, stake: "villa_flor", shirt_number: "m", gender: gender, rol: role) }
+      actor = staff.("Actor", rol, "H").tap { |person| branch.memberships.create!(participant: person) }
+      other_branch = AuxiliarCompany.create!(name: "Auxiliar Beta")
+      other_auxiliar = staff.("Otro", "auxiliar", "H").tap { |person| other_branch.memberships.create!(participant: person) }
+      other_joven = Participant.create!(first_name: "Ana", last_name: "Fuera", age: 15, stake: "villa_flor", shirt_number: "s", gender: "M",
+                                        rol: "joven", company: Company.create!(number: 2, auxiliar_company: other_branch))
+      below = [ @joven, other_joven, other_auxiliar, actor, staff.("Aux", "auxiliar", "M"), staff.("Asis", "consejero_asistente", "M"),
+                staff.("Cons", "consejero", "M"), staff.("Logi", "logistica", "M") ]
+      above = [ staff.("Dir", "director", "H"), staff.("Coord", "coordinador", "M"), staff.("DirLog", "director_logistica", "H") ]
+
+      sign_out
+      sign_in_as(User.create!(email_address: "actor@fsy.com", password: "Actor1234!", participant: actor))
+
+      below.each do |person|
+        assert_difference -> { Assignment.count }, 1, "#{person.first_name} (#{person.rol}) está por debajo" do
+          post participant_assignments_path(person), params: { assignment: { activity_id: @activity.id } }
+        end
+      end
+      above.each do |person|
+        assert_no_difference -> { Assignment.count }, "#{person.first_name} (#{person.rol}) está por encima" do
+          post participant_assignments_path(person), params: { assignment: { activity_id: @activity.id } }
+        end
+      end
+    end
   end
 
   test "a joven sees their assignments but gets no buttons" do

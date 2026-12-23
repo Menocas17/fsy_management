@@ -11,11 +11,17 @@
       <% if activities.any? %>
         <div class="divide-y divide-line-soft">
           <% activities.each do |activity| %>
-            <details class="group agenda-details" data-activity-id="<%= activity.id %>" <%= "open" if @activity&.id == activity.id && params[:activity_id].present? %>>
+            <%# data-starts-at/ends-at: agenda_now_controller marca la que está en curso («Ahora») y atenúa las que ya pasaron. %>
+            <details class="group agenda-details data-[agenda-past]:opacity-60" data-activity-id="<%= activity.id %>" <%= "open" if @activity&.id == activity.id && params[:activity_id].present? %>
+                     data-agenda-now-target="activity" data-starts-at="<%= activity.starts_at.iso8601 %>" data-ends-at="<%= activity.ends_at.iso8601 %>">
               <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden border-l-[3px] <%= activity.styles[:block] %>">
                 <span class="w-16 shrink-0 text-label font-extrabold tabular-nums text-ink-700 whitespace-nowrap"><%= SpanishDates.clock(activity.starts_at) %></span>
                 <span class="min-w-0 flex-1">
-                  <span class="block text-body font-bold text-ink-900"><%= activity.title %></span>
+                  <span class="block text-body font-bold text-ink-900">
+                    <span hidden data-agenda-now-badge class="mr-1 inline-flex items-center gap-1 h-5 px-2 rounded-full align-[2px] bg-cat-amber-solid text-white text-meta font-bold uppercase tracking-[.06em]">
+                      <span class="size-1.5 rounded-full bg-white animate-pulse" aria-hidden="true"></span>Ahora
+                    </span><%= activity.title %>
+                  </span>
                   <span class="block text-label font-semibold text-ink-500">
                     <%= [ activity.location.presence, activity.time_range ].compact.join(" · ") %>
                   </span>

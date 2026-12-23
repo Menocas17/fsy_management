@@ -10,28 +10,19 @@ class ParticipantsController < ApplicationController
   before_action :require_participant_edit!, only: %i[edit update]
 
   # Sin with_attached_avatar: la lista precarga solo las fotos que no tiene guardadas (preload_thumbs).
+  # .pdf: la misma lista con sus filtros, entera y sin paginar, para imprimir lo que se está viendo.
   def index
-    @pagy, @participants = pagy(Participant.jovenes
-                                           .includes(:company)
-                                           .then { |scope| params[:query].present? ? scope.search_full_name(params[:query]) : scope }
-                                           .by_stake(params[:stake])
-                                           .by_ward(params[:ward])
-                                           .by_gender(params[:gender])
-                                           .by_company(params[:company])
-                                           .by_care(params[:care], emotional: can_filter_emotional_information?)
-                                           .order(:first_name, :last_name, :id))
+    respond_to do |format|
+      format.html { @pagy, @participants = pagy(filtered_jovenes) }
+      format.pdf { send_list_report(filtered_jovenes, staff: false) }
+    end
   end
 
   def staff
-    @pagy, @participants = pagy(Participant.staff
-                                           .includes(:company)
-                                           .then { |scope| params[:query].present? ? scope.search_full_name(params[:query]) : scope }
-                                           .by_stake(params[:stake])
-                                           .by_ward(params[:ward])
-                                           .by_gender(params[:gender])
-                                           .by_company(params[:company])
-                                           .by_role(params[:rol])
-                                           .order(:first_name, :last_name, :id))
+    respond_to do |format|
+      format.html { @pagy, @participants = pagy(filtered_staff) }
+      format.pdf { send_list_report(filtered_staff, staff: true) }
+    end
   end
 
   def myprofile
@@ -94,6 +85,42 @@ class ParticipantsController < ApplicationController
   end
 
   private
+  # Las listas de Jóvenes y Staff con lo que traen sus filtros: la página y su versión para imprimir.
+  def filtered_jovenes
+    Participant.jovenes.includes(:company)
+               .then { |scope| params[:query].present? ? scope.search_full_name(params[:query]) : scope }
+               .by_stake(params[:stake]).by_ward(params[:ward]).by_gender(params[:gender]).by_company(params[:company])
+               .by_care(params[:care], emotional: can_filter_emotional_information?)
+               .then { |scope| pending_filter_scope(scope, staff: false) }
+               .order(:first_name, :last_name, :id)
+  end
+
+  def filtered_staff
+    Participant.staff.includes(:company)
+               .then { |scope| params[:query].present? ? scope.search_full_name(params[:query]) : scope }
+               .by_stake(params[:stake]).by_ward(params[:ward]).by_gender(params[:gender]).by_company(params[:company])
+               .by_role(params[:rol])
+               .then { |scope| pending_filter_scope(scope, staff: true) }
+               .order(:first_name, :last_name, :id)
+  end
+
+  # Un pendiente que esta persona no puede filtrar (el de cuentas, sin administrarlas) se ignora.
+  def pending_filter_scope(scope, staff:)
+    pending_filters(staff: staff).key?(params[:pendiente]) ? scope.by_pending(params[:pendiente]) : scope
+  end
+
+  def send_list_report(participants, staff:)
+    report = ParticipantListReport.new(participants, staff: staff, care: (params[:care] unless staff),
+                                       filters: list_filter_labels(staff),
+                                       company_label: ->(person) { helpers.company_label_for(person) })
+    send_data report.render, filename: report.filename, type: "application/pdf", disposition: "inline"
+  end
+
+  def list_filter_labels(staff)
+    labels = helpers.active_participant_filters(staff: staff).map { |filter| filter[:label] }
+    params[:query].present? ? [ "Búsqueda «#{params[:query].to_s.strip}»", *labels ] : labels
+  end
+
   FIELD_LABELS = {
     "first_name" => "nombre", "last_name" => "apellido", "preferred_name" => "nombre que se prefiere",
     "birth_date" => "fecha de nacimiento", "rol" => "rol", "stake" => "estaca", "other_stake" => "estaca",

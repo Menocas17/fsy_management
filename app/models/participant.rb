@@ -287,6 +287,30 @@ class Participant < ApplicationRecord
   # El filtro que llega desde el panel de cocina y salud.
   scope :by_care, ->(field, emotional: false) { with_medical_note(field) if care_filters(emotional: emotional).key?(field.to_s) }
 
+  # Lo que falta antes del evento (el panel «Preparación del evento» del inicio y el filtro «Pendientes» de las
+  # listas): a los jóvenes, lo que su ficha no trae; al staff, su cuenta. Las del staff solo las filtra quien
+  # administra cuentas (Authorization#pending_filters).
+  JOVEN_PENDING_FILTERS = {
+    "sin_compania" => "Sin compañía", "sin_cuarto" => "Sin cuarto", "sin_emergencia" => "Sin contacto de emergencia",
+    "sin_nacimiento" => "Sin fecha de nacimiento", "sin_talla" => "Sin talla de camisa"
+  }.freeze
+  STAFF_PENDING_FILTERS = { "sin_cuenta" => "Sin cuenta", "sin_entrar" => "Con cuenta, sin entrar" }.freeze
+
+  # Un cuarto o un teléfono de emergencia en blanco cuentan como faltantes; el segundo contacto suple al primero.
+  scope :by_pending, ->(key) {
+    case key.to_s
+    when "sin_compania" then where(company_id: nil)
+    when "sin_cuarto" then where("btrim(coalesce(participants.room, '')) = ''")
+    when "sin_emergencia"
+      where("btrim(coalesce(participants.contact_info ->> 'emergency_contact_number', '')) = ''")
+        .where("btrim(coalesce(participants.contact_info ->> 'emergency_contact_2_number', '')) = ''")
+    when "sin_nacimiento" then where(birth_date: nil)
+    when "sin_talla" then where(shirt_number: nil)
+    when "sin_cuenta" then where.missing(:user)
+    when "sin_entrar" then joins(:user).where(users: { first_signed_in_at: nil })
+    end
+  }
+
   # Quiénes necesitan atención especial en cocina o enfermería.
   scope :with_medical_note, ->(field) {
     where("btrim(coalesce(medical_info ->> :field, '')) <> ''", field: field.to_s)

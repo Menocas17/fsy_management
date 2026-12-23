@@ -168,10 +168,13 @@ module NavigationHelper
     end
   end
 
-  # Acceso total en el teléfono va a lo que pasa durante la semana; lo demás lo trabaja en la computadora.
-  FULL_ACCESS_MORE_ITEMS = [ "Alertas", "Enfermería", "Conteo", "Historial", "Manuales", "Videos", "Encuestas" ].freeze
+  # Acceso total en el teléfono va a lo que pasa durante la semana y a las listas que consulta sin la lupa;
+  # Reportes, Registro, Áreas, Inventario, Finanzas y Reserva se trabajan en la computadora.
+  FULL_ACCESS_MORE_ITEMS = [ "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama",
+                             "Alertas", "Manuales", "Videos", "Encuestas", "Cuartos" ].freeze
   # El consejero, lo que usa con su compañía en la semana, en este orden (tras el escáner).
-  COUNSELOR_MORE_ITEMS = [ "Conteo", "Organigrama", "Enfermería", "Compañías", "Jóvenes", "Manuales", "Videos", "Encuestas" ].freeze
+  COUNSELOR_MORE_ITEMS = [ "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff",
+                          "Manuales", "Videos", "Encuestas", "Cuartos" ].freeze
 
   # «Más»: el resto del menú que la persona puede abrir (lo que ya está en la barra no se repite) y el
   # escáner de gafetes; para acceso total y el consejero, solo su lista. Configuración, Mi perfil y Cerrar
@@ -181,14 +184,41 @@ module NavigationHelper
 
     in_bar = simple_bar_items.map { |item| URI.parse(item[:url]).path }
     in_bar << checkins_path if simple_center == :checkin
+    section_of = nav_sections.flat_map { |section| section[:items].map { |item| [ item[:text], section[:id] ] } }.to_h
     items = nav_items.reject { |item| in_bar.include?(URI.parse(item[:url]).path) }
-                     .map { |item| { text: item[:text], url: item[:url], icon: item[:lucide_icon], locked: item[:locked] } }
+                     .map { |item| { text: item[:text], url: item[:url], icon: item[:lucide_icon], locked: item[:locked], group: section_of[item[:text]] } }
     only = if Current.user.full_access? then FULL_ACCESS_MORE_ITEMS
     elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
     end
     items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
+    # El mapa del hotel, solo aquí (en el menú lateral se llega desde Cuartos): junto a Cuartos y en su grupo, pero
+    # sin candado: con los jóvenes cerrados abre solo el plano (RoomMapsController#plan_only?).
+    if (rooms = items.index { |item| item[:text] == "Cuartos" })
+      items.insert(rooms + 1, items[rooms].merge(text: "Mapa del hotel", url: room_map_path, icon: "map", locked: nil))
+    end
     # El gafete abre una ficha: el consejero con la compañía cerrada lo ve con candado.
-    [ { text: "Escanear gafete", url: scan_path, icon: "scan-qr-code", locked: nav_lock_for("Escanear gafete") }, *items ]
+    [ { text: "Escanear gafete", url: scan_path, icon: "scan-qr-code", locked: nav_lock_for("Escanear gafete"), group: "atajos" }, *items ]
+  end
+
+  # «Más» en grupos, cada uno con el color de su categoría: con todo en el mismo ámbar había que leer cada
+  # etiqueta para encontrar la opción. Los atajos (Mi QR, el escáner) siguen en ámbar; después, Seguimiento
+  # (Conteo, Enfermería: lo de cada noche) y el resto en el orden del menú lateral.
+  MORE_GROUPS = {
+    "atajos" => [ "Atajos", :sun ],
+    "seguimiento" => [ "Seguimiento", :rose ],
+    "participantes" => [ "Participantes", :green ],
+    "evento" => [ "Evento", :indigo ],
+    "logistica" => [ "Logística", :teal ]
+  }.freeze
+
+  def simple_more_groups
+    items = simple_more_items
+    return [ { key: "joven", label: nil, tone: :sun, items: items } ] if Current.user.participant&.joven?
+
+    MORE_GROUPS.filter_map do |key, (label, tone)|
+      group_items = items.select { |item| item[:group] == key }
+      { key: key, label: label, tone: tone, items: group_items } if group_items.any? || key == "atajos"
+    end
   end
 
   # «Más» del joven: lo suyo (su perfil, los manuales, los videos y configuración), no las listas del staff. Los avisos los

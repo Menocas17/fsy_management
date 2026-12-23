@@ -1,0 +1,36 @@
+<%# Lo que va encima de los cuartos a tamaño fijo en la pantalla (hotel_map_controller los escala al acercar):
+    el nombre de cada pasillo en una píldora, las referencias del hotel con su nombre y las zonas de emergencia.
+    Cada uno se dibuja alrededor de 0,0 y data-x/data-y dicen dónde va. De lejos solo se ven las referencias
+    principales (data-key); al acercar, todas con su nombre (.hotel-map en
+    application.css). Cacheado con la versión del plano. %>
+<g class="hotel-map-markers">
+  <% map.hallways.each do |name, (x, y)| %>
+    <g class="hotel-map-hallway" data-marker data-x="<%= x %>" data-y="<%= y %>" transform="translate(<%= x %> <%= y %>)"
+       data-hallway-label="<%= name %>" role="button" tabindex="0" aria-label="Pasillo <%= name %>"
+       data-action="click->hotel-map#zoomHallway keydown.enter->hotel-map#zoomHallway">
+      <rect x="-17" y="-11" width="34" height="22" rx="11" />
+      <text y="4.5"><%= name %></text>
+    </g>
+  <% end %>
+  <% map.emergency.each do |zone| %>
+    <g class="hotel-map-emergency" data-marker data-x="<%= zone["x"] %>" data-y="<%= zone["y"] %>" transform="translate(<%= zone["x"] %> <%= zone["y"] %>)">
+      <title>Zona de emergencia <%= zone["code"] %></title>
+      <circle r="10" />
+      <text y="4"><%= zone["code"] %></text>
+    </g>
+  <% end %>
+  <% map.places.each do |place| %>
+    <% width = map_place_chip_width(place.name) %>
+    <g class="hotel-map-place" data-marker data-x="<%= place.x %>" data-y="<%= place.y %>" transform="translate(<%= place.x %> <%= place.y %>)"
+       data-kind="<%= place.kind %>" data-place="<%= place.code %>" data-name="<%= place.name %>" data-kind-label="<%= place.kind_label %>"
+       <%= "data-key" if RoomsHelper::MAP_KEY_PLACES.include?(place.code) %>
+       role="button" tabindex="-1" aria-label="<%= place.name %>" data-action="click->hotel-map#selectPlace">
+      <title><%= place.name %></title>
+      <g class="hotel-map-place-chip">
+        <rect x="<%= -width / 2 %>" y="-12" width="<%= width %>" height="24" rx="7" />
+        <%= render "room_maps/place_glyph", kind: place.kind, x: -width / 2 + 13 %>
+        <text x="<%= -width / 2 + 23 %>" y="4.2"><%= place.name %></text>
+      </g>
+    </g>
+  <% end %>
+</g>

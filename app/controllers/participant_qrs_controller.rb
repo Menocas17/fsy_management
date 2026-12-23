@@ -12,6 +12,8 @@ class ParticipantQrsController < ApplicationController
       return head(:forbidden)
     end
 
+    # El propio se guarda en el teléfono: «Mi QR» abre sin señal.
+    allow_offline_copy if participant == Current.user.participant
     render partial: "participants/qr_frame", locals: { participant: participant }
   end
 end

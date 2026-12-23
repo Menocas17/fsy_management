@@ -1,0 +1,146 @@
+<%#
+  «Plan de apertura»: los cuatro interruptores que abren el FSY, en el orden en que se mueven, con su estado y quién
+  los movió (su entrada de Historial). Antes estaban repartidos entre esta página (compañías, jóvenes, llegada) y la
+  pantalla de Registro (finalizar). Cada paso lo mueve quien puede: las compañías y los jóvenes dirección y los
+  coordinadores (company_reveal_manager?); la llegada y finalizar, quien maneja el escáner (scan_manager?). Los demás
+  ven el estado.
+%>
+<%
+  reveal = Current.user.company_reveal_manager?
+  scan = Current.user.scan_manager?
+  revealed = CompanyReveal.open?
+  jovenes_revealed = CompanyReveal.jovenes_open?
+  arrival_on = ScanWindow.arrival.active?
+  finished = CompanyReveal.open_to_jovenes?
+  counselors = Participant.consejero.count
+  expected = Participant.jovenes.count
+  switch_class = ->(on) { "relative shrink-0 w-[42px] h-6 rounded-full cursor-pointer transition-colors #{on ? "bg-primary-600" : "bg-line"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" }
+  steps = [
+    { key: "companias", title: "Abrir las compañías", done: revealed, last: CompanyReveal.last_change, can: reveal,
+      text: "Cada consejero ve a su compañero(a) y el número de su compañía; el staff, las compañías y el organigrama completo.",
+      control: { kind: :switch, path: company_reveal_settings_path, on: revealed, params: { abrir: revealed ? "0" : "1" }, data_key: :reveal_switch,
+                 confirm: { turbo_confirm: "¿Abrir las compañías?", turbo_confirm_button: "Abrir compañías",
+                            turbo_confirm_detail: "Los #{counselors} consejeros verán a su compañero(a) y el número de su compañía. Les llegará un aviso." } } },
+    { key: "jovenes", title: "Abrir los jóvenes", done: jovenes_revealed, last: CompanyReveal.last_jovenes_staff_change, can: reveal, needs: revealed,
+      text: "El staff ve los nombres, fotos y fichas de los jóvenes, el Conteo, los cuartos y enfermería.",
+      control: { kind: :switch, path: jovenes_reveal_settings_path, on: jovenes_revealed, params: { abrir: jovenes_revealed ? "0" : "1" }, data_key: :reveal_switch,
+                 confirm: { turbo_confirm: "¿Abrir los jóvenes?", turbo_confirm_button: "Abrir jóvenes",
+                            turbo_confirm_detail: "El staff verá los nombres, fotos y fichas de los jóvenes. A los consejeros les llegará un aviso." } } },
+    { key: "arrival", title: "Activar el registro de llegadas", done: arrival_on || finished, active: arrival_on, last: ScanWindow.last_arrival_change, can: scan,
+      text: "El comité de registro escanea a los jóvenes que llegan (#{SpanishDates.long(Rails.configuration.x.event_start_on, capitalize: false)}). Solo hay un registro abierto a la vez.",
+      control: { kind: :switch, path: scan_windows_settings_path, on: arrival_on, params: { scan: arrival_on ? "" : "arrival", volver: settings_path(anchor: "settings-opening") }, data_key: :scan_window } },
+    { key: "finalizar", title: "Finalizar el registro", done: finished, last: CompanyReveal.last_jovenes_change, can: scan,
+      text: "Los jóvenes ven su compañía, sus consejeros, su comedor y su cuarto, y les llega un aviso. Mientras, ven «Próximamente».",
+      control: { kind: :finish } }
+  ]
+  next_key = steps.find { |step| !step[:done] }&.dig(:key)
+  done_count = steps.count { |step| step[:done] }
+%>
+<section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" id="settings-opening" aria-labelledby="settings-opening-title" data-opening-plan>
+  <div class="flex items-center justify-between gap-3 mb-1">
+    <h2 id="settings-opening-title" class="flex items-center gap-[9px] text-title font-bold text-ink-900">
+      <%= icon "list-checks", class: "w-[17px] h-[17px]" %>
+      Plan de apertura
+    </h2>
+    <%= render ChipComponent.new(label: "#{done_count} de #{steps.size}", tone: done_count == steps.size ? :green : :amber, data: { opening_progress: done_count }) %>
+  </div>
+  <p class="mb-2 text-label leading-relaxed text-ink-500">
+    Lo que se abre antes y durante la llegada, en orden. Cada paso dice quién lo hizo y cuándo; mientras algo esté cerrado, sus opciones siguen en el menú con un candado.
+  </p>
+
+  <ol class="relative">
+    <% steps.each_with_index do |step, index| %>
+      <% available = step.fetch(:needs, true) %>
+      <li class="relative flex gap-3.5 py-4 last:pb-0" data-opening-step="<%= step[:key] %>" data-opening-state="<%= step[:done] ? "hecho" : (step[:key] == next_key ? "siguiente" : "pendiente") %>">
+        <%# La línea que une los pasos. %>
+        <% unless index == steps.size - 1 %>
+          <span class="absolute left-[15px] top-[52px] bottom-[-16px] w-0.5 <%= step[:done] ? "bg-cat-green/40" : "bg-line" %>" aria-hidden="true"></span>
+        <% end %>
+        <span class="relative z-10 shrink-0 size-8 rounded-full flex items-center justify-center text-label font-extrabold
+                     <%= step[:done] ? "bg-cat-green-solid text-white" : (step[:key] == next_key ? "bg-sun text-primary-900" : "bg-sunken text-ink-500 border border-line") %>">
+          <% if step[:done] %><%= icon "check", class: "size-4" %><% else %><%= index + 1 %><% end %>
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold <%= available ? "text-ink-900" : "text-ink-500" %>">
+                <%= step[:title] %>
+                <% if step[:active] %>
+                  <%= render ChipComponent.new(label: "Abierto ahora", tone: :green) %>
+                <% elsif step[:key] == next_key %>
+                  <%= render ChipComponent.new(label: "Siguiente", tone: :amber) %>
+                <% end %>
+              </p>
+              <p class="mt-0.5 text-label leading-relaxed text-ink-500"><%= available ? step[:text] : "Se abren después de las compañías." %></p>
+            </div>
+
+            <% control = step[:control] %>
+            <% if !step[:can] %>
+              <%# Sin permiso para moverlo: solo el estado. %>
+            <% elsif control[:kind] == :switch && available %>
+              <div data-<%= control[:data_key].to_s.dasherize %>="<%= step[:key] %>">
+                <%= button_to control[:path], method: :patch, params: control[:params],
+                      form: { data: (control[:on] ? {} : (control[:confirm] || {})) },
+                      role: "switch", aria: { checked: control[:on], label: "#{step[:title]}: #{control[:on] ? "cerrar" : "abrir"}" },
+                      class: switch_class.(control[:on]) do %>
+                  <span class="absolute top-[2px] left-[2px] size-5 rounded-full bg-white shadow-sm <%= "translate-x-[18px]" if control[:on] %>"></span>
+                <% end %>
+              </div>
+            <% elsif control[:kind] == :switch %>
+              <div data-reveal-switch="<%= step[:key] %>">
+                <span role="switch" aria-checked="false" aria-disabled="true" aria-label="<%= step[:title] %>: primero abre las compañías"
+                      class="relative block shrink-0 w-[42px] h-6 rounded-full bg-line opacity-50 cursor-not-allowed">
+                  <span class="absolute top-[2px] left-[2px] size-5 rounded-full bg-white shadow-sm"></span>
+                </span>
+              </div>
+            <% end %>
+          </div>
+
+          <% if step[:can] && control[:kind] == :finish %>
+            <div class="mt-3">
+              <% if finished %>
+                <%= button_to finish_checkins_path, method: :delete, params: { volver: settings_path(anchor: "settings-opening") },
+                      form: { data: { turbo_confirm: "¿Reabrir el registro?",
+                                      turbo_confirm_detail: "Los jóvenes vuelven a ver «Próximamente» en su compañía. No les llega ningún aviso.",
+                                      turbo_confirm_button: "Sí, reabrir" } },
+                      class: button_classes(:secondary, extra: "h-9"), data: { opening_finish: "reabrir" } do %>
+                  <%= icon "undo-2", class: "w-4 h-4" %>
+                  Reabrir
+                <% end %>
+              <% else %>
+                <%= button_to finish_checkins_path, method: :patch, params: { volver: settings_path(anchor: "settings-opening") },
+                      form: { data: { turbo_confirm: "¿Finalizar el registro?",
+                                      turbo_confirm_detail: "Los #{expected} jóvenes verán su compañía, sus consejeros, su comedor y su cuarto, y les llegará un aviso.",
+                                      turbo_confirm_button: "Sí, finalizar" } },
+                      class: button_classes(next_key == "finalizar" ? :primary : :secondary, extra: "h-9"), data: { opening_finish: "finalizar" } do %>
+                  <%= icon "flag", class: "w-4 h-4" %>
+                  Finalizar registro
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+
+          <p class="mt-2 text-label font-semibold <%= step[:done] ? "text-cat-green-ink" : "text-ink-500" %>" data-opening-last>
+            <% if step[:last] %>
+              <%= step[:done] ? "Hecho" : "Último cambio" %>: <%= step[:last].actor_name %> · <%= SpanishDates.short_with_time(step[:last].created_at) %>
+            <% else %>
+              <%= step[:done] ? "Hecho" : "Pendiente" %>
+            <% end %>
+          </p>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+
+  <p class="mt-5 flex items-start gap-2 rounded-tile px-3 py-2.5 text-label font-semibold <%= jovenes_revealed ? Tones.tint(:green) : Tones.tint(:amber) %>"
+     data-company-reveal-state="<%= jovenes_revealed ? "abiertas" : (revealed ? "solo-companias" : "cerradas") %>">
+    <%= icon(jovenes_revealed ? "eye" : "eye-off", class: "size-4 shrink-0 mt-0.5") %>
+    <% if jovenes_revealed %>
+      El staff ve las compañías y los jóvenes, y los consejeros a su compañero(a) y a sus jóvenes. Los coordinadores auxiliares ven su rama desde antes.
+    <% elsif revealed %>
+      Compañías abiertas, jóvenes cerrados: los consejeros saben quién es su compañero(a) y su número de compañía, y ven cuántos jóvenes tienen, sin nombres.
+    <% else %>
+      Cerradas: solo el acceso total y los coordinadores auxiliares ven las compañías y los jóvenes. Los consejeros saben que su compañero(a) ya está asignado y ven su compañía en cifras, sin nombres ni número.
+    <% end %>
+  </p>
+</section>

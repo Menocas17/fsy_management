@@ -49,7 +49,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     fill_in "Correo electrónico", with: user.email_address
     fill_in "Contraseña", with: password
     click_on "Entrar"
-    assert_current_path dashboard_path
+    # Entrar dibuja el inicio entero (en la semana del FSY, con «Ahora», la preparación y las gráficas): con cuatro
+    # Chrome en el CI pasaba de los 5 s de espera por defecto y la prueba se quedaba en /session/new.
+    assert_current_path dashboard_path, wait: 15
   end
 
   def sign_out
