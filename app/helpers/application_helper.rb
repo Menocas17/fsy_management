@@ -1,4 +1,8 @@
 module ApplicationHelper
+  def event_dates_label(year: true)
+    SpanishDates.span(Rails.configuration.x.event_start_on, Rails.configuration.x.event_end_on, year: year)
+  end
+
   # Incluido aquí para que el super de #icon siempre lo encuentre, también fuera de las vistas (pruebas, jobs).
   include RailsIcons::Helpers::IconHelper
 

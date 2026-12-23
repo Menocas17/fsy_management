@@ -13,7 +13,7 @@
 
   <%= render "shared/password_errors", user: @user %>
 
-  <%= form_with url: password_path(params[:token], bienvenida: (1 if @welcome)), method: :put, class: "mt-6 space-y-4" do |form| %>
+  <%= form_with url: password_path(params[:token], bienvenida: (1 if @welcome)), method: :put, class: "mt-6 space-y-4", data: { turbo: false } do |form| %>
     <%= render "shared/password_field", form: form, attribute: :password, label: "Nueva contraseña",
                autocomplete: "new-password", placeholder: "Tu nueva contraseña", rules: true %>
 

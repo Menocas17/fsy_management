@@ -21,3 +21,13 @@ module ActiveSupport
     # Add more helper methods to be used by all tests here...
   end
 end
+
+# Cada request lee AppSetting de nuevo (Current se reinicia); el hilo de la prueba no, así que olvida lo que leyó.
+module ForgetAppSettingsAfterRequest
+  def process(...)
+    super
+  ensure
+    AppSetting.forget_values
+  end
+end
+ActionDispatch::Integration::Session.prepend(ForgetAppSettingsAfterRequest)

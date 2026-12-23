@@ -1,5 +1,5 @@
 class Current < ActiveSupport::CurrentAttributes
-  attribute :session, :viewing_as
+  attribute :session, :viewing_as, :app_settings
 
   # El superadmin puede ver la app como otra persona (ViewAsController): entonces user es esa persona —su
   # menú y sus permisos, tal cual— y real_user sigue siendo la cuenta que de verdad inició sesión.

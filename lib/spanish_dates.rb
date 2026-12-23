@@ -43,6 +43,12 @@ module SpanishDates
     "#{(hour % 12).zero? ? 12 : hour % 12} #{hour < 12 ? 'am' : 'pm'}"
   end
 
+  def span(first_day, last_day, year: true)
+    first = first_day.month == last_day.month ? first_day.day.to_s : "#{first_day.day} de #{month(first_day)}"
+    first += " de #{first_day.year}" if year && first_day.year != last_day.year
+    "#{first} al #{last_day.day} de #{month(last_day)}#{" de #{last_day.year}" if year}"
+  end
+
   def range(first_day, last_day)
     if first_day.month == last_day.month
       "#{first_day.day} – #{last_day.day} de #{month(first_day)}, #{last_day.year}"
