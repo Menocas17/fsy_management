@@ -1,5 +1,3 @@
-# Lo que muestra la pantalla de TV (TvScreensController) en un momento dado: la actividad en curso, las que siguen,
-# la agenda del día y, mientras el registro de la llegada está activo, cuántos jóvenes llegaron. Sin nombres de nadie.
 class TvBoard
   UPCOMING = 3
   PAST_SHOWN = 2
@@ -31,8 +29,6 @@ class TvBoard
     activities.select { |activity| activity.ends_at <= now && activity != current }
   end
 
-  # La agenda del día desde las dos últimas terminadas, hasta DAY_ROWS filas: lo de antes y lo de después se resume en
-  # un número.
   def day_items
     @day_items ||= (finished.last(past_shown) + (activities - finished)).first(DAY_ROWS)
   end
@@ -45,7 +41,7 @@ class TvBoard
     activities.size - earlier_count - day_items.size
   end
 
-  # La primera de mañana para todos: la pantalla la ven los jóvenes, no la reunión del staff de antes del alba.
+  # Solo las de todos: la pantalla la ven los jóvenes y la primera del día suele ser una reunión del staff.
   def next_day_activity
     @next_day_activity ||= Activity.audience_todos.where(starts_at: today.tomorrow.all_day).chronological.first
   end
@@ -58,7 +54,6 @@ class TvBoard
     (Rails.configuration.x.staff_start_on - today).to_i
   end
 
-  # Terminado el día, la lista muestra sus últimas actividades en vez de dos.
   def past_shown
     finished.size == activities.size ? DAY_ROWS : PAST_SHOWN
   end

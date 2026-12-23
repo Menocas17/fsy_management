@@ -2,7 +2,6 @@
 class AppSetting < ApplicationRecord
   validates :key, presence: true, uniqueness: true
 
-  # Una página lee varios interruptores: la tabla entera se carga una vez por request (o job) y se olvida al escribir.
   after_save :forget_values
   after_destroy :forget_values
 

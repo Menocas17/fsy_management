@@ -96,7 +96,6 @@ class SettingsController < ApplicationController
     redirect_to settings_path(anchor: "settings-view-as"), notice: notice
   end
 
-  # Crea o cambia el enlace de la pantalla para TV (TvScreen): el anterior deja de abrir.
   def tv_screen
     replacing = TvScreen.token.present?
     TvScreen.regenerate!

@@ -1,5 +1,3 @@
-// La pantalla para TV (tv_screens/show): el reloj corre en el navegador y el tablero se trae cada 30 s. Sin red deja
-// lo último que tenía y lo avisa.
 const REFRESH_MS = 30_000
 
 const screen = document.querySelector("[data-tv-screen]")

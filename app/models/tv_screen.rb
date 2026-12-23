@@ -1,5 +1,3 @@
-# La pantalla para TV o el comedor (TvScreensController): se abre con un enlace secreto, sin iniciar sesión, en
-# cualquier computadora. Dirección lo crea o lo cambia en Configuración; cambiarlo apaga el anterior.
 module TvScreen
   KEY = "pantalla_token".freeze
 

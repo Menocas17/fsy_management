@@ -1,6 +1,3 @@
-# La pantalla para TV o el comedor: «Ahora», lo que sigue, la agenda del día y el avance del registro de llegada
-# (TvBoard). Se abre con el enlace secreto de Configuración (TvScreen), sin iniciar sesión, y no muestra el nombre de
-# nadie. tv.js trae solo el tablero cada 30 s (?tablero=1) y lo cambia en su lugar.
 class TvScreensController < ApplicationController
   allow_jovenes
   allow_unauthenticated_access

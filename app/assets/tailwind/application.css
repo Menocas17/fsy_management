@@ -234,7 +234,6 @@ html:not(.dark) .theme-rosa {
   --color-line-soft: oklch(92.5% 0.03 350);
   --color-ink-900: oklch(26% 0.04 355);
 }
-/* En oscuro la letra de las categorías sube a un tono claro del suyo, como en el tema de siempre. */
 .dark .theme-rosa {
   --color-cat-blue-ink: oklch(from var(--color-cat-blue) 0.74 c h);
   --color-cat-indigo-ink: oklch(from var(--color-cat-indigo) 0.74 c h);
@@ -1200,8 +1199,6 @@ html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-full
 .hotel-map-place-badge-lg { width: 44px; height: 44px; }
 .hotel-map-place-badge-lg svg { width: 20px; height: 20px; }
 
-/* Pantalla para TV o el comedor (tv_screens/show, layout tv): todo en rem, y el rem es una fracción del ancho, así que
-   se ve igual en un televisor de 1080p que en uno 4K o en un proyector. Siempre oscura, para verse de lejos. */
 html.tv { font-size: calc(100vw / 120); background: var(--color-primary-950); color-scheme: dark; }
 .tv-body { margin: 0; min-height: 100vh; overflow: hidden; font-family: 'Onest', system-ui, sans-serif; color: oklch(97% 0.01 250);
   background: radial-gradient(90% 70% at 0% 0%, oklch(30% 0.09 256) 0%, transparent 60%), var(--color-primary-950); }
