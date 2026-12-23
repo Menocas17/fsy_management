@@ -1146,5 +1146,4 @@ html.tv { font-size: calc(100vw / 120); background: var(--color-primary-950); co
 .tv-main--single .tv-now { padding: 4rem 4.4rem; }
 .tv-main--single .tv-now h2 { font-size: 7rem; }
 .tv-main--single .tv-meta { font-size: 2.2rem; }
-.tv-registro { justify-content: center; }
 .tv-stakes--groups .tv-stake { grid-template-columns: 17rem 1fr 6.5rem; }
