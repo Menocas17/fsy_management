@@ -38,6 +38,39 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-mode], [data-map-background], [data-hotel-map-summary], svg image", 0
   end
 
+  test "with the jóvenes closed the counselor still opens the map, but only the plan: no colors, occupants nor people" do
+    CompanyReveal.open!
+    CompanyReveal.close_jovenes!
+    sign_in_as account(@counselor)
+
+    get room_map_path(cuarto: "018", persona: @girls.first.id)
+    assert_response :success
+    assert_select "polygon[data-room='018'][data-state=empty]"
+    assert_select "polygon[data-room='020'][data-state=empty]"
+    assert_select "polygon[data-state=M], polygon[data-state=H], polygon[data-state=staff]", 0
+    assert_select "[data-map-legend-state]", text: /Mujeres|Hombres|Staff/, count: 0
+    assert_select "[data-map-plan-only]"
+    assert_select "[data-rooms-view]", 0, "Pasillos sigue cerrado: sin el selector"
+    assert_select "[data-map-detail='018']", text: /4 camas/
+    assert_select "[data-map-detail='018'] [data-map-plan-only-note]"
+    assert_select "[data-map-occupants], [data-map-occupant]", 0
+    assert_no_match(/Ana Prueba|Berta Prueba|Compañía 7/, response.body)
+
+    get room_map_room_path("020"), headers: FRAME
+    assert_select "[data-map-detail='020'] [data-map-plan-only-note]"
+    assert_no_match(/Pedro Prueba/, response.body)
+
+    get room_map_search_path(q: "Ana")
+    assert_select "[data-map-results] li", 0
+    get room_map_search_path(q: "018")
+    assert_select "[data-map-results] li", 1
+
+    CompanyReveal.close!
+    get room_map_path
+    assert_response :success
+    assert_select "[data-map-plan-only]"
+  end
+
   test "?cuarto= opens the map on that room with the pin and its detail" do
     sign_in_as account(@counselor)
 

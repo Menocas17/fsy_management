@@ -189,9 +189,10 @@ module NavigationHelper
     elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
     end
     items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
-    # El mapa del hotel, solo aquí (en el menú lateral se llega desde Cuartos): junto a Cuartos, con su grupo y su candado.
+    # El mapa del hotel, solo aquí (en el menú lateral se llega desde Cuartos): junto a Cuartos y en su grupo, pero
+    # sin candado: con los jóvenes cerrados abre solo el plano (RoomMapsController#plan_only?).
     if (rooms = items.index { |item| item[:text] == "Cuartos" })
-      items.insert(rooms + 1, items[rooms].merge(text: "Mapa del hotel", url: room_map_path, icon: "map"))
+      items.insert(rooms + 1, items[rooms].merge(text: "Mapa del hotel", url: room_map_path, icon: "map", locked: nil))
     end
     # El gafete abre una ficha: el consejero con la compañía cerrada lo ve con candado.
     [ { text: "Escanear gafete", url: scan_path, icon: "scan-qr-code", locked: nav_lock_for("Escanear gafete"), group: "atajos" }, *items ]

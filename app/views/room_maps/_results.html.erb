@@ -3,7 +3,7 @@
 <%= turbo_frame_tag "room_map_results" do %>
   <% people, rooms = Array(@people), Array(@rooms) %>
   <% if @query.present? && people.empty? && rooms.empty? %>
-    <p class="px-4 py-3 text-body text-ink-500" data-map-results-empty>Nadie con cuarto ni cuarto que coincida con «<%= @query %>».</p>
+    <p class="px-4 py-3 text-body text-ink-500" data-map-results-empty><%= plan_only? ? "Ningún cuarto coincide con «#{@query}»." : "Nadie con cuarto ni cuarto que coincida con «#{@query}»." %></p>
   <% else %>
     <ul class="py-1" data-map-results>
       <% people.each do |person| %>
@@ -20,7 +20,7 @@
       <% end %>
       <% rooms.each do |room| %>
         <li>
-          <button type="button" data-action="hotel-map#pick" data-room="<%= room.number %>" data-href="<%= room_path(room) %>"
+          <button type="button" data-action="hotel-map#pick" data-room="<%= room.number %>" data-href="<%= room_path(room) unless plan_only? %>"
                   class="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-muted focus-visible:bg-muted cursor-pointer transition-colors">
             <%= icon "door-open", class: "size-4 shrink-0 text-ink-500" %>
             <span class="min-w-0 flex-1 truncate text-body font-bold text-ink-900">Cuarto <%= room.number %></span>

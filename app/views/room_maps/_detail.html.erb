@@ -2,6 +2,7 @@
     cuarto del plano que el hotel configurado no tiene, un bloque sin número, o nada todavía. %>
 <% if @detail_room %>
   <% room, tile = @detail_room, @detail_tile %>
+  <%# Solo el plano (los jóvenes cerrados): el cuarto, su pasillo y sus camas, sin quién duerme ahí. %>
   <% tone = tile.count.zero? ? :neutral : (RoomsHelper::GENDER_TONES[tile.gender] || :indigo) %>
   <div data-map-detail="<%= room.number %>">
     <div class="flex items-center gap-3.5">
@@ -11,7 +12,7 @@
       </span>
       <div class="min-w-0">
         <h2 class="text-title font-bold text-ink-900">Cuarto <%= room.number %></h2>
-        <p class="text-label font-semibold text-ink-500">Pasillo <%= room.hallway.name %> · <%= tile.count %> de <%= pluralize(room.capacity, "cama") %></p>
+        <p class="text-label font-semibold text-ink-500">Pasillo <%= room.hallway.name %> · <%= plan_only? ? pluralize(room.capacity, "cama") : "#{tile.count} de #{pluralize(room.capacity, "cama")}" %></p>
       </div>
     </div>
 
@@ -24,14 +25,19 @@
       <div class="mt-3 flex flex-wrap gap-1.5"><% chips.each do |chip| %><%= render chip %><% end %></div>
     <% end %>
 
-    <% if tile.issue %>
+    <% if tile.issue && !plan_only? %>
       <p class="mt-3 flex items-center gap-2 rounded-tile border border-cat-rose/40 bg-cat-rose/15 px-3 py-2 text-label font-bold text-cat-rose-ink" role="note">
         <%= icon "triangle-alert", class: "size-4 shrink-0" %>
         <%= tile.issue %>
       </p>
     <% end %>
 
-    <% if @detail_occupants.any? %>
+    <% if plan_only? %>
+      <p class="mt-4 flex items-start gap-2 text-body text-ink-500" data-map-plan-only-note>
+        <%= icon "lock", class: "mt-0.5 size-4 shrink-0" %>
+        <%= room.purpose_fuera_de_uso? ? "Está fuera de uso." : "Quién duerme aquí se verá cuando dirección abra a los jóvenes." %>
+      </p>
+    <% elsif @detail_occupants.any? %>
       <ul class="mt-4 divide-y divide-line-soft border-t border-line-soft" data-map-occupants>
         <% @detail_occupants.each do |person| %>
           <% me = @person && person.id == @person.id %>
@@ -56,9 +62,11 @@
       </p>
     <% end %>
 
-    <%= link_to room_path(room, volver: room_map_path(cuarto: room.number)), class: button_classes(:secondary, extra: "mt-4 w-full") do %>
-      <%= icon "door-open", class: "size-4" %>
-      Abrir el cuarto
+    <% unless plan_only? %>
+      <%= link_to room_path(room, volver: room_map_path(cuarto: room.number)), class: button_classes(:secondary, extra: "mt-4 w-full") do %>
+        <%= icon "door-open", class: "size-4" %>
+        Abrir el cuarto
+      <% end %>
     <% end %>
   </div>
 <% elsif @detail_block %>
@@ -83,6 +91,6 @@
   <div class="py-2 text-center" data-map-detail-empty>
     <span class="mx-auto mb-3 size-11 grid place-items-center rounded-tile <%= Tones.tint(:indigo) %>" aria-hidden="true"><%= icon "map", class: "size-5" %></span>
     <p class="text-title font-bold text-ink-900">Toca un cuarto</p>
-    <p class="mt-1 text-body text-ink-500">Para ver quién duerme ahí. También puedes buscar a alguien para ver dónde está su cuarto.</p>
+    <p class="mt-1 text-body text-ink-500"><%= plan_only? ? "Para ver su pasillo y cuántas camas tiene. Quién duerme en cada uno se verá cuando dirección abra a los jóvenes." : "Para ver quién duerme ahí. También puedes buscar a alguien para ver dónde está su cuarto." %></p>
   </div>
 <% end %>
