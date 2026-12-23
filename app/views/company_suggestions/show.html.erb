@@ -1,12 +1,17 @@
 <%= turbo_frame_tag "company_suggestions" do %>
-  <% if @suggestions.empty? %>
+  <% if @suggestions.empty? && @staff_role %>
+    <p class="text-label text-ink-500" data-company-suggestions="empty">
+      <%= params[:genero].present? ? "Todas las #{@branch ? "compañías auxiliares" : "compañías"} ya tienen #{Participant.role_label(@staff_role).downcase} de ese género: elígela a mano si hace falta." :
+                                     "Elige su género para sugerirle #{@branch ? "compañía auxiliar" : "compañía"}." %>
+    </p>
+  <% elsif @suggestions.empty? %>
     <p class="text-label text-ink-500" data-company-suggestions="empty">Escribe su fecha de nacimiento y su género para sugerirle compañía.</p>
   <% else %>
-    <p class="mb-2 text-label font-bold text-ink-700">Compañías sugeridas</p>
+    <p class="mb-2 text-label font-bold text-ink-700"><%= @branch ? "Compañías auxiliares sugeridas" : "Compañías sugeridas" %></p>
     <ol class="space-y-2" data-company-suggestions>
       <% @suggestions.each_with_index do |suggestion, index| %>
         <li class="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 rounded-tile border border-line-soft bg-canvas"
-            data-company-suggestion="<%= suggestion.company.number %>">
+            data-company-suggestion="<%= suggestion.company.try(:number) || suggestion.company.name %>">
           <div class="flex items-start gap-3 min-w-0 flex-1">
             <%= initials_tile(suggestion.company.initials, seed: suggestion.company.name, size: :sm) %>
             <div class="min-w-0">
@@ -28,7 +33,8 @@
                   class: button_classes(index.zero? ? :primary : :secondary, size: :sm, extra: "w-full sm:w-auto shrink-0") %>
           <% else %>
             <button type="button" class="<%= button_classes(index.zero? ? :primary : :secondary, size: :sm, extra: "w-full sm:w-auto shrink-0") %>"
-                    data-action="company-suggest#choose" data-company-suggest-id-param="<%= suggestion.company.id %>">Elegir</button>
+                    data-action="company-suggest#choose" data-company-suggest-id-param="<%= suggestion.company.id %>"
+                    data-company-suggest-field-param="<%= @branch ? "auxiliarCompany" : "company" %>">Elegir</button>
           <% end %>
         </li>
       <% end %>

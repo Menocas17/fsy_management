@@ -45,7 +45,7 @@ class SelfRegistrationsController < ApplicationController
   def reject
     return redirect_to(self_registrations_path, alert: "Ese registro ya se revisó.") unless @registration.pending?
 
-    @registration.update!(status: :rejected, rejection_reason: params[:motivo].to_s.strip.first(200).presence,
+    @registration.update!(status: :rejected, rejection_reason: (params[:motivo_otro].presence || params[:motivo]).to_s.strip.first(200).presence,
                           reviewed_by_name: actor_name, reviewed_at: Time.current)
     record_audit!(category: :participantes, action: "voided", target: nil,
                   summary: "Descartó el autorregistro de #{@registration.full_name}#{": #{@registration.rejection_reason}" if @registration.rejection_reason}")

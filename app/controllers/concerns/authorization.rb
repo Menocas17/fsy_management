@@ -506,6 +506,7 @@ module Authorization
 
       attributes -= %i[rol company_id logistics_area_id] if editing_self?(actor, target) && !full_company_access?
       attributes -= %i[emotional_information] unless can_read_emotional_information?(target)
+      attributes += %i[auxiliar_company_id] if full_company_access? && target.nil?
       attributes
     end
 

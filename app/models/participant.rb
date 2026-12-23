@@ -94,6 +94,8 @@ class Participant < ApplicationRecord
   validate :counselor_slot_free, if: -> { consejero? && company_id.present? &&
                                           (will_save_change_to_company_id? || will_save_change_to_rol? || will_save_change_to_gender?) }
   validate :branch_slot_free, if: -> { branch_staff? && persisted? && will_save_change_to_gender? }
+  validate :chosen_branch_free, if: -> { branch_staff? && @auxiliar_company_id.present? }
+  after_save :place_in_branch, if: -> { branch_staff? && defined?(@auxiliar_company_id) }
   before_save -> { self.company_id = nil }, if: -> { will_save_change_to_rol? && rol_was == "consejero" && !joven? }
   after_save :sync_counselor_membership, if: -> { saved_change_to_company_id? || saved_change_to_rol? }
   after_save -> { memberships.where(role: :auxiliar).destroy_all }, if: -> { saved_change_to_rol? && !auxiliar? }
@@ -141,6 +143,14 @@ class Participant < ApplicationRecord
     when "consejero" then counselor_scope.first
     when "auxiliar", "consejero_asistente" then auxiliar_scope[:companies].first
     end
+  end
+
+  attr_writer :auxiliar_company_id
+
+  def auxiliar_company_id
+    return @auxiliar_company_id if defined?(@auxiliar_company_id)
+
+    memberships.find { |membership| membership.associable_type == "AuxiliarCompany" && membership.role == rol }&.associable_id
   end
 
   def branch_staff?
@@ -451,6 +461,22 @@ class Participant < ApplicationRecord
 
       errors.add(:base, "#{taken.associable.name} ya tiene #{gender == 'M' ? 'consejera' : 'consejero'}: #{taken.participant.full_name}. " \
                         "Quítalo primero desde la compañía.")
+    end
+
+    def chosen_branch_free
+      branch = AuxiliarCompany.find_by(id: @auxiliar_company_id)
+      return errors.add(:base, "Esa compañía auxiliar ya no existe.") unless branch
+
+      taken = Membership.where(associable: branch, role: rol, gender: Participant.genders[gender]).where.not(participant_id: id).includes(:participant).first
+      errors.add(:base, "#{branch.name} ya tiene #{role_label.downcase} #{gender == 'M' ? 'mujer' : 'hombre'}: #{taken.participant.full_name}.") if taken
+    end
+
+    def place_in_branch
+      current = memberships.where(associable_type: "AuxiliarCompany", role: rol)
+      return if current.pluck(:associable_id) == [ @auxiliar_company_id.presence ].compact
+
+      current.destroy_all
+      memberships.create!(associable: AuxiliarCompany.find(@auxiliar_company_id)) if @auxiliar_company_id.present?
     end
 
     def branch_slot_free
