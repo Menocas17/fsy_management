@@ -1,5 +1,4 @@
-<%# Un envío por revisar: las dos fotos al lado de lo que dice, los avisos y lo que se puede corregir antes de
-    aprobar. Las fotos se piden por DocumentSubmissionsController#photo (enlaces que vencen). %>
+<%# locals: (submission:) -%>
 <% issues = submission.issues %>
 <% link = submission.bishop_link %>
 <% form_id = "aprobar-#{submission.id}" %>
@@ -20,7 +19,6 @@
   <div class="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
     <div class="grid grid-cols-2 gap-3">
       <% photos = [ [ "documento", submission.document_photo, "Documento" ], [ "retrato", submission.portrait, "Foto del joven" ] ] %>
-      <%# Un envío de solo foto no trae documento: no se pinta su recuadro vacío. %>
       <% photos.shift unless submission.includes_document? %>
       <% photos.each do |kind, attachment, caption| %>
         <figure>

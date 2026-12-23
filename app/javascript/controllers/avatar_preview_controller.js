@@ -2,7 +2,6 @@ import { Controller } from '@hotwired/stimulus';
 import { DirectUpload } from '@rails/activestorage';
 
 export default class extends Controller {
-  // empty/chosen (opcionales): el texto de «Tomar foto» o «Cambiar foto», según haya una elegida (formulario de los obispos).
   static targets = ['input', 'image', 'placeholder', 'status', 'empty', 'chosen'];
   static values = { maxSize: { type: Number, default: 1600 }, directUploadUrl: String };
 
@@ -38,7 +37,6 @@ export default class extends Controller {
     this.pending = pending;
   }
 
-  // «Quitar»: el campo vuelve a quedar vacío, sin foto ni subida pendiente.
   clear() {
     this.attempt = {};
     this.pending = null;

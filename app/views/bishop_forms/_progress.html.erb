@@ -1,10 +1,9 @@
-<%# Cómo va el barrio: cuántos jóvenes de la lista ya se mandaron y quiénes faltan. Cada uno que falta tiene su
-    «Enviar», que lo deja elegido en el formulario. Solo nombres y el estado de lo que mandó este enlace. %>
+<%# locals: (jovenes:, missing:, sent:, statuses:, typed_count:, token:, version:) -%>
 <% total = jovenes.size %>
 <% done = total - missing.size %>
 <% tones = { falta: :neutral, revision: :blue, listo: :green, reenviar: :amber, completo: :green } %>
 <section class="mt-5 rounded-tile border border-line-soft bg-canvas p-4" data-bishop-progress data-bishop-progress-target="section"
-         data-version="<%= local_assigns[:version] %>">
+         data-version="<%= version %>">
   <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
     <p class="text-body font-bold text-ink-900"><span class="tabular-nums" data-sent-count><%= done %></span> de <%= total %> jóvenes enviados</p>
     <p class="text-label font-semibold <%= missing.empty? ? "text-cat-green-ink" : "text-ink-500" %>" data-missing-count="<%= missing.size %>">
@@ -27,8 +26,6 @@
         <li class="flex items-center gap-2 py-2" data-joven-status="<%= status %>" data-joven-id="<%= joven.id %>">
           <span class="flex-1 min-w-0 truncate text-body font-semibold text-ink-900"><%= joven.full_name %></span>
           <%= render ChipComponent.new(label: BishopLink::JOVEN_STATUS_LABELS.fetch(status), tone: tones.fetch(status)) %>
-          <%# «Cambiar»: volver a mandarlo con otra foto u otro número; reemplaza lo anterior. %>
-          <%# Al que ya tiene en su ficha lo que pide el enlace no hay nada que mandarle. %>
           <% if status == :completo %>
             <span class="shrink-0 w-16"></span>
           <% else %>

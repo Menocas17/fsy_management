@@ -1,14 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
-// El avance del barrio en el formulario del obispo, al día aunque lo usen varias personas a la vez. Pide
-// /formulario/:token/avance con la versión que tiene: si nada cambió, el servidor responde 204 sin más; si cambió,
-// manda la sección nueva y se reemplaza, con «Ver la lista» abierto o cerrado como estaba.
-//
-// Pregunta más seguido cuando importa (adaptativo, para no cargar al servidor con pantallas olvidadas):
-// - al elegir un joven (bishop-form:joven-changed) y al volver a la pestaña: al momento;
-// - mientras alguien usa la página (tocó, escribió o eligió algo en el último minuto): cada 10 s;
-// - si nadie la toca: cada 45 s. Con la pestaña oculta o sin red, nada.
-// Avisa con bishop-progress:updated para que el formulario revise si el elegido lo acaba de mandar otra persona.
+// Polling y no Action Cable: su conexión solo acepta usuarios con sesión y el obispo no la tiene.
 const ACTIVE_MS = 10000;
 const IDLE_MS = 45000;
 const ACTIVE_FOR_MS = 60000;
@@ -23,7 +15,6 @@ export default class extends Controller {
     this.onActivity = () => {
       const wasIdle = !this.active;
       this.lastActivity = Date.now();
-      // Volvió a usarla tras un rato quieta: la próxima vuelta sería en hasta 45 s; se adelanta.
       if (wasIdle) this.schedule();
     };
     this.onVisible = () => { if (document.visibilityState === 'visible') this.refresh(); };
@@ -72,7 +63,6 @@ export default class extends Controller {
       this.sectionTarget.replaceWith(fresh);
       window.dispatchEvent(new CustomEvent('bishop-progress:updated'));
     } catch {
-      // Sin red: queda lo que había y se intenta en la próxima vuelta.
     } finally {
       this.loading = false;
     }

@@ -1,6 +1,5 @@
 <% content_for :title, "Documentos de los obispos" %>
 <% content_for :eyebrow, "Participantes" %>
-<%# Lo que mandan los obispos por sus enlaces (DocumentSubmissionsController): nada está en las fichas hasta aprobarlo. %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
     <%= pluralize(@counts["pending"].to_i, "envío por revisar", plural: "envíos por revisar") %> · nada pasa a la ficha hasta aprobarlo

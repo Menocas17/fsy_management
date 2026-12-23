@@ -131,8 +131,6 @@ Rails.application.routes.draw do
       end
     end
   end
-  # Documentos de identidad que mandan los obispos: el formulario público (sin sesión, con el token del enlace),
-  # los enlaces por barrio y la revisión de lo que llega, que solo pasa a la ficha al aprobarlo.
   get "formulario/:token", to: "bishop_forms#show", as: :bishop_form
   post "formulario/:token", to: "bishop_forms#create"
   get "formulario/:token/avance", to: "bishop_forms#progress", as: :bishop_form_progress

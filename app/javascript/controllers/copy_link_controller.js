@@ -1,7 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Copia un enlace (el de un obispo, en Enlaces de los obispos) y lo avisa en el mismo botón por un momento.
-// Si el navegador no deja copiar, selecciona el campo para copiarlo a mano.
 export default class extends Controller {
   static targets = ['field', 'label'];
 

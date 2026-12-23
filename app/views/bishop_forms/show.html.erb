@@ -1,6 +1,4 @@
 <% content_for :title, "Documentos de identidad · #{@link.ward_label}" %>
-<%# El formulario público de un obispo (BishopFormsController): un joven por envío. Solo muestra los nombres de los
-    jóvenes de su barrio; nada más de sus fichas. %>
 <%= render layout: "shared/auth_screen",
            locals: { headline: "Documentos de identidad de los jóvenes", meta_icon: "map-pin", meta_text: @link.place_label } do %>
   <% if @link.asks_solo_foto? %>
@@ -19,8 +17,6 @@
   <% end %>
 
   <% if @jovenes.any? %>
-    <%# Se pide de nuevo cada 20 s (bishop_progress_controller.js): si otra persona manda desde el mismo enlace, aquí
-        se ve. El envoltorio no se reemplaza; la sección de adentro, sí. %>
     <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>">
       <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, sent: @sent, statuses: @statuses,
                  typed_count: @typed_count, token: @link.token, version: @progress_version %>
@@ -34,14 +30,10 @@
         data: { turbo: false, controller: "bishop-form", bishop_form_link_document_value: @link.asks_document?,
                 bishop_form_link_portrait_value: @link.asks_portrait?, bishop_form_status_url_value: bishop_form_status_path(@link.token),
                 action: "submit->bishop-form#check bishop-progress:updated@window->bishop-form#progressChanged" } do |form| %>
-    <%# Cuándo se abrió la página: lo que otra persona mande después no se reemplaza sin preguntar. %>
     <%= hidden_field_tag :visto_en, @seen_at.to_f, data: { bishop_form_target: "seenAt" } %>
     <%= hidden_field_tag :reemplazar, "0", data: { bishop_form_target: "replace" } %>
     <div>
       <%= form.label :participant_id, "Joven", class: field_label_classes %>
-      <%# Primero los que faltan; los ya enviados se pueden volver a mandar (una foto mejor, un número corregido). %>
-      <%# Cada opción dice si a ese joven se le pide el documento (bishop_form_controller.js muestra u oculta esa parte).
-          Los que ya están completos (enlace de solo documento y su ficha ya lo tiene) no se eligen. %>
       <% option = ->(joven, text) { [ text, joven.id, { data: { document: @needs_document[joven.id] ? "1" : "0" } } ] } %>
       <% groups = { "Faltan" => @missing.map { |joven| option.(joven, "#{joven.full_name}#{" · volver a enviar" if @statuses[joven.id] == :reenviar}#{" · solo la foto" if @link.asks_ambos? && !@needs_document[joven.id]}") },
                     "Ya enviados" => @sent.reject { |joven| @statuses[joven.id] == :completo }
@@ -49,7 +41,6 @@
       <%= form.select :participant_id, grouped_options_for_select(groups, submission.participant_id),
             { include_blank: @jovenes.any? ? "Elige al joven" : "No hay jóvenes registrados en este barrio" },
             class: field_select_classes, data: { joven_select: true, bishop_form_target: "joven", action: "bishop-form#update" } %>
-      <%# Lo enciende bishop_form_controller.js cuando el avance muestra que otra persona acaba de mandar al elegido. %>
       <p class="hidden mt-1.5 text-label font-semibold text-cat-amber-ink" role="status" data-bishop-form-target="conflict" data-conflict-note></p>
       <% if @resending %>
         <p class="mt-1.5 text-label font-semibold text-cat-blue-ink" data-resending>
@@ -77,7 +68,6 @@
       </details>
     </div>
 
-    <%# El documento: solo si a este joven se le pide (si no, va oculto y sus campos deshabilitados, que no viajan). %>
     <% needs_document = submission.includes_document? %>
     <fieldset class="space-y-5 <%= "hidden" unless needs_document %>" <%= "disabled" unless needs_document %> data-bishop-form-target="document" data-document-part>
     <fieldset>
@@ -105,7 +95,6 @@
     <%= render "bishop_forms/photo_field", form: form, attribute: :document_photo, label: "Foto del documento", required: true,
                icon_name: "id-card", max_size: 2000, hint: "Que se lea el número completo, sin reflejos." %>
     </fieldset>
-    <%# La foto del joven es obligatoria cuando es lo único que se pide. %>
     <% if @link.asks_portrait? %>
       <%= render "bishop_forms/photo_field", form: form, attribute: :portrait, label: "Foto del joven", required: !needs_document, removable: true,
                  icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
@@ -116,7 +105,6 @@
       Enviar
     <% end %>
 
-    <%# Antes de enviar se pregunta al servidor si alguien más mandó a este joven mientras tanto; si sí, esto. %>
     <dialog class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-tile border border-line bg-surface p-5 shadow-lg backdrop:bg-ink-900/40"
             data-bishop-form-target="dialog" data-conflict-dialog>
       <p class="text-title font-bold text-ink-900">Ya hay un envío más reciente</p>

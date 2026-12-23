@@ -197,7 +197,6 @@ class User < ApplicationRecord
     full_access?
   end
 
-  # Los enlaces públicos de los obispos y la revisión de los documentos que mandan.
   def bishop_forms_manager?
     full_access?
   end

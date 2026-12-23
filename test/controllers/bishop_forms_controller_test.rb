@@ -233,12 +233,10 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     post bishop_form_path(@link.token), params: { submission: params.merge(document_photo: photo) }
     first = DocumentSubmission.last
 
-    # La segunda persona abrió la página antes del primer envío: no lo veía, así que no se reemplaza.
     post bishop_form_path(@link.token), params: { visto_en: opened, submission: params.merge(document_photo: photo) }
     assert first.reload.pending?
     assert_match "el equipo revisa los dos", flash[:notice]
 
-    # Si aceptó reemplazar tras el aviso, sí.
     post bishop_form_path(@link.token), params: { visto_en: opened, reemplazar: "1", submission: params.merge(document_photo: photo) }
     assert first.reload.discarded?
     assert_equal 1, DocumentSubmission.pending.where(participant: @juan).count

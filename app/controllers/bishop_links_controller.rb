@@ -1,5 +1,3 @@
-# Los enlaces públicos de los obispos (BishopLink): uno por barrio, con fecha de vencimiento. Se copian desde
-# aquí para mandarlos, y se revocan si se comparten donde no debían. Solo acceso total.
 class BishopLinksController < ApplicationController
   before_action :require_bishop_forms_manager!
 
@@ -23,7 +21,6 @@ class BishopLinksController < ApplicationController
     end
   end
 
-  # Cambiar qué pide un enlace ya mandado (el obispo ve el cambio la próxima vez que abre el formulario).
   def update
     link = BishopLink.find(params[:id])
     link.requests = params.dig(:bishop_link, :requests)
@@ -51,7 +48,6 @@ class BishopLinksController < ApplicationController
       params.require(:bishop_link).permit(:ward, :bishop_name, :expires_on, :requests)
     end
 
-    # Hasta el día antes de que empiece el staff: después ya no hay tiempo de revisar.
     def default_expiry
       [ (Rails.configuration.x.staff_start_on || 30.days.from_now.to_date) - 1, Date.current + 7 ].max
     end

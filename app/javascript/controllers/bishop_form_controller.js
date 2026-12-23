@@ -1,16 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// El formulario del obispo.
-//
-// 1. Pide a cada joven solo lo que falta: cada opción del select dice si se le pide el documento (data-document). Sin
-//    él, la parte del documento se oculta y se deshabilita (no viaja ni bloquea el envío) y la foto del joven pasa a
-//    ser obligatoria. Escribir un nombre a mano usa lo que pide el enlace. El servidor decide igual por su cuenta.
-//
-// 2. Con varias personas en el mismo enlace: antes de enviar pregunta a /estado si alguien más mandó a ese joven
-//    desde que se abrió la página. Si sí, un diálogo deja elegir otro o «Mandar y reemplazar» (reemplazar=1). Si la
-//    pregunta falla (sin red), se envía igual: el servidor no reemplaza lo que otra persona mandó y el revisor ve los
-//    dos. Cuando el avance se actualiza solo (bishop_progress_controller.js) y muestra al elegido como ya enviado,
-//    lo avisa debajo del select sin esperar al envío.
 const SENT = ['revision', 'listo'];
 
 export default class extends Controller {
@@ -21,8 +10,6 @@ export default class extends Controller {
     this.statusAtLoad = this.statusesNow();
   }
 
-  // Elegir a otro joven también pide el avance al momento (bishop_progress_controller.js): es cuando importa saber
-  // si alguien más ya lo mandó.
   update(event) {
     if (event?.target === this.jovenTarget) window.dispatchEvent(new CustomEvent('bishop-form:joven-changed'));
     const option = this.selectedOption;
@@ -41,7 +28,6 @@ export default class extends Controller {
     this.progressChanged();
   }
 
-  // Envío -------------------------------------------------------------------------------------------------------
   async check(event) {
     if (this.confirmed || !this.selectedOption?.value) return;
 
@@ -62,7 +48,6 @@ export default class extends Controller {
         return;
       }
     } catch {
-      // Sin respuesta: se envía igual y el servidor guarda los dos.
     } finally {
       this.submitTarget.disabled = false;
     }
@@ -85,7 +70,6 @@ export default class extends Controller {
     this.element.requestSubmit(this.submitTarget);
   }
 
-  // Avance en vivo --------------------------------------------------------------------------------------------------
   progressChanged() {
     if (!this.hasConflictTarget) return;
 

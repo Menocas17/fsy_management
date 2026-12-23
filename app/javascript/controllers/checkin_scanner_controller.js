@@ -456,7 +456,7 @@ export default class extends Controller {
       </div>
       ${result.void && this.fullscreen ? this.voidButton(result.void, "data-void-card") : ""}
     `
-    // Una foto que no carga (sin red y sin caché) se quita y quedan las iniciales; onerror en línea lo frena la CSP.
+    // La CSP bloquea onerror en línea: el listener quita la foto que no carga.
     this.cardTarget.querySelector("[data-scan-photo]")?.addEventListener("error", (event) => event.target.remove())
     this.cardTarget.hidden = false
     this.cardTarget.classList.remove("opacity-0")
@@ -467,8 +467,6 @@ export default class extends Controller {
     this.chime(result.tone)
   }
 
-  // La foto, para ver que la cara es la del gafete. Siempre se pintan las iniciales y la foto encima cuando carga:
-  // si no llegó todavía (o no hay red) la tarjeta sale igual de rápido y del mismo tamaño.
   photoTile(result) {
     const initials = (result.title || "").split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase()
     const image = result.photo
@@ -477,8 +475,6 @@ export default class extends Controller {
     return `<span class="relative shrink-0 size-14 rounded-inner overflow-hidden bg-muted flex items-center justify-center text-body font-bold text-ink-500" aria-hidden="true">${this.escape(initials)}${image}</span>`
   }
 
-  // Con el padrón recién bajado, se piden de a poco las miniaturas (en los ratos libres del navegador y nunca con
-  // ahorro de datos) para que al escanear ya estén en la caché y la foto salga al instante, aun con mala señal.
   warmPhotos(people) {
     if (navigator.connection?.saveData) return
     const pending = people.map((person) => person.photo).filter(Boolean)

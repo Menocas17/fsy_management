@@ -1,8 +1,6 @@
 <% content_for :title, "Enlaces de los obispos" %>
 <% content_for :eyebrow, "Participantes" %>
 <% back_to "Documentos", document_submissions_path %>
-<%# Un enlace por barrio (BishopLinksController): abre el formulario público sin iniciar sesión. Quien lo tiene ve
-    los nombres de los jóvenes de ese barrio, así que se manda solo al obispo y se revoca si se comparte de más. %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
     <%= pluralize(@links.count(&:active?), "enlace activo", plural: "enlaces activos") %> · cada obispo manda por el suyo los documentos de los jóvenes de su barrio
@@ -25,7 +23,6 @@
         <%= label_tag "bishop_link_expires_on", "Vale hasta", class: field_label_classes %>
         <%= date_input "bishop_link[expires_on]", @link.expires_on, id: "bishop_link_expires_on", required: true, min: Date.current %>
       </div>
-      <%# Qué pide: a todo el ancho, en su propia fila; la descripción de cada opción dice para qué barrio sirve. %>
       <fieldset class="sm:col-span-3 sm:row-start-2">
         <legend class="<%= field_label_classes %>">Qué pide</legend>
         <div class="grid gap-2 md:grid-cols-3">
@@ -75,7 +72,6 @@
               </p>
             </div>
             <% if link.active? %>
-              <%# Qué pide, editable aquí mismo: el obispo lo ve la próxima vez que abre su enlace. %>
               <%= form_with model: link, url: bishop_link_path(link), method: :patch, class: "mt-2 flex flex-wrap items-center gap-2",
                     data: { controller: "auto-submit" } do |form| %>
                 <%= form.label :requests, "Pide", for: "requests-#{link.id}", class: "text-label font-semibold text-ink-500" %>

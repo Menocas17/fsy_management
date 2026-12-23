@@ -1,7 +1,3 @@
-# Lo que un obispo manda por su enlace (BishopLink): el número de identificación de un joven, la foto del
-# documento y, si la tiene, una foto del joven. Queda en espera, fuera de la ficha, hasta que alguien con acceso
-# total lo revisa (DocumentSubmissionsController): al aprobarlo el número pasa a la ficha y el retrato a su foto.
-# La foto del documento se queda aquí, como respaldo para el revisor: nunca se muestra en la ficha.
 class DocumentSubmission < ApplicationRecord
   belongs_to :bishop_link
   belongs_to :participant, optional: true
@@ -10,22 +6,17 @@ class DocumentSubmission < ApplicationRecord
   enum :status, { pending: 0, approved: 1, discarded: 2 }
 
   DOCUMENT_TYPE_LABELS = { "cedula" => "Cédula", "pasaporte" => "Pasaporte", "partida" => "Partida de nacimiento" }.freeze
-  # Quien «descartó» un envío que el obispo reemplazó mandando otro para el mismo joven (BishopFormsController).
   REPLACED_BY = "el obispo, que mandó otro más nuevo".freeze
   STATUS_LABELS = { "pending" => "Por revisar", "approved" => "Aprobado", "discarded" => "Descartado" }.freeze
 
-  # Las fotos llegan achicadas por el navegador (avatar_preview_controller.js); si no, igual tienen un tope.
   IMAGE_TYPES = %w[image/jpeg image/png image/webp image/heic image/heif].freeze
   MAX_BYTES = 15.megabytes
 
   has_one_attached :document_photo
   has_one_attached :portrait
 
-  # Cédula y pasaporte en mayúsculas y sin guiones ni espacios, como la ficha (Participant#identity_document); la
-  # partida trae tomo y folio, así que solo se le quitan los espacios de más.
   before_validation :normalize_document_number
 
-  # Sin documento (includes_document falso) el envío es solo la foto del joven: no lleva tipo, número ni foto del documento.
   validates :document_type, presence: true, if: :includes_document?
   validates :document_number, presence: { message: "es obligatorio" }, if: :includes_document?
   validates :document_number, format: { with: /\A\d{13}[A-Z]\z/, message: "no parece una cédula: son 13 números y una letra al final (001-010203-1000A)" },
@@ -49,17 +40,14 @@ class DocumentSubmission < ApplicationRecord
     STATUS_LABELS.fetch(status, status)
   end
 
-  # A quién corresponde: la ficha elegida o, si el obispo no lo encontró en la lista, lo que escribió.
   def name
     participant&.full_name || typed_name.presence || "Sin nombre"
   end
 
-  # 0010101900001A → 001-010190-0001A, como la ficha.
   def formatted_document_number
     cedula? && document_number.to_s.match?(/\A\d{13}[A-Z]\z/) ? "#{document_number[0, 3]}-#{document_number[3, 6]}-#{document_number[9, 5]}" : document_number
   end
 
-  # Lo que el revisor tiene que saber antes de aprobar: { text:, blocking:, match: }. Lo que bloquea impide aprobar.
   def issues
     list = []
     unless participant
@@ -72,12 +60,12 @@ class DocumentSubmission < ApplicationRecord
     end
 
     current = participant.identity_document
-    if !includes_document?
-      # nada que decir del número: no se mandó
-    elsif current.present? && current == number_for_ficha
-      list << { text: "Su ficha ya tiene este mismo número.", blocking: false }
-    elsif current.present?
-      list << { text: "Su ficha tiene otro número (#{participant.formatted_identity_document}): se reemplaza.", blocking: false }
+    if includes_document? && current.present?
+      list << if current == number_for_ficha
+        { text: "Su ficha ya tiene este mismo número.", blocking: false }
+      else
+        { text: "Su ficha tiene otro número (#{participant.formatted_identity_document}): se reemplaza.", blocking: false }
+      end
     end
 
     if includes_document? && cedula? && (born = cedula_birth_date) && participant.birth_date && born != participant.birth_date
@@ -98,9 +86,6 @@ class DocumentSubmission < ApplicationRecord
     issues.any? { |issue| issue[:blocking] }
   end
 
-  # Pasa el número a la ficha (y el retrato a su foto, si use_portrait). La ficha se guarda sin sus otras
-  # validaciones: le faltaría la talla o el barrio a una ficha vieja, y eso no es lo que se está revisando.
-  # Falso (con el motivo en errors) si algo lo bloquea.
   def approve!(by_name:, use_portrait:)
     if (blocking = issues.find { |issue| issue[:blocking] })
       errors.add(:base, blocking[:text])
@@ -120,14 +105,12 @@ class DocumentSubmission < ApplicationRecord
     update!(status: :discarded, reviewed_by_name: by_name, reviewed_at: Time.current)
   end
 
-  # El número como lo guarda la ficha (Participant normaliza igual: sin nada que no sea letra o número).
   def number_for_ficha
     return unless includes_document?
 
     document_number.to_s.upcase.gsub(/[^0-9A-Z]/, "").presence
   end
 
-  # La cédula nicaragüense lleva la fecha de nacimiento en sus números 4 a 9 (ddmmaa).
   def cedula_birth_date
     digits = document_number.to_s[3, 6]
     return unless digits&.match?(/\A\d{6}\z/)
