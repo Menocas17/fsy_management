@@ -87,7 +87,7 @@
         <div class="pointer-events-auto relative grow basis-60 lg:grow-0 lg:w-[22rem]" data-hotel-map-target="searchBox">
           <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
           <input type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
-                 placeholder="<%= plan_only? ? "Buscar cuarto" : "Buscar persona o cuarto" %>" aria-label="<%= plan_only? ? "Buscar un número de cuarto" : "Buscar el cuarto de una persona o un número de cuarto" %>"
+                 placeholder="Buscar persona o cuarto" aria-label="Buscar el cuarto de una persona o un número de cuarto"
                  class="<%= field_input_classes %> pl-9 shadow-md" data-hotel-map-target="search"
                  data-action="input->hotel-map#search focus->hotel-map#showResults keydown.enter->hotel-map#pickFirst">
           <%= turbo_frame_tag "room_map_results", data: { hotel_map_target: "results" }, hidden: true,

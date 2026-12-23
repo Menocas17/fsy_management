@@ -33,10 +33,14 @@
     <% end %>
 
     <% if plan_only? %>
-      <p class="mt-4 flex items-start gap-2 text-body text-ink-500" data-map-plan-only-note>
-        <%= icon "lock", class: "mt-0.5 size-4 shrink-0" %>
-        <%= room.purpose_fuera_de_uso? ? "Está fuera de uso." : "Quién duerme aquí se verá cuando dirección abra a los jóvenes." %>
-      </p>
+      <% if room.purpose_fuera_de_uso? %>
+        <p class="mt-4 text-body text-ink-500">Está fuera de uso: el ordenamiento no lo toma.</p>
+      <% else %>
+        <div class="mt-4 flex items-start gap-2.5 rounded-tile bg-cat-amber/15 px-3 py-2.5" data-map-plan-only-note>
+          <%= icon "lock", class: "mt-0.5 size-4 shrink-0 text-cat-amber-ink" %>
+          <p class="text-body text-ink-700"><span class="font-bold text-ink-900">Todavía no tienes acceso a quién duerme aquí.</span> Dirección lo abrirá cuando abra a los jóvenes.</p>
+        </div>
+      <% end %>
     <% elsif @detail_occupants.any? %>
       <ul class="mt-4 divide-y divide-line-soft border-t border-line-soft" data-map-occupants>
         <% @detail_occupants.each do |person| %>

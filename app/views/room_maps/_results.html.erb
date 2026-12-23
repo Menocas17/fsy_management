@@ -2,7 +2,12 @@
     a ese cuarto (hotel_map_controller#pick), sin salir de la página. %>
 <%= turbo_frame_tag "room_map_results" do %>
   <% people, rooms = Array(@people), Array(@rooms) %>
-  <% if @query.present? && people.empty? && rooms.empty? %>
+  <% if @people_locked && rooms.empty? %>
+    <p class="flex items-start gap-2 px-4 py-3 text-body text-ink-500" data-map-results-locked>
+      <%= icon "lock", class: "mt-0.5 size-4 shrink-0 text-cat-amber-ink" %>
+      Todavía no tienes acceso para buscar personas. Dirección lo abrirá cuando abra a los jóvenes; por ahora puedes buscar un número de cuarto.
+    </p>
+  <% elsif @query.present? && people.empty? && rooms.empty? %>
     <p class="px-4 py-3 text-body text-ink-500" data-map-results-empty><%= plan_only? ? "Ningún cuarto coincide con «#{@query}»." : "Nadie con cuarto ni cuarto que coincida con «#{@query}»." %></p>
   <% else %>
     <ul class="py-1" data-map-results>

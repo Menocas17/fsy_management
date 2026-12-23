@@ -52,7 +52,7 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-map-plan-only]"
     assert_select "[data-rooms-view]", 0, "Pasillos sigue cerrado: sin el selector"
     assert_select "[data-map-detail='018']", text: /4 camas/
-    assert_select "[data-map-detail='018'] [data-map-plan-only-note]"
+    assert_select "[data-map-detail='018'] [data-map-plan-only-note]", text: /no tienes acceso/
     assert_select "[data-map-occupants], [data-map-occupant]", 0
     assert_no_match(/Ana Prueba|Berta Prueba|Compañía 7/, response.body)
 
@@ -61,7 +61,8 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Pedro Prueba/, response.body)
 
     get room_map_search_path(q: "Ana")
-    assert_select "[data-map-results] li", 0
+    assert_select "[data-map-results-locked]", text: /no tienes acceso/
+    assert_no_match(/Ana Prueba/, response.body)
     get room_map_search_path(q: "018")
     assert_select "[data-map-results] li", 1
 

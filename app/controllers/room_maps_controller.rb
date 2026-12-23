@@ -3,7 +3,7 @@
 # el mapa con ese cuarto marcado (así llega la ficha de una persona, con ?persona=), y la búsqueda encuentra el
 # cuarto de alguien. Lo ve el mismo staff que el tablero.
 # Con los jóvenes cerrados (CompanyReveal) el mapa sigue abierto, pero solo como plano (plan_only?): los cuartos sin
-# pintar, el detalle sin quién duerme ahí y la búsqueda solo por número. Así el consejero conoce el hotel sin
+# pintar, el detalle avisa que todavía no hay acceso a quién duerme ahí y buscar un nombre también. Así el consejero conoce el hotel sin
 # saber dónde están los jóvenes.
 class RoomMapsController < ApplicationController
   before_action :require_rooms_viewer!
@@ -34,6 +34,8 @@ class RoomMapsController < ApplicationController
   def search
     @query = params[:q].to_s.strip.first(60)
     if @query.length >= 2 || @query.match?(/\A\d+\z/)
+      # Con los jóvenes cerrados, buscar un nombre avisa que todavía no hay acceso (los números sí se buscan).
+      @people_locked = plan_only? && @query.match?(/[[:alpha:]]/)
       @people = plan_only? ? [] : Participant.search_full_name(@query).where.not(room: [ nil, "" ]).includes(:company)
                            .order(:first_name, :last_name).limit(SEARCH_LIMIT).to_a
       @rooms = @query.match?(/\d/) ? Room.includes(:hallway).where("number LIKE ?", "%#{Room.sanitize_sql_like(@query)}%").order(:number).limit(SEARCH_LIMIT).to_a : []
