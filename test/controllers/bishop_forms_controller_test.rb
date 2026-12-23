@@ -195,4 +195,52 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_entity
   end
+
+  test "the progress for other open screens answers 204 while nothing changed, and the new list when someone sends" do
+    get bishop_form_progress_path(@link.token)
+    assert_response :success
+    version = response.headers["X-Progress-Version"]
+    assert_select "[data-bishop-progress][data-version='#{version}']"
+
+    get bishop_form_progress_path(@link.token, v: version)
+    assert_response :no_content
+
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula",
+                                                                document_number: "001-140310-1000A", document_photo: photo } }
+    get bishop_form_progress_path(@link.token, v: version)
+    assert_response :success
+    assert_select "[data-joven-id='#{@juan.id}'][data-joven-status='revision']"
+  end
+
+  test "before sending, the form learns whether someone else sent that joven since the page opened" do
+    opened = 1.minute.ago.to_f
+    get bishop_form_status_path(@link.token, joven: @juan.id, visto_en: opened)
+    assert_equal false, response.parsed_body["otro"]
+
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula",
+                                                                document_number: "001-140310-1000A", document_photo: photo } }
+    get bishop_form_status_path(@link.token, joven: @juan.id, visto_en: opened)
+    assert_equal true, response.parsed_body["otro"]
+    assert_match(/\A\d{2}:\d{2}\z/, response.parsed_body["hora"])
+
+    get bishop_form_status_path(@link.token, joven: @juan.id, visto_en: Time.current.to_f + 1)
+    assert_equal false, response.parsed_body["otro"]
+  end
+
+  test "two people on the same link: what the other sent meanwhile is kept unless the sender chose to replace it" do
+    opened = 1.minute.ago.to_f
+    params = { participant_id: @juan.id, document_type: "cedula", document_number: "001-140310-1000A" }
+    post bishop_form_path(@link.token), params: { submission: params.merge(document_photo: photo) }
+    first = DocumentSubmission.last
+
+    # La segunda persona abrió la página antes del primer envío: no lo veía, así que no se reemplaza.
+    post bishop_form_path(@link.token), params: { visto_en: opened, submission: params.merge(document_photo: photo) }
+    assert first.reload.pending?
+    assert_match "el equipo revisa los dos", flash[:notice]
+
+    # Si aceptó reemplazar tras el aviso, sí.
+    post bishop_form_path(@link.token), params: { visto_en: opened, reemplazar: "1", submission: params.merge(document_photo: photo) }
+    assert first.reload.discarded?
+    assert_equal 1, DocumentSubmission.pending.where(participant: @juan).count
+  end
 end

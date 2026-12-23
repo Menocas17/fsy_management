@@ -134,6 +134,8 @@ Rails.application.routes.draw do
   # los enlaces por barrio y la revisión de lo que llega, que solo pasa a la ficha al aprobarlo.
   get "formulario/:token", to: "bishop_forms#show", as: :bishop_form
   post "formulario/:token", to: "bishop_forms#create"
+  get "formulario/:token/avance", to: "bishop_forms#progress", as: :bishop_form_progress
+  get "formulario/:token/estado", to: "bishop_forms#status", as: :bishop_form_status
   resources :bishop_links, only: %i[index create update], path: "documentos-obispos/enlaces" do
     patch :revoke, on: :member, path: "revocar"
   end
