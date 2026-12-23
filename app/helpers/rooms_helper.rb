@@ -81,6 +81,31 @@ module RoomsHelper
     genders.size == 1 ? genders.first : :mixed
   end
 
+  # Cómo se pinta un cuarto en el mapa del hotel (data-state; los colores, en .hotel-map de application.css):
+  # rosa las jóvenes, azul los jóvenes, índigo los cuartos de adultos (consejeros, coordinación, los
+  # matrimonios, logística), «mixed» jóvenes de los dos géneros (se marca para revisar), libre, fuera de uso
+  # y «unused» si el plano lo tiene pero el hotel configurado no.
+  def map_room_state(tile)
+    return "unused" unless tile
+    return (tile.room.purpose_fuera_de_uso? ? "off" : "empty") if tile.count.zero?
+    return "staff" unless %i[jovenes mixto].include?(tile.kind)
+
+    tile.gender || "mixed"
+  end
+
+  MAP_STATE_LABELS = {
+    "M" => "Mujeres", "H" => "Hombres", "staff" => "Staff", "empty" => "Libre", "off" => "Fuera de uso",
+    "unused" => "No se usa", "mixed" => "Mixto", "pending" => "Por confirmar"
+  }.freeze
+
+  # Las referencias que se leen desde lejos; las demás aparecen al acercar.
+  MAP_KEY_PLACES = %w[01 02 04 10 S4 S5].freeze
+
+  # Ancho de la píldora de una referencia (su nombre en 12 px de Onest), para dibujarla en el SVG.
+  def map_place_chip_width(name)
+    (30 + name.length * 6.7).round
+  end
+
   def hallway_gender_chip(gender)
     case gender
     when "M", "H" then render(ChipComponent.new(label: Hallway::GENDER_LABELS[gender], tone: GENDER_TONES[gender]))

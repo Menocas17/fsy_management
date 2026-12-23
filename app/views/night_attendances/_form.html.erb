@@ -14,7 +14,30 @@
 <%# Los ausentes van primero (en el navegador suben con una animación al marcarlos); el resto, en orden alfabético. %>
 <% ordered = @jovenes.each_with_index.sort_by { |joven, index| [ mark_of.(joven)&.ausente? ? 0 : 1, index ] } %>
 <%= form_with url: company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence, practica: ("1" if @practice)), method: :patch,
-      id: "night_attendance_#{@gender}", data: { controller: "night-attendance", night_locked: (true if locked) } do %>
+      id: "night_attendance_#{@gender}", data: { controller: "night-attendance", night_locked: (true if locked),
+        action: "submit->night-attendance#submit turbo:submit-end->night-attendance#submitEnd",
+        night_attendance_night_value: (@night.iso8601 if @editable && params[:noche].blank? && !@practice),
+        night_attendance_night_label_value: SpanishDates.long(@night, capitalize: false),
+        night_attendance_owner_value: (Current.user.participant_id unless @practice || Current.viewing_as?),
+        night_attendance_label_value: "#{@company.name} (#{NightAttendance.gender_label(@gender).downcase})" } do %>
+  <%# Sin señal (lib/conteo_queue.js): confirmar deja la lista guardada en el teléfono y se envía sola al volver. %>
+  <div hidden class="mb-4 flex items-center gap-3 rounded-tile border border-cat-indigo/45 bg-surface px-4 py-3" role="status"
+       data-night-attendance-target="queued" data-night-queued>
+    <%= render IconTileComponent.new(icon: "cloud-upload", tone: :indigo) %>
+    <div class="min-w-0">
+      <p class="text-body font-bold text-ink-900">Guardada en este teléfono</p>
+      <p class="text-label font-semibold text-ink-700">No hay señal: la lista se envía sola cuando vuelva. Si cambias algo, vuelve a confirmar.</p>
+    </div>
+  </div>
+  <%# Una copia guardada de otra noche (abierta sin señal): se ve, pero no se puede pasar. %>
+  <div hidden class="mb-4 flex items-center gap-3 rounded-tile border border-cat-amber/55 bg-surface px-4 py-3" role="status"
+       data-night-attendance-target="stale" data-night-stale>
+    <%= render IconTileComponent.new(icon: "wifi-off", tone: :amber) %>
+    <div class="min-w-0">
+      <p class="text-body font-bold text-ink-900">Es la lista de otra noche</p>
+      <p class="text-label font-semibold text-ink-700">Es la copia guardada de la noche del <span data-night-attendance-target="staleNight"></span>. Con señal se abre la de esta noche.</p>
+    </div>
+  </div>
   <div class="flex items-center gap-3 mb-4">
     <span class="text-label font-bold text-ink-900 tabular-nums whitespace-nowrap" data-night-attendance-target="count"><%= marked %> de <%= @jovenes.size %></span>
     <span class="flex-1 h-1.5 rounded-full bg-sunken overflow-hidden" aria-hidden="true">

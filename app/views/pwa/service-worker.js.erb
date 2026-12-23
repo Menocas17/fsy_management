@@ -1,5 +1,183 @@
-// Service worker de FSY Management: recibe las notificaciones push y abre la alerta al tocarlas.
+// Service worker de FSY Management: el modo sin conexión, y las notificaciones push (abre la alerta al tocarlas).
 // Vive en la raíz del sitio (/service-worker) para poder controlar toda la app.
+
+// ---------- Sin conexión ----------
+// Si se cae la señal en el lugar, en vez de la página de error del navegador:
+// - la página «Sin conexión» (OfflineController#show), guardada al instalarse junto con su CSS y su letra;
+// - las páginas que el servidor deja guardar (encabezado X-Fsy-Offline: la agenda, «Mi QR», la lista del Conteo
+//   de quien la pasa), copiadas cada vez que se abren y, de vez en cuando, descargadas por offline_controller.js
+//   (mensaje "warm") aunque no se hayan abierto;
+// - el CSS y el JavaScript de la app (/assets/, con su huella: nunca cambian), para que esas copias funcionen.
+// Todo lo demás va a la red como siempre. Lo de cada persona vive en fsy-pages, que se borra al entrar o salir.
+// VERSION cambia con cada despliegue que toca el CSS o el JavaScript: el worker nuevo reemplaza al viejo.
+const VERSION = "<%= Digest::MD5.hexdigest([ asset_path("application.js"), asset_path("tailwind.css") ].join)[0, 12] %>";
+const SHELL_CACHE = `fsy-shell-${VERSION}`;
+const ASSETS_CACHE = `fsy-assets-${VERSION}`;
+const PAGES_CACHE = "fsy-pages";
+const OFFLINE_URL = "<%= offline_path %>";
+// Con poca señal una página puede quedarse cargando para siempre: si tiene copia, a los NETWORK_TIMEOUT ms se
+// muestra la copia (y la red, si termina, la actualiza para la próxima).
+const NETWORK_TIMEOUT = 4000;
+// Pesados y sin uso sin señal (gráficas, lector de PDF): no se descargan por adelantado.
+const SKIP_PRECACHE = /apexcharts|pdfjs/;
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(precacheShell().then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => /^fsy-(shell|assets)-/.test(key) && !key.endsWith(VERSION)).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// La página «Sin conexión» y lo que pide (el CSS y la letra, con su huella).
+async function precacheShell() {
+  const cache = await caches.open(SHELL_CACHE);
+  const response = await fetch(OFFLINE_URL, { credentials: "omit", cache: "no-store" });
+  if (!response.ok) return;
+
+  const html = await response.clone().text();
+  await cache.put(OFFLINE_URL, response);
+  const assets = [ ...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g) ].map((match) => match[1]);
+  await Promise.all(assets.map((url) => cache.add(url).catch(() => {})));
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Entrar o salir (POST /session, también el cierre de sesión): las copias eran de la cuenta anterior.
+  if (request.method === "POST" && url.pathname === "/session") {
+    event.waitUntil(caches.delete(PAGES_CACHE));
+    return;
+  }
+  if (request.method !== "GET") return;
+
+  if (url.pathname.startsWith("/assets/")) {
+    event.respondWith(fromCacheFirst(request));
+    return;
+  }
+
+  const accept = request.headers.get("Accept") || "";
+  if (request.mode === "navigate" || accept.includes("text/html")) {
+    event.respondWith(fromNetworkFirst(request, url));
+  }
+});
+
+// Lo de /assets/ no cambia nunca (la huella va en el nombre): primero la caché.
+async function fromCacheFirst(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+
+  const response = await fetch(request);
+  if (response.ok && response.type === "basic") {
+    const copy = response.clone();
+    caches.open(ASSETS_CACHE).then((cache) => cache.put(request, copy));
+  }
+  return response;
+}
+
+// Las páginas: primero la red. Sin red, la copia guardada; sin copia, la página «Sin conexión».
+async function fromNetworkFirst(request, url) {
+  const frame = request.headers.get("Turbo-Frame");
+  const cached = await caches.open(PAGES_CACHE).then((cache) => cache.match(url.href, { ignoreVary: true }));
+  const network = fetch(request).then((response) => {
+    savePage(url.href, response);
+    return response;
+  });
+
+  try {
+    if (!cached) return await network;
+    network.catch(() => {});
+
+    // Con copia, la red tiene NETWORK_TIMEOUT ms: con señal débil se muestra la copia en vez de esperar.
+    return await Promise.race([
+      network,
+      new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_TIMEOUT))
+    ]);
+  } catch (error) {
+    if (cached) return cached;
+    // Un pedazo de página (un turbo-frame perezoso, como el detalle de una actividad): un aviso en su lugar.
+    if (frame) return offlineFrame(frame);
+    // Una visita de Turbo sin red recarga la página entera (y ahí se muestra la página «Sin conexión»).
+    if (request.mode !== "navigate") throw error;
+
+    return (await caches.match(OFFLINE_URL)) || Response.error();
+  }
+}
+
+// Solo lo que el servidor deja guardar (X-Fsy-Offline), entero y sin redirección. Se anota cuándo se guardó.
+async function savePage(key, response) {
+  if (!response.ok || response.redirected || response.type !== "basic" || response.headers.get("X-Fsy-Offline") !== "1") return;
+
+  const body = await response.clone().blob();
+  const headers = new Headers(response.headers);
+  headers.set("X-Fsy-Saved-At", String(Date.now()));
+  const cache = await caches.open(PAGES_CACHE);
+  await cache.put(key, new Response(body, { status: response.status, statusText: response.statusText, headers }));
+}
+
+function offlineFrame(id) {
+  const html = `<turbo-frame id="${id.replace(/[^\w-]/g, "")}"><div class="flex items-center gap-3 rounded-tile bg-sunken p-4 text-label font-semibold text-ink-500">` +
+    `<span>Sin conexión: esto se verá cuando vuelva la señal.</span></div></turbo-frame>`;
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
+// offline_controller.js manda las páginas de esta persona (OfflineController#pages): se descargan y guardan,
+// y la primera vez con cada VERSION también el JavaScript de la app, para que esas copias funcionen sin red.
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "warm") event.waitUntil(warm(data.pages || []));
+  if (data.type === "clear") event.waitUntil(caches.delete(PAGES_CACHE));
+});
+
+async function warm(pages) {
+  const urls = pages.map((page) => new URL(page.url, self.location.origin).href);
+  // Las que ya no le tocan (otra compañía, otra noche sin lista) salen de la caché; las del detalle de la agenda quedan.
+  const cache = await caches.open(PAGES_CACHE);
+  for (const request of await cache.keys()) {
+    const path = new URL(request.url).pathname;
+    if (/asistencia-nocturna/.test(path) && !urls.includes(request.url)) await cache.delete(request);
+  }
+
+  let html = "";
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { credentials: "same-origin", headers: { Accept: "text/html" } });
+      if (!html && response.ok) html = await response.clone().text();
+      await savePage(url, response);
+    } catch (error) {
+      return;
+    }
+  }
+  if (html) await precacheModules(html);
+}
+
+// Los módulos del importmap (los controladores de Stimulus se cargan al aparecer en una página: sin red no
+// llegarían). Una vez por VERSION.
+async function precacheModules(html) {
+  const cache = await caches.open(ASSETS_CACHE);
+  if (await cache.match("/__modules__")) return;
+
+  const map = html.match(/<script type="importmap"[^>]*>([\s\S]*?)<\/script>/);
+  if (!map) return;
+  let imports = {};
+  try { imports = JSON.parse(map[1]).imports || {}; } catch (error) { return; }
+
+  const urls = Object.values(imports).filter((url) => url.startsWith("/assets/") && !SKIP_PRECACHE.test(url));
+  const missing = [];
+  for (const url of urls) if (!(await caches.match(url))) missing.push(url);
+  for (let i = 0; i < missing.length; i += 8) {
+    await Promise.all(missing.slice(i, i + 8).map((url) => cache.add(url).catch(() => {})));
+  }
+  await cache.put("/__modules__", new Response("ok"));
+}
+
+// ---------- Notificaciones push ----------
 
 self.addEventListener("push", async (event) => {
   if (!event.data) return;

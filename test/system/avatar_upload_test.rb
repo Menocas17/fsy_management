@@ -21,7 +21,7 @@ class AvatarUploadTest < ApplicationSystemTestCase
     click_on "Actualizar"
 
     # Guardar procesa la foto en el servidor: con cuatro Chrome en el CI pasa de los 5 s de espera por defecto.
-    assert_text "Actualizado exitosamente.", wait: 15
+    assert_current_path participant_path(@joven), ignore_query: true, wait: 15
     assert_downscaled_jpeg @joven.reload.avatar.blob
   end
 
@@ -34,7 +34,7 @@ class AvatarUploadTest < ApplicationSystemTestCase
     click_on "Actualizar"
 
     # Guardar procesa la foto en el servidor: con cuatro Chrome en el CI pasa de los 5 s de espera por defecto.
-    assert_text "Actualizado exitosamente.", wait: 15
+    assert_current_path participant_path(@joven), ignore_query: true, wait: 15
     assert_no_selector "input[type=hidden][name='participant[avatar]']", visible: :hidden
     assert_downscaled_jpeg @joven.reload.avatar.blob
   end

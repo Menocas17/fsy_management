@@ -130,22 +130,25 @@ class ParticipantsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "form#participant-form"
-    [ "Esencial", "Información general", "Asignaciones", "Contacto", "Médico", "Notas" ].each do |title|
+    [ "Esencial", "Información general", "Contacto", "Médico", "Notas" ].each do |title|
       assert_select "h2", text: title
     end
     assert_select "button[type=submit][form='participant-form']", text: /Actualizar/
     assert_select "input[type=file][name='participant[avatar]'][data-avatar-preview-target=input]"
   end
 
-  test "edit counts the assignments and sends you to the profile to change them" do
+  test "edit has a section index and a save bar that stays at hand, and no assignments block" do
     juan = participants(:juan)
     juan.assignments.create!(title: "Primera oración", assigned_by_name: "Marta Jiménez")
 
     get edit_participant_path(juan)
 
-    assert_select "a[href='#{participant_path(juan, anchor: "asignaciones")}']", text: /Ver asignaciones/
-    assert_includes response.body, "1 asignación registrada"
+    assert_equal %w[ficha-esencial ficha-general ficha-contacto ficha-medico ficha-notas],
+                 css_select("[data-form-index] a").map { |link| link["href"].delete_prefix("#") }
+    %w[ficha-esencial ficha-general ficha-contacto ficha-medico ficha-notas].each { |id| assert_select "section##{id}" }
+    assert_select "[data-form-save-bar].sticky button[type=submit][form='participant-form']", text: /Actualizar/
     assert_select "form#participant-form input[name^='assignment']", 0
+    assert_not_includes response.body, "Las asignaciones se agregan desde el perfil"
   end
 
   test "edit offers delete to admins, and the password change only on one's own ficha" do

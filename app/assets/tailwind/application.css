@@ -1002,3 +1002,200 @@ html[data-page-loading] .page-loading > span {
 .recent-checkins:has(> li) + [data-recent-checkins-empty] { display: none; }
 /* El resultado se aparta del borde redondeado (y la barra de gestos) del teléfono. */
 .scan-viewer[data-fullscreen] [data-checkin-scanner-target="card"] { bottom: max(env(safe-area-inset-bottom), 12px); }
+/* El mapa del hotel (room_maps/show, hotel_map_controller): el plano trazado del PDF en tonos suaves, para que
+   resalten los cuartos. Se pintan por data-state: rosa las jóvenes, azul los jóvenes, índigo los adultos,
+   blanco libre, rayado lo que no se usa. Lo
+   que está encima de los cuartos (pasillos, referencias, el punto verde) va a tamaño fijo en la pantalla: el
+   controlador lo escala al acercar, y data-zoom (far, mid, near) decide qué se lee a cada distancia. */
+.hotel-map, [data-hotel-map] {
+  --map-ground: oklch(98.6% 0.006 95);
+  --map-garden: oklch(95.5% 0.025 145);
+  --map-deck: oklch(95.5% 0.006 250);
+  --map-walk: oklch(91.5% 0.008 250);
+  --map-green: oklch(86% 0.07 150);
+  --map-water: oklch(88% 0.06 225);
+  --map-building: oklch(89% 0.012 255);
+  --map-brown: oklch(88% 0.03 60);
+  --map-chapel: oklch(91% 0.06 85);
+  --map-room-free: white;
+  --map-room-free-line: oklch(80% 0.01 250);
+  --map-room-off: oklch(94% 0.005 250);
+  --map-room-adult: oklch(90% 0.008 250);
+  --map-women: oklch(88% 0.06 15);
+  --map-women-line: oklch(72% 0.11 15);
+  --map-men: oklch(87% 0.06 230);
+  --map-men-line: oklch(70% 0.1 230);
+  --map-staff: oklch(86% 0.06 275);
+  --map-staff-line: oklch(66% 0.12 275);
+  --map-mixed: oklch(88% 0.09 70);
+  --map-mixed-line: oklch(68% 0.13 60);
+  --map-label: var(--color-ink-900);
+  --map-chip: white;
+  --map-chip-line: oklch(88% 0.008 250);
+}
+.hotel-map { background: var(--map-ground); }
+.dark :is(.hotel-map, [data-hotel-map]) {
+  --map-ground: oklch(21% 0.02 262);
+  --map-garden: oklch(25% 0.03 160);
+  --map-deck: oklch(25% 0.015 262);
+  --map-walk: oklch(30% 0.02 262);
+  --map-green: oklch(34% 0.06 150);
+  --map-water: oklch(36% 0.06 225);
+  --map-building: oklch(28% 0.02 262);
+  --map-brown: oklch(30% 0.03 60);
+  --map-chapel: oklch(36% 0.06 85);
+  --map-room-free: oklch(30% 0.015 262);
+  --map-room-free-line: oklch(44% 0.02 262);
+  --map-room-off: oklch(25% 0.012 262);
+  --map-room-adult: oklch(33% 0.015 262);
+  --map-women: oklch(42% 0.09 15);
+  --map-women-line: oklch(62% 0.12 15);
+  --map-men: oklch(42% 0.08 235);
+  --map-men-line: oklch(62% 0.11 235);
+  --map-staff: oklch(41% 0.08 278);
+  --map-staff-line: oklch(62% 0.12 278);
+  --map-mixed: oklch(44% 0.09 70);
+  --map-mixed-line: oklch(66% 0.12 65);
+  --map-chip: oklch(28% 0.02 262);
+  --map-chip-line: oklch(38% 0.02 262);
+}
+/* En el teléfono el mapa se abre en pantalla completa, como la cámara de Registro (hotel_map_controller):
+   una capa fija sobre el menú y la barra de abajo; la hoja del cuarto (z 200) sigue encima. */
+.hotel-map-stage[data-fullscreen] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-fullscreen]) main { overflow: hidden; }
+.hotel-map-stage[data-fullscreen] .hotel-map { height: 100dvh; min-height: 0; max-height: none; }
+.hotel-map-stage[data-fullscreen] [data-map-top] { top: max(env(safe-area-inset-top), 12px); }
+.hotel-map-stage[data-fullscreen] :is([data-map-legend], [data-hotel-map-controls]) { bottom: max(env(safe-area-inset-bottom), 12px); }
+.hotel-map-stage[data-fullscreen] [data-map-expand],
+.hotel-map-stage:not([data-fullscreen]) [data-fullscreen-only] { display: none; }
+.hotel-map[data-dragging] { cursor: grabbing; }
+.hotel-map svg { overflow: hidden; }
+.hotel-map-ground { fill: var(--map-ground); }
+.hotel-map-layer { stroke-width: 0.6; stroke-linejoin: miter; }
+.hotel-map-layer[data-layer="garden"] { fill: var(--map-garden); stroke: var(--map-garden); }
+.hotel-map-layer[data-layer="deck"] { fill: var(--map-deck); stroke: var(--map-deck); }
+.hotel-map-walk { fill: none; stroke: var(--map-walk); stroke-linejoin: round; }
+.hotel-map-line { fill: none; stroke-linejoin: round; }
+.hotel-map-line[data-line="divider"] { stroke: var(--map-deck); }
+.hotel-map-line[data-line="court"] { stroke: var(--map-walk); }
+.hotel-map-line[data-line="street"] { stroke: var(--map-walk); stroke-linecap: round; }
+.hotel-map-layer[data-layer="green"] { fill: var(--map-green); stroke: var(--map-green); }
+.hotel-map-layer[data-layer="water"] { fill: var(--map-water); stroke: var(--map-water); }
+.hotel-map-layer[data-layer="navy"] { fill: var(--map-building); stroke: var(--map-building); }
+.hotel-map-layer[data-layer="brown"] { fill: var(--map-brown); stroke: var(--map-brown); }
+.hotel-map-layer[data-layer="amber"] { fill: var(--map-chapel); stroke: var(--map-chapel); }
+.hotel-map-area-label { font: 700 11px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; text-anchor: middle; fill: var(--color-ink-500); opacity: .7; }
+.hotel-map-hatch-bg { fill: var(--map-room-off); }
+.hotel-map-hatch-line { stroke: var(--map-room-free-line); stroke-width: 1.2; }
+
+.hotel-map-room {
+  fill: var(--map-room-free);
+  stroke: var(--map-room-free-line);
+  stroke-width: 1.2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+  outline: none;
+  transition: fill 200ms var(--ease-fluid), stroke 200ms var(--ease-fluid);
+}
+.hotel-map-swatch { width: 14px; height: 14px; flex: none; }
+.hotel-map-swatch .hotel-map-room { cursor: default; }
+.hotel-map-room[data-state="M"] { fill: var(--map-women); stroke: var(--map-women-line); }
+.hotel-map-room[data-state="H"] { fill: var(--map-men); stroke: var(--map-men-line); }
+.hotel-map-room[data-state="staff"] { fill: var(--map-staff); stroke: var(--map-staff-line); }
+.hotel-map-room[data-state="mixed"] { fill: var(--map-mixed); stroke: var(--map-mixed-line); }
+.hotel-map-room[data-state="off"] { fill: url(#hotel-map-hatch); stroke: var(--map-room-free-line); stroke-dasharray: 3 2; }
+.hotel-map-room[data-state="unused"] { fill: url(#hotel-map-hatch); stroke: var(--map-walk); }
+.hotel-map-room[data-state="pending"] { fill: url(#hotel-map-hatch); stroke: var(--color-cat-amber-solid); stroke-dasharray: 4 2; }
+.hotel-map-swatch .hotel-map-room:is([data-state="off"], [data-state="unused"], [data-state="pending"]) { fill: var(--map-room-off); }
+.hotel-map-swatch .hotel-map-room[data-state="unused"] { stroke: var(--map-room-free-line); stroke-dasharray: 2 2; }
+.hotel-map-room[data-issue] { stroke: var(--color-cat-amber-solid); stroke-width: 2.5px; }
+.hotel-map-room:focus-visible { stroke: var(--color-primary-500); stroke-width: 3px; }
+.hotel-map-room.is-selected { stroke: var(--color-ink-900); stroke-width: 3.5px; }
+@media (hover: hover) and (pointer: fine) {
+  .hotel-map-room:not(.is-selected):hover { stroke: var(--color-ink-700); stroke-width: 2px; }
+}
+
+.hotel-map-numbers text {
+  font: 700 9px var(--font-sans);
+  text-anchor: middle;
+  fill: var(--map-label);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-fluid);
+}
+.hotel-map-numbers text:is([data-state="unused"], [data-state="off"], [data-state="pending"], [data-state="empty"]) { fill: var(--color-ink-500); }
+.hotel-map[data-zoom="near"] .hotel-map-numbers text { opacity: 1; }
+
+/* Las etiquetas: píldoras blancas con borde suave, como en un mapa de calle. */
+.hotel-map-hallway { cursor: pointer; outline: none; }
+.hotel-map-hallway rect, .hotel-map-place-chip rect {
+  fill: var(--map-chip);
+  stroke: var(--map-chip-line);
+  stroke-width: 1px;
+  filter: drop-shadow(0 1px 2px oklch(20% 0.03 260 / .12));
+}
+.hotel-map-hallway text { font: 800 12px var(--font-sans); text-anchor: middle; fill: var(--map-label); pointer-events: none; }
+.hotel-map-hallway:focus-visible rect { stroke: var(--color-primary-500); stroke-width: 2px; }
+.hotel-map-place { cursor: pointer; }
+.hotel-map-place-chip text { font: 700 12px var(--font-sans); fill: var(--map-label); pointer-events: none; }
+.hotel-map-glyph { fill: var(--color-ink-700); }
+.hotel-map-place[data-kind="service"] .hotel-map-glyph { fill: var(--color-cat-blue-solid); }
+.hotel-map-place[data-kind="salon"] .hotel-map-glyph { fill: var(--color-cat-rose-solid); }
+.hotel-map-place[data-kind="amenity"] .hotel-map-glyph { fill: var(--color-cat-amber-solid); }
+.hotel-map-place.is-selected .hotel-map-place-chip rect { stroke: var(--color-ink-900); stroke-width: 2px; }
+.hotel-map-emergency circle { fill: var(--color-cat-green-solid); stroke: var(--map-chip); stroke-width: 2px; }
+.hotel-map-emergency text { font: 800 10px var(--font-sans); text-anchor: middle; fill: white; pointer-events: none; }
+/* De lejos solo se leen las referencias principales con su nombre; las demás quedan como un punto y los
+   números de las zonas de emergencia se esconden. Los pasillos se achican. */
+.hotel-map[data-zoom="far"] .hotel-map-place:not([data-key]) { display: none; }
+.hotel-map[data-zoom="far"] .hotel-map-emergency { transform-box: fill-box; }
+.hotel-map[data-zoom="far"] .hotel-map-emergency text { display: none; }
+.hotel-map[data-zoom="far"] .hotel-map-emergency circle { r: 5; }
+.hotel-map[data-zoom="far"] .hotel-map-hallway rect { x: -13px; y: -9px; width: 26px; height: 18px; rx: 9px; }
+.hotel-map[data-zoom="far"] .hotel-map-hallway text { font-size: 10px; transform: translateY(-1px); }
+
+/* El punto verde: una gota con la punta en el centro del cuarto, para no tapar su número. */
+.hotel-map-pin { pointer-events: none; }
+.hotel-map-pin-drop { fill: var(--color-cat-green-solid); stroke: white; stroke-width: 2.5px; stroke-linejoin: round; filter: drop-shadow(0 2px 3px oklch(20% 0.03 260 / .3)); }
+.hotel-map-pin-eye { fill: white; }
+.hotel-map-pin-ring { fill: var(--color-cat-green); opacity: .35; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .hotel-map-pin-ring { animation: hotel-map-ping 1.8s var(--ease-fluid) infinite; }
+}
+@keyframes hotel-map-ping {
+  from { transform: scale(.7); opacity: .55; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+
+/* La figura de una referencia en la lista de abajo y en el panel, como su etiqueta en el mapa. */
+.hotel-map-place-badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-inner);
+  font-size: var(--text-meta);
+  font-weight: 800;
+  color: white;
+  background: var(--color-muted);
+  border: 1px solid var(--color-line-soft);
+}
+.hotel-map-place-badge [data-glyph] { display: none; }
+.hotel-map-place-badge[data-kind="amenity"] [data-glyph="amenity"],
+.hotel-map-place-badge[data-kind="service"] [data-glyph="service"],
+.hotel-map-place-badge[data-kind="salon"] [data-glyph="salon"] { display: inline; }
+.hotel-map-place-badge[data-kind="amenity"] .hotel-map-glyph { fill: var(--color-cat-amber-solid); }
+.hotel-map-place-badge[data-kind="service"] .hotel-map-glyph { fill: var(--color-cat-blue-solid); }
+.hotel-map-place-badge[data-kind="salon"] .hotel-map-glyph { fill: var(--color-cat-rose-solid); }
+.hotel-map-place-badge[data-kind="emergency"] { background: var(--color-cat-green-solid); border-color: transparent; border-radius: 999px; }
+.hotel-map-place-badge-lg { width: 44px; height: 44px; }
+.hotel-map-place-badge-lg svg { width: 20px; height: 20px; }

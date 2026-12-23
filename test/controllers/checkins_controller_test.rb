@@ -178,7 +178,7 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     ScanWindow.activate!(nil)
 
     get checkins_path
-    assert_select "[data-scan-closed-card]", text: /No está activo/
+    assert_select "[data-scan-closed-card]", text: /no está abierto/
     assert_select "[data-controller='checkin-scanner']", 0
 
     get checkins_roster_path, headers: { "Accept" => "application/json" }
@@ -188,6 +188,39 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
       post register_checkins_path, params: { checkins: [ { participant_id: @joven.id, client_token: "x1" } ] }, as: :json
     end
     assert_equal "closed", response.parsed_body["results"].first["status"]
+  end
+
+  test "whoever opens registrations activates the closed one right there and comes back to the scanner" do
+    ScanWindow.activate!(nil)
+    get checkins_path
+    assert_select "[data-scan-closed-card] form[data-turbo-confirm*='registro de llegadas'] button[data-scan-activate='arrival']",
+                  text: /Activar registro de llegadas/
+
+    patch scan_windows_settings_path, params: { scan: "arrival", volver: checkins_path }
+    assert_redirected_to checkins_path
+    assert ScanWindow.arrival.active?
+    follow_redirect!
+    assert_select "[data-controller='checkin-scanner']", 1
+  end
+
+  test "opening a training from its closed page warns which registration closes" do
+    training = Training.create!(name: "Repaso", held_on: Date.current)
+
+    get checkins_path(training_id: training.id)
+    assert_select "form[data-turbo-confirm-detail*='Se cerrará el registro de la llegada'] button[data-scan-activate='training:#{training.id}']",
+                  text: /Activar este registro/
+  end
+
+  test "a registrar who can't open registrations only reads who does" do
+    area = LogisticsArea.create!(name: "Registro cerrado", checkin: true)
+    member = Participant.create!(first_name: "Rosa", last_name: "Paz", age: 30, stake: "las_americas",
+                                 shirt_number: "m", gender: "M", rol: :logistica, logistics_area: area)
+    sign_in_as(User.create!(email_address: "rosa@fsy.com", password: "Registro1!", participant: member))
+    ScanWindow.activate!(nil)
+
+    get checkins_path
+    assert_select "[data-scan-closed-card]", text: /Lo activa el director de logística/
+    assert_select "[data-scan-activate]", 0
   end
 
   test "what was scanned offline while the arrival was active syncs after switching to a training" do

@@ -25,6 +25,8 @@ class NightAttendancesController < ApplicationController
     @jovenes = NightAttendance.expected(@company, @gender).to_a
     @editable = editable?
     set_in_infirmary
+    # La lista que pasa esta persona queda en el teléfono para abrirla sin señal (en cuartos y pasillos).
+    allow_offline_copy if @editable && params[:noche].blank?
   end
 
   def update

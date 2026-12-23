@@ -12,8 +12,33 @@ class ChangelogEntry
     @date = date.is_a?(Date) ? date : Date.parse(date.to_s)
     @title = title
     @summary = summary
-    @changes = Array(changes)
+    @changes = Array(changes).map { |change| Change.from(change) }
     @roles = Array(roles).map(&:to_s)
+  end
+
+  # Un punto de la lista. Puede llevar sus propios roles (`{ text:, roles: }` en el YAML) para que una novedad
+  # general muestre a cada quien solo lo que le toca; un texto solo es para todos los de la entrada.
+  Change = Data.define(:text, :roles) do
+    def self.from(value)
+      return new(text: value.to_s, roles: []) unless value.is_a?(Hash)
+
+      attrs = value.transform_keys(&:to_s)
+      # Un punto sin comillas con «: » en medio el YAML lo lee como clave y valor: se vuelve a juntar.
+      return new(text: attrs.map { |key, val| "#{key}: #{val}" }.join, roles: []) unless attrs.key?("text")
+
+      new(text: attrs["text"].to_s, roles: Array(attrs["roles"]).map(&:to_s))
+    end
+
+    def for?(participant)
+      participant.nil? || roles.empty? || roles.include?(participant.rol.to_s)
+    end
+
+    def to_s = text
+  end
+
+  # Los puntos que le tocan a una persona; la cuenta sin ficha (el superadmin) los ve todos.
+  def changes_for(participant)
+    changes.select { |change| change.for?(participant) }
   end
 
   # El archivo se lee una vez por proceso y versión (su fecha de modificación), no en cada página.

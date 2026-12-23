@@ -1,12 +1,16 @@
 <%# Turbo pide la confirmación aquí (confirm_controller). El formulario que dispara puede cambiar el
-    detalle y el botón con data-turbo-confirm-detail / data-turbo-confirm-button; si no, se asume un borrado. %>
+    detalle y el botón con data-turbo-confirm-detail / data-turbo-confirm-button; si no, se asume un borrado.
+    data-turbo-confirm-tone="primary" es para lo que no destruye nada (abrir un registro): candado abierto y botón azul. %>
 <div data-controller="confirm">
   <dialog data-confirm-target="modal" aria-labelledby="confirm-title" aria-describedby="confirm-detail"
           data-action="close->confirm#settle click->confirm#clickOutside"
           class="app-dialog p-0 rounded-card shadow-lg backdrop:bg-ink-900/55 max-w-sm w-[calc(100%-2rem)] m-auto bg-surface text-ink-900">
     <form method="dialog" class="p-6 text-center">
-      <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-cat-rose/12 text-cat-rose-ink">
+      <div data-confirm-target="danger" class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-cat-rose/12 text-cat-rose-ink">
         <%= icon "triangle-alert", class: "w-6 h-6" %>
+      </div>
+      <div data-confirm-target="primary" hidden class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-primary-100 text-primary-700 dark:bg-primary-700/30 dark:text-primary-100">
+        <%= icon "lock-open", class: "w-6 h-6" %>
       </div>
       <h2 id="confirm-title" data-confirm-target="message" class="text-display font-bold text-ink-900 mb-2">
         ¿Estás seguro?
@@ -18,7 +22,8 @@
           Cancelar
         </button>
         <button value="confirm" data-confirm-target="confirmButton"
-                class="h-11 px-4 rounded-control bg-danger text-body font-semibold text-white hover:bg-danger/90 active:scale-[0.97] transition cursor-pointer">
+                data-danger-class="bg-danger hover:bg-danger/90" data-primary-class="bg-primary-700 hover:bg-primary-800"
+                class="h-11 px-4 rounded-control bg-danger hover:bg-danger/90 text-body font-semibold text-white active:scale-[0.97] transition cursor-pointer">
           Sí, eliminar
         </button>
       </div>
