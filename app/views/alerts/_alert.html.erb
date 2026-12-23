@@ -92,6 +92,11 @@
             <%= icon "sparkles", class: "w-3.5 h-3.5" %>
             Novedades de la app
           </span>
+        <% elsif alert.source_encuesta? %>
+          <span class="inline-flex items-center gap-1 text-meta font-semibold text-ink-500">
+            <%= icon "clipboard-pen-line", class: "w-3.5 h-3.5" %>
+            Encuesta
+          </span>
         <% elsif alert.source_asignacion? %>
           <span class="inline-flex items-center gap-1 text-meta font-semibold text-ink-500">
             <%= icon "clipboard-list", class: "w-3.5 h-3.5" %>

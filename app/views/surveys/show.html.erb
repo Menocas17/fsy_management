@@ -1,0 +1,90 @@
+<%# Una encuesta vista por quien la responde (SurveysController#show): el formulario, lo que ya respondió o el
+    aviso de que cerró. Quien la maneja ve además el borrador como vista previa. %>
+<% content_for :title, @survey.title %>
+<% content_for :eyebrow, "Encuestas" %>
+<% answered = @response.persisted? %>
+<% open = @survey.accepting_responses? %>
+<% can_answer = !answered && open && Current.user.participant && @survey.aimed_at?(Current.user.participant) %>
+<%= render PageComponent.new(width: :form, data: { survey: @survey.id }) do |page| %>
+  <% page.with_intro do %>
+    <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <%= survey_status_chip(@survey) %>
+      <span><%= pluralize(@survey.fields.size, "pregunta", plural: "preguntas") %><% if (deadline = survey_deadline_line(@survey)) %> · <%= deadline %><% end %></span>
+    </span>
+  <% end %>
+  <% page.with_actions do %>
+    <% if @manageable %>
+      <%= link_to edit_survey_path(@survey), class: button_classes(:secondary) do %>
+        <%= icon "pencil", class: "w-4 h-4" %>
+        Editar
+      <% end %>
+      <% unless @survey.borrador? %>
+        <%= link_to results_survey_path(@survey), class: button_classes(:secondary) do %>
+          <%= icon "chart-column", class: "w-4 h-4" %>
+          Resultados
+        <% end %>
+      <% end %>
+    <% else %>
+      <%= link_to "Volver", surveys_path, class: button_classes(:secondary) %>
+    <% end %>
+  <% end %>
+
+  <% if @survey.description.present? %>
+    <p class="text-body text-ink-700 whitespace-pre-line" data-survey-description><%= @survey.description %></p>
+  <% end %>
+
+  <% if answered %>
+    <section class="<%= card_classes("p-5 md:p-6") %>" data-survey-answered>
+      <div class="flex items-start gap-3">
+        <%= render IconTileComponent.new(icon: "circle-check", tone: :green) %>
+        <div>
+          <h2 class="text-title font-bold text-ink-900">Ya respondiste</h2>
+          <p class="text-label text-ink-500">El <%= @response.created_at.strftime("%d/%m/%Y") %>. Cada persona responde una sola vez; si te equivocaste, avísale a quien la hizo.</p>
+        </div>
+      </div>
+      <dl class="mt-5 divide-y divide-line-soft">
+        <% @survey.fields.each do |field| %>
+          <div class="py-3">
+            <dt class="text-label font-bold text-ink-500"><%= field["label"] %></dt>
+            <dd class="mt-0.5 text-body text-ink-900">
+              <% if field["type"] == "file" && @response.files_for(field).any? %>
+                <% @response.files_for(field).each do |upload| %>
+                  <%= link_to upload.filename.to_s, survey_file_path(@survey, upload.id), target: "_blank", rel: "noopener", class: "block font-semibold text-primary-700 dark:text-primary-300 hover:underline" %>
+                <% end %>
+              <% else %>
+                <%= @response.display_value(field) ? tag.span(@response.display_value(field), class: "whitespace-pre-line") : tag.span("Sin responder", class: "text-ink-500") %>
+              <% end %>
+            </dd>
+          </div>
+        <% end %>
+      </dl>
+    </section>
+  <% elsif !open && !@survey.borrador? %>
+    <section class="<%= card_classes("p-5 md:p-6") %>">
+      <%= render EmptyStateComponent.new(title: "Esta encuesta ya cerró", icon: "lock", tone: :amber, name: "survey-closed",
+            text: "Ya no recibe respuestas.") %>
+    </section>
+  <% else %>
+    <% if @survey.borrador? %>
+      <div class="rounded-tile border border-cat-amber/40 bg-cat-amber/10 px-4 py-3 text-body font-semibold text-cat-amber-ink" data-survey-preview>
+        <%= icon "eye", class: "inline w-4 h-4 -mt-0.5" %> Vista previa: es un borrador y nadie más la ve.
+      </div>
+    <% end %>
+    <%= form_with url: survey_response_path(@survey), method: :post, multipart: true, id: "survey-response-form", class: "flex flex-col gap-4" do %>
+      <% @survey.fields.each_with_index do |field, index| %>
+        <%= render "surveys/answer_field", field: field, index: index, response: @response %>
+      <% end %>
+      <% if can_answer %>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <%= button_tag type: "submit", class: button_classes(:primary, size: :lg, extra: "w-full sm:w-auto"), data: { turbo_submits_with: "Enviando…" } do %>
+            <%= icon "send", class: "w-4 h-4" %>
+            Enviar respuesta
+          <% end %>
+          <p class="text-label text-ink-500">Solo se envía una vez. <span class="text-cat-rose-ink">*</span> obligatoria.</p>
+        </div>
+      <% elsif !@survey.borrador? %>
+        <p class="text-label text-ink-500">Esta encuesta no va dirigida a ti: la ves porque la manejas.</p>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

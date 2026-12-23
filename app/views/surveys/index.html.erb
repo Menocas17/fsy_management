@@ -1,0 +1,98 @@
+<%# Encuestas (SurveysController#index): las que cada quien tiene por responder y, para quien las hace, su lista. %>
+<% content_for :title, "Encuestas" %>
+<% content_for :eyebrow, "Evento" %>
+<%= render PageComponent.new(width: :page, data: { surveys: @tab }) do |page| %>
+  <% page.with_intro do %>
+    <%= @tab == "gestionar" ? "Arma una encuesta, ábrela y sigue las respuestas aquí mismo." : "Las encuestas que te tocan responder." %>
+  <% end %>
+  <% if @manager %>
+    <% page.with_actions do %>
+      <%= link_to new_survey_path, class: button_classes(:primary) do %>
+        <%= icon "plus", class: "w-4 h-4" %>
+        Nueva encuesta
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if @manager && Current.user.participant %>
+    <%= render SegmentedToggleComponent.new(label: "Encuestas", items: [
+          { text: "Por responder", href: surveys_path(vista: "responder"), active: @tab == "responder" },
+          { text: "Mis encuestas", href: surveys_path(vista: "gestionar"), active: @tab == "gestionar" }
+        ]) %>
+  <% end %>
+
+  <% if @tab == "gestionar" %>
+    <% if @surveys.empty? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>">
+        <%= render EmptyStateComponent.new(title: "Todavía no hay encuestas", icon: "clipboard-pen-line", name: "surveys",
+              text: "Con «Nueva encuesta» eliges las preguntas y a quién va. Al abrirla les llega un aviso.") %>
+      </section>
+    <% else %>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" data-managed-surveys>
+        <% @surveys.each do |survey| %>
+          <% count = @response_counts[survey.id].to_i %>
+          <%= link_to survey.borrador? ? edit_survey_path(survey) : results_survey_path(survey),
+                class: card_classes("p-5 flex flex-col gap-3 transition-colors hover:border-primary-300 dark:hover:border-primary-300"), data: { survey_card: survey.id } do %>
+            <span class="flex items-start justify-between gap-3">
+              <span class="text-title font-bold text-ink-900 line-clamp-2"><%= survey.title %></span>
+              <%= survey_status_chip(survey) %>
+            </span>
+            <span class="text-label text-ink-500">
+              <%= survey.audience_label %> · <%= pluralize(survey.fields.size, "pregunta", plural: "preguntas") %>
+              <% if (deadline = survey_deadline_line(survey)) %> · <%= deadline %><% end %>
+            </span>
+            <span class="flex items-center gap-2 text-label font-semibold text-ink-700">
+              <%= icon "users", class: "w-4 h-4 text-ink-500" %>
+              <%= survey.borrador? ? "Sin abrir todavía" : pluralize(count, "respuesta", plural: "respuestas") %>
+            </span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <% if @pending.empty? && @done.empty? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>">
+        <%= render EmptyStateComponent.new(title: "No tienes encuestas", icon: "clipboard-pen-line", name: "surveys",
+              text: "Cuando haya una para ti te llega un aviso a la campana.") %>
+      </section>
+    <% else %>
+      <% if @pending.any? %>
+        <section class="flex flex-col gap-3" data-pending-surveys>
+          <h2 class="text-title font-bold text-ink-900">Por responder (<%= @pending.size %>)</h2>
+          <% @pending.each do |survey| %>
+            <%= link_to survey_path(survey), class: card_classes("p-4 md:p-5 flex items-center gap-4 transition-colors hover:border-primary-300 dark:hover:border-primary-300"), data: { survey_card: survey.id } do %>
+              <%= render IconTileComponent.new(icon: "clipboard-pen-line", tone: :primary) %>
+              <span class="min-w-0 flex-1">
+                <span class="block text-body font-bold text-ink-900"><%= survey.title %></span>
+                <span class="block text-label text-ink-500">
+                  <%= pluralize(survey.fields.size, "pregunta", plural: "preguntas") %>
+                  <% if (deadline = survey_deadline_line(survey)) %> · <%= deadline %><% end %>
+                </span>
+              </span>
+              <span class="shrink-0 text-label font-bold text-primary-700 dark:text-primary-300">Responder</span>
+            <% end %>
+          <% end %>
+        </section>
+      <% end %>
+      <% if @done.any? %>
+        <section class="<%= card_classes("p-5 md:p-6") %>" data-done-surveys>
+          <h2 class="mb-2 text-title font-bold text-ink-900">Ya respondidas o cerradas</h2>
+          <ul class="divide-y divide-line-soft">
+            <% @done.each do |survey| %>
+              <li>
+                <%= link_to survey_path(survey), class: "flex items-center justify-between gap-3 py-3 text-body hover:text-primary-700" do %>
+                  <span class="min-w-0 font-semibold text-ink-900 truncate"><%= survey.title %></span>
+                  <% if @answered_ids.include?(survey.id) %>
+                    <%= render ChipComponent.new(label: "Respondida", tone: :green, icon: "check") %>
+                  <% else %>
+                    <%= render ChipComponent.new(label: "Cerrada sin responder", tone: :amber) %>
+                  <% end %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
