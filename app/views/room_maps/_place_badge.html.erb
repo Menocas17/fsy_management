@@ -1,0 +1,9 @@
+<%# locals: (kind:, lg: false) -%>
+<span class="hotel-map-place-badge<%= " hotel-map-place-badge-lg" if lg %>" data-kind="<%= kind %>" aria-hidden="true"
+      <%= "data-hotel-map-target=placeBadge" if lg %>>
+  <svg viewBox="-8 -8 16 16" class="size-3.5">
+    <% %w[amenity service salon].each do |each_kind| %>
+      <g data-glyph="<%= each_kind %>"><%= render "room_maps/place_glyph", kind: each_kind %></g>
+    <% end %>
+  </svg>
+</span>

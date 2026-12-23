@@ -34,7 +34,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     fill_in "Correo electrónico", with: user.email_address
     fill_in "Contraseña", with: password
     click_on "Entrar"
-    assert_current_path dashboard_path
+    # Con cuatro Chrome en el CI el inicio completo pasaba de los 5 s de espera por defecto.
+    assert_current_path dashboard_path, wait: 15
   end
 
   def sign_out

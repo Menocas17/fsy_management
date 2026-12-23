@@ -5,6 +5,12 @@
 <%= render PageComponent.new(width: :form) do |page| %>
   <% page.with_intro { "Pasillo #{@room.hallway.name} · #{pluralize(@room.capacity, "cama")}" } %>
   <% page.with_actions do %>
+    <% if HotelMap.current.include?(@room.number) %>
+      <%= link_to room_map_path(cuarto: @room.number), class: button_classes(:secondary), data: { room_map_link: true } do %>
+        <%= icon "map", class: "size-4" %>
+        Ver en el mapa
+      <% end %>
+    <% end %>
     <%= render DayPagerComponent.new(previous_label: "Cuarto anterior", next_label: "Cuarto siguiente",
           previous_href: (room_path(@previous_room) if @previous_room), next_href: (room_path(@next_room) if @next_room)) %>
   <% end %>

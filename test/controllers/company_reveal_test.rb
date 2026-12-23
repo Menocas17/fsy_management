@@ -242,6 +242,7 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     locked = css_select("dialog[data-dialog-name='mas'] [data-nav-locked]").map { |item| item["data-nav-locked"] }
     assert_equal [ "Conteo", "Enfermería", "Jóvenes", "Cuartos" ], locked
     assert_select "[data-nav-locked='Jóvenes'][data-locked-access-title-value='Los jóvenes aún están cerrados']"
+    assert_select "dialog[data-dialog-name='mas'] a[href='#{room_map_path}']", 1, "el mapa abre como plano, sin candado"
     assert_select "dialog[data-dialog-name='mas'] a[href='#{scan_path}']"
     assert_select "dialog[data-dialog-name='mas'] a[href='#{companies_path}']"
   end

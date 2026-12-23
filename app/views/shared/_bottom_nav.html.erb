@@ -45,7 +45,8 @@
          data-controller="sheet-drag" data-action="sheet-drag:dismiss->dialog#close">
       <div class="w-10 h-1 mx-auto mb-3.5 rounded-full bg-line" aria-hidden="true"></div>
       <h2 id="more-sheet-title" class="mb-3 text-meta font-bold tracking-[.08em] uppercase text-sun-ink">Más opciones</h2>
-      <div class="space-y-3.5 max-h-[68dvh] overflow-y-auto overscroll-contain -mx-[18px] px-[18px] pb-1" data-more-items>
+      <div class="relative" data-controller="scroll-hint">
+      <div class="space-y-3.5 max-h-[68dvh] overflow-y-auto overscroll-contain -mx-[18px] px-[18px] pb-1" data-more-items data-scroll-hint-target="scroller">
         <% simple_more_groups.each do |group| %>
           <%
             tile = group[:tone] == :sun ? "bg-sun text-primary-900" : Tones.tint(group[:tone])
@@ -85,6 +86,15 @@
             </div>
           </section>
         <% end %>
+      </div>
+        <div hidden data-scroll-hint-target="hint" data-more-scroll-hint
+             class="pointer-events-none absolute inset-x-0 bottom-0 -mx-[18px] h-20 flex items-end justify-center pb-2 bg-gradient-to-b from-transparent to-surface">
+          <button type="button" data-action="scroll-hint#scrollDown"
+                  class="pointer-events-auto inline-flex items-center gap-1.5 h-8 pl-3 pr-3.5 rounded-full bg-surface border border-line shadow-md text-meta font-bold text-ink-700 cursor-pointer">
+            <%= icon "chevrons-down", class: "size-4 motion-safe:animate-bounce" %>
+            Desliza para ver más
+          </button>
+        </div>
       </div>
       <% if me&.joven? %>
         <%= button_to session_path, method: :delete, form_class: "mt-3", data: { more_sign_out: true }, form: { data: joven_sign_out_confirm },

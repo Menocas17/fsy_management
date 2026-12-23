@@ -32,6 +32,10 @@
     - "Filtro «Pendientes» e «Imprimir» la lista de jóvenes o staff como PDF."
     - "La cuenta regresiva llega al domingo 10 de enero."
     - "«Más» ordenado por grupos de colores, para encontrar todo más rápido."
+    - "Si en «Más» hay más opciones abajo, te avisa con «Desliza para ver más»."
+    - "¡Nuevo mapa del hotel! Ábrelo desde «Más» o desde Cuartos: haz zoom para ver el número de cada cuarto y tócalo para ver quién duerme ahí."
+    - "En el mapa también puedes buscar a una persona o un número de cuarto y te lleva directo; en el teléfono se abre en pantalla completa (la ✕ lo cierra)."
+    - "El «Cuarto» de una ficha abre el mapa justo en ese cuarto."
     - text: "Más opciones en «Más»: Jóvenes, Staff, Asignaciones y Cuartos, sin usar la lupa."
       roles: [ director, coordinador, consejero ]
     - "Ficha más cómoda: índice de secciones arriba y «Guardar» siempre a la mano."
