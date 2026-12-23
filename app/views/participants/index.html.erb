@@ -2,8 +2,14 @@
 <% content_for :eyebrow, "Participantes" %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro { pluralize(@pagy.count, "joven registrado", plural: "jóvenes registrados") } %>
-  <% if can_create_participants? %>
-    <% page.with_actions do %>
+  <% page.with_actions do %>
+    <%# Imprime la lista con los filtros que tenga en ese momento (print_list_controller pone la dirección). %>
+    <%= link_to participants_path(request.query_parameters.except("page").symbolize_keys.merge(format: :pdf)), target: "_blank", rel: "noopener",
+          data: { controller: "print-list", turbo: false, print_list: "jovenes" }, class: button_classes(:secondary) do %>
+      <%= icon "printer", class: "size-4" %>
+      Imprimir
+    <% end %>
+    <% if can_create_participants? %>
       <%= link_to new_participant_path, class: button_classes do %>
         <%= icon "plus", class: "size-4" %>
         Nuevo participante

@@ -1,0 +1,32 @@
+<%# El fondo del plano (HotelMap): jardines, andenes, edificios y piscinas por capa. No cambia sin desplegar, así
+    que se guarda en caché con la versión del plano. Los colores salen de .hotel-map en application.css. %>
+<defs>
+  <pattern id="hotel-map-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect class="hotel-map-hatch-bg" width="6" height="6" />
+    <line class="hotel-map-hatch-line" x1="0" y1="0" x2="0" y2="6" />
+  </pattern>
+</defs>
+<rect class="hotel-map-ground" x="<%= map.view_box[0] - 400 %>" y="<%= map.view_box[1] - 400 %>"
+      width="<%= map.view_box[2] + 800 %>" height="<%= map.view_box[3] + 800 %>" />
+<%# Encima de jardines y canchas van los andenes (trazos de ancho fijo) y las líneas finas; los edificios, encima
+    de todo. La calle, al final. %>
+<g aria-hidden="true">
+  <% layers = map.layers.to_a %>
+  <% lines = map.lines.index_by { |line| line["kind"] } %>
+  <% layers.first(2).each do |layer, path| %>
+    <path class="hotel-map-layer" data-layer="<%= layer %>" d="<%= path %>" fill-rule="evenodd" />
+  <% end %>
+  <% map.walks.each do |walk| %>
+    <path class="hotel-map-walk" d="<%= walk["d"] %>" stroke-width="<%= walk["width"] %>" />
+  <% end %>
+  <% %w[divider court].each do |kind| %>
+    <path class="hotel-map-line" data-line="<%= kind %>" d="<%= lines.dig(kind, "d") %>" stroke-width="<%= lines.dig(kind, "width") %>" />
+  <% end %>
+  <% layers.drop(2).each do |layer, path| %>
+    <path class="hotel-map-layer" data-layer="<%= layer %>" d="<%= path %>" fill-rule="evenodd" />
+  <% end %>
+  <path class="hotel-map-line" data-line="street" d="<%= lines.dig("street", "d") %>" stroke-width="<%= lines.dig("street", "width") %>" />
+  <% map.labels.each do |label| %>
+    <text class="hotel-map-area-label" x="<%= label["x"] %>" y="<%= label["y"] %>"><%= label["text"] %></text>
+  <% end %>
+</g>

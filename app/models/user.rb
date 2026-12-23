@@ -191,6 +191,15 @@ class User < ApplicationRecord
     participant&.director? || participant&.coordinador? || participant&.director_logistica? || false
   end
 
+  # El panel «Preparación del evento» del inicio (lo que falta antes de que empiece): la coordinación del evento,
+  # el superadmin, el matrimonio director, los coordinadores y el matrimonio de logística. No lo abre el acceso
+  # total dado a mano. Viendo como otro se ve lo de esa persona, como todo lo demás.
+  def event_readiness_viewer?
+    return true if superadmin?
+
+    participant&.director? || participant&.coordinador? || participant&.director_logistica? || false
+  end
+
   # The agenda is edited by the director couple, the coordinators and the superadmin.
   def agenda_manager?
     return true if superadmin?

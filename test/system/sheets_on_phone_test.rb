@@ -37,6 +37,20 @@ class SheetsOnPhoneTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]", visible: :all
   end
 
+  test "the Más sheet says there is more below until the list reaches its end" do
+    sign_in_as(@admin)
+    emulate_phone(390, height: 700)
+    visit agenda_path
+
+    open_more
+    hint = find("[data-more-scroll-hint]")
+    page.save_screenshot(File.join(ENV["MAS_SHOTS"], "mas-con-aviso.png")) if ENV["MAS_SHOTS"]
+    hint.click_on "Desliza para ver más"
+    page.execute_script("const list = document.querySelector('[data-more-items]'); list.scrollTop = list.scrollHeight")
+    assert_no_selector "[data-more-scroll-hint]"
+    page.save_screenshot(File.join(ENV["MAS_SHOTS"], "mas-al-final.png")) if ENV["MAS_SHOTS"]
+  end
+
   test "the filter sheet closes when dragged down" do
     sign_in_as(@admin)
     emulate_phone(390)
@@ -89,8 +103,8 @@ class SheetsOnPhoneTest < ApplicationSystemTestCase
   end
 
   private
-    def emulate_phone(width)
-      cdp("Emulation.setDeviceMetricsOverride", width: width, height: 844, deviceScaleFactor: 2, mobile: true)
+    def emulate_phone(width, height: 844)
+      cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 2, mobile: true)
       cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)
     end
 

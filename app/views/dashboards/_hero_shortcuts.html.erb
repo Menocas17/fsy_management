@@ -1,0 +1,47 @@
+<%# Los atajos del banner del inicio (la cuenta regresiva y, durante la semana, «Ahora»). %>
+<%
+  # En móvil los atajos se apilan a lo ancho, así los dos quedan del mismo tamaño.
+  shortcut_base = "inline-flex items-center justify-center gap-2 w-full sm:w-auto rounded-control px-5 py-2.5 text-sm font-semibold transition"
+  shortcut_primary = "#{shortcut_base} bg-white text-primary-800 shadow-sm hover:bg-primary-50"
+%>
+<%# En el modo simple estos atajos viven en la barra inferior (Mi QR) y en «Más» (escanear gafete). %>
+<div class="<%= "max-md:hidden" if @simple %> flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto shrink-0 max-sm:mt-auto [--entrance-at:420ms]" data-entrance="rise">
+  <% if can_create_participants? %>
+    <%= link_to new_participant_path, class: shortcut_primary do %>
+      <%= icon "plus", class: "w-4 h-4" %>
+      Nuevo participante
+    <% end %>
+    <%= link_to scan_path, data: { shortcut: "qr" },
+          class: "#{shortcut_base} border border-white/25 bg-white/10 text-white hover:bg-white/20" do %>
+      <%= icon "scan-qr-code", class: "w-4 h-4" %>
+      Escanear QR
+    <% end %>
+  <% else %>
+    <% if (my_company = my_company_link) %>
+      <%= link_to my_company, data: { shortcut: "my-company" }, class: shortcut_primary do %>
+        <%= icon "building-2", class: "w-4 h-4" %>
+        Ver mi compañía
+      <% end %>
+    <% end %>
+    <%# Quien no registra a nadie muestra su propio código: el mismo del gafete, por si no lo trae puesto. %>
+    <% if (me = Current.user&.participant) %>
+      <div data-controller="dialog" class="contents">
+        <button type="button" data-action="dialog#open" data-dialog-name="qr" data-shortcut="my-qr"
+                class="<%= shortcut_base %> <%= my_company ? "border border-white/25 bg-white/10 text-white hover:bg-white/20" : "bg-white text-primary-800 shadow-sm hover:bg-primary-50" %> cursor-pointer">
+          <%= icon "qr-code", class: "w-4 h-4" %>
+          Mi código QR
+        </button>
+        <%= render "participants/qr_dialog", participant: me %>
+      </div>
+    <% end %>
+    <%# Ver la ficha de cualquiera escaneando su gafete (un consejero con un joven que no conoce). Solo
+        abre la ficha: registrar llegadas sigue siendo del registro. El joven no abre fichas ajenas. %>
+    <% unless Current.user.participant&.joven? %>
+    <%= link_to scan_path, data: { shortcut: "qr" },
+          class: "#{shortcut_base} border border-white/25 bg-white/10 text-white hover:bg-white/20" do %>
+      <%= icon "scan-qr-code", class: "w-4 h-4" %>
+      Escanear gafete
+    <% end %>
+    <% end %>
+  <% end %>
+</div>

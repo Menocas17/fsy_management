@@ -30,6 +30,14 @@ class ScanWindow
   end
 
   # window: el que se abre, o nil para cerrar el que haya.
+  # Quién abrió o cerró por última vez el registro de la llegada (su entrada de Historial), para el «Plan de
+  # apertura» de Configuración.
+  ARRIVAL_ACTIONS = %w[arrival_scan_opened arrival_scan_closed].freeze
+
+  def self.last_arrival_change
+    AuditLog.where(action: ARRIVAL_ACTIONS).recent.first
+  end
+
   def self.activate!(window)
     AppSetting.transaction do
       current = active

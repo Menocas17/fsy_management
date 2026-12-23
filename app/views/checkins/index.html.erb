@@ -197,10 +197,26 @@
 
     <% else %>
       <section class="<%= card_classes("p-5 md:p-6") %>" data-scan-closed-card>
-        <%= render EmptyStateComponent.new(title: "Este registro no está abierto", text: @window.closed_reason, icon: "lock", tone: :neutral, name: "scan-closed") do |empty| %>
+        <%= render EmptyStateComponent.new(title: "Este registro no está abierto", text: (Current.user.scan_manager? ? "Ábrelo aquí para empezar a escanear; también se cierra desde Configuración." : @window.closed_reason), icon: "lock", tone: :neutral, name: "scan-closed") do |empty| %>
+          <%# Quien puede abrirlo lo abre ahí mismo (con confirmación) y vuelve al escáner ya abierto; si había
+              otro registro activo, el aviso dice cuál se cierra. %>
           <% if Current.user.scan_manager? %>
             <% empty.with_action do %>
-              <%= link_to "Activarlo desde Configuración", settings_path(anchor: "settings-scan"), class: button_classes(:secondary) %>
+              <%
+                target = @training ? "el registro de #{@training.name}" : "el registro de llegadas"
+                other = ScanWindow.active
+                other_name = other && (other.arrival? ? "la llegada" : Training.find_by(id: other.training_id)&.name)
+                detail = other_name ? "Se cerrará el registro de #{other_name}: solo hay uno abierto a la vez." :
+                                      "Quienes registran podrán empezar a escanear en cuanto se abra."
+              %>
+              <%= button_to scan_windows_settings_path, method: :patch,
+                    params: { scan: @window.key, volver: checkins_path(training_id: @training&.id) },
+                    form: { data: { turbo_confirm: "¿Abrir #{target}?", turbo_confirm_detail: detail,
+                                    turbo_confirm_button: "Sí, abrirlo", turbo_confirm_tone: "primary" } },
+                    data: { scan_activate: @window.key }, class: button_classes do %>
+                <%= icon "scan-line", class: "w-4 h-4" %>
+                <%= @training ? "Activar este registro" : "Activar registro de llegadas" %>
+              <% end %>
             <% end %>
           <% end %>
         <% end %>

@@ -15,12 +15,14 @@ class AgendaController < ApplicationController
     # última edición), y las actividades solo se cargan si la caché no la tiene (activities_by_day).
     @agenda_version = event_activities.unscope(:order).pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)"))
     @activity = selected_activity
+    allow_offline_copy
   end
 
   # En el teléfono cada actividad se abre en su lugar, y su detalle se pide recién al abrirla: dibujar el de
   # las ~55 actividades de la semana en cada visita era la mitad del tiempo de la página.
   def activity
     activity = Activity.visible_to(Current.user.participant).includes(responsibles: Participant::AVATAR_PRELOAD).find(params[:id])
+    allow_offline_copy
     render partial: "agenda/details_frame", locals: { activity: activity }
   end
 

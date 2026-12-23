@@ -40,18 +40,32 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
+  <%# Durante el evento, la actividad en curso lleva «Ahora» y la página baja sola hasta ella (agenda_now_controller):
+      en el navegador, porque las listas van en caché y son las mismas para todos. %>
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start"
+       data-controller="agenda-now" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>">
     <div class="min-w-0">
-      <%# La leyenda va antes de la agenda: los colores se entienden al llegar, no después de recorrerla. %>
-      <div class="<%= card_classes("mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5") %>" data-agenda-legend>
-        <span class="text-meta font-bold tracking-[.07em] uppercase text-ink-500">Tipos</span>
-        <% Activity::CATEGORY_LABELS.each do |key, label| %>
-          <span class="inline-flex items-center gap-2 text-label font-semibold text-ink-700">
-            <span class="w-2.5 h-2.5 rounded-[3px] <%= Activity::CATEGORY_STYLES[key][:dot] %>"></span>
-            <%= label %>
+      <%# La leyenda va antes de la agenda, plegada: se ven solo los colores y al tocarla, qué es cada uno. Abierta
+          ocupaba dos o tres renglones en cada visita del teléfono. %>
+      <details class="<%= card_classes("group mb-3") %>" data-agenda-legend>
+        <summary class="flex items-center gap-3 px-4 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <span class="text-meta font-bold tracking-[.07em] uppercase text-ink-500">Tipos de actividad</span>
+          <span class="flex items-center gap-1.5 group-open:hidden" aria-hidden="true">
+            <% Activity::CATEGORY_LABELS.each_key do |key| %>
+              <span class="w-2.5 h-2.5 rounded-[3px] <%= Activity::CATEGORY_STYLES[key][:dot] %>"></span>
+            <% end %>
           </span>
-        <% end %>
-      </div>
+          <%= icon "chevron-down", class: "ml-auto w-4 h-4 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
+        </summary>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3">
+          <% Activity::CATEGORY_LABELS.each do |key, label| %>
+            <span class="inline-flex items-center gap-2 text-label font-semibold text-ink-700">
+              <span class="w-2.5 h-2.5 rounded-[3px] <%= Activity::CATEGORY_STYLES[key][:dot] %>"></span>
+              <%= label %>
+            </span>
+          <% end %>
+        </div>
+      </details>
 
       <%# La cuadrícula de la semana necesita unos 680px más el panel de detalle: solo cabe desde xl.
           Por debajo (teléfono, tablet, portátil chica con la barra lateral) cada actividad se abre en su lugar. %>

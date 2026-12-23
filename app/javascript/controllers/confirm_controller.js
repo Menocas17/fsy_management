@@ -7,7 +7,7 @@ const DEFAULT_BUTTON = 'Sí, eliminar';
 // o tocando fuera. Antes Esc dejaba la promesa colgada y la siguiente confirmación aprobaba también
 // la anterior.
 export default class extends Controller {
-  static targets = ['modal', 'message', 'detail', 'confirmButton'];
+  static targets = ['modal', 'message', 'detail', 'confirmButton', 'danger', 'primary'];
 
   connect() {
     Turbo.setConfirmMethod(this.showConfirm.bind(this));
@@ -21,12 +21,23 @@ export default class extends Controller {
     this.detailTarget.textContent = detail;
     this.detailTarget.hidden = detail === '';
     this.confirmButtonTarget.textContent = data.turboConfirmButton || DEFAULT_BUTTON;
+    this.applyTone(data.turboConfirmTone === 'primary' ? 'primary' : 'danger');
 
     this.resolve?.(false);
     this.modalTarget.returnValue = '';
     this.modalTarget.showModal();
 
     return new Promise((resolve) => (this.resolve = resolve));
+  }
+
+  // Rojo para borrar (lo de siempre); azul para lo que no destruye nada.
+  applyTone(tone) {
+    const button = this.confirmButtonTarget;
+    const other = tone === 'primary' ? 'danger' : 'primary';
+    button.classList.remove(...button.dataset[`${other}Class`].split(' '));
+    button.classList.add(...button.dataset[`${tone}Class`].split(' '));
+    this.dangerTarget.hidden = tone !== 'danger';
+    this.primaryTarget.hidden = tone !== 'primary';
   }
 
   settle() {

@@ -1,0 +1,172 @@
+<% content_for :title, "Mapa del hotel" %>
+<% content_for :eyebrow, "Cuartos" %>
+<% mapped = @rooms.select { |room| @map.include?(room.number) } %>
+<% states = @map.rooms.map { |shape| map_room_state(@tiles[shape.number]) }.tally %>
+<%# La leyenda: los colores de siempre, y lo que solo sale si hay (fuera de uso, mixto, por confirmar). %>
+<%# Solo el plano (los jóvenes todavía cerrados, RoomMapsController#plan_only?): nada pintado por género. %>
+<% legend = (plan_only? ? %w[empty] : %w[M H staff empty]) + %w[mixed off unused].select { |state| states[state].to_i.positive? } %>
+<% legend << "pending" if @map.blocks.any? %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { tag.span("#{@map.name} · #{pluralize(mapped.size, "cuarto")} en el plano", class: "max-lg:hidden") } %>
+  <% page.with_actions do %>
+    <%= render "rooms/views_toggle" unless plan_only? %>
+  <% end %>
+
+  <%# El mapa y su panel: solo el plano, el buscador y la leyenda (las camas y la ocupación están en Pasillos). En
+      el teléfono el mapa va de orilla a orilla y el panel es una hoja que sube al tocar un cuarto; desde lg, una
+      tarjeta que flota dentro del mapa, bajo el buscador, como en Google Maps. Todo lo gobierna hotel_map_controller. %>
+  <div class="min-w-0"
+       data-controller="hotel-map"
+       data-hotel-map-full-value="<%= @map.view_box.to_json %>"
+       data-hotel-map-rooms-value="<%= @map.rooms_box.to_json %>"
+       data-hotel-map-focus-value="<%= @focus %>"
+       data-hotel-map-persona-value="<%= @person&.id %>"
+       data-hotel-map-room-url-value="<%= room_map_room_path("__ID__") %>"
+       data-hotel-map-search-url-value="<%= room_map_search_path %>"
+       data-action="keydown.esc@window->hotel-map#escape click@window->hotel-map#clickOutside">
+    <section class="hotel-map-stage relative min-w-0 overflow-hidden bg-surface border-line-soft max-lg:-mx-4 max-lg:border-y md:max-lg:-mx-8 lg:rounded-card lg:border lg:shadow-sm"
+             aria-label="Mapa del hotel" data-hotel-map data-hotel-map-target="stage">
+      <div class="hotel-map relative h-[calc(100svh-15rem)] min-h-[26rem] lg:h-[calc(100dvh-12rem)] lg:min-h-[34rem] lg:max-h-[56rem] scroll-mt-20 touch-none select-none cursor-grab"
+           data-hotel-map-target="viewport" data-zoom="far">
+        <svg viewBox="<%= @map.rooms_box.join(" ") %>" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 size-full"
+             role="group" aria-label="Plano del <%= @map.name %>" data-hotel-map-target="svg">
+          <% cache [ "hotel-map-base", @map.version, 2 ] do %>
+            <%= render "room_maps/base", map: @map %>
+          <% end %>
+          <g data-hotel-map-rooms>
+            <% @map.rooms.each do |shape| %>
+              <% tile = @tiles[shape.number] %>
+              <%= tag.polygon(points: shape.points, tabindex: 0, role: "button", class: "hotel-map-room#{" is-selected" if @focus == shape.number}",
+                    aria: { label: tile ? room_tile_title(tile) : "Cuarto #{shape.number} · no se usa" },
+                    data: { room: shape.number, state: map_room_state(tile), issue: (tile&.issue ? true : nil),
+                            hallway: tile&.room&.hallway&.name, x: shape.x, y: shape.y,
+                            action: "click->hotel-map#selectRoom keydown->hotel-map#roomKey" }) do %>
+                <title><%= tile ? room_tile_title(tile) : "Cuarto #{shape.number} · no se usa" %></title>
+              <% end %>
+            <% end %>
+            <% @map.blocks.each do |block| %>
+              <%= tag.polygon(points: block.points, tabindex: 0, role: "button", class: "hotel-map-room#{" is-selected" if @focus == block.code}",
+                    aria: { label: "Bloque #{block.label} · por confirmar" },
+                    data: { room: block.code, state: "pending", x: block.x, y: block.y,
+                            action: "click->hotel-map#selectRoom keydown->hotel-map#roomKey" }) do %>
+                <title>Bloque <%= block.label %> · por confirmar</title>
+              <% end %>
+            <% end %>
+          </g>
+          <g class="hotel-map-numbers" aria-hidden="true">
+            <% @map.rooms.each do |shape| %>
+              <% tile = @tiles[shape.number] %>
+              <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="<%= map_room_state(tile) %>"><%= shape.number %></text>
+            <% end %>
+            <% @map.blocks.each do |block| %>
+              <text x="<%= block.x %>" y="<%= block.y + 3.5 %>" data-state="pending"><%= block.label %></text>
+            <% end %>
+          </g>
+          <% cache [ "hotel-map-markers", @map.version, 2 ] do %>
+            <%= render "room_maps/markers", map: @map %>
+          <% end %>
+          <% focus = @focus && (@map.room(@focus) || @map.block(@focus)) %>
+          <g class="hotel-map-pin" data-hotel-map-target="pin" data-marker <%= "hidden" unless focus %>
+             <% if focus %>data-x="<%= focus.x %>" data-y="<%= focus.y %>" transform="translate(<%= focus.x %> <%= focus.y %>)"<% end %>>
+            <circle class="hotel-map-pin-ring" r="9" />
+            <path class="hotel-map-pin-drop" d="M0 0C-3-6.5-11-11.5-11-21.5a11 11 0 1 1 22 0C11-11.5 3-6.5 0 0Z" />
+            <circle class="hotel-map-pin-eye" cy="-21.5" r="4.2" />
+          </g>
+        </svg>
+      </div>
+
+      <%# Encima del plano, sin recibir el arrastre: el buscador. %>
+      <%# En el teléfono el mapa se abre en pantalla completa, como la cámara de Registro (data-fullscreen,
+          .hotel-map-stage en application.css): la ✕ o «atrás» lo dejan dentro de la página, y «Pantalla completa»
+          lo vuelve a abrir. %>
+      <div class="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-start gap-2" data-map-top>
+        <button type="button" data-fullscreen-only data-action="hotel-map#collapse" aria-label="Salir de pantalla completa"
+                class="pointer-events-auto shrink-0 size-11 grid place-items-center rounded-full bg-surface border border-line-soft shadow-md text-ink-900 active:scale-[0.95] cursor-pointer transition">
+          <%= icon "x", class: "size-5" %>
+        </button>
+        <div class="pointer-events-auto relative grow basis-60 lg:grow-0 lg:w-[23rem]" data-hotel-map-target="searchBox">
+          <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
+          <input type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
+                 placeholder="Buscar persona o cuarto" aria-label="Buscar el cuarto de una persona o un número de cuarto"
+                 class="<%= field_input_classes %> pl-9 shadow-md" data-hotel-map-target="search"
+                 data-action="input->hotel-map#search focus->hotel-map#showResults keydown.enter->hotel-map#pickFirst">
+          <%= turbo_frame_tag "room_map_results", data: { hotel_map_target: "results" }, hidden: true,
+                class: "absolute inset-x-0 top-full mt-1.5 z-30 max-h-80 overflow-y-auto rounded-card bg-surface border border-line-soft shadow-lg p-1.5" %>
+        </div>
+      </div>
+
+      <%# La leyenda, abajo a la izquierda: qué es cada color, sin cifras. %>
+      <div class="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-4.5rem)] lg:max-w-[calc(100%-5.5rem)]" data-map-legend>
+        <div class="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-tile bg-surface/95 border border-line-soft shadow-md px-3 py-2 text-label font-bold text-ink-900">
+          <% legend.each do |state| %>
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap" data-map-legend-state="<%= state %>">
+              <svg class="hotel-map-swatch" viewBox="0 0 14 14" aria-hidden="true"><rect class="hotel-map-room" data-state="<%= state %>" x="1" y="1" width="12" height="12" rx="3" /></svg>
+              <%= plan_only? && state == "empty" ? "Cuarto" : RoomsHelper::MAP_STATE_LABELS[state] %>
+            </span>
+          <% end %>
+          <% if plan_only? %>
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-500" data-map-plan-only>
+              <%= icon "lock", class: "size-3.5" %>
+              Solo el plano
+            </span>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="absolute right-3 bottom-3 z-10 flex flex-col gap-1.5" data-hotel-map-controls>
+        <button type="button" data-map-expand data-action="hotel-map#expand" aria-label="Pantalla completa" title="Pantalla completa"
+                class="lg:hidden size-11 grid place-items-center rounded-control bg-surface/95 border border-line-soft shadow-md text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition">
+          <%= icon "maximize", class: "size-[18px]" %>
+        </button>
+        <% [ [ "plus", "Acercar", "zoomIn", "max-lg:hidden" ], [ "minus", "Alejar", "zoomOut", "max-lg:hidden" ], [ "locate-fixed", "Ver todos los cuartos", "fit", "" ] ].each do |glyph, label, action, extra| %>
+          <button type="button" aria-label="<%= label %>" title="<%= label %>" data-action="hotel-map#<%= action %>"
+                  class="<%= extra %> size-11 grid place-items-center rounded-control bg-surface/95 border border-line-soft shadow-md text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition">
+            <%= icon glyph, class: "size-[18px]" %>
+          </button>
+        <% end %>
+      </div>
+
+      <%= render "room_maps/panel", focus: @focus %>
+    </section>
+  </div>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>" data-hotel-places>
+    <%= section_heading "Referencias del hotel", "map-pin", tone: :indigo %>
+    <ul class="grid grid-cols-1 min-[414px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1">
+      <% @map.places.each do |place| %>
+        <li>
+          <button type="button" data-action="hotel-map#selectPlace" data-place="<%= place.code %>"
+                  class="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-control text-left text-body font-semibold text-ink-700 hover:bg-muted hover:text-ink-900 cursor-pointer transition-colors">
+            <%= render "room_maps/place_badge", kind: place.kind %>
+            <%= place.name %>
+          </button>
+        </li>
+      <% end %>
+      <li class="flex items-center gap-2.5 px-2 py-1.5 text-body font-semibold text-ink-700">
+        <span class="hotel-map-place-badge" data-kind="emergency" aria-hidden="true">1</span>
+        Zonas de emergencia (1 a <%= @map.emergency.size %>)
+      </li>
+    </ul>
+  </section>
+
+  <% if @unmapped.any? || @map.blocks.any? %>
+    <section class="<%= card_classes("p-5 md:p-6") %>" data-hotel-unmapped>
+      <%= section_heading "Fuera del plano", "info", tone: :amber %>
+      <div class="grid gap-3 text-body text-ink-700">
+        <% if @unmapped.any? %>
+          <p>
+            <span class="font-bold text-ink-900">El plano no tiene <%= @unmapped.size == 1 ? "el cuarto" : "los cuartos" %></span>
+            <%= safe_join(@unmapped.map { |room| plan_only? ? room.number : link_to(room.number, room_path(room), class: "font-bold text-primary-700 dark:text-primary-300 underline decoration-primary-300/60 underline-offset-2") }, ", ") %>:
+            están en el hotel configurado y el tablero de pasillos los muestra, pero no se pueden ubicar en el mapa.
+          </p>
+        <% end %>
+        <% if @map.blocks.any? %>
+          <p>
+            <span class="font-bold text-ink-900">Los bloques <%= @map.blocks.map(&:label).to_sentence(two_words_connector: " y ", last_word_connector: " y ") %> junto al pasillo A1</span>
+            no tienen número en el plano: quedan rayados hasta confirmar qué son.
+          </p>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+<% end %>

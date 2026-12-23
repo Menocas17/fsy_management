@@ -75,6 +75,17 @@
       <div id="alerts_signal" hidden></div>
     <% end %>
     <%= render "shared/toast"%>
+    <%# Sin conexión (offline_controller.js): registra el service worker, le pasa las páginas que guarda este
+        teléfono, avisa mientras no hay señal y envía el Conteo que quedó guardado. En «Ver como», nada. %>
+    <% if Current.user&.persisted? && !Current.viewing_as? %>
+      <%= tag.div data: { controller: "offline", offline_pages_url_value: offline_pages_path, offline_owner_value: Current.user.participant_id || "u#{Current.user.id}" } do %>
+        <div hidden data-offline-target="banner" role="status" data-offline-banner
+             class="fixed top-2 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 flex items-center justify-center gap-2 rounded-full border border-cat-amber/55 bg-surface px-4 py-2 shadow-md text-label font-bold text-cat-amber-ink">
+          <%= icon "wifi-off", class: "w-4 h-4 shrink-0" %>
+          <span class="min-w-0 truncate" data-offline-target="bannerText">Sin conexión</span>
+        </div>
+      <% end %>
+    <% end %>
     <%# Only <main> scrolls: the sidebar and top bar stay fixed, and main always fills the remaining height. %>
     <div class="flex h-full">
       <%= render "shared/aside"%>

@@ -7,12 +7,26 @@
     </div>
   <% end %>
 
+  <%# Un índice de las secciones: en el teléfono la ficha es una sola columna larga. En pantallas anchas las dos
+      columnas caben a la vista y no hace falta. Las asignaciones no van aquí: se agregan desde el perfil. %>
+  <nav aria-label="Secciones de la ficha" data-form-index
+       class="xl:hidden sticky top-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 py-2 bg-canvas/95 backdrop-blur-sm">
+    <div class="flex gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none]">
+      <% [ [ "Esencial", "ficha-esencial", "user-round" ], [ "General", "ficha-general", "layers" ], [ "Contacto", "ficha-contacto", "phone" ],
+           [ "Médico", "ficha-medico", "shield-plus" ], [ "Notas", "ficha-notas", "sticky-note" ] ].each do |label, anchor, icon_name| %>
+        <a href="#<%= anchor %>" data-form-index-link="<%= anchor %>" data-turbo="false"
+           class="shrink-0 inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-full border border-line bg-surface text-label font-bold text-ink-700 hover:border-primary-300 transition-colors">
+          <%= icon icon_name, class: "max-sm:hidden size-4 text-ink-500" %><%= label %>
+        </a>
+      <% end %>
+    </div>
+  </nav>
+
   <%= render "participants/form/essential_info_form", form: form %>
 
   <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5 items-start">
     <div class="space-y-5">
       <%= render "participants/form/general_info_form", form: form %>
-      <%= render "participants/form/asignaciones_form", form: form %>
     </div>
     <div class="space-y-5">
       <%= render "participants/form/contact_info_form", form: form %>
