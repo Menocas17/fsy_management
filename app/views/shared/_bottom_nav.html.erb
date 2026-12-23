@@ -52,7 +52,9 @@
       <h2 id="more-sheet-title" class="mb-3 text-meta font-bold tracking-[.08em] uppercase text-sun-ink">Más opciones</h2>
       <%# En grupos, como el menú lateral, y cada uno con su color (NavigationHelper#simple_more_groups). %>
       <%# Con muchas opciones (acceso total) la lista se desliza por dentro; el asa y el título quedan fijos. %>
-      <div class="space-y-3.5 max-h-[68dvh] overflow-y-auto overscroll-contain -mx-[18px] px-[18px] pb-1" data-more-items>
+      <%# Si no cabe todo, un degradado y «Desliza para ver más» avisan que sigue (scroll_hint_controller). %>
+      <div class="relative" data-controller="scroll-hint">
+      <div class="space-y-3.5 max-h-[68dvh] overflow-y-auto overscroll-contain -mx-[18px] px-[18px] pb-1" data-more-items data-scroll-hint-target="scroller">
         <% simple_more_groups.each do |group| %>
           <%
             tile = group[:tone] == :sun ? "bg-sun text-primary-900" : Tones.tint(group[:tone])
@@ -93,6 +95,15 @@
             </div>
           </section>
         <% end %>
+      </div>
+        <div hidden data-scroll-hint-target="hint" data-more-scroll-hint
+             class="pointer-events-none absolute inset-x-0 bottom-0 -mx-[18px] h-20 flex items-end justify-center pb-2 bg-gradient-to-b from-transparent to-surface">
+          <button type="button" data-action="scroll-hint#scrollDown"
+                  class="pointer-events-auto inline-flex items-center gap-1.5 h-8 pl-3 pr-3.5 rounded-full bg-surface border border-line shadow-md text-meta font-bold text-ink-700 cursor-pointer">
+            <%= icon "chevrons-down", class: "size-4 motion-safe:animate-bounce" %>
+            Desliza para ver más
+          </button>
+        </div>
       </div>
       <%# El joven no tiene menú de cuenta en la barra superior: sale desde aquí. %>
       <% if me&.joven? %>
