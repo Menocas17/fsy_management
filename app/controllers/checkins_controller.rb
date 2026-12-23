@@ -34,7 +34,7 @@ class CheckinsController < ApplicationController
   def roster
     return render json: { error: @window.closed_reason }, status: :forbidden unless @window.open?
 
-    people = expected_scope.includes(:company, :logistics_area).order(:first_name, :last_name)
+    people = helpers.preload_thumbs(expected_scope.includes(:company, :logistics_area).order(:first_name, :last_name).to_a)
     already = registered_ids
 
     render json: {
@@ -193,6 +193,9 @@ class CheckinsController < ApplicationController
         company: participant.company&.name || participant.logistics_area&.name || participant.role_label,
         stake: participant.stake_name,
         gender: Participant::GENDER_LABELS[participant.gender],
+        # La miniatura de 128 px (~5 KB): la tarjeta pinta las iniciales y la foto aparece cuando llega, sin frenar
+        # el escaneo. Para cotejar la cara con el gafete, como el género.
+        photo: helpers.participant_thumb_url(participant),
         # Desde la ficha, «Volver» regresa a este mismo registro (llegada o la capacitación elegida), que a su
         # vez sigue sabiendo a dónde volver (volver).
         url: participant_path(participant, from: "escaner",
