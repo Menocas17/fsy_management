@@ -1,12 +1,13 @@
-<% content_for :title, @training ? "Asistencia · #{@training.name}" : "Registrados" %>
+<% content_for :title, @training ? "Asistencia · #{@training.name}" : (@staff ? "Llegada del staff" : "Registrados") %>
 <% content_for :eyebrow, "Registro" %>
-<% content_for :heading, @training ? "Asistencia a #{@training.name}" : "Todos los registrados" %>
-<% back_to "Registro", checkins_path(training_id: @training&.id) %>
+<% content_for :heading, @training ? "Asistencia a #{@training.name}" : (@staff ? "Llegada del staff" : "Todos los registrados") %>
+<% back_to "Registro", checkins_path(**scan_params) %>
 <%= render PageComponent.new(width: :page, data: { all_checkins_page: true }) do |page| %>
-  <% page.with_intro { pluralize(@pagy.count, @training ? "asistencia registrada" : "joven registrado", plural: @training ? "asistencias registradas" : "jóvenes registrados") } %>
+  <% page.with_intro { pluralize(@pagy.count, @training ? "asistencia registrada" : (@staff ? "persona del staff registrada" : "joven registrado"), plural: @training ? "asistencias registradas" : (@staff ? "personas del staff registradas" : "jóvenes registrados")) } %>
   <%= form_with url: registered_checkins_path, method: :get, data: { turbo_frame: "checkins_table", turbo_action: "advance", controller: "auto-submit" },
         class: "md:max-w-80" do |f| %>
     <%= hidden_field_tag :training_id, @training.id if @training %>
+    <%= hidden_field_tag :registro, "staff" if @staff %>
     <div class="relative">
       <%= icon "search", class: "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
       <%= f.search_field :query, value: params[:query], placeholder: "Buscar por nombre…", aria: { label: "Buscar por nombre" }, autocomplete: "off",
@@ -24,7 +25,7 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="border-b border-line-soft">
-                    <% [ "Hora", "Nombre completo", @training ? "Rol / Área" : "Compañía", "Estaca / Distrito", "Registró" ].each do |header| %>
+                    <% [ "Hora", "Nombre completo", @training || @staff ? "Rol / Área" : "Compañía", "Estaca / Distrito", "Registró" ].each do |header| %>
                       <th scope="col" class="pt-5 pb-3 pr-5 text-meta font-bold tracking-[.07em] uppercase text-ink-500"><%= header %></th>
                     <% end %>
                   </tr>

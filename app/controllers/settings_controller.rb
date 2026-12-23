@@ -11,18 +11,12 @@ class SettingsController < ApplicationController
   end
 
   def scan_windows
-    scan = params[:scan].to_s
-    training = Training.find_by(id: scan.delete_prefix("training:")) if scan.start_with?("training:")
-    window = scan == "arrival" ? ScanWindow.arrival : (training && ScanWindow.for(training))
-
-    was_arrival = ScanWindow.arrival.active?
+    window = ScanWindow.from_key(params[:scan])
+    previous = ScanWindow.active
     ScanWindow.activate!(window)
-    if window&.arrival? && !was_arrival
-      record_audit!(category: :registro, action: "arrival_scan_opened", target: nil, summary: "Activó el registro de llegadas de los jóvenes")
-    elsif was_arrival && !window&.arrival?
-      record_audit!(category: :registro, action: "arrival_scan_closed", target: nil, summary: "Cerró el registro de llegadas de los jóvenes")
-    end
-    notice = window ? "Se activó el registro de #{training&.name || "la llegada"}." : "Se cerró el registro por escaneo."
+    audit_arrival_change(previous, window, kind: :arrival?, action: "arrival_scan", who: "de los jóvenes")
+    audit_arrival_change(previous, window, kind: :staff_arrival?, action: "staff_arrival_scan", who: "del staff")
+    notice = window ? "Se activó el registro de #{window.name}." : "Se cerró el registro por escaneo."
     redirect_to helpers.safe_return_to(settings_path(anchor: "settings-scan")), notice: notice
   end
 
@@ -98,6 +92,15 @@ class SettingsController < ApplicationController
   end
 
   private
+    def audit_arrival_change(previous, window, kind:, action:, who:)
+      was = previous&.public_send(kind) || false
+      now = window&.public_send(kind) || false
+      return if was == now
+
+      record_audit!(category: :registro, action: "#{action}_#{now ? "opened" : "closed"}", target: nil,
+                    summary: "#{now ? "Activó" : "Cerró"} el registro de llegadas #{who}")
+    end
+
     def require_tv_screen_manager!
       redirect_to settings_path, alert: "Solo dirección, los coordinadores y el director de logística manejan la pantalla." unless Current.user.tv_screen_manager?
     end

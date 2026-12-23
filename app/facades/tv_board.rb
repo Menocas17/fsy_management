@@ -59,20 +59,39 @@ class TvBoard
   end
 
   def registro?
-    ScanWindow.active&.arrival? || false
+    registro_kind.present?
+  end
+
+  def registro_kind
+    window = ScanWindow.active
+    if window&.arrival? then :jovenes
+    elsif window&.staff_arrival? then :staff
+    end
   end
 
   def registro
-    @registro ||= begin
+    @registro ||= registro_kind == :staff ? staff_registro : jovenes_registro
+  end
+
+  private
+    def jovenes_registro
       expected = Participant.joven.group(:stake).count
       arrived = Checkin.joins(:participant).merge(Participant.joven).group("participants.stake").count
-      stakes = expected.keys.sort_by { |stake| -expected[stake] }.map do |stake|
+      rows = expected.keys.sort_by { |stake| -expected[stake] }.map do |stake|
         { name: stake ? Participant.stake_short_name(stake) : "Sin estaca", arrived: arrived[stake].to_i, expected: expected[stake] }
       end
-      total = expected.values.sum
-      done = arrived.values.sum
-      { total: total, arrived: done, missing: [ total - done, 0 ].max, percent: total.positive? ? (done * 100.0 / total).floor : 0,
-        stakes: stakes.select { |stake| stake[:expected].positive? } }
+      summary("de los jóvenes", rows)
     end
-  end
+
+    def staff_registro
+      rows = StaffProgress.staff_arrival.map { |group| { name: group[:label], arrived: group[:attended], expected: group[:expected] } }
+      summary("del staff", rows)
+    end
+
+    def summary(who, rows)
+      total = rows.sum { |row| row[:expected] }
+      done = rows.sum { |row| row[:arrived] }
+      { who: who, total: total, arrived: done, missing: [ total - done, 0 ].max,
+        percent: total.positive? ? (done * 100.0 / total).floor : 0, rows: rows.select { |row| row[:expected].positive? } }
+    end
 end

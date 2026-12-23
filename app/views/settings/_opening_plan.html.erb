@@ -5,6 +5,8 @@
   revealed = CompanyReveal.open?
   jovenes_revealed = CompanyReveal.jovenes_open?
   arrival_on = ScanWindow.arrival.active?
+  staff_on = ScanWindow.staff_arrival.active?
+  staff_last = ScanWindow.last_staff_arrival_change
   finished = CompanyReveal.open_to_jovenes?
   counselors = Participant.consejero.count
   expected = Participant.jovenes.count
@@ -20,6 +22,9 @@
       control: { kind: :switch, path: jovenes_reveal_settings_path, on: jovenes_revealed, params: { abrir: jovenes_revealed ? "0" : "1" }, data_key: :reveal_switch,
                  confirm: { turbo_confirm: "¿Abrir los jóvenes?", turbo_confirm_button: "Abrir jóvenes",
                             turbo_confirm_detail: "El staff verá los nombres, fotos y fichas de los jóvenes. A los consejeros les llegará un aviso." } } },
+    { key: "staff_arrival", title: "Activar la llegada del staff", done: staff_on || staff_last.present?, active: staff_on, last: staff_last, can: scan,
+      text: "Se escanea al staff que llega (#{SpanishDates.long(Rails.configuration.x.staff_start_on, capitalize: false)}), con su avance por grupo. No cuenta como capacitación.",
+      control: { kind: :switch, path: scan_windows_settings_path, on: staff_on, params: { scan: staff_on ? "" : "staff_arrival", volver: settings_path(anchor: "settings-opening") }, data_key: :scan_window } },
     { key: "arrival", title: "Activar el registro de llegadas", done: arrival_on || finished, active: arrival_on, last: ScanWindow.last_arrival_change, can: scan,
       text: "El comité de registro escanea a los jóvenes que llegan (#{SpanishDates.long(Rails.configuration.x.event_start_on, capitalize: false)}). Solo hay un registro abierto a la vez.",
       control: { kind: :switch, path: scan_windows_settings_path, on: arrival_on, params: { scan: arrival_on ? "" : "arrival", volver: settings_path(anchor: "settings-opening") }, data_key: :scan_window } },

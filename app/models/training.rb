@@ -69,18 +69,7 @@ class Training < ApplicationRecord
   PROGRESS_GROUPS = [ "Consejeros", "Logística" ].freeze
 
   def progress
-    present_ids = attendances.joins(:participant).pluck(:participant_id).to_set
-    people = self.class.expected.where(rol: PROGRESS_GROUPS.flat_map { ROLE_GROUPS.fetch(_1) })
-                                .order(:first_name, :last_name).select(:id, :first_name, :last_name, :rol).to_a
-
-    PROGRESS_GROUPS.filter_map do |label|
-      group = people.select { |person| ROLE_GROUPS.fetch(label).include?(person.rol) }
-      next if group.empty?
-
-      attended = group.count { |person| present_ids.include?(person.id) }
-      { label: label, attended: attended, expected: group.size, percent: (attended * 100.0 / group.size).floor,
-        missing: group.reject { |person| present_ids.include?(person.id) }.map(&:full_name) }
-    end
+    StaffProgress.groups(attendances.joins(:participant).pluck(:participant_id).to_set, labels: PROGRESS_GROUPS)
   end
 
   def scan_window

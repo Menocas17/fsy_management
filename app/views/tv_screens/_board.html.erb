@@ -57,26 +57,26 @@
   <% if board.registro? %>
     <% registro = board.registro %>
     <section class="tv-card tv-registro" data-tv-registro>
-      <p class="tv-eyebrow tv-green"><span class="tv-dot"></span>Registro de llegada</p>
+      <p class="tv-eyebrow tv-green"><span class="tv-dot"></span><%= board.registro_kind == :staff ? "Llegada del staff" : "Registro de llegada" %></p>
       <div class="tv-donut-wrap">
-        <div class="tv-donut" role="img" aria-label="Llegaron <%= registro[:arrived] %> de <%= registro[:total] %> jóvenes">
+        <div class="tv-donut" role="img" aria-label="Llegaron <%= registro[:arrived] %> de <%= registro[:total] %> <%= registro[:who] %>">
           <svg viewBox="0 0 340 340" aria-hidden="true">
             <circle cx="170" cy="170" r="140" class="tv-donut-track"/>
             <circle cx="170" cy="170" r="140" class="tv-donut-value" pathLength="100" stroke-dasharray="<%= registro[:percent] %> 100"/>
           </svg>
-          <div class="tv-donut-center"><b><%= registro[:percent] %>%</b><span>de los jóvenes</span></div>
+          <div class="tv-donut-center"><b><%= registro[:percent] %>%</b><span><%= registro[:who] %></span></div>
         </div>
         <div class="tv-legend">
           <div><i class="tv-legend-arrived"></i><b><%= registro[:arrived] %></b><span>Ya llegaron</span></div>
           <div><i class="tv-legend-missing"></i><b><%= registro[:missing] %></b><span>Faltan</span></div>
         </div>
       </div>
-      <div class="tv-stakes">
-        <% registro[:stakes].each do |stake| %>
+      <div class="tv-stakes <%= "tv-stakes--groups" if board.registro_kind == :staff %>">
+        <% registro[:rows].each do |row| %>
           <div class="tv-stake">
-            <span><%= stake[:name] %></span>
-            <div class="tv-track"><i style="width: <%= (stake[:arrived] * 100.0 / stake[:expected]).floor %>%"></i></div>
-            <span><%= stake[:arrived] %> / <%= stake[:expected] %></span>
+            <span><%= row[:name] %></span>
+            <div class="tv-track"><i style="width: <%= (row[:arrived] * 100.0 / row[:expected]).floor %>%"></i></div>
+            <span><%= row[:arrived] %> / <%= row[:expected] %></span>
           </div>
         <% end %>
       </div>

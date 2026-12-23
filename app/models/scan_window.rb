@@ -9,6 +9,18 @@ class ScanWindow
     new("arrival")
   end
 
+  def self.staff_arrival
+    new("staff_arrival")
+  end
+
+  def self.from_key(key)
+    case key.to_s
+    when "arrival" then arrival
+    when "staff_arrival" then staff_arrival
+    when /\Atraining:/ then (training = Training.find_by(id: key.to_s.delete_prefix("training:"))) && self.for(training)
+    end
+  end
+
   def self.for(training)
     training ? new("training:#{training.id}") : arrival
   end
@@ -24,9 +36,14 @@ class ScanWindow
   end
 
   ARRIVAL_ACTIONS = %w[arrival_scan_opened arrival_scan_closed].freeze
+  STAFF_ARRIVAL_ACTIONS = %w[staff_arrival_scan_opened staff_arrival_scan_closed].freeze
 
   def self.last_arrival_change
     AuditLog.where(action: ARRIVAL_ACTIONS).recent.first
+  end
+
+  def self.last_staff_arrival_change
+    AuditLog.where(action: STAFF_ARRIVAL_ACTIONS).recent.first
   end
 
   def self.activate!(window)
@@ -48,8 +65,19 @@ class ScanWindow
     key == "arrival"
   end
 
+  def staff_arrival?
+    key == "staff_arrival"
+  end
+
   def training_id
-    key.delete_prefix("training:") unless arrival?
+    key.delete_prefix("training:") if key.start_with?("training:")
+  end
+
+  def name
+    if arrival? then "la llegada de los jóvenes"
+    elsif staff_arrival? then "la llegada del staff"
+    else Training.find_by(id: training_id)&.name
+    end
   end
 
   def active?
