@@ -98,4 +98,33 @@ class DocumentSubmissionsControllerTest < ActionDispatch::IntegrationTest
     patch approve_document_submission_path(record)
     assert record.reload.pending?
   end
+
+  test "what a link asks can be chosen when creating it and changed later" do
+    post bishop_links_path, params: { bishop_link: { ward: "ducuali", expires_on: (Date.current + 5).strftime("%d/%m/%Y"), requests: "solo_foto" } }
+    link = BishopLink.recent.first
+    assert link.asks_solo_foto?
+
+    assert_difference -> { AuditLog.where(category: :participantes, action: "updated").count }, 1 do
+      patch bishop_link_path(link), params: { bishop_link: { requests: "ambos" } }
+    end
+    assert link.reload.asks_ambos?
+    follow_redirect!
+    assert_select "select[data-link-requests='#{link.id}'] option[selected][value='ambos']"
+  end
+
+  test "approving a photo-only submission puts the photo on the ficha and leaves the number alone" do
+    record = @link.submissions.new(participant: @juan, includes_document: false)
+    record.portrait.attach(io: file_fixture("tiny.png").open, filename: "foto.png", content_type: "image/png")
+    record.save!
+
+    get document_submissions_path
+    assert_select "[data-pending-submission='#{record.id}'] [data-portrait-only]"
+    assert_select "[data-pending-submission='#{record.id}'] input[name='submission[document_number]']", 0
+
+    patch approve_document_submission_path(record), params: { submission: { participant_id: @juan.id } }
+    assert record.reload.approved?
+    assert @juan.reload.avatar.attached?
+    assert_nil @juan.identity_document
+    assert_match "ya tiene su foto en la ficha", flash[:notice]
+  end
 end

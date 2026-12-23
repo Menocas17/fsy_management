@@ -25,7 +25,22 @@
         <%= label_tag "bishop_link_expires_on", "Vale hasta", class: field_label_classes %>
         <%= date_input "bishop_link[expires_on]", @link.expires_on, id: "bishop_link_expires_on", required: true, min: Date.current %>
       </div>
-      <%= form.button type: "submit", class: button_classes do %>
+      <%# Qué pide: a todo el ancho, en su propia fila; la descripción de cada opción dice para qué barrio sirve. %>
+      <fieldset class="sm:col-span-3 sm:row-start-2">
+        <legend class="<%= field_label_classes %>">Qué pide</legend>
+        <div class="grid gap-2 md:grid-cols-3">
+          <% BishopLink::REQUEST_LABELS.each do |value, text| %>
+            <label class="flex gap-2.5 p-3 rounded-control border border-line bg-surface cursor-pointer has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10">
+              <%= form.radio_button :requests, value, class: "mt-1 accent-primary-700" %>
+              <span>
+                <span class="block text-body font-bold text-ink-900"><%= text %></span>
+                <span class="block mt-0.5 text-label leading-snug text-ink-500"><%= BishopLink::REQUEST_HINTS.fetch(value) %></span>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <%= form.button type: "submit", class: button_classes(:primary, extra: "sm:col-start-4 sm:row-start-1") do %>
         <%= icon "plus", class: "w-4 h-4" %>
         Crear enlace
       <% end %>
@@ -45,7 +60,8 @@
           <li class="py-3.5 scroll-mt-4" id="enlace-<%= link.id %>" data-bishop-link="<%= link.id %>">
             <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p class="text-body font-bold text-ink-900">
-                <%= link.place_label %><%= tag.span(" · #{link.bishop_name}", class: "font-semibold text-ink-500") if link.bishop_name.present? %>
+                <%= link.place_label %>
+                <%= render ChipComponent.new(label: link.requests_label, tone: link.asks_solo_foto? ? :indigo : :neutral) unless link.active? || link.asks_ambos? %><%= tag.span(" · #{link.bishop_name}", class: "font-semibold text-ink-500") if link.bishop_name.present? %>
               </p>
               <p class="text-label font-semibold text-ink-500">
                 <% if link.revoked_at %>
@@ -59,6 +75,16 @@
               </p>
             </div>
             <% if link.active? %>
+              <%# Qué pide, editable aquí mismo: el obispo lo ve la próxima vez que abre su enlace. %>
+              <%= form_with model: link, url: bishop_link_path(link), method: :patch, class: "mt-2 flex flex-wrap items-center gap-2",
+                    data: { controller: "auto-submit" } do |form| %>
+                <%= form.label :requests, "Pide", for: "requests-#{link.id}", class: "text-label font-semibold text-ink-500" %>
+                <div class="w-64 max-w-full">
+                  <%= form.select :requests, BishopLink::REQUEST_LABELS.invert, {}, id: "requests-#{link.id}",
+                        class: field_select_classes, data: { action: "change->auto-submit#changed", link_requests: link.id } %>
+                </div>
+                <noscript><%= form.button "Cambiar", class: button_classes(:secondary, size: :sm) %></noscript>
+              <% end %>
               <div class="mt-2 flex flex-wrap items-center gap-2" data-controller="copy-link">
                 <input type="text" readonly value="<%= bishop_form_url(link.token) %>" aria-label="Enlace de <%= link.place_label %>"
                        class="<%= field_input_classes %> flex-1 basis-72 text-label tabular-nums" data-copy-link-target="field">

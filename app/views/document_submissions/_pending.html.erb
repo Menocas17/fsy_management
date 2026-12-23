@@ -19,7 +19,10 @@
 
   <div class="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
     <div class="grid grid-cols-2 gap-3">
-      <% [ [ "documento", submission.document_photo, "Documento" ], [ "retrato", submission.portrait, "Foto del joven" ] ].each do |kind, attachment, caption| %>
+      <% photos = [ [ "documento", submission.document_photo, "Documento" ], [ "retrato", submission.portrait, "Foto del joven" ] ] %>
+      <%# Un envío de solo foto no trae documento: no se pinta su recuadro vacío. %>
+      <% photos.shift unless submission.includes_document? %>
+      <% photos.each do |kind, attachment, caption| %>
         <figure>
           <% if attachment.attached? %>
             <%= link_to photo_document_submission_path(submission, kind: kind), target: "_blank", rel: "noopener",
@@ -67,6 +70,7 @@
                   include_blank: "Elige a qué joven corresponde", id: "#{form_id}-joven", class: field_select_classes, data: { choose_joven: submission.id } %>
           <% end %>
         </div>
+        <% if submission.includes_document? %>
         <div>
           <%= label_tag "#{form_id}-tipo", "Documento", class: field_label_classes %>
           <%= select_tag "submission[document_type]", options_for_select(DocumentSubmission::DOCUMENT_TYPE_LABELS.invert, submission.document_type),
@@ -77,7 +81,10 @@
           <%= text_field_tag "submission[document_number]", submission.formatted_document_number, id: "#{form_id}-numero", required: true,
                 autocomplete: "off", class: "#{field_input_classes} tabular-nums" %>
         </div>
-        <% if submission.portrait.attached? %>
+        <% else %>
+          <p class="sm:col-span-2 text-body text-ink-500" data-portrait-only>Solo la foto del joven: al aprobarla pasa a ser la foto de su ficha.</p>
+        <% end %>
+        <% if submission.includes_document? && submission.portrait.attached? %>
           <label class="sm:col-span-2 flex items-center gap-2 text-body font-semibold text-ink-700 cursor-pointer">
             <%= check_box_tag "use_portrait", "1", !submission.participant&.avatar&.attached?, id: "#{form_id}-foto", class: "accent-primary-700" %>
             Usar la foto del joven como foto de su ficha
@@ -88,7 +95,7 @@
       <div class="mt-4 flex flex-wrap items-center gap-2">
         <%= button_tag type: "submit", form: form_id, class: button_classes(size: :sm), data: { turbo_submits_with: "Aprobando…", approve_submission: submission.id } do %>
           <%= icon "check", class: "w-4 h-4" %>
-          Aprobar y pasar a la ficha
+          <%= submission.includes_document? ? "Aprobar y pasar a la ficha" : "Aprobar la foto" %>
         <% end %>
         <%= button_to discard_document_submission_path(submission), method: :patch,
               form: { class: "ml-auto", data: { turbo_confirm: "¿Descartar el envío de #{submission.name}?",

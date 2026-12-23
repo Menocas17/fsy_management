@@ -37,12 +37,20 @@ class DocumentSubmissionsController < ApplicationController
       return redirect_to document_submissions_path(anchor: anchor), alert: @submission.errors.full_messages.to_sentence
     end
 
-    use_portrait = params[:use_portrait] == "1"
+    # Un envío de solo foto no tiene otra cosa que pasar: aprobarlo es usar la foto.
+    use_portrait = !@submission.includes_document? || params[:use_portrait] == "1"
     if @submission.approve!(by_name: actor_name, use_portrait: use_portrait)
-      record_audit!(category: :participantes, action: "updated", target: @submission.participant,
-                    summary: "Aprobó el #{@submission.document_type_label.downcase} que mandó #{@submission.bishop_link.ward_label} para #{@submission.participant.full_name}" \
-                             "#{" y su foto" if use_portrait && @submission.portrait.attached?}")
-      redirect_to document_submissions_path, notice: "Listo: #{@submission.participant.full_name} ya tiene su documento en la ficha."
+      name = @submission.participant.full_name
+      if @submission.includes_document?
+        record_audit!(category: :participantes, action: "updated", target: @submission.participant,
+                      summary: "Aprobó el #{@submission.document_type_label.downcase} que mandó #{@submission.bishop_link.ward_label} para #{name}" \
+                               "#{" y su foto" if use_portrait && @submission.portrait.attached?}")
+        redirect_to document_submissions_path, notice: "Listo: #{name} ya tiene su documento en la ficha."
+      else
+        record_audit!(category: :participantes, action: "updated", target: @submission.participant,
+                      summary: "Aprobó la foto que mandó #{@submission.bishop_link.ward_label} para #{name}")
+        redirect_to document_submissions_path, notice: "Listo: #{name} ya tiene su foto en la ficha."
+      end
     else
       redirect_to document_submissions_path(anchor: anchor), alert: @submission.errors.full_messages.to_sentence
     end

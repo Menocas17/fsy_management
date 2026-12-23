@@ -3,11 +3,20 @@
     jóvenes de su barrio; nada más de sus fichas. %>
 <%= render layout: "shared/auth_screen",
            locals: { headline: "Documentos de identidad de los jóvenes", meta_icon: "map-pin", meta_text: @link.place_label } do %>
-  <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar un documento</h1>
-  <p class="mt-1.5 text-body leading-snug text-ink-500">
-    Un joven por envío: elige a quién corresponde, escribe el número de su documento y sube una foto clara del documento.
-    El equipo del evento lo revisa antes de pasarlo a su ficha.
-  </p>
+  <% if @link.asks_solo_foto? %>
+    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar la foto de un joven</h1>
+    <p class="mt-1.5 text-body leading-snug text-ink-500">
+      Un joven por envío: elige a quién corresponde y sube una foto suya, de frente y con buena luz. Será la foto de su ficha.
+      El equipo del evento la revisa antes de pasarla.
+    </p>
+  <% else %>
+    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar un documento</h1>
+    <p class="mt-1.5 text-body leading-snug text-ink-500">
+      Un joven por envío: elige a quién corresponde, escribe el número de su documento y sube una foto clara del documento.
+      <% if @link.asks_ambos? %>De los jóvenes cuyo documento ya tenemos, solo se pide la foto.<% end %>
+      El equipo del evento lo revisa antes de pasarlo a su ficha.
+    </p>
+  <% end %>
 
   <% if @jovenes.any? %>
     <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, sent: @sent, statuses: @statuses,
@@ -17,15 +26,21 @@
   <% submission = @submission %>
   <% base_errors = submission.errors.full_messages_for(:base) %>
   <%= form_with model: submission, scope: :submission, url: bishop_form_path(@link.token), method: :post,
-        id: "formulario", class: "mt-6 space-y-5 scroll-mt-4", data: { turbo: false }, html: { multipart: true } do |form| %>
+        id: "formulario", class: "mt-6 space-y-5 scroll-mt-4", html: { multipart: true },
+        data: { turbo: false, controller: "bishop-form", bishop_form_link_document_value: @link.asks_document?,
+                bishop_form_link_portrait_value: @link.asks_portrait? } do |form| %>
     <div>
       <%= form.label :participant_id, "Joven", class: field_label_classes %>
       <%# Primero los que faltan; los ya enviados se pueden volver a mandar (una foto mejor, un número corregido). %>
-      <% groups = { "Faltan" => @missing.map { |joven| [ "#{joven.full_name}#{" · volver a enviar" if @statuses[joven.id] == :reenviar}", joven.id ] },
-                    "Ya enviados" => @sent.map { |joven| [ "#{joven.full_name} · #{BishopLink::JOVEN_STATUS_LABELS.fetch(@statuses[joven.id]).downcase}", joven.id ] } }.reject { |_, options| options.empty? } %>
+      <%# Cada opción dice si a ese joven se le pide el documento (bishop_form_controller.js muestra u oculta esa parte).
+          Los que ya están completos (enlace de solo documento y su ficha ya lo tiene) no se eligen. %>
+      <% option = ->(joven, text) { [ text, joven.id, { data: { document: @needs_document[joven.id] ? "1" : "0" } } ] } %>
+      <% groups = { "Faltan" => @missing.map { |joven| option.(joven, "#{joven.full_name}#{" · volver a enviar" if @statuses[joven.id] == :reenviar}#{" · solo la foto" if @link.asks_ambos? && !@needs_document[joven.id]}") },
+                    "Ya enviados" => @sent.reject { |joven| @statuses[joven.id] == :completo }
+                                          .map { |joven| option.(joven, "#{joven.full_name} · #{BishopLink::JOVEN_STATUS_LABELS.fetch(@statuses[joven.id]).downcase}") } }.reject { |_, options| options.empty? } %>
       <%= form.select :participant_id, grouped_options_for_select(groups, submission.participant_id),
             { include_blank: @jovenes.any? ? "Elige al joven" : "No hay jóvenes registrados en este barrio" },
-            class: field_select_classes, data: { joven_select: true } %>
+            class: field_select_classes, data: { joven_select: true, bishop_form_target: "joven", action: "bishop-form#update" } %>
       <% if @resending %>
         <p class="mt-1.5 text-label font-semibold text-cat-blue-ink" data-resending>
           <%= @resending == :listo ? "Ya está listo en su ficha. Si lo mandas de nuevo, el equipo lo vuelve a revisar y reemplaza lo anterior." :
@@ -41,7 +56,8 @@
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
             <%= form.label :typed_name, "Nombre completo", class: field_label_classes %>
-            <%= form.text_field :typed_name, class: field_input_classes, autocomplete: "off", maxlength: 120 %>
+            <%= form.text_field :typed_name, class: field_input_classes, autocomplete: "off", maxlength: 120,
+                  data: { bishop_form_target: "typedName", action: "input->bishop-form#update" } %>
           </div>
           <div>
             <%= label_tag "submission_typed_birth_date", "Fecha de nacimiento", class: field_label_classes %>
@@ -51,6 +67,9 @@
       </details>
     </div>
 
+    <%# El documento: solo si a este joven se le pide (si no, va oculto y sus campos deshabilitados, que no viajan). %>
+    <% needs_document = submission.includes_document? %>
+    <fieldset class="space-y-5 <%= "hidden" unless needs_document %>" <%= "disabled" unless needs_document %> data-bishop-form-target="document" data-document-part>
     <fieldset>
       <legend class="<%= field_label_classes %>">Documento</legend>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -75,8 +94,12 @@
 
     <%= render "bishop_forms/photo_field", form: form, attribute: :document_photo, label: "Foto del documento", required: true,
                icon_name: "id-card", max_size: 2000, hint: "Que se lea el número completo, sin reflejos." %>
-    <%= render "bishop_forms/photo_field", form: form, attribute: :portrait, label: "Foto del joven", required: false,
-               icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
+    </fieldset>
+    <%# La foto del joven es obligatoria cuando es lo único que se pide. %>
+    <% if @link.asks_portrait? %>
+      <%= render "bishop_forms/photo_field", form: form, attribute: :portrait, label: "Foto del joven", required: !needs_document, removable: true,
+                 icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
+    <% end %>
 
     <%= tag.button type: "submit", class: auth_button_classes, data: { turbo_submits_with: "Enviando…" } do %>
       <%= icon "send", class: "w-4 h-4" %>

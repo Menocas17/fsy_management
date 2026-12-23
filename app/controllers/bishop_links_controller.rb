@@ -23,6 +23,21 @@ class BishopLinksController < ApplicationController
     end
   end
 
+  # Cambiar qué pide un enlace ya mandado (el obispo ve el cambio la próxima vez que abre el formulario).
+  def update
+    link = BishopLink.find(params[:id])
+    link.requests = params.dig(:bishop_link, :requests)
+    if link.requests_changed? && link.save
+      record_audit!(category: :participantes, action: "updated", target: nil,
+                    summary: "Cambió el enlace de documentos de identidad de #{link.place_label}: ahora pide #{link.requests_label.downcase}")
+      redirect_to bishop_links_path(anchor: "enlace-#{link.id}"), notice: "Listo: el enlace de #{link.ward_label} ahora pide #{link.requests_label.downcase}."
+    else
+      redirect_to bishop_links_path(anchor: "enlace-#{link.id}")
+    end
+  rescue ArgumentError
+    redirect_to bishop_links_path, alert: "Elige qué pide el enlace."
+  end
+
   def revoke
     link = BishopLink.find(params[:id])
     link.revoke!
@@ -33,7 +48,7 @@ class BishopLinksController < ApplicationController
 
   private
     def link_params
-      params.require(:bishop_link).permit(:ward, :bishop_name, :expires_on)
+      params.require(:bishop_link).permit(:ward, :bishop_name, :expires_on, :requests)
     end
 
     # Hasta el día antes de que empiece el staff: después ya no hay tiempo de revisar.

@@ -139,4 +139,60 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-photo-field='portrait'] button[data-clear-photo='portrait']"
     assert_select "[data-photo-field='document_photo'] button[data-clear-photo]", 0
   end
+
+  test "a photo-only link asks only for the joven's photo, and the document is never stored" do
+    @link.update!(requests: :solo_foto)
+
+    get bishop_form_path(@link.token)
+    assert_select "h1", text: "Enviar la foto de un joven"
+    assert_select "fieldset[data-document-part][disabled].hidden"
+    assert_select "input[type=file][name='submission[portrait]'][required]"
+
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula", document_number: "001-140310-1000A" } }
+    assert_response :unprocessable_entity
+    assert_select "p", text: /La foto del joven es obligatoria/
+
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula",
+                                                                document_number: "001-140310-1000A", portrait: photo } }
+    submission = DocumentSubmission.last
+    assert_not submission.includes_document?
+    assert_nil submission.document_number
+    assert submission.portrait.attached?
+  end
+
+  test "with both asked, a joven whose ficha already has the number is asked only for the photo" do
+    @juan.update_columns(identity_document: "0011403101000A")
+    ana = Participant.create!(first_name: "Ana", last_name: "López", rol: "joven", stake: "bello_horizonte", ward: "la_rotonda",
+                              shirt_number: "s", gender: "M", age: 15)
+
+    get bishop_form_path(@link.token, joven: @juan.id)
+    assert_select "option[value='#{@juan.id}'][data-document='0']", text: "Juan Pérez · solo la foto"
+    assert_select "option[value='#{ana.id}'][data-document='1']", text: "Ana López"
+    assert_select "fieldset[data-document-part][disabled]"
+    assert_not_includes response.body, "0011403101000A"
+
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, portrait: photo } }
+    assert_not DocumentSubmission.last.includes_document?
+
+    get bishop_form_path(@link.token, joven: ana.id)
+    assert_select "fieldset[data-document-part]:not([disabled])"
+    assert_select "input[type=file][name='submission[portrait]'][required]", 0
+  end
+
+  test "a document-only link counts as done the jóvenes whose ficha has the number, and has no photo field" do
+    @link.update!(requests: :solo_documento)
+    @juan.update_columns(identity_document: "0011403101000A")
+
+    get bishop_form_path(@link.token)
+    assert_select "[data-joven-status='completo']", text: /Juan Pérez/
+    assert_select "[data-missing-count='0']"
+    assert_select "select[data-joven-select] option[value='#{@juan.id}']", 0
+    assert_select "input[name='submission[portrait]']", 0
+
+    assert_no_difference -> { DocumentSubmission.count } do
+      post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula",
+                                                                  document_number: "001-140310-1000B", document_photo: photo } }
+    end
+    assert_response :unprocessable_entity
+  end
 end

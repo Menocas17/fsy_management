@@ -23,6 +23,7 @@ class BishopFormsController < ApplicationController
     @submission.participant_id = @jovenes.find { |joven| joven.id == params[:joven] }&.id
     # Volver a mandar a alguien ya enviado (una foto mejor, un número corregido): se avisa que reemplaza lo anterior.
     @resending = @statuses[@submission.participant_id] if @submission.participant_id && @statuses[@submission.participant_id].in?(%i[revision listo])
+    @submission.includes_document = document_needed?(@submission.participant_id)
   end
 
   def create
@@ -30,6 +31,14 @@ class BishopFormsController < ApplicationController
     @submission.participant = @link.jovenes.find_by(id: params.dig(:submission, :participant_id)) if params.dig(:submission, :participant_id).present?
     # Si eligió de la lista, lo escrito a mano no cuenta.
     @submission.typed_name = @submission.typed_birth_date = nil if @submission.participant
+    # Qué se pide lo decide el servidor (enlace + ficha), no lo que llegue: lo que no se pidió no se guarda.
+    @submission.includes_document = @link.document_needed_for?(@submission.participant)
+    @submission.portrait = nil unless @link.asks_portrait?
+    if @submission.participant && @link.nothing_needed_for?(@submission.participant)
+      @submission.errors.add(:base, "#{@submission.participant.full_name} ya tiene su documento en la ficha: no hace falta mandarlo.")
+      load_form
+      return render :show, status: :unprocessable_entity
+    end
 
     if @submission.save
       replace_earlier(@submission)
@@ -69,13 +78,22 @@ class BishopFormsController < ApplicationController
                                     reviewed_by_name: DocumentSubmission::REPLACED_BY, updated_at: Time.current)
     end
 
+    # identity_document solo para saber qué pedirle a cada uno: el número nunca llega a la página.
     def load_form
-      @jovenes = @link.jovenes.select(:id, :first_name, :last_name).to_a
+      @jovenes = @link.jovenes.select(:id, :first_name, :last_name, :identity_document).to_a
       statuses = @link.joven_statuses
-      @statuses = @jovenes.to_h { |joven| [ joven.id, statuses.fetch(joven.id, :falta) ] }
+      @statuses = @jovenes.to_h do |joven|
+        [ joven.id, @link.nothing_needed_for?(joven) ? statuses.fetch(joven.id, :completo) : statuses.fetch(joven.id, :falta) ]
+      end
+      @needs_document = @jovenes.to_h { |joven| [ joven.id, @link.document_needed_for?(joven) ] }
       @missing = @jovenes.select { |joven| @statuses[joven.id].in?(%i[falta reenviar]) }
       @sent = @jovenes - @missing
       @typed_count = @link.typed_submissions_count
+    end
+
+    # Lo que se pide al joven elegido (o, sin elegir, lo que pide el enlace). Para pintar el formulario de entrada.
+    def document_needed?(participant_id)
+      participant_id ? @needs_document.fetch(participant_id, @link.asks_document?) : @link.asks_document?
     end
 
     def submission_params

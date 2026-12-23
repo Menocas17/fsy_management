@@ -157,6 +157,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "bishop_name"
     t.string "token", null: false
     t.date "expires_on", null: false
+    t.integer "requests", default: 0, null: false
     t.datetime "revoked_at"
     t.string "created_by_name", null: false
     t.datetime "created_at", null: false
@@ -196,8 +197,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.uuid "participant_id"
     t.string "typed_name"
     t.date "typed_birth_date"
-    t.integer "document_type", null: false
-    t.string "document_number", null: false
+    t.boolean "includes_document", default: true, null: false
+    t.integer "document_type"
+    t.string "document_number"
     t.integer "status", default: 0, null: false
     t.string "reviewed_by_name"
     t.datetime "reviewed_at"

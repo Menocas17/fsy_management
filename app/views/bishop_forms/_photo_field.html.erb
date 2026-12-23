@@ -1,8 +1,10 @@
 <%# Un selector de foto con vista previa: el navegador la achica antes de mandarla (avatar_preview_controller.js, sin
     subida directa: el obispo no tiene sesión y la foto viaja con el formulario). %>
 <% field_id = "submission_#{attribute}" %>
+<% removable = local_assigns.fetch(:removable, !required) %>
 <div data-controller="avatar-preview" data-avatar-preview-max-size-value="<%= max_size %>" data-photo-field="<%= attribute %>">
-  <p class="<%= field_label_classes %>"><%= label %><%= tag.span(" (opcional)", class: "font-semibold text-ink-500") unless required %></p>
+  <%# «(opcional)» se esconde, no se quita: bishop_form_controller.js lo muestra si la foto deja de ser obligatoria. %>
+  <p class="<%= field_label_classes %>"><%= label %><%= tag.span(" (opcional)", class: class_names("font-semibold text-ink-500", hidden: required), data: { optional_hint: attribute }) %></p>
   <%# El recuadro: punteado mientras no hay foto, sólido con una elegida. «Quitar» (solo la opcional) va dentro del
       recuadro pero fuera del <label>, para que tocarlo no abra la cámara. %>
   <div class="flex flex-col sm:flex-row sm:items-center sm:gap-2 rounded-tile border border-dashed border-line bg-canvas sm:pr-3 transition hover:border-primary-500
@@ -22,7 +24,7 @@
         <span class="hidden mt-0.5 text-label font-semibold text-primary-700" role="status" data-avatar-preview-target="status"></span>
       </span>
     </label>
-    <% unless required %>
+    <% if removable %>
       <%# En el teléfono, en su propia fila a todo el ancho: al lado le quitaba espacio al texto. %>
       <span class="hidden shrink-0 px-3.5 pb-3 sm:p-0" data-avatar-preview-target="chosen">
         <button type="button" class="<%= button_classes(:secondary, size: :lg, extra: "w-full sm:w-auto") %>"

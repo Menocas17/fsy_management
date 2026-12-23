@@ -6,7 +6,7 @@ class DocumentSubmission < ApplicationRecord
   belongs_to :bishop_link
   belongs_to :participant, optional: true
 
-  enum :document_type, { cedula: 0, pasaporte: 1, partida: 2 }, validate: true
+  enum :document_type, { cedula: 0, pasaporte: 1, partida: 2 }, validate: { allow_nil: true }
   enum :status, { pending: 0, approved: 1, discarded: 2 }
 
   DOCUMENT_TYPE_LABELS = { "cedula" => "Cédula", "pasaporte" => "Pasaporte", "partida" => "Partida de nacimiento" }.freeze
@@ -25,22 +25,24 @@ class DocumentSubmission < ApplicationRecord
   # partida trae tomo y folio, así que solo se le quitan los espacios de más.
   before_validation :normalize_document_number
 
-  validates :document_type, presence: true
-  validates :document_number, presence: { message: "es obligatorio" }
+  # Sin documento (includes_document falso) el envío es solo la foto del joven: no lleva tipo, número ni foto del documento.
+  validates :document_type, presence: true, if: :includes_document?
+  validates :document_number, presence: { message: "es obligatorio" }, if: :includes_document?
   validates :document_number, format: { with: /\A\d{13}[A-Z]\z/, message: "no parece una cédula: son 13 números y una letra al final (001-010203-1000A)" },
-                              if: -> { cedula? && document_number.present? }
+                              if: -> { includes_document? && cedula? && document_number.present? }
   validates :document_number, format: { with: /\A[A-Z0-9]{5,15}\z/, message: "no parece un pasaporte: de 5 a 15 letras y números" },
-                              if: -> { pasaporte? && document_number.present? }
+                              if: -> { includes_document? && pasaporte? && document_number.present? }
   validates :document_number, length: { maximum: 80 }
   validates :typed_name, length: { maximum: 120 }
   validate :someone_chosen
-  validate :document_photo_present, on: :create
+  validate :document_photo_present, on: :create, if: :includes_document?
+  validate :portrait_present, on: :create, unless: :includes_document?
   validate :images_ok
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
   def document_type_label
-    DOCUMENT_TYPE_LABELS.fetch(document_type.to_s, document_type.to_s)
+    includes_document? ? DOCUMENT_TYPE_LABELS.fetch(document_type.to_s, document_type.to_s) : "Solo foto"
   end
 
   def status_label
@@ -65,23 +67,26 @@ class DocumentSubmission < ApplicationRecord
       return list
     end
 
-    if (other = holder_of_number)
+    if includes_document? && (other = holder_of_number)
       list << { text: "Ese número ya está en la ficha de #{other.full_name}.", blocking: true, match: other }
     end
 
     current = participant.identity_document
-    if current.present? && current == number_for_ficha
+    if !includes_document?
+      # nada que decir del número: no se mandó
+    elsif current.present? && current == number_for_ficha
       list << { text: "Su ficha ya tiene este mismo número.", blocking: false }
     elsif current.present?
       list << { text: "Su ficha tiene otro número (#{participant.formatted_identity_document}): se reemplaza.", blocking: false }
     end
 
-    if cedula? && (born = cedula_birth_date) && participant.birth_date && born != participant.birth_date
+    if includes_document? && cedula? && (born = cedula_birth_date) && participant.birth_date && born != participant.birth_date
       list << { text: "La cédula dice que nació el #{born.strftime("%d/%m/%Y")}, y su ficha, el #{participant.birth_date.strftime("%d/%m/%Y")}.", blocking: false }
     end
 
     if portrait.attached? && participant.avatar.attached?
-      list << { text: "Ya tiene foto en su ficha: la nueva la reemplaza solo si lo marcas.", blocking: false }
+      text = includes_document? ? "Ya tiene foto en su ficha: la nueva la reemplaza solo si lo marcas." : "Ya tiene foto en su ficha: al aprobar, la nueva la reemplaza."
+      list << { text: text, blocking: false }
     end
 
     others = DocumentSubmission.pending.where(participant: participant).where.not(id: id).count
@@ -103,7 +108,7 @@ class DocumentSubmission < ApplicationRecord
     end
 
     transaction do
-      participant.identity_document = number_for_ficha
+      participant.identity_document = number_for_ficha if includes_document?
       participant.avatar.attach(portrait.blob) if use_portrait && portrait.attached?
       participant.save!(validate: false)
       update!(status: :approved, reviewed_by_name: by_name, reviewed_at: Time.current)
@@ -117,6 +122,8 @@ class DocumentSubmission < ApplicationRecord
 
   # El número como lo guarda la ficha (Participant normaliza igual: sin nada que no sea letra o número).
   def number_for_ficha
+    return unless includes_document?
+
     document_number.to_s.upcase.gsub(/[^0-9A-Z]/, "").presence
   end
 
@@ -139,6 +146,7 @@ class DocumentSubmission < ApplicationRecord
     end
 
     def normalize_document_number
+      self.document_type = self.document_number = nil unless includes_document?
       self.document_number = if partida?
         document_number.to_s.squish.presence
       else
@@ -155,6 +163,10 @@ class DocumentSubmission < ApplicationRecord
 
     def document_photo_present
       errors.add(:document_photo, "es obligatoria") unless document_photo.attached?
+    end
+
+    def portrait_present
+      errors.add(:portrait, "es obligatoria") unless portrait.attached?
     end
 
     def images_ok

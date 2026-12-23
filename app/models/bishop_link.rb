@@ -10,6 +10,15 @@ class BishopLink < ApplicationRecord
   enum :stake, Participant.stakes, prefix: true, validate: true
   enum :ward, Participant.wards, prefix: true, validate: true
 
+  # Qué pide el enlace. Con «ambos», al joven que ya tiene el número en su ficha se le pide solo la foto; con «solo el
+  # documento», ese joven ya está completo. Se puede cambiar después de mandarlo: el formulario lo lee al abrirse.
+  enum :requests, { ambos: 0, solo_foto: 1, solo_documento: 2 }, prefix: :asks, validate: true
+  REQUEST_LABELS = { "ambos" => "Documento y foto del joven", "solo_foto" => "Solo la foto del joven",
+                     "solo_documento" => "Solo el documento" }.freeze
+  REQUEST_HINTS = { "ambos" => "Número, foto del documento y, si la tiene, foto del joven. A quien ya tiene número en su ficha se le pide solo la foto.",
+                    "solo_foto" => "Para los barrios de los que ya tenemos el documento: solo la foto de cada joven para su ficha.",
+                    "solo_documento" => "Número y foto del documento, sin la foto del joven." }.freeze
+
   # Cada barrio o rama es de una sola estaca: el formulario pide solo el barrio.
   before_validation -> { self.stake = Participant::WARDS_BY_STAKE.find { |_, wards| wards.include?(ward) }&.first if ward.present? && Participant.wards.key?(ward.to_s) }
 
@@ -40,6 +49,29 @@ class BishopLink < ApplicationRecord
     Participant.ward_label(ward)
   end
 
+  def requests_label
+    REQUEST_LABELS.fetch(requests.to_s)
+  end
+
+  def asks_document?
+    !asks_solo_foto?
+  end
+
+  def asks_portrait?
+    !asks_solo_documento?
+  end
+
+  # Si a este joven hay que pedirle el documento: el enlace lo pide y su ficha no tiene número. Sin joven (lo escribió
+  # a mano porque no estaba en la lista), lo que diga el enlace.
+  def document_needed_for?(participant)
+    asks_document? && (participant.nil? || participant.identity_document.blank?)
+  end
+
+  # Si a este joven no hay nada que pedirle: el enlace pide solo el documento y su ficha ya lo tiene.
+  def nothing_needed_for?(participant)
+    asks_solo_documento? && participant.identity_document.present?
+  end
+
   def place_label
     "#{ward_label} · #{Participant.stake_short_name(stake)}"
   end
@@ -51,7 +83,8 @@ class BishopLink < ApplicationRecord
 
   # Cómo va cada joven de la lista, por lo que se mandó por este enlace: :revision (hay uno por revisar), :listo (aprobado),
   # :reenviar (lo descartaron y no hay otro) o :falta. Lo que ve el obispo para saber quiénes le faltan.
-  JOVEN_STATUS_LABELS = { listo: "Listo", revision: "En revisión", reenviar: "Volver a enviar", falta: "Falta" }.freeze
+  # :completo es el que no tiene nada que mandar (enlace de solo documento y su ficha ya lo tiene).
+  JOVEN_STATUS_LABELS = { listo: "Listo", revision: "En revisión", reenviar: "Volver a enviar", falta: "Falta", completo: "Ya está" }.freeze
 
   def joven_statuses
     found = submissions.where.not(participant_id: nil).distinct.pluck(:participant_id, :status).group_by(&:first)

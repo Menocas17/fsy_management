@@ -2,7 +2,7 @@
     «Enviar», que lo deja elegido en el formulario. Solo nombres y el estado de lo que mandó este enlace. %>
 <% total = jovenes.size %>
 <% done = total - missing.size %>
-<% tones = { falta: :neutral, revision: :blue, listo: :green, reenviar: :amber } %>
+<% tones = { falta: :neutral, revision: :blue, listo: :green, reenviar: :amber, completo: :green } %>
 <section class="mt-5 rounded-tile border border-line-soft bg-canvas p-4" data-bishop-progress>
   <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
     <p class="text-body font-bold text-ink-900"><span class="tabular-nums" data-sent-count><%= done %></span> de <%= total %> jóvenes enviados</p>
@@ -27,9 +27,14 @@
           <span class="flex-1 min-w-0 truncate text-body font-semibold text-ink-900"><%= joven.full_name %></span>
           <%= render ChipComponent.new(label: BishopLink::JOVEN_STATUS_LABELS.fetch(status), tone: tones.fetch(status)) %>
           <%# «Cambiar»: volver a mandarlo con otra foto u otro número; reemplaza lo anterior. %>
-          <%= link_to bishop_form_path(token, joven: joven.id, anchor: "formulario"),
-                class: "shrink-0 w-16 text-right text-label font-bold text-primary-700 hover:underline", data: { send_joven: joven.id } do %>
-            <%= status.in?(%i[falta reenviar]) ? "Enviar" : "Cambiar" %>
+          <%# Al que ya tiene en su ficha lo que pide el enlace no hay nada que mandarle. %>
+          <% if status == :completo %>
+            <span class="shrink-0 w-16"></span>
+          <% else %>
+            <%= link_to bishop_form_path(token, joven: joven.id, anchor: "formulario"),
+                  class: "shrink-0 w-16 text-right text-label font-bold text-primary-700 hover:underline", data: { send_joven: joven.id } do %>
+              <%= status.in?(%i[falta reenviar]) ? "Enviar" : "Cambiar" %>
+            <% end %>
           <% end %>
         </li>
       <% end %>
