@@ -12,7 +12,7 @@
         <% days.each do |day| %>
           <%= link_to agenda_path(date: day, view: @view), data: { turbo_action: "replace" },
                 class: "px-2 py-2.5 text-center border-l border-line-soft #{"bg-primary-50 dark:bg-primary-700/20" if day == @selected_day}" do %>
-            <span class="block text-meta font-bold tracking-[.06em] uppercase <%= day == @selected_day ? "text-primary-600 dark:text-primary-300" : "text-ink-300" %>"><%= spanish_day_abbr(day) %></span>
+            <span class="block text-meta font-bold tracking-[.06em] uppercase <%= day == @selected_day ? "text-primary-600 dark:text-primary-300" : "text-ink-500" %>"><%= spanish_day_abbr(day) %></span>
             <span class="block text-display font-extrabold tabular-nums <%= day == @selected_day ? "text-primary-600 dark:text-primary-300" : "text-ink-900 dark:text-ink-900" %>"><%= day.day %></span>
           <% end %>
         <% end %>
@@ -45,7 +45,7 @@
                 <span class="block text-label font-bold leading-tight truncate"><span hidden data-agenda-now-badge class="mr-1 text-cat-amber-ink uppercase">Ahora ·</span><%= activity.title %></span>
                 <%# Una actividad corta no tiene alto para la segunda línea: mejor el título limpio que texto cortado. %>
                 <% if block_height >= 46 %>
-                  <span class="block text-meta font-semibold leading-tight opacity-80 tabular-nums truncate"><%= SpanishDates.clock(activity.starts_at) %><%= " · #{activity.location}" if activity.location.present? %></span>
+                  <span class="block text-meta font-semibold leading-tight tabular-nums truncate"><%= SpanishDates.clock(activity.starts_at) %><%= " · #{activity.location}" if activity.location.present? %></span>
                 <% end %>
               <% end %>
             <% end %>

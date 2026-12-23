@@ -71,7 +71,7 @@
 
   --color-ink-900: oklch(24% 0.02 260);
   --color-ink-700: oklch(40% 0.018 260);
-  --color-ink-500: oklch(56% 0.015 260);
+  --color-ink-500: oklch(50% 0.015 260);
   --color-ink-300: oklch(78% 0.01 260);
 
   --color-surface: oklch(99% 0.003 260);
@@ -93,7 +93,7 @@
   --color-danger: oklch(52% 0.17 25);
 
   /* Texto sobre los tintes de categoría (chips, avisos, estados): el tono base no llega a 4.5:1 en letra
-     chica. En oscuro vuelven al tono base, que sí contrasta sobre fondo oscuro. */
+     chica. En oscuro, un tono más claro que el base: el base no llegaba a 4.5:1 sobre su tinte oscuro. */
   --color-cat-blue-ink: oklch(47% 0.12 230);
   --color-cat-indigo-ink: oklch(45% 0.16 275);
   --color-cat-green-ink: oklch(46% 0.13 148);
@@ -164,15 +164,15 @@
   --color-sunken: oklch(24% 0.042 262);
   --color-ink-900: oklch(96.8% 0.007 247.896);
   --color-ink-700: oklch(86.9% 0.022 252.894);
-  --color-ink-500: oklch(70.4% 0.04 256.788);
+  --color-ink-500: oklch(74% 0.04 256.788);
   --color-ink-300: oklch(55.4% 0.046 257.417);
 
-  --color-cat-blue-ink: var(--color-cat-blue);
-  --color-cat-indigo-ink: var(--color-cat-indigo);
-  --color-cat-green-ink: var(--color-cat-green);
-  --color-cat-amber-ink: var(--color-cat-amber);
-  --color-cat-rose-ink: var(--color-cat-rose);
-  --color-cat-teal-ink: var(--color-cat-teal);
+  --color-cat-blue-ink: oklch(70% 0.13 230);
+  --color-cat-indigo-ink: oklch(71% 0.15 275);
+  --color-cat-green-ink: oklch(70% 0.15 148);
+  --color-cat-amber-ink: oklch(76% 0.14 70);
+  --color-cat-rose-ink: oklch(72% 0.16 15);
+  --color-cat-teal-ink: oklch(70% 0.1 195);
   --color-sun-ink: var(--color-sun);
 }
 
@@ -234,14 +234,14 @@ html:not(.dark) .theme-rosa {
   --color-line-soft: oklch(92.5% 0.03 350);
   --color-ink-900: oklch(26% 0.04 355);
 }
-/* En oscuro la letra de las categorías vuelve al tono base, como en el tema de siempre. */
+/* En oscuro la letra de las categorías sube a un tono claro del suyo, como en el tema de siempre. */
 .dark .theme-rosa {
-  --color-cat-blue-ink: var(--color-cat-blue);
-  --color-cat-indigo-ink: var(--color-cat-indigo);
-  --color-cat-green-ink: var(--color-cat-green);
-  --color-cat-amber-ink: var(--color-cat-amber);
-  --color-cat-rose-ink: var(--color-cat-rose);
-  --color-cat-teal-ink: var(--color-cat-teal);
+  --color-cat-blue-ink: oklch(from var(--color-cat-blue) 0.74 c h);
+  --color-cat-indigo-ink: oklch(from var(--color-cat-indigo) 0.74 c h);
+  --color-cat-green-ink: oklch(from var(--color-cat-green) 0.74 c h);
+  --color-cat-amber-ink: oklch(from var(--color-cat-amber) 0.76 c h);
+  --color-cat-rose-ink: oklch(from var(--color-cat-rose) 0.74 c h);
+  --color-cat-teal-ink: oklch(from var(--color-cat-teal) 0.74 c h);
   --color-sun-ink: var(--color-sun);
 }
 /* Dentro del banner la letra sigue blanca; el amarillo «sol» choca con el rosa, así que pasa a crema, y su

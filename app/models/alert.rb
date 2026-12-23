@@ -14,9 +14,9 @@ class Alert < ApplicationRecord
 
   PRIORITY_LABELS = { "informativa" => "Informativa", "importante" => "Importante", "critica" => "Crítica" }.freeze
   PRIORITY_STYLES = {
-    "informativa" => "bg-cat-blue/15 text-cat-blue",
-    "importante" => "bg-cat-amber/20 text-amber-700 dark:text-cat-amber",
-    "critica" => "bg-cat-rose/15 text-cat-rose"
+    "informativa" => "bg-cat-blue/15 text-cat-blue-ink",
+    "importante" => "bg-cat-amber/20 text-cat-amber-ink",
+    "critica" => "bg-cat-rose/15 text-cat-rose-ink"
   }.freeze
 
   IMAGE_TYPES = %w[image/jpeg image/png image/webp image/heic image/heif image/gif].freeze
