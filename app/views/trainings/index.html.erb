@@ -6,8 +6,6 @@
           { text: "Agenda del evento", icon: "calendar-days", href: agenda_path },
           { text: "Capacitaciones", icon: "graduation-cap", href: agenda_trainings_path, active: true }
         ]) %>
-    <%# Como en Inventario: escanear es secundario y crear, el botón navy, al final. El PDF de asistencia vive en
-        Reportes. En el teléfono los dos caben en una fila con su nombre corto (a 320 px el largo no entra). %>
     <% scan_training = @trainings.find { |training| training.scan_window.open? } if can_check_in? %>
     <% if scan_training || can_manage_agenda? %>
       <div class="grid grid-flow-col auto-cols-fr sm:flex sm:items-center gap-2" data-training-actions>
@@ -45,7 +43,6 @@
 
   <%= render "trainings/role_breakdown", by_role: @by_role, title: "Última capacitación realizada" %>
 
-  <%# La tabla completa: una columna por fecha, que es la vista que sirve para perseguir a quien falta. %>
   <section class="<%= card_classes("overflow-hidden") %>">
     <div class="flex items-center gap-3 px-5 py-4 border-b border-line-soft">
       <%= render IconTileComponent.new(icon: "user-check", tone: :green) %>
@@ -54,8 +51,6 @@
         <p class="text-label font-semibold text-ink-500"><%= pluralize(@staff.size, "persona") %> · una columna por capacitación</p>
       </div>
     </div>
-    <%# relative: los «Asistió»/«Faltó» para lectores de pantalla (sr-only) son absolute; sin un ancestro posicionado
-        aquí se ubicaban fuera de <main>, agrandaban la página del teléfono y al abrir «Más» todo se corría. %>
     <div class="relative overflow-x-auto">
       <table class="w-full">
         <thead>
@@ -75,7 +70,6 @@
             <% held = @trainings.reject { |training| training.held_on > Date.current } %>
             <% attended = held.count { |training| @attended[training.id]&.include?(person.id) } %>
             <tr class="group border-b border-line dark:border-line-soft last:border-b-0 hover:bg-canvas dark:hover:bg-muted/40" data-staff-row="<%= person.id %>">
-              <%# El nombre queda fijo al desplazar la tabla de lado en el teléfono: si no, se pierde de quién es cada fila. %>
               <td class="px-4 py-3 sticky left-0 z-[1] bg-surface group-hover:bg-canvas dark:group-hover:bg-muted">
                 <%= link_to person.full_name, participant_path(person, from: "staff", volver: return_here),
                       class: "text-body font-bold text-ink-900 hover:underline" %>

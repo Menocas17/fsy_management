@@ -1,7 +1,3 @@
-# La «Compañía» de la ficha de un consejero y su lugar en el personal de la compañía (memberships) se
-# guardaban por separado y podían no coincidir. Desde ahora van juntas (Participant#sync_counselor_membership);
-# esto empareja lo que ya hay: manda la asignación de personal, y a quien solo tenía la compañía en la ficha
-# se le asigna si el lugar de su género está libre.
 class SyncCounselorCompanies < ActiveRecord::Migration[8.1]
   def up
     execute <<~SQL

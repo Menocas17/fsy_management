@@ -1,6 +1,3 @@
-# La asistencia nocturna (ver NightAttendance). El panel (index) es de dirección, coordinadores, auxiliares y el
-# director de logística; la lista de cada compañía (show/update) la pasa su consejero del mismo género, o el
-# auxiliar de ese género de la rama, y solo la de esta noche.
 class NightAttendancesController < ApplicationController
   before_action :require_night_attendance_viewer!, only: :index
   before_action :require_jovenes_revealed!
@@ -25,19 +22,16 @@ class NightAttendancesController < ApplicationController
     @jovenes = NightAttendance.expected(@company, @gender).to_a
     @editable = editable?
     set_in_infirmary
-    # La lista que pasa esta persona queda en el teléfono para abrirla sin señal (en cuartos y pasillos).
     allow_offline_copy if @editable && params[:noche].blank?
   end
 
   def update
-    # La lista de práctica del tutorial nunca se guarda (y sus jóvenes no existen fuera de él).
     return redirect_to company_night_attendance_path(@company, genero: @gender), notice: "Práctica del tutorial: la lista no se guardó." if practice_mode?
 
     return redirect_to company_night_attendance_path(@company, genero: @gender), alert: "Esta lista no te toca pasarla" unless editable?
 
     @attendance = NightAttendance.includes(marks: :participant).find_or_initialize_by(company: @company, night_on: @night, gender: @gender)
     first_time = @attendance.new_record?
-    # Un reporte ya enviado solo se modifica con su motivo, que reciben coordinación y dirección.
     reason = params[:modification_reason].to_s.squish
     unless first_time || reason.present?
       return redirect_to company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence),
@@ -67,8 +61,6 @@ class NightAttendancesController < ApplicationController
   end
 
   private
-    # Dos personas guardando por primera vez la misma lista a la vez: la segunda choca con la base. Se le pide
-    # revisar la que quedó en vez de un error 500.
     def record_attendance
       @attendance.record(marks_params, taken_by: Current.user.participant)
     rescue ActiveRecord::RecordNotUnique
@@ -77,8 +69,6 @@ class NightAttendancesController < ApplicationController
       nil
     end
 
-    # En el tutorial: la lista de esta noche solo con los jóvenes de práctica de este género, para marcarlos y
-    # confirmar sin tocar la de verdad.
     def show_practice
       @practice = true
       @attendance = nil
@@ -99,7 +89,6 @@ class NightAttendancesController < ApplicationController
       redirect_to dashboard_path, alert: "No tienes acceso al conteo de esta compañía" unless can_open_night_attendance?(@company)
     end
 
-    # La lista que se abre: la pedida, o la que le toca pasar a quien entra.
     def set_gender
       @own_gender = night_attendance_gender_for(@company)
       @gender = NightAttendance.genders.key?(params[:genero]) ? params[:genero] : (@own_gender || "H")
@@ -115,8 +104,6 @@ class NightAttendancesController < ApplicationController
       NightAttendance.current_night
     end
 
-    # Quién de la lista sigue en enfermería (o va en camino): su fila llega marcada «ausente · Enfermería»
-    # mientras nadie la haya marcado de otra forma. El consejero la confirma con el resto.
     def set_in_infirmary
       @in_infirmary = InfirmaryVisit.ongoing.where(participant_id: @jovenes.map(&:id)).pluck(:participant_id).to_set
     end

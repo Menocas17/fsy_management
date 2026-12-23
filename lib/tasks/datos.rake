@@ -47,7 +47,6 @@ namespace :datos do
     CareNote::FIELDS.each do |field, label|
       puts "#{label}: se borra en #{cleanup.cleared[field].values.sum} fichas"
       cleanup.cleared_in(field).each { |text, count| puts format("  %4d  %s", count, text) }
-      # Si alguna de estas también dice «todo bien», se agrega a CareNote::PATTERNS.
       short = cleanup.short_kept(field)
       puts "  Se quedan (las cortas, por si se escapó alguna):" if short.any?
       short.each { |text, count| puts format("  %4d  · %s", count, text) }
@@ -122,7 +121,6 @@ namespace :datos do
     puts "", "Guardado en db/seed_data/evento.json. Revisa el diff antes de hacer commit."
   end
 
-  # Lo que tienen en común las tareas que borran: a qué base, qué se va, qué se queda y escribir la palabra.
   def confirm_wipe!(task, word, *loads)
     if Rails.env.production? && ENV["CONFIRMAR"] != "1"
       abort "Esto borra los datos de PRODUCCIÓN. Si es lo que quieres: CONFIRMAR=1 bin/rails datos:#{task}"

@@ -1,4 +1,3 @@
-# La agenda completa del evento, un bloque por día.
 class AgendaReport < ApplicationReport
   filename_stem "agenda"
 

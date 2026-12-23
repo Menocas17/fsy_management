@@ -1,5 +1,4 @@
-<%# El fondo del plano (HotelMap): jardines, andenes, edificios y piscinas por capa. No cambia sin desplegar, así
-    que se guarda en caché con la versión del plano. Los colores salen de .hotel-map en application.css. %>
+<%# locals: (map:) -%>
 <defs>
   <pattern id="hotel-map-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
     <rect class="hotel-map-hatch-bg" width="6" height="6" />
@@ -8,8 +7,6 @@
 </defs>
 <rect class="hotel-map-ground" x="<%= map.view_box[0] - 400 %>" y="<%= map.view_box[1] - 400 %>"
       width="<%= map.view_box[2] + 800 %>" height="<%= map.view_box[3] + 800 %>" />
-<%# Encima de jardines y canchas van los andenes (trazos de ancho fijo) y las líneas finas; los edificios, encima
-    de todo. La calle, al final. %>
 <g aria-hidden="true">
   <% layers = map.layers.to_a %>
   <% lines = map.lines.index_by { |line| line["kind"] } %>

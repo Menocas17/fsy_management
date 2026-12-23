@@ -1,13 +1,6 @@
-# Subida directa de las fotos de perfil: el teléfono sube la foto a R2 sin pasar por Rails, y el formulario
-# solo manda la referencia firmada (avatar_preview_controller.js). Ocupa la misma ruta que la de Active
-# Storage (config/routes.rb), que de fábrica deja crear archivos en el bucket a cualquiera: aquí hace falta
-# haber iniciado sesión, y solo se aceptan imágenes de un tamaño razonable. El acceso total sube también los PDF
-# de los manuales (manual_upload_controller.js), hasta Manual::MAX_BYTES, y los videos (video_upload_controller.js),
-# hasta Video::MAX_BYTES.
 class DirectUploadsController < ActiveStorage::DirectUploadsController
   include Authentication
 
-  # Una foto del teléfono pesa unos pocos MB; el navegador además la achica antes de subirla.
   MAX_BYTES = 15.megabytes
 
   before_action :require_image

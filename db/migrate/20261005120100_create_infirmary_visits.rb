@@ -1,6 +1,3 @@
-# Enfermería: cada visita de un joven (avisada por su consejero, confirmada por enfermería, dada de alta) y
-# las notas de su ficha clínica, que solo se agregan. Quien avisó, ingresó o escribió queda también por nombre:
-# si se borra su ficha, la visita no se pierde.
 class CreateInfirmaryVisits < ActiveRecord::Migration[8.1]
   def change
     create_table :infirmary_visits, id: :uuid do |t|
@@ -21,7 +18,6 @@ class CreateInfirmaryVisits < ActiveRecord::Migration[8.1]
       t.text :discharge_notes
       t.timestamps
     end
-    # Una sola visita abierta (en camino o adentro) por joven.
     add_index :infirmary_visits, :participant_id, unique: true, where: "discharged_at IS NULL", name: "index_infirmary_visits_one_open_per_participant"
     add_index :infirmary_visits, :discharged_at
 

@@ -1,6 +1,4 @@
 module RoomsHelper
-  # Lo que muestra cada cuarto en la cuadrícula de pasillos: cuántos duermen ahí, de qué género (el color), para
-  # quién es (el ícono), qué compañías y, en el tablero, lo que hay que revisar a mano.
   RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :spill, :issue, keyword_init: true)
 
   KIND_LABELS = {
@@ -10,8 +8,6 @@ module RoomsHelper
   }.freeze
   KIND_ICONS = { consejeros: "shield-user", coordinacion: "users-round", direccion: "heart-handshake",
                  logistica: "heart-handshake", comite_logistica: "boxes", staff: "user-check", mixto: "triangle-alert" }.freeze
-  # Mujeres en índigo y hombres en azul; un cuarto de los dos (un matrimonio), en teal. No en rosa: en este tablero
-  # el rosa es lo que hay que revisar, y un pasillo de mujeres entero se leía como un error.
   TILE_TONES = {
     "M" => "bg-cat-indigo/15 text-cat-indigo-ink border-cat-indigo/30",
     "H" => "bg-cat-blue/15 text-cat-blue-ink border-cat-blue/30",
@@ -21,7 +17,6 @@ module RoomsHelper
   }.freeze
   GENDER_TONES = { "M" => :indigo, "H" => :blue }.freeze
 
-  # De lo guardado en las fichas: quién duerme hoy en cada cuarto.
   def room_tiles_from_occupants(rooms, occupants_by_room)
     rooms.to_h do |room|
       people = occupants_by_room.fetch(room.number, [])
@@ -30,7 +25,6 @@ module RoomsHelper
     end
   end
 
-  # De la propuesta del ordenamiento (RoomPlanner::Plan), sin guardar.
   def room_tiles_from_plan(plan, rooms)
     rooms.to_h do |room|
       slot = plan.slot_for(room)
@@ -59,7 +53,6 @@ module RoomsHelper
     KIND_ICONS[tile.kind]
   end
 
-  # Lo que dice el cuarto al pasarle el ratón y a los lectores de pantalla.
   def room_tile_title(tile)
     parts = [ "Cuarto #{tile.room.number}", "#{tile.count} de #{tile.room.capacity} camas" ]
     parts << (tile.gender ? Hallway::GENDER_LABELS[tile.gender] : "Hombres y mujeres") if tile.count.positive?
@@ -71,7 +64,6 @@ module RoomsHelper
     parts.join(" · ")
   end
 
-  # De quién es el pasillo según quién duerme en él: Mujeres, Hombres o, si hay de los dos, Mixto.
   def hallway_gender(hallway, tiles)
     genders = hallway.rooms.filter_map { |room| tiles[room.id] }
                      .select { |tile| tile.count.positive? && %i[jovenes consejeros].include?(tile.kind) }
@@ -98,10 +90,9 @@ module RoomsHelper
     "unused" => "No se usa", "mixed" => "Mixto", "pending" => "Por confirmar"
   }.freeze
 
-  # Las referencias que se leen desde lejos; las demás aparecen al acercar.
   MAP_KEY_PLACES = %w[01 02 04 10 S4 S5].freeze
 
-  # Ancho de la píldora de una referencia (su nombre en 12 px de Onest), para dibujarla en el SVG.
+  # Ancho de la píldora de una referencia: su nombre medido en 12 px de Onest.
   def map_place_chip_width(name)
     (30 + name.length * 6.7).round
   end
@@ -139,7 +130,6 @@ module RoomsHelper
       :staff
     end
 
-    # Lo que las reglas no permiten y quedó así (casi siempre por un cambio a mano en una ficha).
     def room_issue(room, people)
       jovenes = people.select(&:joven?)
       return "Jóvenes con adultos" if jovenes.any? && jovenes.size < people.size

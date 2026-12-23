@@ -1,6 +1,3 @@
-# La búsqueda de toda la app (SearchesController, el botón central del modo simple): personas, compañías,
-# artículos del inventario y estacas o barrios, sin importar tildes ni mayúsculas. Cada grupo trae unos pocos
-# resultados y cuántos hay en total; los módulos del menú los agrega la vista (dependen de las rutas).
 class GlobalSearch
   KINDS = {
     "personas" => "Personas", "companias" => "Compañías", "inventario" => "Inventario",
@@ -24,8 +21,6 @@ class GlobalSearch
     @query.length >= MIN_LENGTH
   end
 
-  # Con los jóvenes cerrados (User#jovenes_hidden?), el staff sin acceso total no encuentra jóvenes, ni estacas o
-  # barrios (llevan a la lista de jóvenes); con las compañías cerradas (User#company_hidden?), tampoco compañías.
   def people
     @people ||= begin
       scope = Participant.search_full_name(@query).includes(:company, Participant::AVATAR_PRELOAD).order(:first_name, :last_name)
@@ -33,7 +28,6 @@ class GlobalSearch
     end
   end
 
-  # Las compañías (por número, nombre, nombre elegido o consejero) y las compañías auxiliares por su nombre.
   def companies
     return @companies ||= Group.new([], 0) if @user.company_hidden?
 
@@ -44,12 +38,10 @@ class GlobalSearch
     end
   end
 
-  # Solo para quien entra al inventario: a los demás un artículo no les abriría nada.
   def inventory_items
     @inventory_items ||= @user.inventory_member? ? group(InventoryItem.search(@query).includes(:inventory).by_name) : Group.new([], 0)
   end
 
-  # Estacas y barrios por su nombre: [:stake | :ward, clave, nombre].
   def places
     return @places ||= Group.new([], 0) if @user.jovenes_hidden?
 

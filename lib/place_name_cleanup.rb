@@ -1,7 +1,3 @@
-# Pasa por PlaceName las fichas que ya están: la estaca y el barrio escritos a mano (other_stake / other_ward) y el
-# obispo, que además queda con un solo nombre por persona (BishopDirectory): «Guillermo Torres» y «Guillermo José
-# Torres Molina» pasan a ser el más completo, y a quien no tenía el correo del obispo se le pone el de su grupo.
-# Lo corre `bin/rails datos:normalizar_lugares`, que primero solo muestra qué cambiaría.
 class PlaceNameCleanup
   attr_reader :changes
 
@@ -11,14 +7,12 @@ class PlaceNameCleanup
     scan
   end
 
-  # Lo que cambia en un campo, agrupado: { "antes" => ["después", fichas] }, el más repetido primero.
   def summary(field)
     tally = Hash.new(0)
     changes.each_value { |change| tally[[ change[field][0], change[field][1] ]] += 1 if change[field] }
     tally.sort_by { |(before, _), count| [ -count, before.to_s ] }.map { |(before, after), count| [ before, after, count ] }
   end
 
-  # Los obispos que se juntaron: [[nombre que queda, [formas que tenía]], …], solo los que tenían más de una.
   def merged_bishops
     @merged_bishops ||= BishopDirectory.new(@people).groups.filter_map do |group|
       variants = group.people.map { _1.bishop_name.to_s.squish }.uniq

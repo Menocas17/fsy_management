@@ -1,5 +1,3 @@
-# One entry of the event agenda. Who it is for in detail (companies, ages) lives in the notes;
-# audience/target_roles only decide who gets the automatic alert when the activity changes.
 class Activity < ApplicationRecord
   CATEGORY_LABELS = {
     "devocional" => "Devocional", "comida" => "Comida", "clase" => "Clase o taller",
@@ -15,7 +13,6 @@ class Activity < ApplicationRecord
     "traslado" => { block: "bg-ink-500/15 border-ink-500 text-ink-700", dot: "bg-ink-500", pill: "bg-ink-500/15 text-ink-700" }
   }.freeze
 
-  # Which role reads which note.
   ROLE_NOTES = {
     logistics_notes: { label: "Logística", roles: %w[logistica director_logistica], icon: "truck" },
     counselors_notes: { label: "Consejeros y coordinadores auxiliares", roles: %w[consejero auxiliar consejero_asistente], icon: "user-check" },
@@ -26,16 +23,13 @@ class Activity < ApplicationRecord
   has_many :responsibles, through: :activity_responsibles, source: :participant
   has_many :alerts, dependent: :nullify
 
-  # El 4 era «Servicio», retirado: en FSY no hay servicio comunitario.
   enum :category, { devocional: 0, comida: 1, clase: 2, actividad: 3, especial: 5, traslado: 6 }, prefix: true
   enum :audience, { todos: 0, por_roles: 1 }, prefix: true
 
-  # The form splits the schedule into a date and two times.
   attr_accessor :date, :start_time, :end_time
 
   before_validation :compose_schedule
   before_validation :keep_staff_days_for_staff
-  # Con otra hora de fin, el recordatorio de «está por terminar» vuelve a tocar (ActivityReminder).
   before_save -> { self.reminder_sent_at = nil }, if: :will_save_change_to_ends_at?
 
   validates :title, presence: true, length: { maximum: 120 }
@@ -46,12 +40,10 @@ class Activity < ApplicationRecord
 
   STAFF_ROLES = (Participant.rols.keys - %w[joven]).freeze
 
-  # Every day of the agenda: from the staff's Sunday (día 0) to Saturday, the day they leave.
   def self.event_days
     Rails.configuration.x.staff_start_on..Rails.configuration.x.agenda_end_on
   end
 
-  # A joven's agenda starts when they arrive, on Monday: the days before it are the staff's alone.
   def self.days_for(participant)
     first = participant&.joven? ? Rails.configuration.x.event_start_on : event_days.first
     first..event_days.last
@@ -79,7 +71,6 @@ class Activity < ApplicationRecord
     "#{SpanishDates.clock(starts_at)} – #{SpanishDates.clock(ends_at)}"
   end
 
-  # The audit log labels its target by #name.
   def name
     title
   end
@@ -102,7 +93,6 @@ class Activity < ApplicationRecord
     responsibles.map(&:full_name).to_sentence(two_words_connector: " y ", last_word_connector: " y ")
   end
 
-  # Managers read every note; everyone else reads the one written for their role.
   def notes_for(participant)
     ROLE_NOTES.filter_map do |field, meta|
       text = public_send(field)
@@ -129,7 +119,6 @@ class Activity < ApplicationRecord
       self.ends_at = Time.zone.parse("#{date} #{end_time}")
     end
 
-    # What happens before the jóvenes arrive is for the staff, so its alert never reaches a joven.
     def keep_staff_days_for_staff
       return if starts_at.blank? || !self.class.staff_day?(starts_at.to_date)
 
@@ -144,7 +133,6 @@ class Activity < ApplicationRecord
       errors.add(:ends_at, "debe ser posterior a la hora de inicio") if ends_at <= starts_at
     end
 
-    # The agenda only covers the days of the event, so nothing can be scheduled outside them.
     def within_the_event_days
       return if starts_at.blank?
       return if self.class.event_days.cover?(starts_at.to_date)

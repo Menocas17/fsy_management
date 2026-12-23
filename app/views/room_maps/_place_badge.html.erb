@@ -1,5 +1,4 @@
-<%# La figura de una referencia fuera del mapa (la lista y el panel), del mismo tipo que en el plano. %>
-<% lg = local_assigns[:lg] %>
+<%# locals: (kind:, lg: false) -%>
 <span class="hotel-map-place-badge<%= " hotel-map-place-badge-lg" if lg %>" data-kind="<%= kind %>" aria-hidden="true"
       <%= "data-hotel-map-target=placeBadge" if lg %>>
   <svg viewBox="-8 -8 16 16" class="size-3.5">

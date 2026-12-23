@@ -6,7 +6,6 @@ class VideoUploadTest < ApplicationSystemTestCase
     visit new_video_path
     assert_button "Guardar", disabled: true
 
-    # Sin ffmpeg en el CI: el propio Chrome graba dos segundos de un canvas animado y se eligen como archivo.
     page.evaluate_async_script(<<~JS)
       const done = arguments[arguments.length - 1];
       const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });

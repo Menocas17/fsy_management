@@ -1,6 +1,3 @@
-# El reparto de jóvenes en compañías (CompanyPlanner): show arma una propuesta sin guardar nada (?modo=todos para
-# rehacerlo entero en ?companias= compañías, ?orden=desc para que la compañía 1 reciba a los mayores, ?semilla= para
-# «Reordenar») y create la aplica a las fichas.
 class CompanyPlansController < ApplicationController
   before_action :require_full_company_access!
   before_action :set_options
@@ -12,8 +9,6 @@ class CompanyPlansController < ApplicationController
   end
 
   def create
-    # Si entre la vista previa y el clic cambió un joven, una compañía o un consejero, la misma semilla ya no da la
-    # misma propuesta: se vuelve a mostrar en vez de aplicar algo que nadie vio.
     if params[:huella] != CompanyPlanner.fingerprint
       return redirect_to company_plan_path(plan_options), alert: "Algo cambió mientras veías la propuesta. Esta es la nueva: revísala antes de aplicarla."
     end

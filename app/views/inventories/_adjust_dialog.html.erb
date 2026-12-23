@@ -1,4 +1,4 @@
-<%# Un solo cuadro por pantalla: los botones de la tabla, de la ficha y del escáner lo abren con sus datos. %>
+<%# locals: () -%>
 <dialog data-inventory-adjust-target="modal" data-action="click->inventory-adjust#clickOutside" aria-modal="true"
         class="p-0 m-auto w-full max-w-sm rounded-card shadow-lg backdrop:bg-black/60 backdrop:backdrop-blur-sm bg-transparent">
   <%= form_with url: "#", method: :post, data: { inventory_adjust_target: "form" },
@@ -38,7 +38,6 @@
 
     <div>
       <%= label_tag :reason, "Motivo", class: field_label_classes %>
-      <%# Las opciones las arma el controlador según se esté sumando o restando. %>
       <select name="reason" id="reason" class="<%= field_select_classes %>"
               data-inventory-adjust-target="reason"
               data-reasons="<%= { in: InventoryMovement.reasons_for(:in), out: InventoryMovement.reasons_for(:out) }.to_json %>">

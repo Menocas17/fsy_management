@@ -1,6 +1,4 @@
 module DashboardHelper
-  # El FSY empieza el domingo 10 para el staff (el Día 0 del manual, cuando llega) y el lunes para los jóvenes: la
-  # cuenta regresiva, «Comienza el…» y «Comienza el evento» cuentan hasta el día de quien mira.
   def countdown_start_on(participant = Current.user&.participant)
     config = Rails.configuration.x
     participant&.joven? ? config.event_start_on : config.staff_start_on
@@ -11,7 +9,6 @@ module DashboardHelper
     Time.zone.local(start_on.year, start_on.month, start_on.day, Rails.configuration.x.event_start_hour)
   end
 
-  # Days, hours and minutes left before the event opens; all zeros once it has started.
   def event_countdown(now = Time.current)
     remaining = [ (event_start_at - now).to_i, 0 ].max
 
@@ -24,16 +21,12 @@ module DashboardHelper
     }
   end
 
-  # Shortcut for whoever can't register participants: the company they belong to. A joven goes to their own
-  # company, a consejero to the company of jóvenes they staff, an auxiliar to the auxiliar company that groups
-  # their counselors. Logística has no company, so they get no shortcut.
   def my_company_link
     participant = Current.user&.participant
     return nil if participant.nil?
 
     case participant.rol.to_s
     when "auxiliar", "consejero_asistente"
-      # Con las compañías cerradas (CompanyReveal) no tiene compañía que abrir.
       return nil if Current.user.company_hidden?
 
       auxiliar_company = participant.auxiliar_scope[:auxiliar_company]
@@ -48,26 +41,21 @@ module DashboardHelper
     end
   end
 
-  # La semana del FSY: del domingo del staff (el lunes para el joven, que llega ese día) al sábado de la salida.
-  # Mientras dura, el inicio cambia la cuenta regresiva por «Ahora» (dashboards/_now).
   def event_week?(participant = Current.user&.participant)
     config = Rails.configuration.x
     first_day = participant&.joven? ? config.event_start_on : config.staff_start_on
     Date.current.between?(first_day, config.agenda_end_on)
   end
 
-  # «Día 2 · martes 12 de enero»: los días del manual, con el domingo del staff como día 0.
   def event_day_label(date = Date.current)
     "Día #{(date - Rails.configuration.x.staff_start_on).to_i} · #{SpanishDates.long(date, capitalize: false)}"
   end
 
-  # Cuánto falta (o falta para que empiece): «25 min», «1 h 10 min».
   def minutes_label(to, from = Time.current)
     minutes = [ ((to - from) / 60.0).ceil, 1 ].max
     minutes < 60 ? "#{minutes} min" : [ "#{minutes / 60} h", ("#{minutes % 60} min" if (minutes % 60).positive?) ].compact.join(" ")
   end
 
-  # Cuánto lleva la actividad en curso, de 0 a 100, para su barra.
   def activity_progress(activity, now = Time.current)
     total = activity.ends_at - activity.starts_at
     return 100 unless total.positive?
@@ -75,7 +63,6 @@ module DashboardHelper
     (((now - activity.starts_at) / total) * 100).clamp(0, 100).round
   end
 
-  # Las que siguen en «Ahora»: hora, título, lugar y cuándo empieza («en 20 min», «mañana»).
   def after_now_items(activities, now = Time.current)
     activities.map do |activity|
       day = activity.starts_at.to_date
@@ -92,8 +79,6 @@ module DashboardHelper
     end
   end
 
-  # Lo que sigue, para «Próximas fechas» y para el banner del teléfono. Durante la semana del FSY manda la
-  # agenda: las próximas actividades. Antes, las capacitaciones que faltan y el arranque del evento.
   def next_up_items(next_activities)
     items = if event_in_progress?
       next_activities.map do |activity|
@@ -103,7 +88,6 @@ module DashboardHelper
           url: agenda_path(date: activity.starts_at.to_date, activity_id: activity.id) }
       end
     else
-      # Las capacitaciones son del staff: al joven solo le queda el inicio del evento.
       trainings = (Current.user&.participant&.joven? ? [] : next_trainings).map do |training|
         { key: "training-#{training.held_on}", eyebrow: "Capacitación", title: SpanishDates.long(training.held_on),
           meta: [ training.name, training.location.presence ].compact.join(" · "), days: days_until(training.held_on),
@@ -126,7 +110,6 @@ module DashboardHelper
     Date.current.between?(Rails.configuration.x.event_start_on, Rails.configuration.x.event_end_on)
   end
 
-  # Días que faltan, contados por fecha: hoy es 0 y ayer ya no se muestra.
   def days_until(date)
     (date - Date.current).to_i
   end
@@ -140,9 +123,6 @@ module DashboardHelper
     end
   end
 
-  # Lo que falta para el inicio con el mismo número que la cuenta regresiva (días completos hasta las 7 de la
-  # mañana): contado por fecha, el banner decía «20 días» y «Lo que sigue» «21» en la misma tarjeta. El último día,
-  # «Mañana» o «Es hoy» según la fecha.
   def event_countdown_label(now = Time.current)
     countdown = event_countdown(now)
     return if countdown[:started]
@@ -156,7 +136,6 @@ module DashboardHelper
     "#{SpanishDates.long(start_on, capitalize: false)} de #{start_on.year}"
   end
 
-  # A dónde lleva cada cifra del inicio simple (DashboardFacade#simple_kpis), solo si la persona puede abrirla.
   def simple_kpi_url(link)
     user = Current.user
     case link
@@ -165,7 +144,6 @@ module DashboardHelper
     when :staff then staff_participants_path
     when :infirmary then infirmary_visits_path if user.infirmary_viewer? && (user.infirmary_operator? || !user.jovenes_hidden?)
     when :night_attendance then night_attendance_nav_item&.dig(:url)
-    # La lista que esta persona pasa esta noche (si es una sola); con varias, el Conteo.
     when :my_night_list
       lists = own_night_attendance_lists
       if lists.one?

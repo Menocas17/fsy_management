@@ -1,15 +1,3 @@
-# La carga de compañías con sus jóvenes: el archivo de la Iglesia con una columna más, la compañía de cada
-# uno («Compañía», «Compañía real», «Número de compañía»). Por cada fila:
-#
-#   1. La compañía se crea si no existe («Compañía 7»).
-#   2. Se busca al joven entre los que ya están (JovenMatcher: cédula, o nombre y fecha de nacimiento aunque
-#      vengan escritos distinto o al revés).
-#   3. Si ya estaba, se le pone esa compañía (solo la compañía: el resto de su ficha no se toca).
-#      Si no estaba, entra con las reglas de la carga de jóvenes (ImportRowEvaluator), ya en su compañía.
-#
-# Queda guardada como cualquier carga (ParticipantImport), así que lo dudoso no entra y espera en su informe:
-# alguien que se parece a varias fichas, una ficha de staff con el mismo nombre, un joven que viene dos veces
-# en el archivo con compañías distintas, o un joven nuevo con algún problema o aviso de la carga de jóvenes.
 class CompanyRosterImporter
   Summary = Struct.new(:created, :moved, :unchanged, :pending, :companies, :unlisted, keyword_init: true) do
     def to_s
@@ -25,7 +13,6 @@ class CompanyRosterImporter
 
   attr_reader :import, :fatal, :summary
 
-  # ¿El archivo trae personas (nombre y apellido) además de la compañía? Si no, es la carga de solo compañías.
   def self.roster?(file)
     columns = ParticipantImporter.new(file).columns
     columns.include?(:first_name) && columns.include?(:last_name)
@@ -105,9 +92,6 @@ class CompanyRosterImporter
                            issues: [ issue("#{note} (lo encontró por #{reason})", blocking: false) ])
     end
 
-    # Mismo correo o mismo teléfono que otra ficha no la detiene: son hermanos con el contacto de sus papás
-    # (en el archivo real, casi cien). Que sea o no la misma persona ya lo decidió JovenMatcher por nombre y
-    # fecha. Mismo nombre con otra fecha, en cambio, sí espera.
     def create_new(number, values)
       evaluation = ImportRowEvaluator.new(values).evaluate
       issues = evaluation.issues.reject { |issue| issue["kind"] == ImportRowEvaluator::SHARED_CONTACT }
@@ -125,9 +109,6 @@ class CompanyRosterImporter
       @import.rows.create!(row_number: number, values: values, status: :pending, issues: issues)
     end
 
-    # La misma persona dos veces en el archivo (mismas palabras del nombre y misma fecha): si las dos dicen la
-    # misma compañía, la segunda sobra; si dicen compañías distintas, ninguna entra hasta que alguien decida.
-    # { número de fila => texto del problema }.
     def repeated_rows(rows)
       groups = rows.group_by do |number, values|
         built = ImportRowEvaluator.new(values).build

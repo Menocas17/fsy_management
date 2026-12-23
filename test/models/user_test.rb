@@ -1,4 +1,3 @@
-
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
@@ -11,7 +10,6 @@ class UserTest < ActiveSupport::TestCase
     user = User.new(email_address: "staff@fsy.com", password: "Password!")
 
     assert_not user.valid?
-    # Verificamos que el mensaje de error incluya la palabra "número"
     assert_includes user.errors[:password].join, "número"
   end
 

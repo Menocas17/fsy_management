@@ -1,9 +1,4 @@
 module ChartsHelper
-  # Un color por dato, el mismo en los chips, en las gráficas y en cualquier pantalla: un rol o una estaca
-  # no cambia de color al pasar del panel a la lista. Cada dato apunta a una categoría; la categoría tiene
-  # su chip (clases de los tokens cat-* de application.css) y su hex para ApexCharts, que no entiende
-  # OKLCH. Los hex son esos mismos tokens convertidos: si se cambia uno, se cambia el otro.
-  # Las barras son relleno sólido (DESIGN.md, «regla de color»): estos hex son los tokens cat-*-solid.
   CATEGORY_HEX = {
     "blue" => "#0081b1", "indigo" => "#515bc3", "green" => "#298a41", "amber" => "#bb7400",
     "rose" => "#c03a51", "teal" => "#008687", "navy" => "#1d447c", "neutral" => "#6f757e"
@@ -26,7 +21,6 @@ module ChartsHelper
   STAKE_CATEGORY = { "bello_horizonte" => "blue", "las_americas" => "indigo", "villa_flor" => "green", "puerto_cabezas" => "amber" }.freeze
   GENDER_CATEGORY = { "H" => "blue", "M" => "rose" }.freeze
 
-  # Etiquetas de la gráfica de roles; el orden sigue a los roles más numerosos.
   ROLE_CHART_LABELS = {
     "consejero" => "Consejero", "logistica" => "Logística", "auxiliar" => "Coord. auxiliar", "consejero_asistente" => "Cons. asistente", "coordinador" => "Coordinador",
     "director" => "Director", "director_logistica" => "Director de logística", "joven" => "Joven"
@@ -42,7 +36,6 @@ module ChartsHelper
     CATEGORY_HEX.fetch(category.to_s, CATEGORY_HEX["neutral"])
   end
 
-  # La rampa del navy de la marca (primary-900 → primary-300), no un azul eléctrico aparte.
   AGE_SHADES = [ [ 0.9, "#07254f" ], [ 0.65, "#1d447c" ], [ 0.45, "#3671b2" ], [ 0.3, "#90b5dc" ] ].freeze
   AGE_LIGHTEST = "#dbeaf8".freeze
 
@@ -54,7 +47,6 @@ module ChartsHelper
     ChartsHelper.hex(ROLE_CATEGORY[role])
   end
 
-  # Acepta la clave del enum o su versión con título («Villa Flor»), que es como llegan los conteos.
   def stake_chart_color(stake)
     ChartsHelper.hex(STAKE_CATEGORY[stake.to_s.parameterize(separator: "_")])
   end
@@ -63,7 +55,6 @@ module ChartsHelper
     ChartsHelper.hex(GENDER_CATEGORY[gender])
   end
 
-  # The busiest ages get the darkest bars, like the design mockup.
   def age_bar_colors(counts)
     max = counts.max.to_f
     counts.map do |count|
@@ -72,7 +63,6 @@ module ChartsHelper
     end
   end
 
-  # Text alternative for screen readers, since the chart itself is an SVG drawn client-side.
   def chart_summary(labels, values)
     labels.zip(values).map { |label, value| "#{Array(label).join(' ')}: #{value}" }.join(", ")
   end

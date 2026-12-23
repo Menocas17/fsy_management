@@ -1,10 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// «Pantalla grande» del avance de la capacitación (checkins/_staff_progress), para proyectarlo durante el registro.
-// Marca el contenedor con data-expanded (las clases group-data-[expanded]/expand agrandan todo y application.css lo
-// vuelve una capa fija) y, donde el navegador lo deja (computadora, Android), pide la pantalla completa de verdad;
-// en iPhone, que solo se la da a <video>, queda la capa. El contenedor no se reemplaza con las actualizaciones en
-// vivo, así que sigue abierta. Esc, el botón o salir de la pantalla completa la cierran.
 export default class extends Controller {
   connect() {
     this.onFullscreenChange = () => {

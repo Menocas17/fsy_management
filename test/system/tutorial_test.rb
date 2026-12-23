@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# El tutorial de punta a punta en un teléfono, con toques de verdad sobre lo iluminado: la consejera lo
-# recorre entero (enfermería y Conteo con los jóvenes de práctica), y nada de lo practicado se guarda.
 class TutorialTest < ApplicationSystemTestCase
   setup do
     Rails.configuration.x.tutorial_autostart = true
@@ -234,7 +232,6 @@ class TutorialTest < ApplicationSystemTestCase
       settle
     end
 
-    # Espera a que el foco deje de moverse (el desplazamiento suave y su transición).
     def settle
       last = nil
       20.times do
@@ -251,9 +248,6 @@ class TutorialTest < ApplicationSystemTestCase
       within(".tour-coach") { find("[data-tour-act='next']").click }
     end
 
-    # Toca el centro de lo iluminado, como un dedo: lo que recibe el toque es lo que está ahí.
-    # El toque de CDP va en coordenadas de la pantalla; el rect de Selenium las da desde el inicio de la página, y
-    # en un formulario largo (Alertas) la página ya bajó: se tocaba debajo del botón.
     def tap_target
       find(".tour-spot", visible: :all)
       spot = page.evaluate_script("document.querySelector('.tour-spot').getBoundingClientRect().toJSON()")

@@ -5,7 +5,6 @@ class CareNoteTest < ActiveSupport::TestCase
     [ "Ninguna", "Todo bien", "todo está bien.", "Normal", "Todo es normal", "Dieta normal", "Como de todo",
       "Como de todo tipo de comida", "No tengo ninguna alergia", "No padezco de ninguna enfermedad", "N/A",
       "Estoy bien gracias a Dios", "Me siento bien emocionalmente", "Normal, sin alergias", "Ninguna y sin alergias",
-      # Lo que trae el consolidado de consejeros: inglés, erratas, signos sueltos y cómo se sienten.
       "None.", "Ninguni", "Ningumo", "Nunguna", ".", "-", "I do not have any medical condition", "No parezco de nada",
       "De todo se come", "De todo como", "Libre de comer cualquier cosa", "No tengo problema con la comida", "Whatever",
       "No soy alérgica a nada", "Feliz", "Alegre", "Estable hasta ahora", "Emocionalmente estable", "Perfecta",

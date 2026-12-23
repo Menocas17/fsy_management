@@ -1,6 +1,3 @@
-// jsQR en su propio hilo (lib/qr_frame): mientras lee un cuadro, la pantalla sigue libre para el scroll y los
-// toques. Sin imports fijos: el primer mensaje trae la dirección de jsQR (la del importmap, con su huella),
-// porque dentro de un worker no hay importmap.
 let jsQR
 
 self.onmessage = async ({ data }) => {

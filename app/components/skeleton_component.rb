@@ -1,13 +1,5 @@
 # frozen_string_literal: true
 
-# Lo que se ve mientras llega algo que se pide aparte (un turbo-frame perezoso): la forma de lo que viene,
-# con un brillo que pasa (.skeleton en application.css). Solo donde se sabe qué forma tiene lo que llega; una
-# página entera no lleva esqueleto, la barra de progreso de arriba ya avisa. Para los lectores de pantalla
-# es un «Cargando…» y nada más.
-#
-#   :rows     filas de lista con su ícono a la izquierda (la campanita)
-#   :details  filas de info_row: ícono, etiqueta y valor (el detalle de una actividad de la agenda)
-#   :qr       el código QR con el nombre debajo («Mi QR»)
 class SkeletonComponent < ViewComponent::Base
   VARIANTS = %i[rows details qr].freeze
 

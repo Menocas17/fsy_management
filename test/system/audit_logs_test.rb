@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# El historial en el teléfono: tarjetas a lo ancho y filtros que se deslizan dentro de su fila, nunca la
-# página entera de lado. SCREENSHOTS=dir guarda capturas.
 class AuditLogsTest < ApplicationSystemTestCase
   setup do
     juan = participants(:juan)

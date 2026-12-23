@@ -4,9 +4,6 @@ class SessionsController < ApplicationController
   allow_unauthenticated_access only: %i[ new create ]
   skip_before_action :block_writes_while_viewing_as, only: :destroy
   before_action :redirect_if_authenticated, only: %i[ new create ]
-  # El freno a adivinar contraseñas va por cuenta (correo + IP): en el hotel todo el evento sale por la misma IP,
-  # y con un solo límite por IP los jóvenes que entran a la vez el lunes se bloqueaban entre sí. Queda además un
-  # tope alto por IP, contra quien pruebe muchos correos desde un mismo lugar.
   BLOCKED = -> {
     LoginAttempt.record!(email: params[:email_address], result: :blocked, request: request)
     redirect_to new_session_path, alert: "Intenta de nuevo más tarde"
@@ -19,7 +16,6 @@ class SessionsController < ApplicationController
   end
 
   def create
-    # Una cuenta cuya ficha se borró no entra, aunque la contraseña sea la correcta.
     if (user = User.authenticate_by(params.permit(:email_address, :password))) && user.linked?
       LoginAttempt.record!(email: params[:email_address], result: :success, request: request, user: user)
       user.signed_in!

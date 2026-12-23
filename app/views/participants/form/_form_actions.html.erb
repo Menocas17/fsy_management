@@ -1,5 +1,4 @@
-<%# Borrar, reserva y contraseña: acciones de una vez, en su tarjeta (no salen si no aplica ninguna). Guardar y
-    Cancelar van aparte, fijos abajo mientras se baja por la ficha: en el teléfono estaban a 3 000 px. %>
+<%# locals: (participant:) -%>
 <% secondary = capture do %>
     <% if participant.persisted? && can_delete_participant?(participant) %>
       <%= button_to participant_path(participant), method: :delete,
@@ -9,7 +8,6 @@
         Borrar participante
       <% end %>
     <% end %>
-    <%# La reserva (ReservesController): el consejero sale de las listas y las cifras sin borrarse. Solo acceso total. %>
     <% if can_reserve_participant?(participant) %>
       <%= button_to reserves_path, params: { participant_id: participant.id },
             form: { data: { turbo_confirm: "¿Pasar a #{participant.full_name} a la reserva?",
@@ -21,7 +19,6 @@
         Pasar a reserva
       <% end %>
     <% end %>
-    <%# Solo en la propia ficha: la contraseña de otro no se toca desde aquí. %>
     <% if participant.persisted? && participant == Current.user&.participant %>
       <%= link_to edit_password_change_path,
             class: "inline-flex items-center gap-2 h-10 px-4 rounded-control border border-line text-sm font-semibold text-ink-700 hover:bg-muted transition cursor-pointer" do %>
@@ -35,7 +32,6 @@
 <% end %>
 <div class="sticky bottom-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 pt-2 pb-3 bg-gradient-to-t from-canvas from-70% to-transparent" data-form-save-bar>
   <div class="<%= card_classes("px-4 py-3 flex gap-2.5 sm:justify-end shadow-lg") %>">
-    <%# Sin volver, cancelar vuelve a la ficha que se editaba o a la lista de la que se vino, no a Inicio. %>
     <% cancel_fallback = if participant.persisted? then participant_path(participant)
                          elsif params[:from] == "staff" then staff_participants_path
                          else participants_path end %>

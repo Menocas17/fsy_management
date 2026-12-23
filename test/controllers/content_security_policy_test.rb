@@ -1,6 +1,5 @@
 require "test_helper"
 
-# Solo corren los scripts de la app: los del importmap y el del <head> llevan el nonce de la política.
 class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
   test "pages only allow the app's own scripts, with the head script carrying the nonce" do
     sign_in_as(users(:one))

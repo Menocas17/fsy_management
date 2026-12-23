@@ -1,11 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Renders a column, stacked column or donut chart with ApexCharts from server-provided data.
-// Columns and donuts take a flat series of numbers; stacked charts take [{ name, data }, …].
-// Colors arrive as hex (ApexCharts can't parse OKLCH); axis and tooltip colors follow the dark-mode class on <html>.
-// Rellenos sólidos siempre: el color es el dato (ChartsHelper), un degradado solo lo ensucia.
-
-// ApexCharts pesa ~300 KB comprimido: se pide la primera vez que una página trae gráficas, no en cada carga.
+// Los colores llegan en hex: ApexCharts no entiende OKLCH.
 let apexCharts;
 const loadApexCharts = () =>
   (apexCharts ||= import('apexcharts')
@@ -15,7 +10,6 @@ const loadApexCharts = () =>
       throw error;
     }));
 
-// Al volver atrás Turbo pinta la página desde su caché: las gráficas aparecen quietas en vez de crecer otra vez.
 let restoring = false;
 document.addEventListener('turbo:visit', (event) => {
   restoring = event.detail?.action === 'restore';
@@ -35,21 +29,15 @@ export default class extends Controller {
     height: { type: Number, default: 220 },
     radius: { type: Number, default: 5 },
     columnWidth: { type: String, default: '45%' },
-    // Valor encima de cada barra, y número grande en el centro del donut.
     showValues: Boolean,
     total: String,
   };
 
   async connect() {
-    // A Turbo cache snapshot may still contain the previous render.
     this.canvasTarget.replaceChildren();
-    // Se lee antes de esperar la librería: turbo:load ya habrá apagado la bandera cuando llegue.
     this.restored = restoring;
-    // Crece cuando se ve, no al cargar: bajo el borde del panel la animación pasaba sin que nadie la viera. Y la
-    // librería se pide recién entonces: una gráfica que nadie baja a ver no la descarga.
     if (!this.restored) await this.untilVisible();
     const ApexCharts = await loadApexCharts();
-    // Turbo pudo haber salido de la página mientras llegaba.
     if (!this.element.isConnected || this.chart) return;
 
     this.chart = new ApexCharts(this.canvasTarget, this.options());
@@ -64,7 +52,6 @@ export default class extends Controller {
     });
   }
 
-  // Se resuelve cuando un tercio de la gráfica entra a la pantalla (en el acto si ya está a la vista).
   untilVisible() {
     if (!('IntersectionObserver' in window)) return Promise.resolve();
 
@@ -111,7 +98,6 @@ export default class extends Controller {
     return this.dark ? '#f1f5f9' : '#1d2b4a';
   }
 
-  // Las mismas líneas que las tarjetas (line-soft), para leer la magnitud sin que la cuadrícula compita.
   get gridColor() {
     return this.dark ? '#314158' : '#e6e9ef';
   }
@@ -183,8 +169,6 @@ export default class extends Controller {
       },
       yaxis: { show: false },
       grid: this.gridOptions(),
-      // El número va anclado a la punta de cada barra (dataLabels.position: 'top') y sube sobre ella. Sin el
-      // ancla ApexCharts lo mide desde el centro: en las barras altas quedaba adentro y en las bajas, encima.
       dataLabels: this.showValuesValue
         ? {
             enabled: true,
@@ -205,9 +189,7 @@ export default class extends Controller {
     };
   }
 
-  // Con los valores escritos sobre cada barra la cuadrícula sobra; sin ellos, unas líneas tenues dan la escala.
   gridOptions() {
-    // Con valores, aire arriba para el número de la barra más alta.
     const padding = { left: 0, right: 0, top: this.showValuesValue ? 18 : -10 };
     if (this.showValuesValue) return { show: false, padding };
 
@@ -236,7 +218,6 @@ export default class extends Controller {
     };
   }
 
-  // El total va en el hueco del donut: se lee como una sola pieza en vez de un aro suelto.
   donutCenter() {
     if (!this.totalValue) return { show: false };
 

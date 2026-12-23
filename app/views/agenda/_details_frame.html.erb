@@ -1,3 +1,4 @@
+<%# locals: (activity:) -%>
 <%= turbo_frame_tag dom_id(activity, :details) do %>
   <%= render "agenda/details", activity: activity %>
 <% end %>

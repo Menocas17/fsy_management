@@ -1,7 +1,3 @@
-// La cola del Conteo sin señal: una lista confirmada sin conexión queda en este teléfono (localStorage) y se
-// envía sola cuando vuelve la señal, como las llegadas del escáner. Una entrada por lista (su dirección): si se
-// vuelve a confirmar, la nueva reemplaza a la guardada. La llena night_attendance_controller.js y la vacía
-// offline_controller.js, que está en todas las páginas.
 const KEY = "fsy:conteo-queue"
 
 export function readQueue() {
@@ -17,12 +13,9 @@ function writeQueue(queue) {
     if (queue.length) localStorage.setItem(KEY, JSON.stringify(queue))
     else localStorage.removeItem(KEY)
   } catch (error) {
-    // Sin localStorage (navegación privada): no hay dónde guardarla.
   }
 }
 
-// entries: los campos del formulario (sin el token, que se pide fresco al enviar). owner: quién la pasó, para
-// no enviarla con la sesión de otra persona si en el teléfono entra alguien más.
 export function queueList({ url, owner, label, entries }) {
   const queue = readQueue().filter((entry) => entry.url !== url)
   queue.push({ url, owner, label, entries: entries.filter(([ name ]) => name !== "authenticity_token"), savedAt: Date.now() })
@@ -39,8 +32,6 @@ export function removeFromQueue(url) {
 
 let flushing = false
 
-// Envía las listas guardadas de owner. Devuelve una por lista: { entry, status, message }, con status "sent",
-// "failed" (el servidor no la tomó: se quita y se avisa) o "kept" (sin red o sin sesión: se intenta después).
 export async function flushQueue({ owner, csrf }) {
   if (flushing || !navigator.onLine) return []
 
@@ -74,12 +65,10 @@ async function send(entry, csrf) {
     return { status: "kept" }
   }
 
-  // Se venció la sesión: queda guardada hasta que vuelva a entrar.
   if (new URL(response.url).pathname.startsWith("/session")) return { status: "kept", message: "Inicia sesión para enviar el conteo guardado." }
   if (response.status === 422) return { status: "failed", message: `El conteo guardado de ${entry.label} no se pudo enviar: la lista cambió. Ábrela y revísala.` }
   if (!response.ok) return { status: "kept" }
 
-  // El controlador responde con un aviso (notice o alert), como si se hubiera enviado desde la página.
   const html = await response.text()
   const toast = new DOMParser().parseFromString(html, "text/html").querySelector("#flash-messages [role]")
   const text = toast?.textContent.trim().replace(/\s+/g, " ")
@@ -88,7 +77,6 @@ async function send(entry, csrf) {
   return { status: "sent", message: `Se envió el conteo de ${entry.label} que quedó guardado sin señal.` }
 }
 
-// Un aviso como los del servidor (shared/_toast), para lo que pasa en segundo plano.
 export function showToast(message, type = "notice") {
   const container = document.getElementById("flash-messages")
   if (!container || !message) return

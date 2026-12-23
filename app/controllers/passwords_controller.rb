@@ -4,10 +4,7 @@ class PasswordsController < ApplicationController
   allow_unauthenticated_access
   before_action :require_password_reset_emails, only: %i[ new create ]
   before_action :set_user_by_token, only: %i[ edit update ]
-  # El enlace del correo se puede abrir con la sesión abierta: es quien pidió cambiarla, no hay a dónde mandarlo.
   before_action :redirect_if_authenticated, only: %i[ new create ]
-  # Por cuenta (el correo que pide el enlace, o el enlace mismo) y no solo por IP: en una capacitación o en el
-  # hotel decenas de personas eligen su contraseña a la vez desde la misma red. El tope por IP queda alto.
   rate_limit to: 5, within: 3.minutes, only: :create, name: "account",
              by: -> { "#{request.remote_ip}:#{Digest::SHA256.hexdigest(params[:email_address].to_s.strip.downcase)}" },
              with: -> { redirect_to new_password_path, alert: "Intenta de nuevo más tarde" }
@@ -33,7 +30,6 @@ class PasswordsController < ApplicationController
   def edit
   end
 
-  # Si falla, se queda en el formulario con los motivos (antes redirigía y todo error decía «no coinciden»).
   def update
     if params[:password].blank?
       @user.errors.add(:password, :blank)
@@ -46,8 +42,6 @@ class PasswordsController < ApplicationController
   end
 
   private
-    # El enlace de «¿Olvidaste tu contraseña?» (vale minutos) o el de la invitación al crear o restablecer
-    # la cuenta desde la ficha (vale días). Los dos dejan de servir en cuanto se cambia la contraseña.
     def set_user_by_token
       @welcome = params[:bienvenida].present?
       @user = User.find_by_token_for(:invitation, params[:token]) || User.find_by_password_reset_token!(params[:token])

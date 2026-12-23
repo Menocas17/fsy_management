@@ -13,7 +13,6 @@
     <% if @alerts.any? %>
       <div class="divide-y divide-line-soft">
         <% @alerts.each do |alert| %>
-          <%# Igual que en Notificaciones: X al pasar el ratón, deslizar a la izquierda en el celular. Aquí borra para todos. %>
           <%= render "alerts/alert", alert: alert, dismissible: true, dismiss_path: alert_path(alert),
                 dismiss_label: "Eliminar la alerta «#{alert.title}»",
                 dismiss_confirm: "¿Eliminar la alerta «#{alert.title}»?" %>

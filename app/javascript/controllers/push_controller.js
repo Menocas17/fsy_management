@@ -1,7 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Registra el dispositivo para recibir notificaciones aunque la app esté cerrada.
-// El permiso solo se puede pedir a partir de un clic, así que todo cuelga del botón de Configuración.
 export default class extends Controller {
   static targets = ["button", "status", "sound", "test"]
   static values = { publicKey: String, url: String, testUrl: String }
@@ -28,9 +26,7 @@ export default class extends Controller {
       subscription ? "Este dispositivo recibirá las alertas." : "Este dispositivo todavía no recibe alertas.")
   }
 
-  // Que el teléfono diga «activo» no basta: la suscripción puede estar hecha con otra llave del servidor (se
-  // cambiaron las credenciales) o faltar en la base. Con la llave vieja se rehace sin volver a pedir permiso,
-  // y en cualquier caso se le vuelve a mandar al servidor, que la guarda una sola vez.
+  // Una suscripción hecha con otra llave del servidor se rehace sin volver a pedir permiso, y siempre se reenvía al servidor.
   async healed(subscription) {
     if (!subscription || Notification.permission !== "granted") return subscription
 
@@ -93,8 +89,6 @@ export default class extends Controller {
     }
   }
 
-  // «Enviar una prueba»: el aviso sale del servidor, como una alerta de verdad, y aquí se cuenta qué contestó.
-  // Si llega con la app abierta pero no cerrada, lo que falta es del teléfono (ahorro de batería).
   async sendTest() {
     const subscription = await this.currentSubscription()
     if (!subscription) return this.refresh()
@@ -125,7 +119,6 @@ export default class extends Controller {
     this.paint("inactivo", "Este dispositivo dejó de recibir alertas.")
   }
 
-  // Un aviso de prueba, que además deja el permiso "estrenado" en iOS.
   preview() {
     if (Notification.permission !== "granted") return
 
@@ -140,12 +133,10 @@ export default class extends Controller {
     )
   }
 
-  // El interruptor de sonido vive en el dispositivo: cada quien decide en el suyo.
   saveSound() {
     try {
       localStorage.setItem("fsy:push-sound", this.hasSoundTarget && this.soundTarget.checked ? "true" : "false")
     } catch (error) {
-      // Navegación privada: se queda con el valor por defecto.
     }
     this.preview()
   }
@@ -186,7 +177,6 @@ export default class extends Controller {
     }
   }
 
-  // La llave VAPID viaja en base64 url-safe y el navegador la pide como bytes.
   decodeKey(key) {
     const padding = "=".repeat((4 - (key.length % 4)) % 4)
     const base64 = (key + padding).replace(/-/g, "+").replace(/_/g, "/")

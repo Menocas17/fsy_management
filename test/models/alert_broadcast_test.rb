@@ -1,7 +1,5 @@
 require "test_helper"
 
-# La campanita de quien tenga la app abierta se refresca sola por Action Cable: un solo aviso para todos
-# (stream "alerts"), y cada campanita pregunta su número.
 class AlertBroadcastTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
@@ -68,7 +66,6 @@ class AlertBroadcastTest < ActiveSupport::TestCase
   test "the badge is always in the HTML, hidden when there is nothing to read" do
     html = ApplicationController.render(partial: "shared/notifications_bell", locals: { user: @admin })
 
-    # Se dibuja siempre para que al volver de la caché baste con ocultarla, sin crear elementos.
     assert_includes html, "data-unread-count"
     assert_includes html, "hidden"
   end

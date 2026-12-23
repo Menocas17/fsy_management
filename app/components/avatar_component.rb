@@ -16,7 +16,6 @@ class AvatarComponent < ViewComponent::Base
   def avatar_url
     return @avatar_url if defined?(@avatar_url)
 
-    # El perfil la muestra a 92 px: la de 300. Las listas, a 28–40 px: la chica.
     @avatar_url = helpers.participant_thumb_url(@participant, size: @is_profile ? :thumb : :small)
   end
 
@@ -38,8 +37,6 @@ class AvatarComponent < ViewComponent::Base
     self.class.colors_for(name)
   end
 
-  # El color de unas iniciales sale del nombre: siempre el mismo para la misma persona (o compañía), y
-  # distinto entre vecinos. Lo usan también los mosaicos de compañía (UiHelper#initials_tile).
   COLORS = [
     "bg-red-100 text-red-700",
     "bg-orange-100 text-orange-700",

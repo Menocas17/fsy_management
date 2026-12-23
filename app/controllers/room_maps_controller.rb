@@ -1,10 +1,3 @@
-# El mapa del hotel (HotelMap): el plano con cada cuarto pintado por género, como en el tablero de pasillos (rosa
-# mujeres, azul hombres, índigo los de adultos). Tocar un cuarto abre su detalle (room), que llega a un turbo-frame; ?cuarto= abre
-# el mapa con ese cuarto marcado (así llega la ficha de una persona, con ?persona=), y la búsqueda encuentra el
-# cuarto de alguien. Lo ve el mismo staff que el tablero.
-# Con los jóvenes cerrados (CompanyReveal) el mapa sigue abierto, pero solo como plano (plan_only?): los cuartos sin
-# pintar, el detalle avisa que todavía no hay acceso a quién duerme ahí y buscar un nombre también. Así el consejero conoce el hotel sin
-# saber dónde están los jóvenes.
 class RoomMapsController < ApplicationController
   before_action :require_rooms_viewer!
   helper_method :plan_only?
@@ -34,7 +27,6 @@ class RoomMapsController < ApplicationController
   def search
     @query = params[:q].to_s.strip.first(60)
     if @query.length >= 2 || @query.match?(/\A\d+\z/)
-      # Con los jóvenes cerrados, buscar un nombre avisa que todavía no hay acceso (los números sí se buscan).
       @people_locked = plan_only? && @query.match?(/[[:alpha:]]/)
       @people = plan_only? ? [] : Participant.search_full_name(@query).where.not(room: [ nil, "" ]).includes(:company)
                            .order(:first_name, :last_name).limit(SEARCH_LIMIT).to_a
@@ -48,8 +40,6 @@ class RoomMapsController < ApplicationController
       jovenes_hidden_here?
     end
 
-    # Lo que muestra el panel de un cuarto o bloque del plano: el cuarto configurado con quién duerme ahí, o lo
-    # que se sabe de un cuarto del plano que no se usa y de un bloque sin número.
     def load_detail(number)
       @map ||= HotelMap.current
       @detail_number = number.to_s

@@ -1,6 +1,5 @@
 require "application_system_test_case"
 
-# ApexCharts y jsQR no se precargan en cada página: sus controladores los piden al conectarse.
 class LazyLibrariesTest < ApplicationSystemTestCase
   setup { sign_in_as users(:one) }
 
@@ -17,7 +16,6 @@ class LazyLibrariesTest < ApplicationSystemTestCase
 
     assert_no_selector "link[rel=modulepreload][href*='apexcharts']", visible: :all
     assert_no_selector "link[rel=modulepreload][href*='jsqr']", visible: :all
-    # El lector de la página sí pide jsQR al conectarse.
     assert_equal "function", evaluate_async_script(<<~JS)
       const done = arguments[0]
       import("jsqr").then((module) => done(typeof module.default))

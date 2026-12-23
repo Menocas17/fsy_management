@@ -1,4 +1,3 @@
-# Un participante tiene a lo sumo una cuenta (Participant has_one :user).
 class MakeUsersParticipantIdUnique < ActiveRecord::Migration[8.1]
   def up
     duplicated = select_values(<<~SQL)

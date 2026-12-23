@@ -1,10 +1,6 @@
 class OrganigramaController < ApplicationController
   VIEWS = %w[todo logistica mi_compania].freeze
-  # Con las compañías cerradas el staff sin acceso total ve solo la rama de logística, que no lleva compañías, y el
-  # consejero solo la parte de arriba: dirección, coordinación, las compañías auxiliares con sus auxiliares y
-  # logística, sin compañías ni consejeros (ahí estaría su compañero(a)).
   before_action :require_joven_company_open!
-  # El joven ve solo la cadena de su compañía (sus consejeros, auxiliares y la dirección), no el evento entero.
   allow_jovenes
 
   def show
@@ -21,8 +17,6 @@ class OrganigramaController < ApplicationController
                                        auxiliar_company: { auxiliars: Participant::AVATAR_PRELOAD, assistant_counselors: Participant::AVATAR_PRELOAD })
                              .by_number
     else
-      # Todo el evento y la rama de logística son lo mismo para todos: van en caché con esta versión, y sus
-      # datos se cargan solo si la caché no los tiene (OrganigramaHelper#load_general_organigrama).
       @organigrama_version = OrganigramaHelper.version
     end
   end

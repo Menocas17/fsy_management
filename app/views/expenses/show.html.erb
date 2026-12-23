@@ -34,7 +34,6 @@
       <p class="mt-4 text-body leading-relaxed text-ink-700 whitespace-pre-line"><%= @expense.notes %></p>
     <% end %>
 
-    <%# Quién dio cada paso: es lo que se revisa al rendir cuentas. %>
     <ol class="mt-5 space-y-2 border-t border-line-soft pt-4 text-label" data-timeline>
       <li><span class="font-bold text-ink-900">Presentado</span> <span class="text-ink-500">por <%= @expense.presented_by_name %> · <%= SpanishDates.short_with_time(@expense.created_at) %><%= " · para el #{SpanishDates.long(@expense.planned_on, capitalize: false)}" if @expense.planned_on %></span></li>
       <% if @expense.approved_at %>

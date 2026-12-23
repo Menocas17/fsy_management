@@ -1,5 +1,4 @@
 es:
-  # to_sentence (listas de errores): «a, b y c», no «a, b and c».
   support:
     array:
       words_connector: ', '
@@ -97,7 +96,6 @@ es:
         icon: 'Icono'
         color: 'Color'
     errors:
-      # Sin esto, cualquier save! fallido muestra «Translation missing» en vez del motivo.
       messages:
         record_invalid: 'No se pudo guardar: %{errors}'
         required: 'es obligatorio'

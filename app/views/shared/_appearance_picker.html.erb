@@ -1,7 +1,6 @@
-<%# Elegir icono y color viéndolos: cada opción muestra su dibujo y su nombre, y arriba se ve cómo queda.
-    Lo usan los inventarios y las categorías de gasto (form con atributos icon y color). %>
-<% current_icon = local_assigns[:icon].presence_in(Appearance::ICONS.keys) || local_assigns.fetch(:default_icon, "package") %>
-<% current_color = local_assigns[:color].presence_in(Appearance::COLORS.keys) || "primary" %>
+<%# locals: (form:, icon: nil, color: nil, default_icon: "package") -%>
+<% current_icon = icon.presence_in(Appearance::ICONS.keys) || default_icon %>
+<% current_color = color.presence_in(Appearance::COLORS.keys) || "primary" %>
 <div data-controller="appearance-picker"
      data-appearance-picker-icon-label-value="<%= Appearance::ICONS[current_icon] %>"
      data-appearance-picker-color-label-value="<%= Appearance::COLORS[current_color] %>"

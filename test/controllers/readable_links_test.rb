@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Las direcciones de las compañías con su número y nombre (docs/enlaces_legibles.md), sin destapar lo que dirección
-# tiene cerrado.
 class ReadableLinksTest < ActionDispatch::IntegrationTest
   setup do
     @auxiliar_company = AuxiliarCompany.create!(name: "Auxiliar Alfa")

@@ -1,3 +1,4 @@
+<%# locals: (companies:, jovenes_counts:, room_counts:, total_companies:) -%>
 <%
   jovenes_total = companies.sum { |company| jovenes_counts.fetch(company.id, 0) }
   company_count = pluralize(companies.size, "compañía", plural: "compañías")

@@ -6,8 +6,6 @@ class FormButtonsTest < ApplicationSystemTestCase
     resize_to_mobile
   end
 
-  # En el celular el botón de guardar comparte la fila con Cancelar y tiene altura fija:
-  # si el texto se parte en dos líneas, se sale del botón.
   test "los botones de guardar quedan en una sola línea en el celular" do
     company = Company.create!(number: 1)
 
@@ -25,7 +23,6 @@ class FormButtonsTest < ApplicationSystemTestCase
   end
 
   private
-    # Cuántas líneas ocupa el texto del botón, midiendo su caja contra la altura de una línea.
     def text_lines(button)
       evaluate_script(<<~JS, button)
         (function(el) {

@@ -1,6 +1,3 @@
-<%# Todos los registrados de este registro (la llegada o una capacitación), del último al primero, con búsqueda
-    por nombre. En la compu, tabla con páginas; en el teléfono, la lista que carga más al bajar. Anular sigue en
-    la página del escáner. %>
 <% content_for :title, @training ? "Asistencia · #{@training.name}" : "Registrados" %>
 <% content_for :eyebrow, "Registro" %>
 <% content_for :heading, @training ? "Asistencia a #{@training.name}" : "Todos los registrados" %>
@@ -62,10 +59,8 @@
         </div>
       <% end %>
 
-      <%# Teléfono: cada página en su marco; la siguiente se pide sola al llegar a ella. %>
       <div class="<%= layout_split("md:hidden") %> <%= card_classes("p-5") %>">
         <%= turbo_frame_tag "checkins_page_#{@pagy.page}" do %>
-          <%# Desde la segunda página, la raya y el aire de arriba siguen a la anterior. %>
           <ul class="divide-y divide-line-soft <%= "border-t border-line-soft [&>li:first-child]:pt-2.5" if @pagy.page > 1 %>" data-all-checkins>
             <% @records.each do |record| %>
               <%= render "checkins/record", record: record, voidable: false %>

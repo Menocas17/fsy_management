@@ -1,6 +1,4 @@
-<%# Un joven en el tablero: en camino (avisado por su consejero) o adentro. El detalle del motivo solo lo ve
-    quien puede leer su ficha clínica; el resto, el motivo a secas. Toda la tarjeta abre su ficha: el enlace del
-    nombre se estira sobre ella (after:inset-0) y los botones quedan encima (relative z-10). %>
+<%# locals: (visit:) -%>
 <% joven = visit.participant %>
 <% arriving = visit.en_camino? %>
 <% flags = infirmary_medical_flags(joven) %>

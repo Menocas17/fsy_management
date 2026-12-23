@@ -1,6 +1,4 @@
 module OrganigramaHelper
-  # Versión del organigrama general para su caché, en una consulta: cambia si cambia cualquier ficha (nombres,
-  # fotos, cuántos jóvenes tiene cada compañía), quién está en qué compañía, o una compañía o un área.
   def self.version
     ActiveRecord::Base.connection.select_rows(<<~SQL).first.join("/")
       SELECT (SELECT COUNT(*) || '-' || COALESCE(MAX(updated_at)::text, '') FROM participants),
@@ -11,11 +9,6 @@ module OrganigramaHelper
     SQL
   end
 
-  # Los datos de organigrama/_general, cargados desde la vista (dentro de su bloque de caché) para que una
-  # visita con la caché llena no consulte nada de esto. Ambas ramas cuelgan de la pareja de directores; la
-  # vista de logística deja solo esa rama, y «arriba» (el consejero con las compañías cerradas) quita las compañías
-  # y sus consejeros pero deja la coordinación y las compañías auxiliares (con sus auxiliares y consejeros
-  # asistentes). Los consejeros asistentes todavía sin rama cuelgan de coordinación.
   def load_general_organigrama
     @directors = Participant.director.with_attached_avatar.order(:gender, :first_name)
     @jovenes_counts = Participant.jovenes.where.not(company_id: nil).group(:company_id).count

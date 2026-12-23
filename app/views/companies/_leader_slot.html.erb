@@ -1,9 +1,9 @@
+<%# locals: (person:, role:, gender:, remove_url: nil) -%>
 <%
   gender_label = Participant::GENDER_LABELS[gender]
   role_names = { "consejero" => %w[Consejero Consejera], "consejero_asistente" => [ "Consejero asistente", "Consejera asistente" ] }
                  .fetch(role, [ "Coordinador auxiliar", "Coordinadora auxiliar" ])
   role_label = gender == "M" ? role_names.last : role_names.first
-  remove_url = local_assigns[:remove_url]
 %>
 <% if person %>
   <div class="flex items-center gap-3 px-3 py-2.5 rounded-tile bg-sunken border border-line-soft"

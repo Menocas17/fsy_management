@@ -1,3 +1,4 @@
+<%# locals: (area:) -%>
 <%= form_with model: area, id: "area-form", class: "space-y-5" do |form| %>
   <% if area.errors.any? %>
     <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-5 py-3 text-sm font-semibold text-cat-rose-ink" role="alert">
@@ -39,7 +40,6 @@
   <% end %>
 <% end %>
 
-<%# Los botones van fuera del formulario: «Borrar» es su propio formulario (button_to). %>
 <div class="<%= card_classes("mt-5 px-5 py-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3") %>">
   <div>
     <% if area.persisted? %>

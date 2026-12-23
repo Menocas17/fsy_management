@@ -1,10 +1,4 @@
-<%# Una bandera que se explica sola: en escritorio, al pasar el ratón (o con el teclado) sale una nota que
-    se va sola; en el teléfono, tocarla abre su diálogo (logistics_areas/_flag_dialogs, flag-help).
-    align: hacia dónde se abre la nota (:left en la fila de arriba, :right en la esquina de las tarjetas).
-    En pantallas táctiles la nota no existe (hover:none → hidden): invisible igual ocupaba lugar y en el teléfono
-    estiraba la página de lado. Bajo md tampoco, aunque haya ratón (una ventana angosta, un teléfono que se
-    declara con hover): la nota de la última pastilla salía del borde y <main> se deslizaba; ahí tocarla abre el diálogo. %>
-<% align = local_assigns.fetch(:align, :left) %>
+<%# locals: (flag:, align: :left) -%>
 <% label, description = LogisticsArea::FLAGS.fetch(flag) %>
 <span class="relative inline-flex group/flag">
   <button type="button" data-action="flag-help#open" data-flag-help-flag-param="<%= flag %>"

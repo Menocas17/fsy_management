@@ -1,4 +1,3 @@
-# Categoría de gasto. El presupuesto propio es opcional: sin él, sus gastos cuentan solo contra el general.
 class ExpenseCategory < ApplicationRecord
   has_many :expenses, dependent: :restrict_with_error
 

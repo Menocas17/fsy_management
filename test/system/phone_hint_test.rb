@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Un teléfono que lo dice (Sec-CH-UA-Mobile: ?1, como Chrome en Android) recibe solo la versión de teléfono de
-# las listas (DeviceHelper): que se vea y se use igual que antes, con sus filtros en la hoja.
 class PhoneHintTest < ApplicationSystemTestCase
   setup do
     @admin = users(:one)
@@ -22,7 +20,6 @@ class PhoneHintTest < ApplicationSystemTestCase
     cdp("Emulation.setUserAgentOverride",
         userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36",
         userAgentMetadata: { platform: "Android", platformVersion: "14", architecture: "", model: "Pixel 7", mobile: true })
-    # Con el user agent de Android sale sola la hoja de instalar: se pospone, como con «Ahora no».
     execute_script("localStorage.setItem('fsy:install-snooze', String(Date.now() + 86400000))")
     visit staff_participants_path
 

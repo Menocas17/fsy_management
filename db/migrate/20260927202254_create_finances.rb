@@ -1,10 +1,8 @@
 class CreateFinances < ActiveRecord::Migration[8.1]
   def up
-    # El área de logística que lleva las finanzas (hoy, «Finanzas»), igual que checkin marca la de Registro.
     add_column :logistics_areas, :finance, :boolean, null: false, default: false
     execute "UPDATE logistics_areas SET finance = TRUE WHERE name = 'Finanzas'"
 
-    # Categorías opcionales; el presupuesto propio también lo es (sin él, cuenta contra el general).
     create_table :expense_categories, id: :uuid do |t|
       t.string :name, null: false
       t.bigint :budget_cents
@@ -19,7 +17,6 @@ class CreateFinances < ActiveRecord::Migration[8.1]
       t.string :concept, null: false
       t.string :vendor
       t.text :notes
-      # Montos en centavos de su moneda original; el tipo de cambio lleva a córdobas.
       t.string :currency, null: false, default: "NIO"
       t.decimal :exchange_rate, precision: 10, scale: 4, null: false, default: 1
       t.bigint :estimated_cents, null: false
@@ -30,7 +27,6 @@ class CreateFinances < ActiveRecord::Migration[8.1]
 
       t.integer :status, null: false, default: 0
 
-      # Cada paso guarda quién lo dio (y su nombre, por si luego se borra la ficha) y cuándo.
       t.references :presented_by, type: :uuid, foreign_key: { to_table: :participants }
       t.string :presented_by_name, null: false
       t.references :approved_by, type: :uuid, foreign_key: { to_table: :participants }

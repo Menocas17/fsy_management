@@ -47,7 +47,6 @@ class CompanyPlansControllerTest < ActionDispatch::IntegrationTest
 
     post company_plan_path, params: { modo: "todos", companias: 2, orden: "desc", huella: CompanyPlanner.fingerprint }
     assert_match "de mayor a menor edad", AuditLog.where(category: :companias).last.summary
-    # juan (20 años) es el mayor: con «de mayor a menor» queda en la compañía 1.
     assert_equal @first.id, participants(:juan).reload.company_id
   end
 

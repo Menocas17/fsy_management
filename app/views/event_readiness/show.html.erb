@@ -1,11 +1,3 @@
-<%#
-  Preparación del evento: lo que falta antes de que empiece, solo para la coordinación del evento
-  (can_view_event_readiness?). Arriba el avance (cuántas revisiones faltan, o «Todo listo» cuando no queda nada);
-  abajo un grupo por tarjeta. En el teléfono cada pendiente es una fila que abre la lista filtrada; en la
-  computadora lleva su cifra grande, qué significa y sus botones (la lista y, donde lo hay, el atajo para
-  resolverlo). Lo que ya está se dice en positivo («Todos los jóvenes tienen cuarto»). Grupos y filas:
-  EventReadinessHelper. En el inicio va solo el resumen (dashboards/_event_readiness).
-%>
 <% content_for :title, "Preparación del evento" %>
 <% content_for :eyebrow, "Inicio" %>
 <% back_to "Inicio", dashboard_path %>
@@ -14,13 +6,11 @@
   totals = readiness_totals(groups)
   ready = totals[:pending].zero?
   done_count = totals[:total] - totals[:pending]
-  # El mismo número que la cuenta regresiva del inicio.
   when_text = (label = event_countdown_label) ? "#{label} para el #{SpanishDates.long(countdown_start_on, capitalize: false)}" : "El FSY ya comenzó"
 %>
 <%= render PageComponent.new(width: :page, data: { event_readiness_page: true }) do |page| %>
   <% page.with_intro { "Lo que falta revisar antes del evento. Cada pendiente lleva a la lista de quiénes son." } %>
 
-  <%# El avance: una revisión es cada fila de abajo (9). %>
   <section class="<%= card_classes("p-5 md:p-6") %>" data-readiness-summary data-readiness-total="<%= totals[:pending] %>">
     <div class="flex flex-col md:flex-row md:items-center gap-4 md:gap-8">
       <div class="flex items-center gap-4 min-w-0 flex-1">
@@ -44,7 +34,6 @@
           <span class="text-label font-bold text-ink-500">Listas</span>
           <span class="text-label font-bold text-ink-900 tabular-nums"><%= done_count %> de <%= totals[:total] %></span>
         </div>
-        <%# Un segmento por revisión: verde la que ya está, ámbar la que falta. %>
         <div class="flex gap-1" role="img" aria-label="<%= done_count %> de <%= totals[:total] %> revisiones listas">
           <% groups.flat_map { |group| group[:rows] }.sort_by { |row| row[:done] ? 0 : 1 }.each do |row| %>
             <span class="h-2 flex-1 rounded-full <%= row[:done] ? "bg-cat-green-solid" : "bg-cat-amber/30" %>"></span>
@@ -54,10 +43,8 @@
     </div>
   </section>
 
-  <%# Dos columnas que corren hacia abajo: los grupos miden distinto y en una cuadrícula dejaban huecos. %>
   <div class="lg:columns-2 gap-5 space-y-4 md:space-y-5" data-event-readiness>
     <% groups.each do |group| %>
-      <%# Cada grupo con su ancla: el resumen del inicio lleva directo a él. %>
       <section id="preparacion-<%= group[:id] %>" class="<%= card_classes("p-5 md:p-6") %> break-inside-avoid scroll-mt-24" data-readiness-group="<%= group[:id] %>">
         <%= section_heading group[:title], group[:icon], tone: group[:tone] do %>
           <% if group[:pending].zero? %>
@@ -70,10 +57,8 @@
         <ul class="-mt-1 divide-y divide-line-soft">
           <% group[:rows].each do |row| %>
             <li data-readiness-row="<%= row[:key] %>" data-readiness-count="<%= row[:count] %>">
-              <%# Teléfono: la fila entera abre la lista (el diseño compacto de siempre). %>
               <%
                 mobile_body = capture do %>
-                  <%# Lo que ya está se dice en positivo, con la palomita verde: «Sin compañía · Listo» se leía al revés. %>
                   <span class="flex items-center gap-2.5 min-w-0">
                     <%= icon(row[:done] ? "check" : row[:icon], class: "size-4 shrink-0 #{row[:done] ? "text-cat-green-ink" : "text-ink-500"}") %>
                     <span class="text-body font-semibold <%= row[:done] ? "text-ink-500" : "text-ink-900" %>"><%= row[:done] ? row[:done_label] : row[:label] %></span>
@@ -93,7 +78,6 @@
                 <div class="<%= mobile_classes %>"><%= mobile_body %></div>
               <% end %>
 
-              <%# Computadora: la cifra grande, qué significa y qué hacer; lo que ya está, en una línea en positivo. %>
               <% if row[:done] %>
                 <div class="max-md:hidden flex items-center gap-3 py-3">
                   <span class="size-9 shrink-0 rounded-tile flex items-center justify-center bg-cat-green/15 text-cat-green-ink"><%= icon "check", class: "size-[18px]" %></span>
@@ -105,7 +89,6 @@
                   <div class="min-w-0 flex-1 pt-0.5">
                     <p class="text-body font-bold text-ink-900"><%= row[:label] %></p>
                     <p class="mt-0.5 text-label font-medium text-ink-500"><%= row[:hint] %></p>
-                    <%# Las compañías incompletas, una por una, para entrar a asignarle quien le falta. %>
                     <% if row[:companies].any? %>
                       <div class="mt-2.5 flex flex-wrap gap-1.5" data-readiness-companies="<%= row[:key] %>">
                         <% row[:companies].first(12).each do |company| %>
@@ -136,7 +119,6 @@
                 </div>
               <% end %>
 
-              <%# En el teléfono las compañías van bajo su fila, como antes. %>
               <% if row[:companies].any? %>
                 <div class="md:hidden flex flex-wrap gap-1.5 pb-2.5">
                   <% row[:companies].first(8).each do |company| %>

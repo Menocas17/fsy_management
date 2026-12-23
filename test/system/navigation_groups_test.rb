@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Los grupos del menú lateral se cierran y se quedan cerrados de página en página; el de la página abierta
-# siempre se ve.
 class NavigationGroupsTest < ApplicationSystemTestCase
   setup do
     page.driver.browser.manage.window.resize_to(1400, 1000)
@@ -21,7 +19,7 @@ class NavigationGroupsTest < ApplicationSystemTestCase
 
     assert_current_path logistics_areas_path
     within("aside") do
-      assert_no_link "Jóvenes" # sigue cerrado después de navegar
+      assert_no_link "Jóvenes"
       assert_selector "[data-nav-group='participantes'][data-open='false']", text: "5"
       assert_link "Áreas"
     end
@@ -31,11 +29,10 @@ class NavigationGroupsTest < ApplicationSystemTestCase
     save_screenshot(File.join(ENV["SCREENSHOTS"], "area-detalle.png")) if ENV["SCREENSHOTS"]
 
     visit participants_path
-    within("aside") { assert_link "Jóvenes" } # su grupo se abre porque la página está adentro
+    within("aside") { assert_link "Jóvenes" }
   end
 
   test "the phone drawer keeps its look, with the same groups" do
-    # Con el modo simple (encendido por defecto) el teléfono lleva la barra inferior en vez del cajón.
     users(:one).update!(simple_mode: false)
     sign_in_as(users(:one))
     resize_to_mobile

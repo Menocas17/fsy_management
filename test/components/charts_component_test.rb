@@ -2,8 +2,6 @@
 
 require "test_helper"
 
-# Las gráficas del inicio, dibujadas en el servidor: cada barra y cada parte de la dona con su color y su
-# proporción, y la descripción completa para los lectores de pantalla.
 class ChartsComponentTest < ViewComponent::TestCase
   test "each column shows its value, its label lines and a height relative to the tallest" do
     page = render_inline(ColumnChartComponent.new(labels: [ %w[Bello Horizonte], "Villa Flor" ], values: [ 50, 100 ],

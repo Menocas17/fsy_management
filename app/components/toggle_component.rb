@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class ToggleComponent < ViewComponent::Base
-  # Casi todos los interruptores son de preferencias; el de notificaciones cuelga de su propio controlador.
   def initialize(id:, label:, action:, target:, description: nil, controller: "preferences")
     @id = id
     @label = label

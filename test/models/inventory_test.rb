@@ -84,7 +84,6 @@ class InventoryTest < ActiveSupport::TestCase
       @item.adjust!(delta: -5, participant: nil, reason: :compra)
     end
 
-    # El conteo físico sirve en los dos sentidos, que para eso se cuenta.
     assert @item.adjust!(delta: -5, participant: nil, reason: :conteo)
     assert @item.adjust!(delta: 5, participant: nil, reason: :conteo)
   end

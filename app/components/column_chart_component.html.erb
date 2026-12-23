@@ -1,5 +1,4 @@
 <%= tag.div role: "img", aria: { label: @label }, data: { column_chart: true } do %>
-  <%# El número va sobre cada barra; la más alta llena el alto menos el espacio de su número. %>
   <div class="flex items-end gap-2" style="height: <%= @height %>px" aria-hidden="true">
     <% bars.each do |bar| %>
       <div class="flex-1 min-w-0 h-full flex flex-col items-center justify-end">

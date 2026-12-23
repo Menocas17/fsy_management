@@ -1,13 +1,9 @@
 require "test_helper"
 
-# La página de una compañía guarda en caché sus líderes y su lista de jóvenes (companies/show): con la caché
-# encendida, como en producción, cualquier cambio se tiene que ver en la visita siguiente.
 class CompanyPageCacheTest < ActionDispatch::IntegrationTest
   setup do
     @cache, @perform, @fragments = Rails.cache, ActionController::Base.perform_caching, ActionController::Base.cache_store
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
-    # Los fragmentos de las vistas (<% cache %>) van a la caché del controlador, no a Rails.cache: sin esto
-    # la caché de prueba quedaba vacía y las pruebas pasaban sin que nada se guardara.
     ActionController::Base.cache_store = Rails.cache
     ActionController::Base.perform_caching = true
 

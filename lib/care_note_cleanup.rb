@@ -1,8 +1,4 @@
-# Borra de las fichas la información médica, de dieta o emocional que solo dice que todo está bien
-# (CareNote): «Todo bien», «Como de todo», «Normal». Lo corre `bin/rails datos:depurar_atencion`, que primero
-# solo muestra qué borraría y qué frases cortas se quedan, por si alguna también dice «todo bien».
 class CareNoteCleanup
-  # Las que se quedan y miden hasta esto se muestran: lo largo ya es información de verdad.
   SHORT = 40
 
   attr_reader :cleared, :kept, :changes
@@ -14,7 +10,6 @@ class CareNoteCleanup
     scan
   end
 
-  # Lo que se queda corto de un campo, el más repetido primero: [[texto, fichas], …].
   def short_kept(field)
     kept[field].select { |text, _| text.length <= SHORT }.sort_by { |text, count| [ -count, text ] }
   end

@@ -1,7 +1,5 @@
 class CreateNightAttendances < ActiveRecord::Migration[8.1]
   def change
-    # La asistencia nocturna: cada noche, el consejero de cada género confirma en su compañía quién está en
-    # el cuarto. Una lista por compañía, noche y género; una marca por joven.
     create_table :night_attendances, id: :uuid do |t|
       t.references :company, null: false, foreign_key: { on_delete: :cascade }, type: :uuid
       t.date :night_on, null: false

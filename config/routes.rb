@@ -217,8 +217,6 @@ Rails.application.routes.draw do
   resources :hallways, except: :show, path: "cuartos/pasillos", path_names: { new: "nuevo", edit: "editar" } do
     post :load_layout, on: :collection, path: "cargar-hotel"
   end
-  # El mapa del hotel: el plano con cada cuarto pintado según quién duerme ahí (?cuarto= lo marca), el detalle de
-  # un cuarto o bloque del plano al tocarlo y la búsqueda de una persona o un cuarto.
   get "cuartos/mapa" => "room_maps#show", as: :room_map
   get "cuartos/mapa/buscar" => "room_maps#search", as: :room_map_search
   get "cuartos/mapa/:id" => "room_maps#room", as: :room_map_room

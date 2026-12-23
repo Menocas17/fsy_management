@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# Enfermería y el seguimiento de asignaciones en un teléfono angosto: nada se sale de lado. «Pasaron por
-# enfermería» tenía unas pestañas junto al título que en 320 px corrían la página; ahora es un interruptor.
 class FollowUpOnPhoneTest < ApplicationSystemTestCase
   teardown do
     cdp("Emulation.clearDeviceMetricsOverride")

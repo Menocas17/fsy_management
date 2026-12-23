@@ -141,8 +141,6 @@ class InventoriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-appearance-picker-target='summary']", text: "Paquete · Azul marino"
   end
 
-  # Anidado dentro del formulario de edición, el navegador descartaba el <form> de borrar: «Guardar» no
-  # hacía nada y «Borrar» se enviaba sin confirmación.
   test "editing keeps delete and save as separate forms" do
     get edit_inventory_path(@inventory)
 

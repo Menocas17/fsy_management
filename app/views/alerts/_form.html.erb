@@ -1,3 +1,4 @@
+<%# locals: (alert:) -%>
 <% hint = "mt-1.5 text-label font-medium text-ink-500" %>
 <%= form_with model: alert, id: "alert-form" do |form| %>
   <% if alert.errors.any? %>
@@ -93,7 +94,6 @@
         </label>
       </section>
 
-      <%# Full-width buttons so the label never gets cut off in this column. %>
       <section class="<%= card_classes("px-5 py-5 lg:sticky lg:top-4") %>">
         <button type="submit" data-turbo-submits-with="Enviando…"
                 class="<%= button_classes(:primary, size: :lg, extra: "w-full") %>">

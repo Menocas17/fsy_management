@@ -1,5 +1,4 @@
-<%# Una fila en espera: sus problemas (los que bloquean, en rojo; los avisos, en ámbar), la ficha con la que
-    choca y qué hacer. Las fichas se abren en otra pestaña para no perder el informe. %>
+<%# locals: (import:, row:) -%>
 <% matches = row.matches %>
 <% company = row.company if row.values["company_number"].present? %>
 <article class="<%= card_classes("p-5") %> scroll-mt-4" id="fila-<%= row.row_number %>" data-pending-row="<%= row.row_number %>">
@@ -23,7 +22,6 @@
         <% if match %>
           <%= link_to "Ver la ficha de #{match.full_name}", participant_path(match), target: "_blank", rel: "noopener",
                 class: "text-label font-bold text-primary-700 dark:text-primary-300 underline" %>
-          <%# Un joven que ya estaba: en vez de otra ficha, se le pone la compañía de la fila. %>
           <% if match.joven? && company && can_suggest_company? %>
             <%= button_to assign_participant_import_row_path(import, row), method: :patch, params: { match_id: match.id },
                   form: { class: "inline", data: { turbo_confirm: "¿#{row.name} es #{match.full_name}?",

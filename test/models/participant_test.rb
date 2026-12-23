@@ -1,9 +1,7 @@
-
 require "test_helper"
 
 class ParticipantTest < ActiveSupport::TestCase
   test "es válido con todos los atributos requeridos" do
-    # 1. Preparar datos (Arrange)
     participant = Participant.new(
       first_name: "Juan",
       last_name: "Pérez",
@@ -13,7 +11,6 @@ class ParticipantTest < ActiveSupport::TestCase
       gender: "H"
     )
 
-    # 2 & 3. Actuar y Afirmar (Act & Assert)
     assert participant.valid?, "El participante debería ser válido con todos sus datos"
   end
 
@@ -31,7 +28,7 @@ class ParticipantTest < ActiveSupport::TestCase
 
   test "es inválido con una edad fuera de rango" do
     participant = Participant.new(
-      first_name: "Juan", last_name: "Pérez", age: 150, # ¡Edad irreal!
+      first_name: "Juan", last_name: "Pérez", age: 150,
       stake: "bello_horizonte", shirt_number: "m", gender: "H"
     )
 

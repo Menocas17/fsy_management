@@ -1,12 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Jalar para recargar. El gesto del navegador solo funciona cuando se desplaza la página entera, y aquí
-// el body no se mueve nunca (solo <main>, ver layouts/application), así que el gesto se hace a mano:
-// con <main> arriba de todo, arrastrar hacia abajo baja el indicador y, pasado el umbral, al soltar
-// se recarga la página con Turbo. También sirve en la app instalada del iPhone, que no trae el gesto.
-const THRESHOLD = 72; // px que hay que bajar el indicador para que al soltar recargue
+// El body no se desplaza nunca (solo <main>), así que el gesto del navegador no funciona y se hace a mano.
+const THRESHOLD = 72;
 const MAX = 110;
-const START_SLOP = 8; // movimiento mínimo antes de decidir si es un jalón o un scroll
+const START_SLOP = 8;
 
 export default class extends Controller {
   static targets = ['scroller', 'indicator', 'icon'];
@@ -33,7 +30,6 @@ export default class extends Controller {
     this.tracking = false;
     if (this.refreshing || event.touches.length !== 1) return;
     if (this.scrollerTarget.scrollTop > 0) return;
-    // Ni con un diálogo abierto ni desde algo que se arrastra por su cuenta (carruseles, el escáner…).
     if (document.querySelector('dialog[open]') || event.target.closest('[data-no-pull-refresh]')) return;
 
     this.tracking = true;
@@ -49,7 +45,6 @@ export default class extends Controller {
 
     if (!this.pulling) {
       if (Math.abs(dy) < START_SLOP && Math.abs(dx) < START_SLOP) return;
-      // Hacia arriba o de lado es un scroll o un deslizamiento normal: no es asunto nuestro.
       if (dy <= 0 || Math.abs(dx) > dy || this.scrollerTarget.scrollTop > 0) {
         this.tracking = false;
         return;
@@ -59,7 +54,6 @@ export default class extends Controller {
     }
 
     event.preventDefault();
-    // Resistencia: cuanto más se jala, menos avanza, como el gesto del sistema.
     const distance = Math.min(MAX, (dy - START_SLOP) * 0.5);
     const armed = distance >= THRESHOLD;
     if (armed && !this.armed) navigator.vibrate?.(8);
@@ -76,8 +70,6 @@ export default class extends Controller {
       this.refreshing = true;
       this.indicatorTarget.dataset.state = 'refreshing';
       this.render(THRESHOLD * 0.8);
-      // replace: recargar no agrega una entrada más al historial. Turbo reemplaza el body (y con él este
-      // indicador) al terminar.
       window.Turbo.visit(window.location.href, { action: 'replace' });
     } else {
       this.reset();

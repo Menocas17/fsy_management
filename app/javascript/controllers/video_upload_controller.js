@@ -3,9 +3,7 @@ import { DirectUpload } from '@rails/activestorage';
 
 const TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 
-// Subir un video (videos/_form): al elegirlo lee su duración, saca una portada del propio video y lo sube directo
-// a R2 (DirectUploadsController) con su barra; el formulario manda solo las referencias firmadas. A diferencia de
-// los manuales, si la subida directa falla no se manda con el formulario: cientos de MB ahogarían al servidor.
+// Sin respaldo por el formulario si la subida directa falla: cientos de MB ahogarían al servidor.
 export default class extends Controller {
   static targets = ['input', 'picker', 'status', 'bar', 'fill', 'message', 'submit', 'preview'];
   static values = { directUploadUrl: String, maxBytes: Number, required: Boolean };
@@ -42,7 +40,6 @@ export default class extends Controller {
     this.#show('Leyendo el video…', null);
 
     const { duration, poster } = await this.#inspect(file);
-    // Antes de subir, DirectUpload calcula la huella (MD5) del archivo entero: con unos GB tarda un rato sin porcentaje.
     this.#show('Preparando la subida…', null);
     try {
       const signedId = await this.#upload(file, (percent) => this.#show(`Subiendo… ${percent} %`, percent));
@@ -64,15 +61,12 @@ export default class extends Controller {
     }
   }
 
-  // Algunos navegadores no dicen el tipo de un .mov o .m4v: se deduce de la extensión.
   #withType(file) {
     const type = Object.values(TYPES).includes(file.type) ? file.type : TYPES[file.name.split('.').pop()?.toLowerCase()];
     if (!type) return null;
     return type === file.type ? file : new File([file], file.name, { type, lastModified: file.lastModified });
   }
 
-  // La duración y una portada (un cuadro cerca del primer segundo). Si el navegador no sabe decodificar el video
-  // (un HEVC en Chrome), no hay portada y la lista muestra un ícono.
   #inspect(file) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
@@ -145,7 +139,6 @@ export default class extends Controller {
     this.submitTarget.disabled = locked;
   }
 
-  // percent null: sin porcentaje, la barra se queda en movimiento.
   #show(text, percent) {
     this.messageTarget.textContent = text;
     this.barTarget.dataset.indeterminate = percent === null ? 'true' : 'false';

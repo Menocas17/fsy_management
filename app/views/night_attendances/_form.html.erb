@@ -1,17 +1,8 @@
-<%# Pasar lista (opción B de la maqueta): lo común es que estén todos, así que un toque en la fila marca presente
-    y otro lo quita. «Falta» abre una hoja con el motivo (Enfermería, u Otro escrito). Lo marcado viaja en campos
-    ocultos; confirmar se habilita cuando no queda nadie sin marcar (el servidor lo vuelve a revisar).
-    night_attendance_controller lleva la cuenta y la hoja. %>
-<%# Ya enviado, el reporte queda cerrado (fieldset deshabilitado, sin «Falta» ni «Confirmar»): para cambiarlo se toca
-    «Modificar», que pide el motivo en una hoja y desbloquea la lista; el motivo viaja como modification_reason y
-    el servidor lo exige (coordinación y dirección reciben una alerta). Si la corrección no pasa la validación,
-    vuelve abierta (@modifying) con el motivo escrito. %>
+<%# locals: () -%>
 <% sent = @attendance&.persisted? %>
 <% locked = sent && !@modifying %>
-<%# Quien sigue en enfermería llega marcado «ausente · Enfermería» si nadie lo marcó todavía (set_in_infirmary). %>
 <% mark_of = ->(joven) { @attendance&.mark_for(joven) || (NightAttendanceMark.new(status: :ausente, absence_reason: :enfermeria) if @in_infirmary.include?(joven.id)) } %>
 <% marked = @jovenes.count { |joven| mark_of.(joven)&.status.present? } %>
-<%# Los ausentes van primero (en el navegador suben con una animación al marcarlos); el resto, en orden alfabético. %>
 <% ordered = @jovenes.each_with_index.sort_by { |joven, index| [ mark_of.(joven)&.ausente? ? 0 : 1, index ] } %>
 <%= form_with url: company_night_attendance_path(@company, genero: @gender, volver: params[:volver].presence, practica: ("1" if @practice)), method: :patch,
       id: "night_attendance_#{@gender}", data: { controller: "night-attendance", night_locked: (true if locked),
@@ -20,7 +11,6 @@
         night_attendance_night_label_value: SpanishDates.long(@night, capitalize: false),
         night_attendance_owner_value: (Current.user.participant_id unless @practice || Current.viewing_as?),
         night_attendance_label_value: "#{@company.name} (#{NightAttendance.gender_label(@gender).downcase})" } do %>
-  <%# Sin señal (lib/conteo_queue.js): confirmar deja la lista guardada en el teléfono y se envía sola al volver. %>
   <div hidden class="mb-4 flex items-center gap-3 rounded-tile border border-cat-indigo/45 bg-surface px-4 py-3" role="status"
        data-night-attendance-target="queued" data-night-queued>
     <%= render IconTileComponent.new(icon: "cloud-upload", tone: :indigo) %>
@@ -29,7 +19,6 @@
       <p class="text-label font-semibold text-ink-700">No hay señal: la lista se envía sola cuando vuelva. Si cambias algo, vuelve a confirmar.</p>
     </div>
   </div>
-  <%# Una copia guardada de otra noche (abierta sin señal): se ve, pero no se puede pasar. %>
   <div hidden class="mb-4 flex items-center gap-3 rounded-tile border border-cat-amber/55 bg-surface px-4 py-3" role="status"
        data-night-attendance-target="stale" data-night-stale>
     <%= render IconTileComponent.new(icon: "wifi-off", tone: :amber) %>
@@ -89,7 +78,6 @@
           </span>
           <span class="min-w-0 flex-1">
             <span class="block text-body font-bold text-ink-900 truncate"><%= joven.full_name %></span>
-            <%# Sin truncate: a 320 px «Toca para marcar presente» quedaba cortado; mejor que baje de línea. %>
             <span class="block text-label font-semibold leading-snug text-ink-500">
               <%= joven.room.present? ? "Cuarto #{joven.room}" : "Sin cuarto" %> ·
               <span class="group-data-[state=presente]:text-cat-green-ink group-data-[state=ausente]:text-cat-rose-ink" data-night-attendance-target="label"
@@ -133,7 +121,6 @@
   </div>
 
   <% if sent %>
-    <%# La hoja del motivo de la modificación: abajo en el teléfono, centrada en escritorio. %>
     <dialog data-night-attendance-target="reasonSheet" data-action="click->night-attendance#clickOutsideReason" aria-labelledby="night-modify-title"
             class="app-dialog p-0 bg-surface text-ink-900 shadow-lg backdrop:bg-ink-900/55 w-full max-w-none mt-auto mb-0 rounded-t-panel
                    sm:m-auto sm:max-w-sm sm:w-[calc(100%-2rem)] sm:rounded-card">
@@ -159,7 +146,6 @@
     </dialog>
   <% end %>
 
-  <%# La hoja del motivo: abajo en el teléfono, centrada en escritorio. %>
   <dialog data-night-attendance-target="sheet" data-action="click->night-attendance#clickOutside" aria-labelledby="night-sheet-title"
           class="app-dialog p-0 bg-surface text-ink-900 shadow-lg backdrop:bg-ink-900/55 w-full max-w-none mt-auto mb-0 rounded-t-panel
                  sm:m-auto sm:max-w-sm sm:w-[calc(100%-2rem)] sm:rounded-card">

@@ -1,12 +1,7 @@
 class DashboardFacade
-  # Las cifras de todo el evento son las mismas para quien abra el inicio: se guardan unos segundos en la caché
-  # en vez de recalcularlas en cada visita (son la mitad de las consultas de la página, y el inicio es lo que más
-  # se abre). Las tres cifras propias de cada rol (simple_kpis) no pasan por aquí: siempre van al día.
   GLOBAL_STATS_TTL = 30.seconds
 
-  # En la memoria del proceso y no en Rails.cache: en producción esa caché es la base de datos, y cada cifra era
-  # una ida y vuelta a Neon (nueve en el inicio). Cada proceso calcula las suyas una vez cada 30 s. Donde la caché
-  # está apagada (pruebas) se respeta.
+  # Memoria del proceso y no Rails.cache: en producción esa caché es Postgres, una ida y vuelta por cifra.
   def self.global_cache
     @global_cache ||= if Rails.cache.is_a?(ActiveSupport::Cache::NullStore)
       Rails.cache
@@ -15,9 +10,6 @@ class DashboardFacade
     end
   end
 
-  # user: quien abre el inicio; con él se arman sus tres cifras del modo simple (simple_kpis).
-  # night_lists: durante la semana, las listas del Conteo que esta persona pasa esta noche, como
-  # [compañía, género] (Authorization#own_night_attendance_lists). Con ellas la cifra del Conteo habla de esta noche.
   def initialize(user: nil, night_lists: nil)
     @user = user
     @night_lists = night_lists
@@ -27,8 +19,6 @@ class DashboardFacade
     @total_participants ||= global(:total_participants) { Participant.count }
   end
 
-  # Las gráficas de edad, género y estaca describen solo a los jóvenes: el staff (que además puede venir de
-  # una estaca que no participa) queda fuera.
   def participants_by_age
     @participants_by_age ||= global(:participants_by_age) { Participant.jovenes.data_by_age }
   end
@@ -61,7 +51,6 @@ class DashboardFacade
     @shirt_count ||= global(:shirt_count) { Participant.shirt_count }
   end
 
-  # Cocina y enfermería: lo que cada ficha trae y que, si no se suma aquí, hay que ir a buscar de a una.
   def special_care
     @special_care ||= global(:special_care) do
       {
@@ -75,11 +64,6 @@ class DashboardFacade
     @jovenes_by_dining_hall ||= global(:jovenes_by_dining_hall) { Company.jovenes_by_dining_hall }
   end
 
-  # «Preparación del evento»: lo que falta antes de que empiece, por grupo. Cada fila es [clave, cuántas]; las
-  # claves de jóvenes y staff son las de Participant.by_pending (con ellas la fila abre la lista ya filtrada).
-  # Las compañías llevan los ids de las que no tienen consejero («H») o consejera («M»), por número.
-  # fresh: la página del detalle la cuenta al momento (quien acaba de resolver algo lo ve ya); el resumen del
-  # inicio usa la de hace unos segundos, como las demás cifras del evento.
   def event_readiness(fresh: false)
     @event_readiness ||= fresh ? build_event_readiness : global(:event_readiness) { build_event_readiness }
   end
@@ -102,12 +86,10 @@ class DashboardFacade
   end
   private :build_event_readiness
 
-  # Lo que sigue en la agenda: durante el evento son las dos próximas del día.
   def next_activities(limit = 2)
     @next_activities ||= Activity.visible_to(@user&.participant).where(starts_at: Time.current..).order(:starts_at).limit(limit).to_a
   end
 
-  # Durante la semana, arriba del inicio: la actividad en curso (nil si no hay ninguna ahora mismo).
   def activity_now
     return @activity_now if defined?(@activity_now)
 
@@ -115,9 +97,6 @@ class DashboardFacade
     @activity_now = Activity.visible_to(@user&.participant).where(starts_at: ..now).where("ends_at > ?", now).order(:starts_at).last
   end
 
-  # Durante la semana, «Cumpleaños de hoy»: la coordinación (dirección, coordinadores y el superadmin) ve los de todo el
-  # evento, jóvenes y staff; el consejero, los de sus jóvenes, y el coordinador auxiliar o el asistente, los de su rama.
-  # Quien no tiene jóvenes a cargo, o los tiene aún cerrados, no ve ninguno.
   BIRTHDAYS_SHOWN = 6
 
   def birthdays_today(today = Date.current)
@@ -125,7 +104,7 @@ class DashboardFacade
       scope = birthday_scope
       if scope
         days = [ today.day ]
-        days << 29 if today.month == 2 && today.day == 28 && !today.leap? # quien nació un 29 de febrero
+        days << 29 if today.month == 2 && today.day == 28 && !today.leap?
         scope.where("EXTRACT(MONTH FROM participants.birth_date) = ?", today.month)
              .where("EXTRACT(DAY FROM participants.birth_date) IN (?)", days)
              .includes(:company, Participant::AVATAR_PRELOAD)
@@ -136,8 +115,6 @@ class DashboardFacade
     end
   end
 
-  # «Avisos recientes», solo para el consejero: lo que dirección mandó (alertas a mano y cambios de la agenda) en las
-  # últimas 24 horas y no borró de su campanita. Los recordatorios, la enfermería y el Conteo ya tienen su lugar.
   RECENT_NOTICES = 2
   NOTICES_WINDOW = 24.hours
 
@@ -150,9 +127,6 @@ class DashboardFacade
     end
   end
 
-  # Modo simple: las tres cifras del inicio de cada rol. Cada una es { label:, value:, sub:, badge:, icon:, tone:, link: };
-  # badge es el momento de la cifra («Ahora», «Hoy»), que va en gris junto al icono;
-  # link es la página que abre (DashboardHelper#simple_kpi_url), nil si no lleva a ninguna.
   def simple_kpis
     @simple_kpis ||= case @user&.participant&.rol
     when "consejero" then company_kpis(counselor_jovenes, "Mis jóvenes", :my_company)
@@ -192,7 +166,6 @@ class DashboardFacade
       Participant.jovenes.where(company_id: @user.participant.auxiliar_scope[:companies].map(&:id))
     end
 
-    # Consejero, auxiliar y coordinación: sus jóvenes, cuántos están en enfermería y la última asistencia.
     def company_kpis(jovenes, label, link)
       present, night = night_attendance_present(jovenes)
       visits = InfirmaryVisit.ongoing.where(participant_id: jovenes.select(:id)).group(:status).count
@@ -206,7 +179,6 @@ class DashboardFacade
       ]
     end
 
-    # La semana del FSY: la cifra del Conteo es la lista (o listas) que esta persona pasa esta noche.
     def tonight_kpi
       sent = NightAttendance.where(night_on: NightAttendance.current_night,
                                    company_id: @night_lists.map { |company, _| company.id }).includes(:marks)
@@ -215,7 +187,6 @@ class DashboardFacade
       if sent.size == total
         absent = sent.sum { |attendance| attendance.marks.count(&:ausente?) }
         time = sent.map(&:confirmed_at).max.strftime("%H:%M")
-        # La hora va arriba, junto al icono: abajo, en tres columnas, «21:40 · 1 ausente» no cabía.
         kpi("Conteo", "Enviado", "circle-check", :green, sub: absent.zero? ? "Sin ausentes" : "#{absent} #{absent == 1 ? "ausente" : "ausentes"}",
             badge: time, link: :my_night_list)
       else
@@ -224,8 +195,6 @@ class DashboardFacade
       end
     end
 
-    # Los presentes de la última noche que ya se pudo pasar (de día, la de anoche; desde las 6 pm, la de hoy),
-    # y cómo llamarla. nil si nadie pasó lista esa noche.
     def night_attendance_present(jovenes)
       now = Time.current
       night = NightAttendance.current_night(now)
@@ -236,7 +205,6 @@ class DashboardFacade
       [ marks.presente.count, night == NightAttendance.current_night(now) ? "esta noche" : "anoche" ]
     end
 
-    # Dirección y el superadmin: el evento entero.
     def direction_kpis
       [
         kpi("Jóvenes", total_jovenes, "users", :green, link: :participants),
@@ -253,7 +221,6 @@ class DashboardFacade
       ]
     end
 
-    # Logística: según la bandera de su área (Registro, Enfermería, Finanzas); sin bandera, su equipo y el evento.
     def logistics_kpis
       area = @user.participant.logistics_area
       team = kpi("Mi equipo", area ? area.members.count : 1, "users", :teal, sub: area&.name)

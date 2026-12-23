@@ -1,5 +1,3 @@
-# La llegada de un joven al evento. Una por persona: escanear dos veces no vuelve a registrar,
-# solo avisa que ya estaba. Se guarda cuándo llegó, que puede ser mucho antes de cuándo se sincronizó.
 class Checkin < ApplicationRecord
   belongs_to :participant
   belongs_to :recorded_by, class_name: "Participant", optional: true
@@ -17,7 +15,6 @@ class Checkin < ApplicationRecord
     pluck(:participant_id).to_set
   end
 
-  # Un escaneo que llega dos veces (por reintento sin señal) no crea otra llegada.
   def self.register(participant:, recorded_by:, recorded_at: nil, source: :qr, client_token: nil)
     existing = find_by(participant: participant) || (client_token.present? && find_by(client_token: client_token))
     return [ existing, :already ] if existing
@@ -26,7 +23,6 @@ class Checkin < ApplicationRecord
                       recorded_at: recorded_at || Time.current, source: source, client_token: client_token)
     [ checkin, :registered ]
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-    # Dos dispositivos escaneando a la misma persona a la vez: gana el primero y el otro ve "ya estaba".
     [ find_by(participant: participant), :already ]
   end
 

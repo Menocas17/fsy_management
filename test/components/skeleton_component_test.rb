@@ -2,7 +2,6 @@
 
 require "test_helper"
 
-# El esqueleto de lo que carga aparte: dice «Cargando…» a los lectores de pantalla y dibuja la forma de lo que viene.
 class SkeletonComponentTest < ViewComponent::TestCase
   test "each variant announces itself once and hides its shapes from screen readers" do
     SkeletonComponent::VARIANTS.each do |variant|

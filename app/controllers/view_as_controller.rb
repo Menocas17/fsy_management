@@ -1,7 +1,3 @@
-# «Ver como»: el superadmin (y a quien él se lo preste, ViewAsAccess) recorre la app con el menú y los permisos
-# de otra persona, para probarla o presentarla sin cambiar de cuenta. Elige un rol (se toma una ficha que lo muestre bien,
-# Participant.view_as_sample) o una ficha concreta desde su perfil. Mientras tanto solo mira: las escrituras
-# las frena ViewAsReadOnly, para que nada quede a nombre de esa persona.
 class ViewAsController < ApplicationController
   allow_jovenes
   before_action :require_view_as_allowed
@@ -14,7 +10,6 @@ class ViewAsController < ApplicationController
       Participant.view_as_sample(params[:rol])
     end
     return redirect_back_or_to(dashboard_path, alert: "No hay ninguna ficha con ese rol para ver la app como ella.") unless participant
-    # La cuenta del superadmin solo la ve él mismo.
     if participant.user&.superadmin? && !Current.real_user.superadmin?
       return redirect_back_or_to(dashboard_path, alert: "No puedes ver la app como la cuenta del superadmin.")
     end

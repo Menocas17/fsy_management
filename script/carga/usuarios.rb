@@ -1,6 +1,3 @@
-# Usuarios a la vez, cada uno pidiendo pantallas de su rol con una pausa entre una y otra (60 % jóvenes,
-# 30 % consejeros, 10 % dirección). Reporta peticiones por segundo y tiempos.
-#   USUARIOS=650 PAUSA=12 SEGUNDOS=60 ruby -Iscript/carga script/carga/usuarios.rb
 require "cliente"
 require "config"
 
@@ -16,7 +13,6 @@ resultados = Queue.new
 fin = Process.clock_gettime(Process::CLOCK_MONOTONIC) + segundos
 hilos = clientes.map do |email, cliente|
   Thread.new do
-    # Cada uno empieza en un momento distinto, como en la vida real (si no, todos piden en el segundo 0).
     sleep(rand * pausa) if pausa.positive?
     while Process.clock_gettime(Process::CLOCK_MONOTONIC) < fin
       resultados << cliente.get(Carga::PANTALLAS[email].sample).first(2)

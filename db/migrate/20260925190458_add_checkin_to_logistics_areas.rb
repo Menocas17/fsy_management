@@ -1,6 +1,4 @@
 class AddCheckinToLogisticsAreas < ActiveRecord::Migration[8.1]
-  # La bandera que dice qué área de logística registra llegadas. En una base nueva la crea esta
-  # migración; en la que ya existía la terminó de aplicar EnsureCheckinFlagOnLogisticsAreas.
   def up
     return if column_exists?(:logistics_areas, :checkin)
 

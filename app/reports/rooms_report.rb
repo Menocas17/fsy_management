@@ -1,4 +1,3 @@
-# Cuartos con sus ocupantes, para pegar en la recepción del hospedaje.
 class RoomsReport < ApplicationReport
   filename_stem "cuartos"
 
@@ -34,7 +33,6 @@ class RoomsReport < ApplicationReport
             widths: { 1 => 110, 2 => 150 })
     end
 
-    # Los cuartos se ordenan como números cuando lo son ("2" antes que "10"), y alfabéticamente si no.
     def rooms
       @rooms ||= Participant.includes(:company).where.not(room: [ nil, "" ])
                             .order(:first_name, :last_name)

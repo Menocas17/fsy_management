@@ -1,9 +1,4 @@
-# Lo que EventSeed llena además de las personas, para que cada módulo se vea en uso: la agenda, los
-# inventarios (el de medicamentos es el de enfermería), las capacitaciones con su asistencia, las finanzas en
-# todas sus etapas y algunas asignaciones. Lo que solo pasa durante el evento (llegadas, enfermería,
-# asistencia nocturna) y las alertas (llegarían como notificación a los teléfonos) se quedan vacíos.
 class EventSeed::Operations
-  # nombre => [ícono, color, descripción, de enfermería, [[artículo, unidad, mínimo, existencia, ubicación], …]]
   INVENTORIES = {
     "Materiales" => [ "package", "primary", "Camisetas, gafetes y papelería", false, [
       [ "Camisetas FSY talla XS", "u", 10, 38, "Bodega 1" ], [ "Camisetas FSY talla S", "u", 20, 142, "Bodega 1" ],
@@ -55,7 +50,6 @@ class EventSeed::Operations
     ] ]
   }.freeze
 
-  # Del mes anterior al evento: la primera ya pasó (con su asistencia) y las demás vienen.
   TRAININGS = [
     [ "Primera capacitación del staff", -9, "Capilla Bello Horizonte", "Visión de FSY, roles y normas de seguridad." ],
     [ "Capacitación de consejeros", 47, "Capilla Bello Horizonte", "Cómo acompañar a los jóvenes y pasar la asistencia nocturna." ],
@@ -63,14 +57,12 @@ class EventSeed::Operations
     [ "Ensayo general de registro", 96, "Lugar del evento", "Se prueban los escáneres y las mesas de registro." ]
   ].freeze
 
-  # nombre => [ícono, color, presupuesto en córdobas]
   EXPENSE_CATEGORIES = {
     "Alimentación" => [ "utensils", "amber", 180_000 ], "Transporte" => [ "bus", "blue", 90_000 ],
     "Materiales" => [ "package", "primary", 60_000 ], "Decoración" => [ "sparkles", "indigo", 25_000 ],
     "Enfermería" => [ "heart-pulse", "rose", 20_000 ], "Imprevistos" => [ "wallet", "slate", nil ]
   }.freeze
 
-  # [concepto, categoría, área, proveedor, estimado en C$, etapa, monto real en C$]
   EXPENSES = [
     [ "Camisetas FSY (640)", "Materiales", "Finanzas", "Textiles Managua", 51_200, :consolidated, 49_920 ],
     [ "Buses para el traslado desde Puerto Cabezas", "Transporte", "Finanzas", "Transportes del Caribe", 42_000, :consolidated, 42_000 ],
@@ -106,7 +98,6 @@ class EventSeed::Operations
         end
         items.each do |item_name, unit, minimum, quantity, location|
           item = inventory.items.create!(name: item_name, unit: unit, minimum: minimum, location: location)
-          # Se compró un poco más y algo ya se entregó: así el historial tiene de dónde agarrarse.
           delivered = quantity.zero? ? minimum : (quantity * 0.1).ceil
           item.adjust!(delta: quantity + delivered, participant: staff.sample(random: @rng), reason: :inicial)
           item.adjust!(delta: -delivered, participant: staff.sample(random: @rng), reason: :entrega, note: "Para la capacitación")
@@ -133,8 +124,6 @@ class EventSeed::Operations
       @log.call "✔ Capacitaciones: #{Training.count}, con #{TrainingAttendance.count} asistencias en las que ya pasaron"
     end
 
-    # Cada paso lo da alguien distinto del anterior, como pide Expense: presenta la logística del área,
-    # aprueba la directora de logística y la justificación la aprueba el director.
     def create_finances
       EXPENSE_CATEGORIES.each do |name, (icon, color, budget)|
         ExpenseCategory.find_or_create_by!(name: name) do |category|
@@ -167,8 +156,6 @@ class EventSeed::Operations
       @log.call "✔ Finanzas: #{Expense.count} gastos en #{ExpenseCategory.count} categorías"
     end
 
-    # Unas cuantas, de la agenda y fuera de ella, para que los perfiles no se vean vacíos. Sin alerta: las
-    # alertas las manda la app al asignar.
     def create_assignments
       coordinator = Participant.coordinador.first
       assigner = { assigned_by: coordinator, assigned_by_name: coordinator&.full_name || "Administrador del sistema" }

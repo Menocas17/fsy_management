@@ -1,4 +1,3 @@
-# Ajustes del sistema como pares clave/valor, para lo que no pertenece a ningún registro.
 class AppSetting < ApplicationRecord
   validates :key, presence: true, uniqueness: true
 

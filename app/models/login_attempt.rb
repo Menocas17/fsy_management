@@ -1,5 +1,3 @@
-# Un intento de inicio de sesión. Se guarda el correo tal cual se escribió (aunque no exista la cuenta),
-# nunca la contraseña.
 class LoginAttempt < ApplicationRecord
   belongs_to :user, optional: true
 
@@ -13,7 +11,6 @@ class LoginAttempt < ApplicationRecord
   def self.record!(email:, result:, request:, user: nil)
     create!(email_address: email.to_s.strip.downcase.first(254), result: result, user: user,
             ip_address: request.remote_ip, user_agent: request.user_agent.to_s.first(500))
-    # La tabla no crece sin fin: lo de hace más de tres meses ya no sirve para nada.
     where(created_at: ...KEEP_FOR.ago).delete_all if rand < 0.02
   end
 

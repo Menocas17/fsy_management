@@ -1,8 +1,6 @@
-# Una capacitación del staff previa al evento. La asistencia se marca escaneando el QR de cada ficha.
 class Training < ApplicationRecord
   has_many :attendances, class_name: "TrainingAttendance", dependent: :destroy
   has_many :participants, through: :attendances
-
 
   validates :name, presence: true
   validates :held_on, presence: true, uniqueness: { message: "ya hay una capacitación ese día" }
@@ -11,7 +9,6 @@ class Training < ApplicationRecord
   scope :upcoming, -> { where(held_on: Date.current..).chronological }
   scope :past, -> { where(held_on: ...Date.current).order(held_on: :desc) }
 
-  # Cómo se agrupa el staff al contar quién vino: es lo que se mira para saber a quién hay que llamar.
   ROLE_GROUPS = {
     "Consejeros" => %w[consejero consejero_asistente],
     "Coordinadores auxiliares" => %w[auxiliar],
@@ -19,7 +16,6 @@ class Training < ApplicationRecord
     "Dirección y coordinación" => %w[director coordinador]
   }.freeze
 
-  # A quién se espera: la capacitación es del staff, no de los jóvenes.
   def self.expected
     Participant.staff
   end
@@ -50,17 +46,14 @@ class Training < ApplicationRecord
     (held_on - Date.current).to_i
   end
 
-  # Quién faltó: se calcula, no se guarda, así que agregar staff después no ensucia el historial.
   def absentees
     self.class.expected.where.not(id: attendances.select(:participant_id)).order(:first_name, :last_name)
   end
 
-  # Hasta que termina el día no hay «faltas», solo gente que todavía no se marcó.
   def pending?
     !past?
   end
 
-  # { "Consejeros" => { attended: 3, expected: 5 }, ... } sin los grupos que no tienen a nadie.
   def role_breakdown
     present = attendances.joins(:participant).group("participants.rol").count
     expected = self.class.expected.group(:rol).count
@@ -73,11 +66,8 @@ class Training < ApplicationRecord
     end.to_h
   end
 
-  # Los grupos de la barra de progreso de la página de Registro (checkins/_staff_progress), en este orden.
   PROGRESS_GROUPS = [ "Consejeros", "Logística" ].freeze
 
-  # [{ label:, attended:, expected:, percent:, missing: [nombres] }] de PROGRESS_GROUPS, sin los grupos sin nadie.
-  # Los de reserva no cuentan (default_scope), ni como esperados ni como presentes.
   def progress
     present_ids = attendances.joins(:participant).pluck(:participant_id).to_set
     people = self.class.expected.where(rol: PROGRESS_GROUPS.flat_map { ROLE_GROUPS.fetch(_1) })

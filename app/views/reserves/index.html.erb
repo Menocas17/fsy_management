@@ -1,7 +1,5 @@
 <% content_for :title, "Reserva" %>
 <% content_for :eyebrow, "Participantes" %>
-<%# Los consejeros en reserva: fuera de las listas, las cifras y las tablas de la app, pero no borrados. Desde
-    aquí vuelven (sin compañía ni cuarto) o se borran para siempre. Solo acceso total (ReservesController). %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
     <%= pluralize(@participants.size, "consejero en reserva", plural: "consejeros en reserva") %> · no aparecen en las listas, las cifras ni las compañías

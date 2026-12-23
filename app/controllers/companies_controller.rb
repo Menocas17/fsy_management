@@ -21,10 +21,8 @@ class CompaniesController < ApplicationController
     load_leaders
     @rooms = @company.room_occupancy_by_gender
     @hotel_rooms = Room.where(number: @rooms.keys).pluck(:number).to_set
-    # En el tutorial, los jóvenes de práctica aparecen aparte, en la compañía de quien lo hace.
     @practice_jovenes = practice_mode? && practice_company == @company ? Participant.practice_jovenes_for(@company) : []
     @jovenes_total = @company.participants.count
-    # Con los jóvenes cerrados (CompanyReveal), la compañía se ve con su personal, pero sus jóvenes solo en número.
     @jovenes_locked = jovenes_hidden_here?
     return if @jovenes_locked
 
@@ -84,9 +82,6 @@ class CompaniesController < ApplicationController
     @dining_counts = Company.jovenes_by_dining_hall
   end
 
-  # Solo uno de los que ofrece la página (load_staff_options): consejero, del género que falta y sin otra
-  # compañía. Sin esto, un id cualquiera metía a otra persona, o se llevaba al consejero de otra rama, que
-  # quedaba en dos compañías.
   def assign_staff
     load_staff_options
     candidate = @counselor_candidates.find_by(id: membership_params[:participant_id])
@@ -114,8 +109,6 @@ class CompaniesController < ApplicationController
   end
 
   private
-    # Con las compañías cerradas (CompanyReveal), el consejero ve la suya en cifras y ninguna otra; el resto del
-    # staff sin acceso total, ninguna.
     def show_hidden
       me = Current.user.participant
       return redirect_to(dashboard_path, alert: STAFF_HIDDEN_NOTICE) unless me.consejero? && me.counselor_scope.include?(@company)
@@ -125,7 +118,6 @@ class CompaniesController < ApplicationController
       render :hidden
     end
 
-    # Dos pestañas asignando el mismo lugar a la vez: la validación pasa en las dos y la base frena a la segunda.
     def save_membership(membership)
       membership.save
     rescue ActiveRecord::RecordNotUnique
@@ -138,7 +130,6 @@ class CompaniesController < ApplicationController
       redirect_to_canonical(@company)
     end
 
-    # Counselors are the company's own staff; auxiliares come from its auxiliary company.
     def load_leaders
       @counselors = @company.counselors.with_attached_avatar.order(gender: :desc)
       @auxiliars = @company.auxiliar_company ? @company.auxiliar_company.auxiliars.with_attached_avatar.order(gender: :desc) : Participant.none
@@ -154,8 +145,6 @@ class CompaniesController < ApplicationController
                                          .order(:first_name, :last_name)
     end
 
-    # The company number is set once at creation and never edited afterwards; the rest depends on who is editing:
-    # el consejero solo cambia el nombre elegido, el auxiliar todo salvo mover la compañía de rama.
     def company_params
       level = action_name == "create" ? :full : company_edit_level(@company)
       fields = case level

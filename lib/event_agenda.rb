@@ -1,10 +1,3 @@
-# La agenda del evento tal como la trae el Manual del consejero FSY 2026, del Día 0 (domingo, solo el staff: los
-# jóvenes no lo ven, Activity.days_for) al Día 5 (viernes): cada día cae en el de la agenda que le toca, del primero
-# en adelante; el sábado de la agenda queda vacío. No van los traslados de 5 a 20 minutos entre una actividad y otra (llenarían la cuadrícula de bloques
-# sueltos), y lo que el manual pone en la misma fila a la misma hora va en una sola actividad.
-# La usan bin/rails agenda:manual, los datos de prueba (EventSeed) y los de demo (DemoSeed).
-#
-# Borra la agenda que hubiera (y con ella sus responsables) antes de crearla.
 class EventAgenda
   STAFF_MEETING = "Reunión de coordinadores, coordinadores auxiliares y consejeros".freeze
   NIGHT_MEETING = "Tiempo para meditar / Reunión de coordinadores y coordinadores auxiliares".freeze
@@ -17,9 +10,7 @@ class EventAgenda
   DINING = "Comedor".freeze
   ROOMS = "Área de dormitorios".freeze
 
-  # [inicio, fin, título, categoría, lugar], un arreglo por día del manual.
   DAYS = [
-    # Día 0: domingo, solo el staff
     [ [ "12:00", "13:30", "Almuerzo", :comida, DINING ],
       [ "14:00", "15:00", "Distribución de áreas para dormir", :actividad, ROOMS ],
       [ "15:10", "16:00", "Recorrido por las instalaciones y el recinto", :actividad, nil ],
@@ -29,7 +20,6 @@ class EventAgenda
       [ "19:00", "20:00", "Devocional del matrimonio director de sesión", :devocional, HALL ],
       [ "20:05", "20:50", "Entrevistas y planificación con los consejeros", :actividad, nil ],
       [ "21:00", "21:30", "Lectura de El Libro de Mormón", :devocional, ROOMS ] ],
-    # Día 1: lunes
     [ [ "06:00", "07:00", "Desayuno", :comida, DINING ],
       [ "07:10", "07:50", STAFF_MEETING, :actividad, nil ],
       [ "08:00", "11:15", "Recibir a los participantes y distribución de habitaciones", :especial, nil ],
@@ -45,7 +35,6 @@ class EventAgenda
       [ "20:10", "20:55", NIGHT_MEETING, :actividad, ROOMS ],
       [ "20:55", "21:25", "Reflexiona y repasa", :devocional, ROOMS ],
       [ "21:30", "22:30", "Lectura de El Libro de Mormón", :devocional, ROOMS ] ],
-    # Día 2: martes
     [ [ "05:00", "05:45", STAFF_MEETING, :actividad, nil ],
       [ "05:45", "06:00", "Devocional matutino del participante", :devocional, COMPANY_SPOT ],
       [ "06:00", "07:45", "Desayuno / Limpieza personal", :comida, DINING ],
@@ -64,7 +53,6 @@ class EventAgenda
       [ "20:30", "21:15", NIGHT_MEETING, :actividad, ROOMS ],
       [ "21:15", "21:45", "Reflexiona y repasa", :devocional, ROOMS ],
       [ "21:50", "22:30", BOOK_OF_MORMON, :devocional, ROOMS ] ],
-    # Día 3: miércoles
     [ [ "04:40", "05:30", STAFF_MEETING, :actividad, nil ],
       [ "05:45", "06:00", "Devocional matutino del participante", :devocional, COMPANY_SPOT ],
       [ "06:00", "07:45", "Desayuno / Limpieza personal", :comida, DINING ],
@@ -80,7 +68,6 @@ class EventAgenda
       [ "19:55", "20:40", NIGHT_MEETING, :actividad, ROOMS ],
       [ "20:40", "21:10", "Reflexiona y repasa", :devocional, ROOMS ],
       [ "21:15", "22:30", BOOK_OF_MORMON, :devocional, ROOMS ] ],
-    # Día 4: jueves
     [ [ "05:00", "05:45", STAFF_MEETING, :actividad, nil ],
       [ "05:45", "06:00", "Devocional matutino del participante", :devocional, COMPANY_SPOT ],
       [ "06:00", "07:45", "Desayuno / Limpieza personal", :comida, DINING ],
@@ -98,7 +85,6 @@ class EventAgenda
       [ "22:00", "22:30", "Reflexiona y repasa / Noche de compromisos", :devocional, ROOMS ],
       [ "22:30", "23:00", NIGHT_MEETING, :actividad, ROOMS ],
       [ "23:00", "23:30", BOOK_OF_MORMON, :devocional, ROOMS ] ],
-    # Día 5: viernes
     [ [ "05:00", "05:45", STAFF_MEETING, :actividad, nil ],
       [ "05:45", "06:00", "Devocional matutino del participante", :devocional, COMPANY_SPOT ],
       [ "06:00", "07:45", "Desayuno / Limpieza personal", :comida, DINING ],
@@ -118,14 +104,11 @@ class EventAgenda
       [ "22:30", "23:00", BOOK_OF_MORMON, :devocional, ROOMS ] ]
   ].freeze
 
-  # Solo el personal: los jóvenes no reciben la alerta si cambian.
   STAFF_ONLY = [ STAFF_MEETING ].freeze
   STAFF_ROLES = %w[director coordinador auxiliar consejero consejero_asistente].freeze
 
-  # El estudio de la noche termina cuando se apagan las luces.
   LIGHTS_OUT = [ "Lectura de El Libro de Mormón", BOOK_OF_MORMON ].freeze
 
-  # Lo que dice el manual de cada una: quién la tiene a cargo y qué hace cada rol.
   NOTES = {
     "Almuerzo" => {
       description: "Responsable: coordinador de alimentos."
@@ -329,7 +312,6 @@ class EventAgenda
     }
   }.freeze
 
-  # Los de la dirección son responsables de los devocionales y de lo especial.
   HOSTED = %i[devocional especial].freeze
 
   def initialize(hosts: [])

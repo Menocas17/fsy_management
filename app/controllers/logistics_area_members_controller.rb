@@ -1,5 +1,3 @@
-# Agregar o quitar a alguien del comité de un área. Agregar a quien ya está en otra la cambia de área: cada
-# persona pertenece a una sola.
 class LogisticsAreaMembersController < ApplicationController
   before_action :require_logistics_areas_access!
   before_action :set_area
@@ -7,7 +5,6 @@ class LogisticsAreaMembersController < ApplicationController
   def create
     member = Participant.where(rol: %w[logistica director_logistica]).find(params[:participant_id])
     previous = member.logistics_area
-    # Sin validar el resto de la ficha: una ficha incompleta no impide armar el área.
     member.update_attribute(:logistics_area_id, @area.id)
     record_audit!(category: :logistica, action: "updated", target: member,
                   summary: "Pasó a #{member.full_name} al área #{@area.name}#{" (estaba en #{previous.name})" if previous && previous != @area}")

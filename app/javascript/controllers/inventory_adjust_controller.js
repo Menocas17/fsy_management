@@ -1,7 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Un solo cuadro de ajuste para toda la pantalla: los botones + y − de la tabla, el de la ficha
-// y el escáner lo abren con los datos del artículo que tocaron.
 export default class extends Controller {
   static targets = ["modal", "form", "title", "subtitle", "sign", "quantity", "preview", "plus", "minus", "source", "reason"]
   static values = { autoOpen: Boolean }
@@ -61,7 +59,6 @@ export default class extends Controller {
     this.formTarget.querySelector("[type=submit]").disabled = invalid || quantity === 0
   }
 
-  // Nada se «entrega a las compañías» sumando ni se «compra» restando: la lista cambia con el signo.
   paintReasons(adding) {
     if (!this.hasReasonTarget) return
 

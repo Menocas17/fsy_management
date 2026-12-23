@@ -9,7 +9,6 @@ class InventoryItemsController < ApplicationController
     @movements = @item.movements.includes(:participant).limit(30)
   end
 
-  # Llega aquí lo que escanea la cámara y lo que se escribe a mano: si el código no existe, se avisa.
   def lookup
     code = params[:code].to_s.strip.upcase
     item = InventoryItem.find_by(code: code)
@@ -30,7 +29,6 @@ class InventoryItemsController < ApplicationController
     starting = params[:inventory_item][:starting_quantity].to_i
 
     if @item.save
-      # La existencia inicial también es un movimiento: así el historial arranca cuadrado.
       @item.adjust!(delta: starting, participant: Current.user&.participant, reason: :inicial) if starting.positive?
       record_audit!(category: :logistica, action: "created", target: @item,
                     summary: "Agregó #{@item.name} al inventario #{@inventory.name}")
@@ -66,7 +64,6 @@ class InventoryItemsController < ApplicationController
       @inventory = @item.inventory
     end
 
-    # La existencia no se edita a mano en ningún lado: solo la mueven los ajustes.
     def item_params
       params.expect(inventory_item: [ :name, :unit, :minimum, :location, :notes ])
     end

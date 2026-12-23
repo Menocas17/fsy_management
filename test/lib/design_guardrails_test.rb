@@ -1,17 +1,11 @@
 require "test_helper"
 
-# Guarda de la guía de estilo (DESIGN.md): falla si una vista vuelve a traer lo que la unificación quitó.
-# Cada excepción lleva su motivo; agregar una debería ser una decisión, no un atajo.
 class DesignGuardrailsTest < ActiveSupport::TestCase
   ROOTS = %w[app/views app/components app/helpers app/javascript].freeze
-  # Los correos se ven en clientes de correo, no en la app, y el layout trae su propio esqueleto.
   SKIP = %r{app/views/(layouts|.*_mailer)/}
 
-  # Excepciones de DESIGN.md, «Colors»: la paleta de los avatares de iniciales.
   PALETTE_ALLOWED = %w[app/components/avatar_component.rb].freeze
-  # El marco mismo, y pantallas a lo alto del lienzo (organigrama) o centradas a mano (mi perfil) con su relleno.
   FRAME_ALLOWED = %w[app/components/page_component.html.erb app/views/organigrama/_general.html.erb app/views/organigrama/_mine.html.erb app/views/participants/myprofile.html.erb].freeze
-  # El banner de la cuenta regresiva queda fuera de la guía a propósito.
   TYPE_ALLOWED = %w[app/views/dashboards/show.html.erb].freeze
 
   PALETTE = /(?<![\w-])(?:[a-z0-9]+:)*(?:bg|text|border|ring|from|to|via|divide|outline|decoration|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/

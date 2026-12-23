@@ -1,3 +1,4 @@
+<%# locals: (hallway:) -%>
 <%= form_with model: hallway, id: "hallway-form", class: "space-y-5" do |form| %>
   <% errors = hallway.errors.full_messages + hallway.rooms.flat_map { |room| room.errors.full_messages.map { |message| "Cuarto #{room.number}: #{message}" } } %>
   <% if errors.any? %>

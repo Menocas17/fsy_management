@@ -1,8 +1,4 @@
 namespace :companias do
-  # La misma carga que «Carga masiva › Compañías» con el archivo de la Iglesia + la compañía de cada joven
-  # (CompanyRosterImporter), desde la consola, para ensayarla contra una copia de la base antes de subirla:
-  #   bin/rails 'companias:cargar[compañias.xlsx]'            → dice qué pasaría con cada fila y no guarda nada
-  #   APLICAR=1 bin/rails 'companias:cargar[compañias.xlsx]'  → la hace de verdad (queda su informe en la app)
   desc "Ensaya la carga de compañías con sus jóvenes: bin/rails 'companias:cargar[archivo.xlsx]' (APLICAR=1 para guardarla)"
   task :cargar, [ :archivo ] => :environment do |_, args|
     abort "Indica el archivo: bin/rails 'companias:cargar[compañias.xlsx]'" if args[:archivo].blank?

@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
-# Dona dibujada en el servidor (SVG), con el total en el hueco: la del inicio («Distribución por rol») no necesita
-# ApexCharts. Cada parte es un arco del mismo círculo (stroke-dasharray), con una ranura entre una y otra que deja
-# ver la tarjeta. Colores en hex (ChartsHelper).
 class DonutChartComponent < ViewComponent::Base
   SIZE = 180
-  THICKNESS = 27 # el hueco es el 70 % del diámetro, como la de antes
+  THICKNESS = 27
   GAP = 3
 
   def initialize(values:, colors:, label:, total: nil)

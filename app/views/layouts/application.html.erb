@@ -3,14 +3,11 @@
   <head>
     <title><%= content_for(:title) || "Fsy Management" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <%# El fondo que el navegador pinta donde la página todavía no dibujó (al abrirse el teclado, al cambiar de
-        tamaño): sin esto era blanco también en modo oscuro. El script de abajo lo pasa a dark. %>
     <meta name="color-scheme" content="light">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Fsy Management">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
-    <%# application.js le recuerda al servidor el permiso de notificaciones de este teléfono (una vez por sesión). %>
     <% if Current.user && !Current.viewing_as %><meta name="push-subscription-url" content="<%= push_subscription_notifications_path %>"><% end %>
     <%= csp_meta_tag %>
     <%= yield :head %>
@@ -51,32 +48,22 @@
         }
       })();
     </script>
-    <%# Instalable en el teléfono: sin esto, iOS no deja activar las notificaciones. %>
     <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
     <meta name="theme-color" content="#1d2b4a">
-    <%# El .ico va primero: es el que los navegadores pintan en la pestaña sin reescalar el de 512. %>
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
-    <%# La letra la sirve la app (app/assets/tailwind/application.css): se pide junto con el CSS, sin ir a Google. %>
     <link rel="preload" href="<%= asset_path("onest-latin.woff2") %>" as="font" type="font/woff2" crossorigin>
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
-  <%# overflow-clip y no overflow-hidden: el body no debe desplazarse nunca (solo <main>), y con hidden el
-      navegador igual lo corría al enfocar algo fuera de vista, dejando la página cortada sin forma de volver. %>
-  <%# El tema personal (User::THEMES) va en el <body> y no en <html>: Turbo cambia el body en cada visita, así que
-      quitarlo se ve al instante. %>
+  <%# overflow-clip, no hidden: con hidden el navegador corría el body al enfocar algo fuera de vista. El tema va en el <body>: Turbo lo reemplaza en cada visita. %>
   <body class="h-dvh overflow-clip bg-canvas text-ink-900<%= " theme-#{Current.user.theme}" if Current.user&.theme.present? %>">
-    <%# El aviso de que entró una alerta (shared/_alerts_signal): llega a todos y cada campanita pregunta lo suyo. %>
     <% if Current.user&.persisted? %>
       <%= turbo_stream_from "alerts" %>
       <div id="alerts_signal" hidden></div>
     <% end %>
     <%= render "shared/toast"%>
-    <%# Sin conexión (offline_controller.js): registra el service worker, le pasa las páginas que guarda este
-        teléfono, avisa mientras no hay señal y envía el Conteo que quedó guardado. En «Ver como», nada. %>
     <% if Current.user&.persisted? && !Current.viewing_as? %>
       <%= tag.div data: { controller: "offline", offline_pages_url_value: offline_pages_path, offline_owner_value: Current.user.participant_id || "u#{Current.user.id}" } do %>
         <div hidden data-offline-target="banner" role="status" data-offline-banner
@@ -86,13 +73,11 @@
         </div>
       <% end %>
     <% end %>
-    <%# Only <main> scrolls: the sidebar and top bar stay fixed, and main always fills the remaining height. %>
     <div class="flex h-full">
       <%= render "shared/aside"%>
       <div class="relative flex flex-col flex-1 min-w-0 min-h-0" data-controller="pull-refresh">
         <%= render "shared/view_as_banner" %>
         <%= render "shared/top_menu"%>
-        <%# Jalar para recargar (pull_refresh_controller): baja desde el borde de <main>, bajo la barra superior. %>
         <div class="relative z-20 h-0">
           <div data-pull-refresh-target="indicator" data-state="idle" aria-hidden="true"
                style="opacity: 0; transform: translate(-50%, -48px)"
@@ -104,7 +89,6 @@
             </span>
           </div>
         </div>
-        <%# Cargando la página (application.js): solo si tarda más de 400 ms, bajo la barra superior. %>
         <div class="relative z-20 h-0" aria-hidden="true">
           <div class="page-loading absolute left-1/2 top-3 size-10 rounded-full flex items-center justify-center bg-surface border border-line shadow-lg pointer-events-none" data-page-loading-indicator>
             <span class="size-5 rounded-full border-[2.5px] border-line border-t-primary-600 dark:border-t-primary-300"></span>
@@ -113,20 +97,13 @@
         <main data-controller="scroll-memory" data-pull-refresh-target="scroller" class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-canvas">
           <%= yield %>
         </main>
-        <%# Modo simple: en el teléfono el menú vive abajo, a mano del pulgar (NavigationHelper#simple_bar_items). %>
-        <%# El lector de manuales lleva su propia barra abajo (manuals/read). %>
         <%= render "shared/bottom_nav" if simple_mode? && !content_for?(:hide_bottom_nav) %>
       </div>
     </div>
     <%= render "shared/confirmation_modal"%>
     <%= render "shared/locked_access_dialog" if Current.user&.jovenes_hidden? %>
     <%= render "shared/theme_greeting" if Current.user&.theme_greeting_pending? && !Current.viewing_as? %>
-    <%# Instalar la app (install_controller.js): sube sola en el navegador del teléfono; va antes del tutorial,
-        que espera a que se cierre. %>
     <%= render "shared/install_sheet" %>
-    <%# El tutorial (Tutorial, tour_controller.js): arranca solo la primera vez en el teléfono, o desde
-        Configuración → Ver el tutorial. Pide sus pasos al empezar, así no le cuesta nada a ninguna otra página.
-        En «Ver como» solo desde Configuración: es una vista previa y no arranca sola. %>
     <% if Tutorial.available_to?(Current.user) %>
       <%= tag.div hidden: true, data: { controller: "tour", tour_url_value: tutorial_path, tour_owner_value: Current.user.participant_id,
             tour_autostart_value: !Current.viewing_as? && Rails.configuration.x.tutorial_autostart && Current.user.tutorial_completed_at.nil?, tour_home_value: dashboard_path } %>

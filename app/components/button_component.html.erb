@@ -35,7 +35,6 @@
     <span><%= @text %></span>
   </span>
 <% elsif @is_nav && locked? %>
-  <%# Sigue en el menú, con candado: al tocarlo avisa que dirección todavía no lo abre. %>
   <button type="button" class="<%= styles %> w-full text-left text-ink-500 hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-muted/60 dark:hover:text-ink-900 cursor-pointer" <%= tag.attributes(data: lock_data) %>>
     <% if @lucide_icon %>
       <%= helpers.icon(@lucide_icon, class: "w-[19px] h-[19px] shrink-0") %>

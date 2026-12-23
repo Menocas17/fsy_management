@@ -1,4 +1,3 @@
-# «iPhone · Safari», «Android · Chrome»… lo suficiente para reconocer un dispositivo en una lista.
 module DeviceLabel
   module_function
 
