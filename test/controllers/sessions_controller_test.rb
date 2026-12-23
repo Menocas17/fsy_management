@@ -85,4 +85,12 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     assert filtered.values.all?("[FILTERED]"), filtered.inspect
   end
+
+  test "a page the service worker saves after signing out does not become where the next sign in lands" do
+    get dashboard_path, headers: { "X-Fsy-Warm" => "1" }
+    assert_response :unauthorized
+
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    assert_redirected_to dashboard_path
+  end
 end

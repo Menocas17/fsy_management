@@ -61,6 +61,9 @@ module Authentication
     end
 
     def request_authentication
+      # El service worker sigue guardando páginas tras cerrar sesión: sin esto, la próxima entrada aterrizaba en ellas.
+      return head(:unauthorized) if request.headers["X-Fsy-Warm"].present?
+
       session[:return_to_after_authenticating] = request.url
       redirect_to new_session_path
     end
