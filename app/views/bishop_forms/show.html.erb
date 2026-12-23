@@ -19,8 +19,12 @@
   <% end %>
 
   <% if @jovenes.any? %>
-    <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, sent: @sent, statuses: @statuses,
-               typed_count: @typed_count, token: @link.token %>
+    <%# Se pide de nuevo cada 20 s (bishop_progress_controller.js): si otra persona manda desde el mismo enlace, aquí
+        se ve. El envoltorio no se reemplaza; la sección de adentro, sí. %>
+    <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>">
+      <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, sent: @sent, statuses: @statuses,
+                 typed_count: @typed_count, token: @link.token, version: @progress_version %>
+    </div>
   <% end %>
 
   <% submission = @submission %>
@@ -28,7 +32,11 @@
   <%= form_with model: submission, scope: :submission, url: bishop_form_path(@link.token), method: :post,
         id: "formulario", class: "mt-6 space-y-5 scroll-mt-4", html: { multipart: true },
         data: { turbo: false, controller: "bishop-form", bishop_form_link_document_value: @link.asks_document?,
-                bishop_form_link_portrait_value: @link.asks_portrait? } do |form| %>
+                bishop_form_link_portrait_value: @link.asks_portrait?, bishop_form_status_url_value: bishop_form_status_path(@link.token),
+                action: "submit->bishop-form#check bishop-progress:updated@window->bishop-form#progressChanged" } do |form| %>
+    <%# Cuándo se abrió la página: lo que otra persona mande después no se reemplaza sin preguntar. %>
+    <%= hidden_field_tag :visto_en, @seen_at.to_f, data: { bishop_form_target: "seenAt" } %>
+    <%= hidden_field_tag :reemplazar, "0", data: { bishop_form_target: "replace" } %>
     <div>
       <%= form.label :participant_id, "Joven", class: field_label_classes %>
       <%# Primero los que faltan; los ya enviados se pueden volver a mandar (una foto mejor, un número corregido). %>
@@ -41,6 +49,8 @@
       <%= form.select :participant_id, grouped_options_for_select(groups, submission.participant_id),
             { include_blank: @jovenes.any? ? "Elige al joven" : "No hay jóvenes registrados en este barrio" },
             class: field_select_classes, data: { joven_select: true, bishop_form_target: "joven", action: "bishop-form#update" } %>
+      <%# Lo enciende bishop_form_controller.js cuando el avance muestra que otra persona acaba de mandar al elegido. %>
+      <p class="hidden mt-1.5 text-label font-semibold text-cat-amber-ink" role="status" data-bishop-form-target="conflict" data-conflict-note></p>
       <% if @resending %>
         <p class="mt-1.5 text-label font-semibold text-cat-blue-ink" data-resending>
           <%= @resending == :listo ? "Ya está listo en su ficha. Si lo mandas de nuevo, el equipo lo vuelve a revisar y reemplaza lo anterior." :
@@ -101,10 +111,21 @@
                  icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
     <% end %>
 
-    <%= tag.button type: "submit", class: auth_button_classes, data: { turbo_submits_with: "Enviando…" } do %>
+    <%= tag.button type: "submit", class: auth_button_classes, data: { turbo_submits_with: "Enviando…", bishop_form_target: "submit" } do %>
       <%= icon "send", class: "w-4 h-4" %>
       Enviar
     <% end %>
+
+    <%# Antes de enviar se pregunta al servidor si alguien más mandó a este joven mientras tanto; si sí, esto. %>
+    <dialog class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-tile border border-line bg-surface p-5 shadow-lg backdrop:bg-ink-900/40"
+            data-bishop-form-target="dialog" data-conflict-dialog>
+      <p class="text-title font-bold text-ink-900">Ya hay un envío más reciente</p>
+      <p class="mt-1.5 text-body leading-snug text-ink-700" data-bishop-form-target="dialogText"></p>
+      <div class="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+        <button type="button" class="<%= button_classes(:secondary) %>" data-action="bishop-form#keep">Elegir otro joven</button>
+        <button type="button" class="<%= button_classes %>" data-action="bishop-form#confirmReplace" data-confirm-replace>Mandar y reemplazar</button>
+      </div>
+    </dialog>
   <% end %>
 
   <p class="mt-6 pt-4 border-t border-line-soft text-label leading-snug text-ink-500">
