@@ -201,6 +201,14 @@ class User < ApplicationRecord
     full_access?
   end
 
+  def registration_links_manager?
+    full_access? || participant&.director_logistica? || false
+  end
+
+  def self_registrations_reviewer?
+    full_access?
+  end
+
   def identity_photo_viewer?
     checkin_registrar?
   end

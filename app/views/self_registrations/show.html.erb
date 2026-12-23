@@ -1,0 +1,106 @@
+<% content_for :title, "Revisar · #{@registration.full_name}" %>
+<% content_for :eyebrow, "Autorregistro" %>
+<% back_to "Autorregistro", self_registrations_path %>
+<% link = @registration.registration_link %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro do %>
+    Revisa y corrige lo que haga falta: al aprobar se crea su ficha con estos datos y su foto.
+  <% end %>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>" data-registration-summary>
+    <div class="flex flex-col sm:flex-row gap-5">
+      <% if @registration.photo.attached? %>
+        <%= link_to @registration.photo.url(expires_in: 10.minutes), target: "_blank", rel: "noopener", class: "shrink-0" do %>
+          <%= image_tag @registration.photo.url(expires_in: 10.minutes), alt: "Foto que mandó #{@registration.full_name}",
+                class: "size-36 rounded-panel object-cover border border-line-soft" %>
+        <% end %>
+      <% end %>
+      <div class="min-w-0 flex-1">
+        <p class="text-title font-extrabold text-ink-900"><%= @registration.full_name %></p>
+        <p class="mt-1 text-label text-ink-500">
+          Por el enlace «<%= link.display_title %>» (<%= link.audience_label %>) · llegó el <%= SpanishDates.short_with_time(@registration.created_at) %>
+        </p>
+        <% if @registration.possible_matches.any? %>
+          <div class="mt-3 rounded-tile border border-cat-amber/40 bg-cat-amber/15 px-4 py-3 text-label text-cat-amber-ink" data-possible-match>
+            <p class="font-bold">Puede que ya tenga ficha:</p>
+            <ul class="mt-1 space-y-0.5">
+              <% @registration.possible_matches.each do |candidate, reason| %>
+                <li>
+                  <%= link_to candidate.full_name, participant_path(candidate, volver: return_here), class: "font-bold underline" %>
+                  · coincide por <%= reason %>
+                </li>
+              <% end %>
+            </ul>
+            <p class="mt-1">Si es la misma persona, descarta este registro y completa su ficha.</p>
+          </div>
+        <% end %>
+        <details class="mt-3" data-reject>
+          <summary class="inline-flex items-center gap-1.5 text-label font-bold text-cat-rose-ink cursor-pointer hover:underline">
+            <%= icon "x", class: "w-4 h-4" %>
+            Descartar este registro
+          </summary>
+          <%= form_with url: reject_self_registration_path(@registration), method: :patch, class: "mt-2 flex flex-wrap items-end gap-2" do %>
+            <div class="flex-1 basis-64">
+              <%= label_tag :motivo, "Motivo (opcional)", class: field_label_classes %>
+              <%= text_field_tag :motivo, nil, maxlength: 200, placeholder: "Ej. ya tenía ficha, registro de prueba", class: field_input_classes %>
+            </div>
+            <%= button_tag type: "submit", class: button_classes(:secondary, extra: "text-cat-rose-ink"), data: { reject_registration: true } do %>
+              Descartar
+            <% end %>
+          <% end %>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <%= form_with model: @participant, scope: :participant, url: approve_self_registration_path(@registration), method: :patch, id: "participant-form", class: "space-y-5",
+        data: { controller: "role-fields stake-ward company-suggest", stake_ward_wards_value: stake_ward_options.to_json, stake_ward_other_value: Participant::OTHER_STAKE,
+                company_suggest_url_value: company_suggestions_path, action: "change->company-suggest#refresh input->company-suggest#refresh" } do |form| %>
+    <% if @participant.errors.any? %>
+      <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-5 py-3 text-label font-semibold text-cat-rose-ink" role="alert">
+        <%= @participant.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <section id="ficha-esencial" class="<%= card_classes("p-6") %>">
+      <%= section_heading "Esencial", "id-card" %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= form.label :first_name, "Nombres", class: field_label_classes %>
+          <%= form.text_field :first_name, class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :last_name, "Apellidos", class: field_label_classes %>
+          <%= form.text_field :last_name, class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :preferred_name, "Nombre que se prefiere", class: field_label_classes %>
+          <%= form.text_field :preferred_name, class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :rol, "Rol", class: field_label_classes %>
+          <%= form.select :rol, Participant.rols.keys.map { |key| [ Participant.role_label(key), key ] }, {}, class: field_select_classes,
+                data: { role_fields_target: "role", stake_ward_target: "role", action: "role-fields#toggle stake-ward#refresh" } %>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5 items-start">
+      <div class="space-y-5">
+        <%= render "participants/form/general_info_form", form: form %>
+      </div>
+      <div class="space-y-5">
+        <%= render "participants/form/contact_info_form", form: form %>
+        <%= render "participants/form/medical_info_form", form: form %>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap justify-end gap-2">
+      <%= link_to "Volver", self_registrations_path, class: button_classes(:secondary) %>
+      <%= form.button type: "submit", class: button_classes, data: { turbo_submits_with: "Creando…", approve_registration: true } do %>
+        <%= icon "user-check", class: "w-4 h-4" %>
+        Aprobar y crear ficha
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

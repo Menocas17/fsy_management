@@ -247,6 +247,22 @@ Rails.application.routes.draw do
     patch :restore, on: :member, path: "devolver"
   end
   get "participants/:participant_id/qr" => "participant_qrs#show", as: :participant_qr
+  resources :registration_links, only: %i[index create], path: "autorregistro/enlaces" do
+    member do
+      patch :revoke
+      get :poster, path: "cartel"
+    end
+  end
+  resources :self_registrations, only: %i[index show], path: "autorregistro" do
+    member do
+      patch :approve
+      patch :reject
+    end
+  end
+  get "inscripcion/:token" => "self_registration_forms#show", as: :self_registration_form
+  post "inscripcion/:token" => "self_registration_forms#create"
+  get "inscripcion/:token/listo" => "self_registration_forms#done", as: :self_registration_form_done
+
   resources :participants do
       resources :assignments, only: [ :new, :create ], path: "asignaciones"
       # Crear la cuenta de la ficha (POST) o restablecerla (PATCH); en los dos casos le llega un enlace por correo.

@@ -362,6 +362,14 @@ module Authorization
                              identity_document gender stake ward other_stake other_ward bishop_name bishop_email
                              rol company_id logistics_area_id].freeze
 
+    def require_registration_links_manager!
+      deny_unless(Current.user&.registration_links_manager?, dashboard_path, "No estás autorizado para ver los enlaces de autorregistro")
+    end
+
+    def require_self_registrations_reviewer!
+      deny_unless(Current.user&.self_registrations_reviewer?, dashboard_path, "Revisar el autorregistro es de la dirección y la coordinación")
+    end
+
     def require_bishop_forms_manager!
       deny_unless(can_manage_bishop_forms?, dashboard_path, "No estás autorizado para ver los documentos de los obispos")
     end

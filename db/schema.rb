@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -504,6 +504,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
     t.index ["user_id"], name: "index_push_subscriptions_on_user_id"
   end
 
+  create_table "registration_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "token", null: false
+    t.integer "rol", null: false
+    t.uuid "logistics_area_id"
+    t.string "title"
+    t.date "expires_on", null: false
+    t.datetime "revoked_at"
+    t.string "created_by_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["logistics_area_id"], name: "index_registration_links_on_logistics_area_id"
+    t.index ["token"], name: "index_registration_links_on_token", unique: true
+  end
+
   create_table "rooms", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "hallway_id", null: false
     t.string "number", null: false
@@ -514,6 +528,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
     t.datetime "updated_at", null: false
     t.index ["hallway_id"], name: "index_rooms_on_hallway_id"
     t.index ["number"], name: "index_rooms_on_number", unique: true
+  end
+
+  create_table "self_registrations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "registration_link_id", null: false
+    t.uuid "participant_id"
+    t.string "full_name", null: false
+    t.jsonb "answers", default: {}, null: false
+    t.integer "status", default: 0, null: false
+    t.string "rejection_reason"
+    t.string "reviewed_by_name"
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["participant_id"], name: "index_self_registrations_on_participant_id"
+    t.index ["registration_link_id"], name: "index_self_registrations_on_registration_link_id"
+    t.index ["status"], name: "index_self_registrations_on_status"
   end
 
   create_table "sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -658,7 +688,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
   add_foreign_key "participants", "companies"
   add_foreign_key "participants", "logistics_areas", on_delete: :nullify
   add_foreign_key "push_subscriptions", "users"
+  add_foreign_key "registration_links", "logistics_areas", on_delete: :nullify
   add_foreign_key "rooms", "hallways"
+  add_foreign_key "self_registrations", "participants", on_delete: :nullify
+  add_foreign_key "self_registrations", "registration_links"
   add_foreign_key "sessions", "users"
   add_foreign_key "survey_responses", "participants", on_delete: :cascade
   add_foreign_key "survey_responses", "surveys", on_delete: :cascade

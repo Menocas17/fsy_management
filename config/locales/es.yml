@@ -29,6 +29,13 @@ es:
         ward: 'El barrio'
         stake: 'La estaca'
         expires_on: 'La fecha de vencimiento'
+      registration_link:
+        rol: 'El rol'
+        title: 'El nombre del enlace'
+        expires_on: 'La fecha de vencimiento'
+      self_registration:
+        photo: 'La foto'
+        full_name: 'El nombre'
       inventory:
         name: 'Nombre'
         code_prefix: 'Prefijo de los códigos'
