@@ -11,11 +11,14 @@
           href: (company_path(participant.company, volver: return_here) if participant.company && !company_number_hidden?) %>
     <% end %>
     <%= info_row "Área de logística", "truck", participant.logistics_area&.name if participant.logistica? %>
-    <%# El cuarto abre el mapa del hotel con un punto verde en su lugar; uno que el plano no tiene, su página. %>
-    <% room_href = if participant.room.present? && can_view_rooms? && Room.exists?(number: participant.room)
-         HotelMap.current.include?(participant.room) ? room_map_path(cuarto: participant.room, persona: participant.id) : room_path(participant.room, volver: request.fullpath)
-       end %>
-    <%= info_row "Cuarto", "door-open", participant.room, href: (room_href unless coming_soon) %>
+    <%# El cuarto abre el mapa del hotel con un punto verde en su lugar; uno que el plano no tiene, su página. Como la
+        compañía, el joven no lo ve en su ficha hasta que se finaliza el registro. %>
+    <% unless coming_soon %>
+      <% room_href = if participant.room.present? && can_view_rooms? && Room.exists?(number: participant.room)
+           HotelMap.current.include?(participant.room) ? room_map_path(cuarto: participant.room, persona: participant.id) : room_path(participant.room, volver: request.fullpath)
+         end %>
+      <%= info_row "Cuarto", "door-open", participant.room, href: room_href %>
+    <% end %>
     <%# Los de su compañía hoy (el personal asignado), no lo que se copió en la ficha al importarla; cada uno lleva a su perfil. %>
     <% if participant.joven? && !coming_soon %>
       <% counselors = participant.company&.counselors_in_order.to_a %>
