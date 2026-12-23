@@ -32,6 +32,7 @@ class HotelMapTest < ApplicationSystemTestCase
       assert_selector "[data-map-occupants] li", count: 3
     end
     assert_includes current_url, "cuarto=018"
+    shot("escritorio-cuarto")
 
     find("[data-hotel-map-target='search']").fill_in(with: "Pedro")
     within("[data-map-results]") { click_on "Pedro" }
