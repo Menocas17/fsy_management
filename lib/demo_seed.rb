@@ -1,8 +1,3 @@
-# Rebuilds the FSY 2026 demo dataset: 22 numbered companies under 5 auxiliary companies with their staff,
-# the leadership, the logistics team by area, ~440 jóvenes with full profiles, and a demo login per role.
-#
-# Destructive: it first deletes every participant (and their photos), company, auxiliary company,
-# membership, logistics area and audit log entry. User accounts are kept and re-linked.
 class DemoSeed
   DEMO_PASSWORD = "FsyDemo2026!".freeze
   OWNER_EMAIL = "josmenocal@outlook.com".freeze
@@ -13,7 +8,6 @@ class DemoSeed
     "Auxiliar Delta" => 15..18, "Auxiliar Épsilon" => 19..22
   }.freeze
 
-  # Companies 9, 15 and 21 haven't chosen a name yet.
   NICKNAMES = {
     1 => "Luz del Mundo", 2 => "Firmes y Adelante", 3 => "Guerreros de Helamán", 4 => "Sal de la Tierra",
     5 => "Roca Firme", 6 => "Hijos de la Promesa", 7 => "Valientes de Sion", 8 => "Faro de Esperanza",
@@ -94,20 +88,16 @@ class DemoSeed
     def wipe!
       log "Limpiando datos anteriores…"
       AuditLog.delete_all
-      # La asistencia cuelga de las fichas; las capacitaciones en sí se quedan, son calendario.
       TrainingAttendance.delete_all
       Checkin.delete_all
-      # destroy, not delete: alerts purge their images and activities release their responsibles.
       Alert.destroy_all
       Assignment.delete_all
       Activity.destroy_all
       Membership.delete_all
       User.where.not(participant_id: nil).update_all(participant_id: nil)
-      # companies → auxiliary companies → participants reference each other, so break the links before deleting.
       Participant.where.not(company_id: nil).update_all(company_id: nil)
       Company.delete_all
       AuxiliarCompany.delete_all
-      # destroy (not delete) so Active Storage also purges their photos.
       Participant.find_each(&:destroy!)
       LogisticsArea.delete_all
       InventoryMovement.delete_all
@@ -169,7 +159,6 @@ class DemoSeed
       create_jovenes(company, counselors)
     end
 
-    # Boys and girls get separate rooms of up to 5; each counselor sleeps in the first room of their gender.
     def create_jovenes(company, counselors)
       total = @rng.rand(18..22)
       sizes = { "H" => (total / 2.0).ceil, "M" => total / 2 }
@@ -195,7 +184,6 @@ class DemoSeed
       EventAgenda.new(hosts: [ @demo["director"], @demo["coordinador"] ]).create
     end
 
-    # A few assignments so the profiles don't look empty; the alerts for these go out from the app itself.
     def create_assignments
       sports = Activity.find_by(title: "Actividad deportiva")
       talents = Activity.find_by(title: "Espectáculo de variedades")
@@ -218,7 +206,6 @@ class DemoSeed
                          status: :pendiente, details: "Presentar a los grupos y cuidar los tiempos entre números.")
     end
 
-    # Inventarios de ejemplo con algo de historial, para que el módulo no se vea vacío.
     INVENTORY_DEMO = {
       "Materiales" => { icon: "package", color: "primary", description: "Camisetas, manillas, papelería",
         items: [ [ "Camisetas talla M", "u", 50, 248 ], [ "Camisetas talla L", "u", 50, 180 ],
@@ -246,7 +233,6 @@ class DemoSeed
                                          location: "Bodega #{rand(1..3)}")
           next if quantity.zero?
 
-          # Una compra inicial y, a veces, una entrega: así el historial tiene de dónde agarrarse.
           item.adjust!(delta: quantity + 20, participant: pick(staff), reason: :inicial)
           item.adjust!(delta: -20, participant: pick(staff), reason: :entrega) if staff.any?
         end

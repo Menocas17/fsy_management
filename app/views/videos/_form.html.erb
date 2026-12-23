@@ -1,5 +1,4 @@
-<%# Subir o editar un video. El archivo se sube a R2 apenas se elige (video_upload_controller.js) y «Guardar» se
-    activa al terminar; al editar, elegir otro archivo es opcional. %>
+<%# locals: (video:) -%>
 <% hint = "mt-1.5 text-label font-medium text-ink-500" %>
 <% new_video = video.new_record? %>
 <%= form_with model: video, id: "video-form", class: "flex flex-col gap-5",

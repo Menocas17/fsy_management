@@ -177,7 +177,6 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert CompanyReveal.open?
     assert_equal [ "consejero" ], Alert.where(audience: :por_roles).last.target_roles
 
-    # Las compañías primero: compañero(a) y número, pero los jóvenes siguen cerrados.
     assert_not CompanyReveal.jovenes_open?
     sign_in_as(@counselor)
     get company_path(@company)
@@ -191,7 +190,6 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     get company_night_attendance_path(@company)
     assert_redirected_to my_company_path
 
-    # Después los jóvenes: les llega otro aviso a los consejeros.
     sign_in_as(users(:one))
     assert_difference -> { Alert.where(audience: :por_roles).count } => 1, -> { AuditLog.where(action: "staff_jovenes_opened").count } => 1 do
       patch jovenes_reveal_settings_path, params: { abrir: "1" }
@@ -377,7 +375,6 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     CompanyReveal.open_jovenes!
     [ company_path(@company), auxiliar_company_path(branch), participant_path(participants(:juan)), company_night_attendance_path(@company) ].each do |path|
       get path
-      # Ya puede ver el número: la dirección con el id lleva a la de número y nombre (Company#to_param).
       follow_redirect! if response.redirect? && response.location.include?("/compan")
       assert_response :success, "#{path} debería abrir para el consejero asistente"
     end

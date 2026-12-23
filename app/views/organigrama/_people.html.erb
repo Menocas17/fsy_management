@@ -1,3 +1,4 @@
+<%# locals: (people:, ring:) -%>
 <div class="flex shrink-0">
   <% people.each_with_index do |person, index| %>
     <div class="rounded-avatar-sm ring-2 <%= ring %> <%= "-ml-2" if index.positive? %>">

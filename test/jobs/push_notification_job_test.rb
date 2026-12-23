@@ -69,7 +69,6 @@ class PushNotificationJobTest < ActiveSupport::TestCase
   end
 
   private
-    # WebPush habla con servidores externos: aquí solo se anota qué se habría enviado.
     def capture_sends(&block)
       sent = []
       stubbing_push(->(**options) { sent << options }, &block)

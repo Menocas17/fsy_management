@@ -1,6 +1,3 @@
-# Rendición de gastos para tesorería (docs/finanzas.md, fase 2): el presupuesto contra lo gastado, por
-# categoría y por área, el detalle de cada gasto consolidado con quién dio cada paso, lo que aún espera
-# factura, los justificados sin factura y, al final, las facturas mismas.
 class ExpensesReport < ApplicationReport
   filename_stem "rendicion-de-gastos"
   self.page_layout = :landscape
@@ -64,8 +61,6 @@ class ExpensesReport < ApplicationReport
             align: { 0 => :right, 4 => :right, 5 => :right })
     end
 
-    # Proveedor bajo el concepto y área bajo la categoría: así ninguna columna queda tan angosta que parta
-    # las fechas o los nombres.
     def detail_row(expense, number)
       original = expense.usd? ? "#{Money.format(expense.actual_cents, 'USD')}\n× #{expense.exchange_rate}" : Money.format(expense.actual_cents)
       [ number.to_s, (expense.spent_on&.strftime("%d/%m/%Y") || "—"),
@@ -96,8 +91,6 @@ class ExpensesReport < ApplicationReport
             widths: { 1 => 70 }, align: { 1 => :right })
     end
 
-    # Una factura por página, con su número del detalle. Las fotos se reducen y pasan a JPEG (así entran
-    # también las HEIC del iPhone); un PDF no se puede incrustar y queda indicado para adjuntarlo aparte.
     def receipts_annex(pdf)
       with_receipt = consolidated.each_with_index.select { |expense, _| expense.receipt.attached? }
       return if with_receipt.empty?

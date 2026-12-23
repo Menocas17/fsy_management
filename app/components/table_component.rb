@@ -10,7 +10,6 @@ class TableComponent < ViewComponent::Base
     @is_staff ? "staff" : "jovenes"
   end
 
-  # El lápiz solo aparece en las fichas que esta persona manda: la cadena la resuelve Authorization.
   def editable?(participant)
     helpers.can_edit_participant?(participant)
   end

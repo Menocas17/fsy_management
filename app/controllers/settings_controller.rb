@@ -3,14 +3,13 @@ class SettingsController < ApplicationController
   before_action :require_scan_manager!, only: :scan_windows
   before_action :require_company_reveal_manager!, only: %i[company_reveal jovenes_reveal]
   before_action :require_superadmin!, only: :view_as_access
-  # Tiene su propio aviso viendo como otro (abajo).
+  before_action :require_tv_screen_manager!, only: :tv_screen
   skip_before_action :block_writes_while_viewing_as, only: :simple_mode
 
   def show
     @trainings = Training.chronological if Current.user.scan_manager?
   end
 
-  # Activa un registro (la llegada o una capacitación) y cierra el que estaba; scan vacío los cierra todos.
   def scan_windows
     scan = params[:scan].to_s
     training = Training.find_by(id: scan.delete_prefix("training:")) if scan.start_with?("training:")
@@ -18,18 +17,15 @@ class SettingsController < ApplicationController
 
     was_arrival = ScanWindow.arrival.active?
     ScanWindow.activate!(window)
-    # La llegada es un paso del «Plan de apertura»: queda en Historial quién la abrió o la cerró.
     if window&.arrival? && !was_arrival
       record_audit!(category: :registro, action: "arrival_scan_opened", target: nil, summary: "Activó el registro de llegadas de los jóvenes")
     elsif was_arrival && !window&.arrival?
       record_audit!(category: :registro, action: "arrival_scan_closed", target: nil, summary: "Cerró el registro de llegadas de los jóvenes")
     end
     notice = window ? "Se activó el registro de #{training&.name || "la llegada"}." : "Se cerró el registro por escaneo."
-    # Desde la pantalla del escáner (registro cerrado) se activa ahí mismo y se vuelve a ella.
     redirect_to helpers.safe_return_to(settings_path(anchor: "settings-scan")), notice: notice
   end
 
-  # Encender o apagar el modo simple de la propia cuenta. Viendo como otro no se guarda: la cuenta es de esa persona.
   def simple_mode
     if Current.viewing_as?
       redirect_to settings_path, alert: "Viendo como otra persona no se cambia su modo simple."
@@ -40,7 +36,6 @@ class SettingsController < ApplicationController
     end
   end
 
-  # Abrir o cerrar a los consejeros su compañía (CompanyReveal). Al abrirla les llega un aviso a todos.
   def company_reveal
     open = params[:abrir] == "1"
     if open != CompanyReveal.open?
@@ -58,7 +53,6 @@ class SettingsController < ApplicationController
     redirect_to settings_path(anchor: "settings-opening"), notice: notice
   end
 
-  # Abrir o cerrar al staff los jóvenes (CompanyReveal.jovenes_open?): va después de las compañías.
   def jovenes_reveal
     open = params[:abrir] == "1"
     if open && !CompanyReveal.open?
@@ -79,7 +73,6 @@ class SettingsController < ApplicationController
     redirect_to settings_path(anchor: "settings-opening"), notice: notice
   end
 
-  # Prestar o quitar «Ver como» a un grupo (ViewAsAccess). Queda en Historial.
   def view_as_access
     rol = params[:rol].to_s
     return redirect_to(settings_path(anchor: "settings-view-as"), alert: "Ese grupo no existe.") unless ViewAsAccess::GROUPS.key?(rol)
@@ -95,7 +88,20 @@ class SettingsController < ApplicationController
     redirect_to settings_path(anchor: "settings-view-as"), notice: notice
   end
 
+  def tv_screen
+    replacing = TvScreen.token.present?
+    TvScreen.regenerate!
+    record_audit!(category: :registro, action: "updated", target: nil,
+                  summary: replacing ? "Cambió el enlace de la pantalla para TV: el anterior ya no abre" : "Creó el enlace de la pantalla para TV")
+    notice = replacing ? "Enlace nuevo listo: el anterior ya no abre la pantalla." : "Enlace de la pantalla listo."
+    redirect_to settings_path(anchor: "settings-tv"), notice: notice
+  end
+
   private
+    def require_tv_screen_manager!
+      redirect_to settings_path, alert: "Solo dirección, los coordinadores y el director de logística manejan la pantalla." unless Current.user.tv_screen_manager?
+    end
+
     def require_superadmin!
       redirect_to settings_path, alert: "Solo el superadmin presta «Ver como»." unless Current.user.superadmin?
     end

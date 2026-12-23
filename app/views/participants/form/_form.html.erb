@@ -1,3 +1,4 @@
+<%# locals: (participant:) -%>
 <%= form_with model: participant, id: "participant-form", class: "space-y-5", data: { controller: "role-fields stake-ward company-suggest", stake_ward_wards_value: stake_ward_options.to_json, stake_ward_other_value: Participant::OTHER_STAKE,
                                                                                       company_suggest_url_value: company_suggestions_path, action: "change->company-suggest#refresh input->company-suggest#refresh" } do |form| %>
   <%= hidden_field_tag :from, params[:from] %>
@@ -7,8 +8,6 @@
     </div>
   <% end %>
 
-  <%# Un índice de las secciones: en el teléfono la ficha es una sola columna larga. En pantallas anchas las dos
-      columnas caben a la vista y no hace falta. Las asignaciones no van aquí: se agregan desde el perfil. %>
   <nav aria-label="Secciones de la ficha" data-form-index
        class="xl:hidden sticky top-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 py-2 bg-canvas/95 backdrop-blur-sm">
     <div class="flex gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none]">

@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Las plazas del staff cuando una ficha cambia de rol o de género: nadie queda ocupando un lugar que ya no se ve,
-# y un cambio que no cabe se explica en vez de responder con un error 500.
 class StaffingConsistencyTest < ActiveSupport::TestCase
   setup do
     @branch = AuxiliarCompany.create!(name: "Auxiliar Alfa")

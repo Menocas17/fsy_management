@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-# El mosaico cuadrado con un ícono: 34 px en encabezados de sección y cifras chicas, 40 en estados vacíos y
-# 52 (sólido) en los mosaicos de cifra. Siempre con la esquina tile.
 class IconTileComponent < ViewComponent::Base
   SIZES = {
     sm: [ "size-[34px]", "size-[17px]" ],

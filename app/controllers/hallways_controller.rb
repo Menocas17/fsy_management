@@ -1,5 +1,3 @@
-# La configuración del hotel: sus pasillos (orden, de quién son, si son largos) y los cuartos de cada uno con sus
-# camas y para quién están apartados. La primera vez se carga el plano del hotel del evento (Hallway.load_layout!).
 class HallwaysController < ApplicationController
   before_action :require_rooms_manager!
   before_action :set_hallway, only: %i[edit update destroy]
@@ -48,7 +46,6 @@ class HallwaysController < ApplicationController
     redirect_to hallways_path, status: :see_other, notice: "Pasillo eliminado. Quien dormía en sus cuartos conserva el número en su ficha."
   end
 
-  # El plano del hotel del evento, solo si todavía no hay pasillos.
   def load_layout
     count = Hallway.load_layout!
     if count.zero?

@@ -1,5 +1,3 @@
-# Resolver a mano una fila en espera de una carga masiva: corregirla, aprobarla (entra a la base con su
-# asignación, si ya nada la bloquea) o descartarla. Siempre se vuelve al informe de la carga.
 class ParticipantImportRowsController < ApplicationController
   before_action :require_participant_import!
   before_action :set_row
@@ -9,7 +7,7 @@ class ParticipantImportRowsController < ApplicationController
 
   def update
     values = @row.values.merge(params.expect(row: ParticipantImportRow::EDITABLE.keys).to_h.transform_values(&:presence))
-    values["rol"] = "joven" unless can_import_staffing? # el registro corrige jóvenes, no crea staff
+    values["rol"] = "joven" unless can_import_staffing?
     @row.update!(values: values)
     @row.reevaluate!
     redirect_to back_to_report, notice: @row.blocking? ? "Guardado. Todavía tiene algo que resolver." : "Guardado: ya se puede aprobar."
@@ -29,8 +27,6 @@ class ParticipantImportRowsController < ApplicationController
     end
   end
 
-  # «Es esta persona»: la fila es alguien que ya está (una de las fichas con las que choca) y solo le falta
-  # su compañía. Lo hace quien puede ponerle compañía a un joven.
   def assign
     return redirect_to(back_to_report, alert: "No puedes asignar compañías a los jóvenes.") unless can_suggest_company?
 

@@ -3,20 +3,11 @@
 <% content_for :heading, "Bienvenido de nuevo" %>
 <% content_for :page_h1, true %>
 <%= render PageComponent.new(width: :page, banner: true, data: { controller: "dashboard-entrance" }) do %>
-  <%# Durante la semana del FSY la cuenta regresiva ya no dice nada: arriba va «Ahora» (la actividad en curso y
-      lo que sigue). %>
   <% if @event_week %>
     <%= render "now", activity: @dashboard.activity_now, next_activities: @dashboard.next_activities(3) %>
   <% else %>
-  <%# El banner de la cuenta regresiva queda tal cual: es la única pieza fuera de la guía, a propósito. %>
-  <%# En el teléfono el banner llena la primera pantalla (la altura visible menos la barra de 60px, el relleno de
-      arriba de la página, 12px, y 16px de aire): según el teléfono se asomaban solo los iconos de los KPI, que parecían
-      un menú inferior. Así los KPI empiezan siempre bajo el borde, y los atajos quedan abajo, a mano del pulgar. %>
-  <%# En el modo simple el banner mide lo que mide su contenido: abajo siguen las cifras y la barra inferior. %>
   <section class="relative overflow-hidden rounded-panel bg-hero shadow-lg px-6 py-7 md:px-10 md:py-9 max-sm:flex max-sm:flex-col <%= "max-sm:min-h-[calc(100dvh-88px)]" unless @simple %>" data-entrance="hero">
-    <%# La luz del sol detrás de la cuenta regresiva: en la entrada del panel sube como un amanecer. %>
     <span class="hero-sunglow" aria-hidden="true" data-entrance="sunglow"></span>
-    <%# El lockup oficial ocupa el aire de la derecha; donde no cabe, el mismo texto queda en la píldora. %>
     <%= image_tag "fsy-lettering.png", alt: "#{Rails.configuration.x.event_name} · Nicaragua #{Rails.configuration.x.event_region}", aria: { hidden: true },
           data: { hero_lettering: true },
           class: "hidden lg:block absolute top-10 right-12 xl:top-10 xl:right-12 w-[220px] xl:w-[270px] opacity-50 pointer-events-none select-none" %>
@@ -24,7 +15,6 @@
       <div class="max-w-xl">
         <span class="lg:hidden inline-flex items-center px-3 py-1 rounded-full bg-white/15 border border-white/20 text-white text-[11px] font-bold tracking-[.06em] uppercase"><%= Rails.configuration.x.event_name %> · <%= Rails.configuration.x.event_region %></span>
         <% countdown = event_countdown %>
-        <%# El título de la página es estable; la cuenta regresiva cambia cada segundo y no debe ser el h1. %>
         <h1 class="sr-only">Inicio · <%= Rails.configuration.x.event_name %></h1>
         <div class="mt-4" data-controller="countdown" data-countdown-starts-at-value="<%= event_start_at.iso8601 %>">
           <% if countdown[:started] %>
@@ -32,11 +22,7 @@
           <% else %>
             <span class="sr-only">Faltan <%= countdown[:days] %> días, <%= countdown[:hours] %> horas y <%= countdown[:minutes] %> minutos para el inicio del FSY</span>
             <span class="block text-[13px] md:text-sm font-bold tracking-[.08em] uppercase text-sun" data-entrance="kicker">Faltan para el inicio</span>
-            <%# En el teléfono, cuatro columnas iguales que nunca se parten: números y etiquetas escalan con el
-                ancho de la pantalla (vw), no con la escala de texto móvil, que ensanchaba «SEGUNDOS» y en
-                pantallas de ~384px (Galaxy A56) mandaba el último bloque a otra línea. %>
             <span class="mt-2.5 grid grid-cols-4 gap-1 max-w-sm sm:flex sm:flex-nowrap sm:gap-x-6 sm:max-w-none" aria-hidden="true">
-              <%# Cada número en su ventana (overflow-hidden): entra rodando como un marcador y cada cambio sube. %>
               <% [ [ :days, "Días" ], [ :hours, "Horas" ], [ :minutes, "Minutos" ], [ :seconds, "Segundos" ] ].each_with_index do |(key, label), index| %>
                 <span class="min-w-0 flex flex-col items-center text-center">
                   <span class="block overflow-hidden">
@@ -58,9 +44,6 @@
           <figcaption class="mt-2.5 text-[11px] font-bold tracking-[.05em] uppercase text-white/70">Moisés 6:34</figcaption>
         </figure>
       </div>
-      <%# En los teléfonos altos sobra aire en el banner: lo llena «Lo que sigue», la próxima fecha (la misma de
-          «Próximas fechas», más abajo), y una segunda y una tercera mientras sobre aire. Por alto de pantalla: por
-          debajo de cada umbral no caben sin empujar los KPI a la vista. %>
       <% hero_next = next_up_items(@dashboard.next_activities) %>
       <% row_visibility = @simple ? %w[flex flex flex] : [ "flex", "hidden [@media(min-height:830px)]:flex", "hidden [@media(min-height:890px)]:flex" ] %>
       <% if hero_next.any? %>
@@ -91,10 +74,7 @@
   </section>
   <% end %>
 
-  <%# Modo simple en el teléfono: las cifras del rol y solo dos gráficas; lo demás queda en la computadora,
-      donde el panel sigue completo (o apagando el modo simple en Configuración). %>
   <% only_full = @simple ? "max-md:hidden md:contents" : "contents" %>
-  <%# El joven ve su inicio en el teléfono y en la computadora: las cifras y gráficas del evento son del staff. %>
   <% if Current.user.participant&.joven? %>
     <%= render "joven_home" %>
   <% else %>
@@ -102,17 +82,13 @@
   <%= tag.div class: only_full do %>
     <%= render "main_kpis", total_jovenes: @dashboard.total_jovenes, total_participants: @dashboard.total_participants, total_staff: @dashboard.total_staff %>
   <% end %>
-  <%# Lo que falta antes del evento, también en el teléfono: es lo que la coordinación tiene que resolver. %>
   <% if @show_readiness %>
     <%= render "event_readiness", readiness: @dashboard.event_readiness %>
   <% end %>
-  <%# La semana del FSY: los cumpleaños de hoy y, al consejero, los avisos de dirección; las gráficas quedan debajo. %>
   <% if @event_week %>
     <%= render "today", birthdays: @dashboard.birthdays_today, notices: @dashboard.recent_notices %>
   <% end %>
   <%= tag.div class: only_full do %>
-    <%# Primero lo que viene y lo que la cocina necesita saber; después el análisis. Durante la semana lo que
-        viene ya está arriba, en «Ahora». %>
     <%= render "next_up", next_activities: @dashboard.next_activities unless @event_week %>
     <% if can_view_reports? || can_view_inventory? %>
       <%= render "care", special_care: @dashboard.special_care, dining_halls: @dashboard.jovenes_by_dining_hall %>

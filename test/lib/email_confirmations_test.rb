@@ -14,7 +14,6 @@ class EmailConfirmationsTest < ActiveSupport::TestCase
                         gender: "H", rol: :consejero, phone_number: phone, email_address: email)
   end
 
-  # Como lo baja Google Forms: marca temporal, nombre completo, correo y teléfono (a veces número, a veces texto).
   def sheet(*rows)
     path = File.join(@dir, "respuestas.xlsx")
     package = Axlsx::Package.new

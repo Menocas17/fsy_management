@@ -3,7 +3,6 @@
 <% back_to "Cargas", new_participant_import_path %>
 <%
   tab_base = "inline-flex items-center gap-1.5 h-9 px-3.5 rounded-inner text-label whitespace-nowrap transition"
-  # «Ya estaban»: solo en la carga de compañías con jóvenes, quienes ya estaban y recibieron su compañía.
   tabs = [ [ "Por resolver", "pendientes", @import.pending_count ], [ "Entraron", "entraron", @import.entered_count ],
            ([ "Ya estaban", "ya-estaban", @import.assigned_count ] if @import.assigned_count.positive?),
            [ "Descartadas", "descartadas", @import.count_of(:discarded) ] ].compact

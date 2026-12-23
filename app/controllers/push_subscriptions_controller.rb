@@ -1,5 +1,3 @@
-# Guarda y borra el permiso que da cada navegador para recibir notificaciones.
-# Habla JSON con el controlador Stimulus, no renderiza pantallas.
 class PushSubscriptionsController < ApplicationController
   allow_jovenes
   skip_forgery_protection only: :create, if: -> { request.headers["X-Service-Worker"].present? }
@@ -20,8 +18,6 @@ class PushSubscriptionsController < ApplicationController
     render json: { error: error.message }, status: :unprocessable_entity
   end
 
-  # «Enviar una prueba» en Configuración: un aviso de verdad, desde el servidor, a este dispositivo. Contesta qué
-  # pasó, para saber si el problema está en el registro, en el servidor de push o en el teléfono.
   def send_test
     subscription = Current.user.push_subscriptions.find_by(endpoint: params[:endpoint])
     return render json: { error: "Este dispositivo no está registrado en el servidor." }, status: :not_found unless subscription

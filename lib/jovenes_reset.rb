@@ -1,11 +1,3 @@
-# Borrón y cuenta nueva de los jóvenes, para volver a cargarlos con el Excel consolidado (con sus compañías ya
-# asignadas). Lo corre `bin/rails datos:borrar_jovenes`.
-#
-# Se borra cada ficha de joven con lo que cuelga de ella (destroy, con sus asociaciones y llaves foráneas): su
-# cuenta y sesiones, su foto, su llegada registrada, sus visitas a enfermería con sus notas, sus asignaciones, sus
-# marcas de asistencia nocturna y las alertas dirigidas a él; en lo de otros (historial, cargas masivas) su
-# nombre queda vacío. Se queda todo el staff, las compañías y compañías auxiliares, los cuartos del hotel, la
-# configuración y los jóvenes de práctica del tutorial (el default_scope de Participant los deja fuera).
 class JovenesReset
   COUNTS = {
     "Fichas de jóvenes" => -> { jovenes.count },
@@ -37,12 +29,8 @@ class JovenesReset
   def run
     total = self.class.jovenes.count
     ActiveRecord::Base.transaction do
-      # Fuera de producción la foto solo se suelta: una base de desarrollo cargada con un respaldo apunta a los
-      # archivos del R2 de producción, y purgarlos borraría las fotos reales.
       self.class.avatars.delete_all unless @purge_photos
-      # Una cuenta de superadmin nunca se va con una ficha: se queda sin ella.
       User.where(superadmin: true, participant_id: self.class.jovenes.select(:id)).update_all(participant_id: nil)
-      # destroy, no delete: se lleva todo lo que cuelga de la ficha y, en producción, borra su foto de R2.
       self.class.jovenes.find_each(&:destroy!)
       AuditLog.create!(actor_name: "Administrador del sistema", action: "deleted", category: :participantes,
                        summary: "Borró a todos los jóvenes (#{total}) para volver a cargarlos")

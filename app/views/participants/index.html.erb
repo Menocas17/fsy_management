@@ -3,7 +3,6 @@
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro { pluralize(@pagy.count, "joven registrado", plural: "jóvenes registrados") } %>
   <% page.with_actions do %>
-    <%# Imprime la lista con los filtros que tenga en ese momento (print_list_controller pone la dirección). %>
     <%= link_to participants_path(request.query_parameters.except("page").symbolize_keys.merge(format: :pdf)), target: "_blank", rel: "noopener",
           data: { controller: "print-list", turbo: false, print_list: "jovenes" }, class: button_classes(:secondary) do %>
       <%= icon "printer", class: "size-4" %>

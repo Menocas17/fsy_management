@@ -10,7 +10,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: /Inicio/
     assert_select "[data-controller='countdown'][data-countdown-starts-at-value]", text: /Faltan para el inicio/
     assert_select "[data-countdown-target='days']"
-    assert_includes response.body, "Comienza el domingo 10 de enero de 2027" # el día del staff
+    assert_includes response.body, "Comienza el domingo 10 de enero de 2027"
     assert_select "[data-kpi='total_jovenes']", text: "1"
     assert_select "[data-kpi='total_staff']", text: "1"
     assert_select "[data-kpi='total_participants']", text: "2"
@@ -79,7 +79,6 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
       get dashboard_path
     end
 
-    # Preparación del evento, lo que viene, cocina, estaca, rol, género, tallas y edad; los tres totales no llevan cabecera.
     assert_select "section h2", 8
     %w[list-checks map-pin user-cog venus-and-mars shirt cake].each do |lucide|
       assert_select "[data-icon-tile='#{lucide}'] svg", { count: 1 }, "falta la baldosa con el icono #{lucide}"
@@ -89,7 +88,6 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
   test "before the event it lists the trainings that are left and the start" do
     seed_trainings
 
-    # Un día fijo antes de la primera capacitación: con la fecha real, la prueba se rompía el 17 de octubre.
     travel_to Date.new(2026, 10, 1) do
       get dashboard_path
 
@@ -97,7 +95,6 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-next-item='training-2026-10-17']", text: /17 de octubre/
       assert_select "[data-next-item='training-2026-11-17']", text: /17 de noviembre/
       assert_select "[data-next-item='event']", text: /Comienza el evento/
-      # El banner del teléfono lleva las mismas fechas en «Lo que sigue», en el mismo orden.
       assert_select "[data-hero-next] [data-hero-next-item]", 3 do |rows|
         assert_equal %w[training-2026-10-17 training-2026-11-17 event], rows.map { |row| row["data-hero-next-item"] }
       end
@@ -125,7 +122,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     end
 
     travel_to Time.zone.local(day.year, day.month, day.day, 6) do
-      sign_in_as(users(:one)) # la sesión creada «hoy» ya venció en la fecha simulada
+      sign_in_as(users(:one))
       get dashboard_path
 
       assert_select "[data-now]", 1
@@ -200,8 +197,6 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-next-up]", 1, "la agenda sí la ve todo el mundo"
   end
 
-  # Estaca y rol se dibujan en el servidor (ColumnChartComponent, DonutChartComponent): el inicio del teléfono no
-  # carga ApexCharts. Las de análisis (edad) siguen con ApexCharts.
   test "draws the stake and role charts on the server and mounts ApexCharts only for the analysis ones" do
     get dashboard_path
 
@@ -221,7 +216,6 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     refute_includes age_chart["aria-label"], "25"
   end
 
-  # Las capacitaciones ya no son constantes: viven en la base, así que la prueba las crea.
   def seed_trainings
     Training.create!(name: "Primera capacitación", held_on: Date.new(2026, 10, 17))
     Training.create!(name: "Segunda capacitación", held_on: Date.new(2026, 11, 17))

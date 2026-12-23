@@ -19,12 +19,10 @@ class AlertsController < ApplicationController
     @alert = Alert.new(alert_params)
     @alert.recipient_ids = reachable_recipient_ids(@alert.recipient_ids)
     @alert.sender = Current.user&.participant
-    # Same label the audit log uses for an account with no participant.
     @alert.sender_name = Current.user&.participant&.full_name || "Administrador del sistema"
 
     if @alert.save
       deliver_emails(@alert)
-      # The alert records itself in Historial; see Alert#record_in_history.
       redirect_to alerts_path, notice: notice_for(@alert)
     else
       render :new, status: :unprocessable_entity
@@ -50,7 +48,6 @@ class AlertsController < ApplicationController
       Alert.visible_to(Current.user&.participant).exists?(id: alert.id)
     end
 
-    # La tarjeta ya se fue con la animación del deslizamiento; aquí se quita del DOM y se ajusta el total.
     def removal_streams(alert)
       remaining = Alert.sent.count
       streams = [
@@ -74,8 +71,6 @@ class AlertsController < ApplicationController
       params.expect(alert: [ :title, :body, :audience, :priority, :send_email, { target_roles: [], recipient_ids: [], images: [] } ])
     end
 
-    # Solo fichas que quien envía puede elegir en el formulario (helpers.alert_recipient_options): un id
-    # inventado, de la reserva o de un joven mientras los jóvenes siguen cerrados no recibe nada.
     def reachable_recipient_ids(ids)
       ids = Array(ids).compact_blank
       return [] if ids.empty?

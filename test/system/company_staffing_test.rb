@@ -18,7 +18,6 @@ class CompanyStaffingTest < ApplicationSystemTestCase
 
     assert_text "Personal asignado."
     within("[data-leader-slot='consejero-H']") { assert_text "Pedro Ruiz" }
-    # 1 hombre y 1 mujer por rol: con el hombre puesto solo queda ofrecer a la consejera.
     assert_select "Agregar consejero", with_options: [ "María García · Mujer" ]
     assert_no_select "Agregar consejero", with_options: [ "Luis Mora · Hombre" ]
   end

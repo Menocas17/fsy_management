@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Las listas con tabla en la compu y tarjetas en el teléfono: al teléfono que lo dice (Sec-CH-UA-Mobile: ?1, Chrome
-# en Android) solo le va su versión, a todo ancho (DeviceHelper). A la compu y a quien no lo dice, las dos.
 class DeviceLayoutsTest < ActionDispatch::IntegrationTest
   PHONE = { "Sec-CH-UA-Mobile" => "?1" }.freeze
   DESKTOP = { "Sec-CH-UA-Mobile" => "?0" }.freeze

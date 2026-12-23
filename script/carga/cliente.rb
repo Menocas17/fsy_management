@@ -1,15 +1,12 @@
 require "net/http"
 require "uri"
 
-# Cliente HTTP mínimo para las pruebas de carga (script/carga/README.md): inicia sesión por el formulario real
-# y guarda las cookies a mano. BASE_URL es la app (https://… en el droplet, http://127.0.0.1:3000 en local).
 class Cliente
   BASE = URI(ENV.fetch("BASE_URL", "http://127.0.0.1:3000"))
   PASSWORD = ENV.fetch("PASSWORD") { abort "Falta PASSWORD (la de las cuentas de prueba)" }
 
   attr_reader :cookies
 
-  # Con cookies, reusa la sesión de otro cliente: el inicio de sesión admite 10 intentos cada 3 minutos por IP.
   def initialize(email, cookies: nil)
     @cookies = cookies ? cookies.dup : {}
     @http = Net::HTTP.new(BASE.host, BASE.port)
@@ -20,7 +17,6 @@ class Cliente
     login(email) unless cookies
   end
 
-  # [código HTTP, milisegundos, bytes]
   def get(path)
     request = Net::HTTP::Get.new(path)
     request["Cookie"] = cookie_header

@@ -1,8 +1,5 @@
 require "application_system_test_case"
 
-# Salir del escáner apaga la cámara, aunque se salga mientras todavía se estaba encendiendo (en el teléfono
-# tarda): antes quedaba prendida en segundo plano, sin pantalla que la apagara. La cámara es de mentira (un
-# canvas) y tarda 600 ms en llegar; cada una que se entrega queda anotada para revisar que terminó apagada.
 class CameraReleaseTest < ApplicationSystemTestCase
   setup { sign_in_as users(:one) }
 
@@ -52,7 +49,7 @@ class CameraReleaseTest < ApplicationSystemTestCase
       find("[data-action='#{controller}#start']").click
       page.execute_script("Turbo.visit('#{dashboard_path}')")
       assert_current_path dashboard_path
-      sleep 1.2 # a que llegue la cámara que se pidió
+      sleep 1.2
     end
 
     def assert_all_cameras_off

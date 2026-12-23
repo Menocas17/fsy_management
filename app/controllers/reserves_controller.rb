@@ -1,6 +1,3 @@
-# La reserva de consejeros (Participant#reserve!): quien entra no se borra, pero desaparece de las listas, las
-# cifras y las tablas de la app (default_scope de Participant). Desde aquí se devuelve o se borra para siempre.
-# Solo acceso total.
 class ReservesController < ApplicationController
   before_action :require_reserve_manager!
   before_action :set_reserved, only: %i[restore destroy]

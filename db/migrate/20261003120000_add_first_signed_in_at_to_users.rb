@@ -1,5 +1,3 @@
-# Cuándo entró la cuenta por primera vez: «Todavía no entra» en la ficha se apoyaba en tener una sesión
-# abierta, y al cerrar sesión la sesión se borra y la etiqueta volvía. Se llena con lo que ya se sabe.
 class AddFirstSignedInAtToUsers < ActiveRecord::Migration[8.1]
   def up
     add_column :users, :first_signed_in_at, :datetime

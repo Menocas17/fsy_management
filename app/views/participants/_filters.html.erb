@@ -1,22 +1,13 @@
+<%# locals: (form_url: participants_path, show_role: false) -%>
 <%
-  # Las fichas de lo aplicado viven en participants/_active_filters, dentro del frame de la tabla.
-  form_url = local_assigns.fetch(:form_url, participants_path)
-  show_role = local_assigns.fetch(:show_role, false)
   staff_roles = Participant.rols.keys.reject { |key| key == "joven" }
   pending = pending_filters(staff: show_role)
   active_count = [ :stake, :ward, :gender, (show_role ? :rol : :care), :company ].count { |key| params[key].present? } +
                  (pending.key?(params[:pendiente]) ? 1 : 0)
-  # Cada filtro mide lo mismo siempre (su ancho va al lado, en lg:w-*): el selector nativo mediría lo que su
-  # opción más larga («Barrio La Catorce de Septiembre») y empujaba la fila hasta desbordarla. Lo que no cabe
-  # termina en «…» (lo elegido se lee entero en la ficha de abajo) y en pantallas medianas se encogen un poco.
   chip_classes = "max-lg:w-full h-10 pl-3 pr-8 rounded-control bg-surface border border-line text-body font-semibold text-ink-700 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 truncate lg:min-w-24 lg:shrink"
 %>
 <%= form_with url: form_url, method: :get, data: filter_sheet_form_data("participants_table"),
       class: "flex items-start gap-2 lg:gap-3" do |f| %>
-  <%# Desde lg, todo en una sola fila. La búsqueda toma el ancho que sobra y es la que cede (hasta 11rem); los
-      filtros tienen ancho fijo y, si no caben, se encogen hasta un mínimo con «…»; solo en el último caso se
-      deslizan de lado en vez de bajar el último a una segunda fila. Por debajo, junto a la búsqueda queda el botón «Filtros» y los
-      filtros suben en una hoja (shared/filter_sheet). %>
   <div class="relative flex-1 min-w-0 lg:flex-[1_100_18rem] lg:min-w-40 lg:max-w-80">
     <%= icon "search", class: "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
     <%= f.text_field :query,
@@ -58,7 +49,6 @@
               { include_blank: "Cocina y salud" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por cocina y salud" }, data: { action: "change->auto-submit#changed" } %>
       <% end %>
     <% end %>
-    <%# Lo que falta antes del evento (el mismo panel del inicio lleva aquí con el filtro puesto). %>
     <% if pending.any? %>
       <%= filter_field "Pendientes", "pendiente" do %>
         <%= f.select :pendiente,
@@ -66,7 +56,6 @@
               { include_blank: "Pendientes" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por lo que falta" }, data: { action: "change->auto-submit#changed" } %>
       <% end %>
     <% end %>
-    <%# Ahora que «Limpiar» bajó con las fichas de filtros, este campo puede decir qué es y respirar. %>
     <%= filter_field "Compañía", "company" do %>
       <%= f.text_field :company,
             value: params[:company],

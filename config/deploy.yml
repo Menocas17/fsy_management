@@ -1,29 +1,9 @@
-# Despliegue con Kamal a un droplet de DigitalOcean (Ubuntu 24.04). La guía está en docs/deploy_vps.md. La app
-# y su Postgres viven en la misma máquina: kamal-proxy recibe el tráfico, saca el certificado de Let's Encrypt
-# y se lo pasa a Thruster (puerto 80 del contenedor), que se lo pasa a Puma.
-#
-# Lo propio de cada instalación sale del entorno para no versionar la IP ni el dominio:
-#   SERVER_IP     la IP del droplet
-#   APP_HOST      el dominio que apunta a esa IP (o <ip-con-guiones>.sslip.io si no hay dominio propio)
-#   DROPLET_SIZE  el tamaño del droplet, con el nombre de DigitalOcean (ver SIZES); sin él, el de 6 dólares
 <% server_ip = ENV.fetch("SERVER_IP") { abort "Falta SERVER_IP (la IP del droplet)" } %>
 <% app_host  = ENV.fetch("APP_HOST") { abort "Falta APP_HOST (el dominio que apunta al droplet)" } %>
-# Con dominio propio el proxy atiende también su www y la dirección de sslip.io con que se empezó; la app
-# redirige esas dos a APP_HOST (config/routes.rb), así los links y las apps instaladas viejas siguen llegando.
 <%
   sslip_host = "#{server_ip.tr(".", "-")}.sslip.io"
   proxy_hosts = app_host.end_with?(".sslip.io") ? [ app_host ] : [ app_host, "www.#{app_host}", sslip_host ]
 %>
-# Cada tamaño (DROPLET_SIZE) con lo que le cabe:
-#   Puma: un proceso por vCPU (Ruby ejecuta de a un hilo por proceso), ~300-400 MB cada uno; con 0 corre un
-#   solo proceso, sin el maestro aparte, que en 1 GB no sobra.
-#   Postgres: un cuarto de la RAM en shared_buffers y el resto lo usa el sistema como caché de disco.
-#   Conexiones: un pool por base (primaria, cola, caché, cable) por proceso, y el doble mientras Kamal cambia
-#   de contenedor.
-#   s-1vcpu-1gb  6 dólares, 1 vCPU, 1 GB: para empezar y los días tranquilos (el swap de 2 GB es el colchón).
-#   s-2vcpu-4gb  24 dólares, 2 vCPU, 4 GB.
-#   s-4vcpu-8gb  48 dólares, 4 vCPU, 8 GB: el del evento (650 personas a la vez, script/carga/README.md).
-# Para cambiar de tamaño, el orden está en docs/deploy_vps.md («Cambiar de tamaño»).
 <%
   sizes = {
     "s-1vcpu-1gb" => { web_concurrency: 0, image_jobs: 1, shared_buffers: "128MB", effective_cache_size: "512MB",
@@ -40,8 +20,6 @@
 
 service: fsy_management
 
-# En ghcr.io, el registro de GitHub. La imagen se construye en GitHub Actions (x86, como el droplet): así el
-# droplet no gasta CPU compilando mientras atiende, y en un Mac con Apple Silicon saldría emulada y lenta.
 image: menocas17/fsy_management
 
 servers:
@@ -67,7 +45,6 @@ registry:
 builder:
   arch: amd64
 
-# Kamal no entra como root: setup_server.sh crea este usuario con permiso para usar Docker.
 ssh:
   user: deploy
 
@@ -84,10 +61,7 @@ env:
   clear:
     APP_HOST: <%= app_host %>
     R2_BUCKET: fsy-management
-    # Solid Queue corre dentro de Puma, en hilos del proceso principal (config/puma.rb): un solo contenedor
-    # para web y trabajos.
     SOLID_QUEUE_IN_PUMA: true
-    # Procesos de Puma y fotos procesadas a la vez, según DROPLET_SIZE (arriba).
     WEB_CONCURRENCY: <%= size[:web_concurrency] %>
     RAILS_MAX_THREADS: 3
     IMAGE_JOB_CONCURRENCY: <%= size[:image_jobs] %>
@@ -98,15 +72,11 @@ aliases:
   logs: app logs -f
   dbc: app exec --interactive --reuse "bin/rails dbconsole --include-password"
 
-# Cuánto espera Kamal a que el contenedor nuevo responda /up (de fábrica, 30 segundos). Antes de atender, el
-# contenedor arranca Rails tres veces (bin/docker-entrypoint: db:prepare, novedades y miniaturas, y el
-# servidor), y en el droplet de 1 vCPU, con la versión anterior todavía corriendo, eso puede pasar de 30.
+# Antes de atender, el contenedor arranca Rails tres veces (bin/docker-entrypoint): en 1 vCPU puede pasar de 30 s.
 deploy_timeout: 120
 
-# Los assets con huella de la versión anterior siguen disponibles mientras se cambia de contenedor.
 asset_path: /rails/public/assets
 
-# El disco es de 25 GB: los logs de Docker rotan en vez de crecer sin límite.
 logging:
   options:
     max-size: 20m
@@ -116,10 +86,8 @@ accessories:
   db:
     image: postgres:18
     host: <%= server_ip %>
-    # Solo desde la propia máquina (para un túnel SSH); la app llega por la red interna de Docker con el
-    # nombre fsy_management-db. Nunca se expone 5432 a internet.
+    # Solo localhost: nunca se expone 5432 a internet.
     port: "127.0.0.1:5432:5432"
-    # Memoria según DROPLET_SIZE (arriba). Cambiarla se aplica con `bin/kamal accessory reboot db`.
     cmd: >-
       postgres
       -c shared_buffers=<%= size[:shared_buffers] %>
@@ -127,8 +95,7 @@ accessories:
       -c work_mem=<%= size[:work_mem] %>
       -c maintenance_work_mem=<%= size[:maintenance_work_mem] %>
       -c max_connections=<%= size[:max_connections] %>
-    # Docker le da 64 MB de /dev/shm; las consultas en paralelo de Postgres lo usan y con mucho shared_buffers
-    # fallarían por falta de espacio.
+    # Los 64 MB de /dev/shm de fábrica no alcanzan para las consultas en paralelo con mucho shared_buffers.
     options:
       shm-size: <%= size[:shm_size] %>
     env:
@@ -138,6 +105,5 @@ accessories:
       secret:
         - POSTGRES_PASSWORD
     directories:
-      # postgres:18 guarda los datos en /var/lib/postgresql/18/docker y se niega a arrancar si hay un
-      # volumen montado en /var/lib/postgresql/data.
+      # postgres:18 se niega a arrancar con un volumen en /var/lib/postgresql/data.
       - data:/var/lib/postgresql

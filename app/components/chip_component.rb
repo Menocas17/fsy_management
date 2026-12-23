@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-# Categorías y estados: píldora de 24 px, letra label en negrita, tinte con su tinta. Gris para lo informativo.
 class ChipComponent < ViewComponent::Base
   def initialize(label:, tone: :neutral, icon: nil, data: {})
     @label = label

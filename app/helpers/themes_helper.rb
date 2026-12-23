@@ -1,13 +1,10 @@
 module ThemesHelper
-  # La flor de quien tiene el tema rosa (User::THEMES), junto a su nombre en el menú de cuenta.
   def theme_name_flourish
     return unless rosa_theme?
 
     icon "flower-2", class: "inline-block size-3.5 ml-1 -mt-0.5 text-primary-500 dark:text-primary-300", "aria-hidden": "true"
   end
 
-  # La misma flor como insignia redonda en la esquina de su foto de la barra de arriba (va dentro de un contenedor
-  # relative con la foto): en el teléfono la barra no muestra el nombre.
   def theme_avatar_flourish
     return unless rosa_theme?
 

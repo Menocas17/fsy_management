@@ -1,8 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { QrReader, openCamera, closeCamera } from "lib/qr_frame"
 
-// jsQR (~50 KB) solo sirve con la cámara: se pide al abrir esta pantalla y no en cada carga de la app.
-// Mientras llega, tick() se salta los cuadros; si falló (sin señal), encender la cámara lo vuelve a pedir.
 let jsQR
 let loadingJsQR
 const loadJsQR = () =>
@@ -10,18 +8,10 @@ const loadJsQR = () =>
     .then((module) => (jsQR = module.default))
     .catch(() => (loadingJsQR = null)))
 
-
-// Registro de llegadas del día del evento: la cámara no se cierra entre persona y persona.
-// Trabaja sin señal a propósito — el padrón queda en el dispositivo y los escaneos se encolan
-// hasta que vuelva el internet, porque el día que llegan 445 jóvenes el wifi es lo primero que falla.
-// El padrón y la cola se guardan por modo: la llegada al FSY y cada capacitación no se mezclan.
-// Un gafete que se queda frente a la cámara no vuelve a contar; vuelve a leerse cuando lleva este
-// tiempo fuera de cuadro (antes, a los 4 s el mismo gafete pasaba de «registrado» a «ya estaba»).
+// Funciona sin señal a propósito: el padrón queda en el dispositivo y los escaneos se encolan hasta que vuelva internet.
 const SAME_CODE_MS = 1500
-// Cuánto queda la tarjeta del resultado sobre la cámara.
 const CARD_MS = 5000
 
-// Safari de iOS no vibra: el tono es la confirmación que no obliga a mirar la pantalla.
 const TONES = {
   ok: [ [ 1320, 0, 0.07, "sine" ] ],
   already: [ [ 660, 0, 0.06, "sine" ], [ 660, 0.11, 0.06, "sine" ] ],
@@ -47,9 +37,6 @@ export default class extends Controller {
     window.addEventListener("online", this.onOnline)
     this.timer = setInterval(() => this.flush(), 20000)
 
-    // La cámara no sobrevive a salir de la página: Turbo guardaba la pantalla con el botón oculto y el
-    // video sin señal, y al volver con el gesto quedaba en negro. Se apaga al salir o al esconder la app,
-    // se deja la pantalla como nueva, y se vuelve a encender sola si ya había permiso.
     this.onBeforeCache = () => { this.stop(); this.exitFullscreen(); this.resetCamera() }
     this.onVisibility = () => document.hidden ? this.stop() : this.resume()
     this.onPageShow = (event) => { if (event.persisted) this.resume() }
@@ -79,17 +66,14 @@ export default class extends Controller {
     this.releaseWakeLock()
   }
 
-  // Cámara ----------------------------------------------------------------
   async start() {
     loadJsQR()
     if (this.starting || this.scanning) return
-    // Cada encendido es un turno: stop() lo cierra, y lo que llegue tarde de un turno cerrado se suelta.
-    // Se enciende sola al entrar: si se sale antes de que termine, la cámara no queda prendida atrás.
+    // Cada encendido es un turno: lo que llegue tarde de un turno cerrado se suelta.
     const run = (this.run = (this.run || 0) + 1)
     const stillWanted = () => run === this.run && this.element.isConnected && !document.hidden
     this.starting = true
     this.startTarget.hidden = true
-    // En el teléfono la cámara se abre en pantalla completa, salvo que en esta visita ya se haya salido de ella.
     if (this.phone && !this.leftFullscreen) this.enterFullscreen()
     this.unlockAudio()
     this.say("Abriendo la cámara…")
@@ -126,7 +110,6 @@ export default class extends Controller {
     this.expandTarget.hidden = true
   }
 
-  // Pantalla como recién abierta: botón visible, sin video ni tarjeta encima.
   resetCamera() {
     this.videoTarget.srcObject = null
     this.startTarget.hidden = false
@@ -135,7 +118,6 @@ export default class extends Controller {
     this.say("Activa la cámara para empezar")
   }
 
-  // Si el navegador ya dio permiso a la cámara, se enciende sola; si no, queda el botón para pedirlo.
   async resume() {
     if (this.scanning || this.starting) return
     this.resetCamera()
@@ -144,20 +126,15 @@ export default class extends Controller {
       const permission = await navigator.permissions?.query({ name: "camera" })
       if (permission?.state === "granted") await this.start()
     } catch (error) {
-      // Navegadores sin Permissions API para la cámara: se queda el botón.
     }
   }
 
-  // Pantalla completa (teléfono) -------------------------------------------
-  // Una capa fija sobre todo (.scan-viewer[data-fullscreen]). «Atrás» en Android (y Esc) solo la cierra, con un
-  // CloseWatcher: una entrada propia en el historial no sirve, porque al volver de ella Turbo recargaba la página.
   expand() {
     this.leftFullscreen = false
     this.enterFullscreen()
     if (!this.scanning) this.start()
   }
 
-  // La ✕: sale de la pantalla completa y la cámara sigue prendida debajo, con «Pantalla completa» para volver.
   collapse() {
     this.leftFullscreen = true
     this.exitFullscreen()
@@ -189,8 +166,6 @@ export default class extends Controller {
     this.releaseWakeLock()
   }
 
-  // Con la fila avanzando, el teléfono no se debe bloquear entre una persona y otra. El navegador suelta el
-  // bloqueo al esconder la app; al volver, start() pasa otra vez por aquí.
   async keepAwake() {
     if (!navigator.wakeLock || this.wakeLock) return
     try {
@@ -199,7 +174,6 @@ export default class extends Controller {
       this.wakeLock = lock
       lock.addEventListener("release", () => { if (this.wakeLock === lock) this.wakeLock = null })
     } catch (error) {
-      // Sin permiso o sin soporte: la pantalla se apaga como siempre.
     }
   }
 
@@ -212,7 +186,6 @@ export default class extends Controller {
     return window.matchMedia("(max-width: 767.98px)").matches
   }
 
-  // El código a mano desde la pantalla completa: un diálogo arriba, lejos del teclado.
   askCode() {
     this.unlockAudio()
     this.codeDialogTarget.querySelector("form").reset()
@@ -231,7 +204,6 @@ export default class extends Controller {
   tick() {
     if (!this.scanning) return
 
-    // Una lectura a la vez, fuera del hilo de la pantalla (lib/qr_frame): apenas termina una, empieza la otra.
     if (this.reader?.ready(this.videoTarget)) {
       this.reader.read(this.videoTarget, this.canvasTarget).then((payload) => {
         if (payload && this.scanning) this.handle(payload)
@@ -241,8 +213,6 @@ export default class extends Controller {
     this.frame = requestAnimationFrame(() => this.tick())
   }
 
-  // Registro --------------------------------------------------------------
-  // Del campo debajo de la cámara o del diálogo de la pantalla completa.
   typed(event) {
     event.preventDefault()
     const input = event.target.querySelector("input[name=code]")
@@ -257,8 +227,6 @@ export default class extends Controller {
     const id = this.resolveId(payload.trim().split("/").pop().split("?")[0])
     const now = Date.now()
 
-    // La cámara lee el mismo código treinta veces por segundo: solo cuenta la primera, y cada
-    // lectura repetida alarga la espera mientras el gafete siga en cuadro.
     if (!force && id === this.lastCode && now - this.lastAt < SAME_CODE_MS) {
       this.lastAt = now
       return
@@ -289,14 +257,10 @@ export default class extends Controller {
       gender: person.gender,
       photo: person.photo,
       url: person.url,
-      // Solo lo que registró este escaneo se puede anular (no un «ya estaba»: esa llegada es de antes).
       void: { token, participantId: id, name: person.name }
     }, [ 90 ])
   }
 
-  // Anular --------------------------------------------------------------------
-  // Llegó alguien con el gafete de otra persona, o se escaneó el que no era. Se anula el último escaneo
-  // (desde «Último», debajo de la cámara) o uno de la lista de recientes; el motivo sale de una lista.
   askVoid(event) {
     const data = event.currentTarget.dataset
     this.voiding = { token: data.token, recordId: data.recordId, participantId: data.participantId,
@@ -338,7 +302,6 @@ export default class extends Controller {
       this.setArrived(Math.max(0, this.arrivedValue - 1))
     }
     voiding.row?.remove()
-    // El dueño verdadero del gafete puede pasar enseguida: no se ignora como «el mismo código de recién».
     this.lastCode = null
     this.hideCard()
     this.paintVoided(voiding.name)
@@ -366,20 +329,17 @@ export default class extends Controller {
     this.arrivedTargets.forEach((target) => { target.textContent = count })
   }
 
-  // El QR trae el id; a mano se escribe el código corto del gafete (P-0421, p421 o solo 421).
   resolveId(value) {
     if (this.roster[value]) return value
 
     const match = value.match(/^p?[\s-]*(\d{1,6})$/i)
     if (!match) return value
 
-    // Igual que Participant.normalize_code: «0421», «421» y «p-421» son P-0421.
     const code = `P-${String(parseInt(match[1], 10)).padStart(4, "0")}`
     const person = Object.values(this.roster).find((candidate) => candidate.code === code)
     return person ? person.id : value
   }
 
-  // Cola ------------------------------------------------------------------
   enqueue(scan) {
     this.queue.push(scan)
     this.writeStore(this.queueKey, this.queue)
@@ -400,8 +360,6 @@ export default class extends Controller {
         headers: { "Content-Type": "application/json", "X-CSRF-Token": this.csrfToken },
         body: JSON.stringify({ checkins: sending })
       })
-      // La sesión venció (la respuesta es la página de entrar) o el servidor no aceptó el envío: la cola se queda,
-      // pero quien registra tiene que saberlo, o sigue escaneando con «N sin sincronizar» sin entender por qué.
       const json = (response.headers.get("Content-Type") || "").includes("json")
       if (response.redirected || (response.ok && !json)) {
         problem = "Tu sesión se cerró: vuelve a entrar para sincronizar lo pendiente."
@@ -420,7 +378,6 @@ export default class extends Controller {
       if (typeof body.arrived === "number") this.setArrived(body.arrived)
       this.reportRejected(sending, body.results || [])
     } catch (error) {
-      // Sin señal o servidor caído: la cola se queda y se reintenta sola.
       if (problem) this.say(problem, true)
     } finally {
       this.sending = false
@@ -428,8 +385,6 @@ export default class extends Controller {
     }
   }
 
-  // Lo que el servidor no aceptó (el registro ya no estaba activo, o no conoce a la persona): el teléfono ya lo
-  // había mostrado en verde con su padrón guardado. Se deshace aquí y se avisa, en vez de perderlo en silencio.
   reportRejected(sending, results) {
     const byToken = new Map(sending.map((scan) => [ scan.client_token, scan ]))
     const rejected = results.filter((result) => [ "closed", "unknown" ].includes(result.status) && byToken.get(result.client_token)?.kind !== "void")
@@ -470,7 +425,6 @@ export default class extends Controller {
       const body = await response.json()
       const roster = {}
       for (const person of body.people) roster[person.id] = person
-      // Lo que se escaneó (o se anuló) sin señal sigue valiendo hasta que el servidor lo confirme, en orden.
       for (const scan of this.queue) {
         if (roster[scan.participant_id]) roster[scan.participant_id].arrived = scan.kind !== "void"
       }
@@ -484,7 +438,6 @@ export default class extends Controller {
     }
   }
 
-  // Pantalla --------------------------------------------------------------
   show(result, vibration) {
     const tones = {
       ok: { label: "Registrado", bar: "border-l-cat-green", text: "text-cat-green-ink", corner: "border-cat-green", dot: "bg-cat-green" },
@@ -493,9 +446,6 @@ export default class extends Controller {
     }
     const tone = tones[result.tone]
 
-    // Franja compacta de alto fijo (tres líneas cortadas) en la zona de abajo del visor; el enlace a la ficha
-    // va en la nota de «Último» debajo de la cámara, para no navegar por un toque sin querer.
-    // En pantalla completa «Último» no se ve: ahí la tarjeta trae su propio «Anular».
     this.cardTarget.className = `absolute inset-x-3 bottom-3 z-10 h-[76px] flex items-center gap-3 rounded-tile border border-line border-l-4 ${tone.bar} bg-surface/95 px-3.5 shadow-lg transition-opacity duration-200`
     this.cardTarget.innerHTML = `
       ${result.tone === "unknown" ? "" : this.photoTile(result)}
@@ -549,7 +499,6 @@ export default class extends Controller {
     return [ person.company, person.stake ].filter(Boolean).join(" · ")
   }
 
-  // El género va aparte y con color: es lo primero que delata a alguien con el gafete de otra persona.
   genderChip(gender) {
     if (!gender) return ""
     const woman = gender === "Mujer"
@@ -557,7 +506,6 @@ export default class extends Controller {
     return `<span class="shrink-0 inline-flex items-center h-6 px-2.5 rounded-full text-label font-bold ${color}" data-gender-chip>${woman ? "♀ Mujer" : "♂ Hombre"}</span>`
   }
 
-  // La tarjeta sobre la cámara se va sola a los 5 segundos para no tapar al siguiente; tocarla la quita ya.
   scheduleHide() {
     clearTimeout(this.hideTimer)
     this.hideTimer = setTimeout(() => this.hideCard(), CARD_MS)
@@ -576,7 +524,6 @@ export default class extends Controller {
     }, 200)
   }
 
-  // Debajo de la cámara queda anotado el último escaneo, por si hace falta saber quién pasó.
   paintLast(result, tone) {
     if (!this.hasLastTarget) return
 
@@ -600,7 +547,6 @@ export default class extends Controller {
         class="shrink-0 inline-flex items-center min-h-11 md:min-h-0 text-label font-bold text-cat-rose-ink underline underline-offset-2 cursor-pointer">Anular</button>`
   }
 
-  // Dos escaneos «ok» seguidos se ven iguales: el pulso y las esquinas de color marcan que hubo uno nuevo.
   pulse(cornerClass) {
     clearTimeout(this.cornerTimer)
     this.cornerTargets.forEach((corner) => {
@@ -621,7 +567,6 @@ export default class extends Controller {
     )
   }
 
-  // El audio solo se puede abrir dentro de un gesto: se hace al tocar «Activar la cámara» o «Registrar».
   unlockAudio() {
     const Context = window.AudioContext || window.webkitAudioContext
     if (!Context) return
@@ -630,7 +575,6 @@ export default class extends Controller {
       window.fsyAudioContext ||= new Context()
       if (window.fsyAudioContext.state === "suspended") window.fsyAudioContext.resume().catch(() => {})
     } catch (error) {
-      // Sin audio: quedan la vibración y la pantalla.
     }
   }
 
@@ -665,7 +609,6 @@ export default class extends Controller {
     this.statusTarget.classList.toggle("text-cat-rose-ink", isError)
   }
 
-  // También las comillas: los nombres van dentro de atributos (data-name del botón «Anular»).
   escape(text) {
     const node = document.createElement("span")
     node.textContent = text
@@ -688,7 +631,6 @@ export default class extends Controller {
     try {
       localStorage.setItem(key, JSON.stringify(value))
     } catch (error) {
-      // Sin espacio o en navegación privada: se sigue trabajando en memoria.
     }
   }
 }

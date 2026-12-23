@@ -6,7 +6,7 @@
     "colorMeta": {
       "primary": { "role": "primary", "displayName": "Azul FSY", "canonical": "oklch(39% 0.105 258)", "tonalRamp": ["oklch(22% 0.075 258)", "oklch(27% 0.085 258)", "oklch(33% 0.095 258)", "oklch(39% 0.105 258)", "oklch(46% 0.115 255)", "oklch(54% 0.12 253)", "oklch(76% 0.07 250)", "oklch(97% 0.012 245)"] },
       "sun": { "role": "secondary", "displayName": "Sol", "canonical": "oklch(78% 0.14 78)" },
-      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "oklch(24% 0.02 260)", "tonalRamp": ["oklch(24% 0.02 260)", "oklch(40% 0.018 260)", "oklch(56% 0.015 260)", "oklch(78% 0.01 260)", "oklch(90% 0.008 258)", "oklch(93.5% 0.006 258)", "oklch(96.5% 0.006 258)", "oklch(99% 0.003 260)"] },
+      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "oklch(24% 0.02 260)", "tonalRamp": ["oklch(24% 0.02 260)", "oklch(40% 0.018 260)", "oklch(50% 0.015 260)", "oklch(78% 0.01 260)", "oklch(90% 0.008 258)", "oklch(93.5% 0.006 258)", "oklch(96.5% 0.006 258)", "oklch(99% 0.003 260)"] },
       "cat-green-solid": { "role": "tertiary", "displayName": "Verde sólido (cifras)", "canonical": "oklch(56% 0.14 148)" },
       "cat-amber-solid": { "role": "tertiary", "displayName": "Ámbar sólido (cifras)", "canonical": "oklch(62% 0.14 70)" }
     },
@@ -80,7 +80,7 @@
       "refersTo": "card",
       "description": "Uno solo para toda la aplicación: qué falta y qué hacer.",
       "html": "<div class=\"ds-empty\"><span class=\"ds-empty-tile\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/></svg></span><strong>Sin asignaciones todavía</strong><span>Agrega una actividad de la agenda o una asignación aparte.</span></div>",
-      "css": ".ds-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; border: 1.5px dashed oklch(90% 0.008 258); border-radius: 13px; text-align: center; font-family: Onest, sans-serif; } .ds-empty-tile { width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: oklch(93% 0.025 245); color: oklch(39% 0.105 258); } .ds-empty strong { font-size: 13px; color: oklch(24% 0.02 260); } .ds-empty span { font-size: 12px; color: oklch(56% 0.015 260); max-width: 260px; }"
+      "css": ".ds-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; border: 1.5px dashed oklch(90% 0.008 258); border-radius: 13px; text-align: center; font-family: Onest, sans-serif; } .ds-empty-tile { width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: oklch(93% 0.025 245); color: oklch(39% 0.105 258); } .ds-empty strong { font-size: 13px; color: oklch(24% 0.02 260); } .ds-empty span { font-size: 12px; color: oklch(50% 0.015 260); max-width: 260px; }"
     },
     {
       "name": "Campo de texto",

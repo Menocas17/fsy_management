@@ -1,3 +1,4 @@
+<%# locals: (log:) -%>
 <div class="flex items-center gap-2.5 min-w-0">
   <% if log.actor %>
     <%= render(AvatarComponent.new(participant: log.actor, size: :sm)) %>

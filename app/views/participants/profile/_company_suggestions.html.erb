@@ -1,5 +1,4 @@
-<%# Un joven sin compañía (llegó a registrarse el día del evento): las compañías que mejor le quedan, para asignarle
-    una con un toque. Se pide al verla (CompanySuggestionsController, modo ficha). %>
+<%# locals: (participant:) -%>
 <% if participant.joven? && participant.company_id.nil? && !participant.practice? && can_suggest_company? && can_edit_participant?(participant) %>
   <section class="<%= card_classes("p-6") %>" data-profile-company-suggestions>
     <%= section_heading "Sin compañía todavía", "building-2", tone: :amber %>

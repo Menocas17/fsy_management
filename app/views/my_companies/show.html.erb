@@ -1,12 +1,9 @@
-<%# «Mi compañía» del joven (MyCompaniesController): su compañía, sus consejeros, dónde come y duerme, y sus
-    compañeros solo por nombre. Antes de que se finalice el registro, «Próximamente». %>
 <% content_for :title, "Mi compañía" %>
 <% content_for :eyebrow, "Mi compañía" %>
 <% content_for :heading, @company ? (@company.nickname.presence || @company.name) : "Mi compañía" %>
 <% back_to "Inicio", dashboard_path %>
 <%= render PageComponent.new(width: :form, data: { my_company: true }) do %>
   <% if @coming_soon %>
-    <%# Antes de que se finalice el registro: ni un dato, solo lo que va a ver aquí cuando se abra. %>
     <section class="<%= card_classes("p-5 md:p-6 flex flex-col gap-5") %>" data-company-coming-soon data-tour="coming-soon">
       <div class="flex items-center gap-4">
         <span aria-hidden="true" class="size-16 shrink-0 rounded-card bg-cat-green/15 text-cat-green-ink flex items-center justify-center">

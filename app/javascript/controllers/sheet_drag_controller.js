@@ -1,18 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Una hoja que sube desde abajo (la de «Más», la de los filtros) se cierra también arrastrándola hacia abajo,
-// como en las apps del teléfono. Sigue al dedo; al soltar se cierra si bajó un tercio de su alto o si se lanzó
-// rápido, y si no vuelve a su lugar. Quien la usa decide qué es cerrar: escucha sheet-drag:dismiss.
-// Con eventos táctiles (no pointer): solo así se puede frenar el scroll del navegador una vez que el gesto es
-// nuestro. Si el dedo empieza sobre una lista que todavía puede subir, el gesto es de esa lista.
-const SLOP = 6; // px antes de decidir si el gesto es para arrastrar la hoja
+// Eventos táctiles y no pointer: solo así se puede frenar el scroll del navegador.
+const SLOP = 6;
 const CLOSE_FRACTION = 1 / 3;
-const CLOSE_VELOCITY = 0.5; // px por ms: un lanzamiento corto también la cierra
+const CLOSE_VELOCITY = 0.5;
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 export default class extends Controller {
-  // Para una hoja que solo es hoja en el teléfono (los filtros, que en escritorio son una fila): la consulta
-  // de pantalla en la que se arrastra. Vacía, siempre.
   static values = { media: String };
 
   connect() {
@@ -57,7 +51,6 @@ export default class extends Controller {
       this.dragging = dy > 0 && dy > Math.abs(dx) && (!this.scroller || this.scroller.scrollTop <= 0);
       if (!this.dragging) return (this.origin = null);
 
-      // Desde aquí, sin salto: la hoja arranca donde está el dedo ahora.
       this.origin.y = touch.clientY;
       this.samples = [];
       this.element.style.transition = 'none';
@@ -86,7 +79,6 @@ export default class extends Controller {
     }
   }
 
-  // Termina de bajar y entonces se cierra de verdad, sin transiciones: la hoja ya está fuera de la pantalla.
   dismiss(height) {
     this.closing = true;
     this.element.style.transition = this.reducedMotion ? 'none' : `transform 200ms ${EASE}`;
@@ -95,7 +87,7 @@ export default class extends Controller {
       this.element.style.transition = 'none';
       this.dispatch('dismiss');
       this.element.style.transform = '';
-      this.element.offsetHeight; // aplica el estado cerrado antes de devolverle sus transiciones
+      this.element.offsetHeight;
       requestAnimationFrame(() => this.reset());
     });
   }
@@ -120,7 +112,6 @@ export default class extends Controller {
     this.offset = 0;
   }
 
-  // Lo último que se movió el dedo, en px por ms (positivo hacia abajo).
   velocity() {
     const samples = this.samples || [];
     if (samples.length < 2) return 0;
@@ -130,7 +121,6 @@ export default class extends Controller {
     return (last.y - first.y) / Math.max(1, last.time - first.time);
   }
 
-  // La lista con scroll propio dentro de la hoja que está bajo el dedo, si hay.
   scrollerFor(target) {
     for (let node = target; node && node !== this.element; node = node.parentElement) {
       const overflow = getComputedStyle(node).overflowY;

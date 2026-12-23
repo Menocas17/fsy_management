@@ -1,11 +1,10 @@
-<%# Una actividad de la agenda como se ve en el selector y, ya elegida, en el formulario: hora, nombre, lugar,
-    con el borde del color de su tipo como en la Agenda. %>
+<%# locals: (activity:, with_day: true) -%>
 <div class="flex items-center gap-3 px-3.5 py-3 rounded-tile border-l-[3px] <%= activity.styles[:block] %>">
   <span class="w-14 shrink-0 text-label font-extrabold tabular-nums text-ink-700 whitespace-nowrap"><%= SpanishDates.clock(activity.starts_at) %></span>
   <span class="min-w-0 flex-1">
     <span class="block text-body font-bold text-ink-900" data-activity-title><%= activity.title %></span>
     <span class="block text-label font-semibold text-ink-500">
-      <%= [ (SpanishDates.long(activity.day) if local_assigns[:with_day] != false), activity.location.presence, activity.time_range ].compact.join(" · ") %>
+      <%= [ (SpanishDates.long(activity.day) if with_day), activity.location.presence, activity.time_range ].compact.join(" · ") %>
     </span>
   </span>
 </div>

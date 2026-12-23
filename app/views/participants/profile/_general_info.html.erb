@@ -1,25 +1,21 @@
+<%# locals: (participant:) -%>
 <section class="<%= card_classes("p-6 2xl:order-1") %>">
   <%= section_heading "Información general", "layers" %>
   <div>
-    <%# El joven, en su propia ficha, no ve su compañía, su cuarto ni sus consejeros hasta que se finaliza el registro. %>
     <% coming_soon = participant.joven? && Current.user.company_coming_soon? %>
     <% if coming_soon %>
       <%= info_row "Compañía asignada", "building-2", "Próximamente" %>
     <% else %>
-    <%# Con las compañías cerradas, quien no tiene acceso total sabe que ya tiene compañía, pero no cuál. %>
     <%= info_row "Compañía asignada", "building-2", company_label_for(participant),
           href: (company_path(participant.company, volver: return_here) if participant.company && !company_number_hidden?) %>
     <% end %>
     <%= info_row "Área de logística", "truck", participant.logistics_area&.name if participant.logistica? %>
-    <%# El cuarto abre el mapa del hotel con un punto verde en su lugar; uno que el plano no tiene, su página. Como la
-        compañía, el joven no lo ve en su ficha hasta que se finaliza el registro. %>
     <% unless coming_soon %>
       <% room_href = if participant.room.present? && can_view_rooms? && Room.exists?(number: participant.room)
            HotelMap.current.include?(participant.room) ? room_map_path(cuarto: participant.room, persona: participant.id) : room_path(participant.room, volver: request.fullpath)
          end %>
       <%= info_row "Cuarto", "door-open", participant.room, href: room_href %>
     <% end %>
-    <%# Los de su compañía hoy (el personal asignado), no lo que se copió en la ficha al importarla; cada uno lleva a su perfil. %>
     <% if participant.joven? && !coming_soon %>
       <% counselors = participant.company&.counselors_in_order.to_a %>
       <%= info_row "Consejeros a cargo", "users",

@@ -1,6 +1,3 @@
-# Enfermería (ver InfirmaryVisit). El tablero en vivo (index) lo ve todo el staff. Ingresar, confirmar la
-# entrada y dar de alta es de enfermería; el consejero o el auxiliar del joven solo avisan que lo llevan
-# (new/create), y ese aviso lo pueden retirar mientras no llega (destroy).
 class InfirmaryVisitsController < ApplicationController
   PERIODS = { "hoy" => "Hoy", "todas" => "Todas" }.freeze
   DISCHARGED_LIMIT = 100
@@ -18,7 +15,6 @@ class InfirmaryVisitsController < ApplicationController
     @period = PERIODS.key?(params[:periodo]) ? params[:periodo] : "hoy"
     @discharged = InfirmaryVisit.alta.includes(participant: preload).order(discharged_at: :desc)
     @discharged = @discharged.where(discharged_at: Time.zone.today.all_day) if @period == "hoy"
-    # «Todas» crece toda la semana y el tablero se vuelve a pintar con cada cambio: las últimas bastan.
     @discharged = @discharged.limit(DISCHARGED_LIMIT)
     @attended_today = InfirmaryVisit.admitted_on(Time.zone.today).count
     @attended_total = InfirmaryVisit.where.not(admitted_at: nil).count
@@ -32,7 +28,6 @@ class InfirmaryVisitsController < ApplicationController
       flash.now[:alert] = "Ese gafete no es de ningún joven que puedas llevar a enfermería."
     end
 
-    # El de práctica abre el formulario de verdad; al enviarlo, create no lo encuentra (no existe fuera del tutorial).
     @participant = practice_participant(params[:participant_id]) || (reachable_jovenes.find_by(id: params[:participant_id]) if params[:participant_id].present?)
     if @participant
       @visit = InfirmaryVisit.new(participant: @participant)
@@ -71,7 +66,6 @@ class InfirmaryVisitsController < ApplicationController
     end
   end
 
-  # Enfermería confirma que llegó el joven del aviso: ahí sale el aviso a sus consejeros.
   def admit
     return redirect_to infirmary_chart_path(@visit.participant), alert: "Esa visita ya no está en camino" unless @visit.en_camino?
 
@@ -115,8 +109,6 @@ class InfirmaryVisitsController < ApplicationController
       params.fetch(:infirmary_visit, {}).permit(:reason, :reason_detail)
     end
 
-    # A quién puede ingresar (enfermería, a cualquier joven) o llevar (el consejero, a los de su compañía; el
-    # auxiliar, a los de su rama; el consejero asistente, a los de todas).
     def reachable_jovenes
       return Participant.jovenes if can_operate_infirmary?
 

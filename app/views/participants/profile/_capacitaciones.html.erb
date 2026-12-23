@@ -1,5 +1,5 @@
+<%# locals: (participant:) -%>
 <%
-  # Solo tiene sentido para el staff: las capacitaciones son suyas, no de los jóvenes.
   trainings = Training.chronological.to_a
   attended = TrainingAttendance.where(participant: participant).pluck(:training_id).to_set
   held = trainings.reject { |training| training.held_on > Date.current }

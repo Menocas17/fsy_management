@@ -1,10 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 
-// El lector de manuales (manuals/read): dibuja el PDF con PDF.js, que solo se baja al abrir un manual. Las
-// páginas van una tras otra; solo se dibujan las que están cerca de la vista y se sueltan las que se alejan,
-// para no llenar la memoria del teléfono con un manual largo. Recuerda en el dispositivo la página donde iba la
-// persona (la lee la lista de manuales, manual_progress_controller.js). Busca palabras como Ctrl+F: lee el texto
-// de todas las páginas la primera vez que se busca, y pinta las coincidencias encima de las páginas dibujadas.
 let loadingPdfjs;
 const loadPdfjs = () => (loadingPdfjs ||= import('pdfjs-dist'));
 
@@ -14,12 +9,10 @@ const MAX_MATCHES = 5000;
 const HIT_CLASS = 'absolute rounded-sm bg-cat-amber/40 mix-blend-multiply';
 const CURRENT_CLASS = 'absolute rounded-sm bg-cat-amber-solid/45 mix-blend-multiply ring-2 ring-cat-amber-solid';
 
-// Sin acentos ni mayúsculas, como el resto de búsquedas de la app (NFKD también abre ligaduras como «ﬁ»).
+// NFKD también abre ligaduras como «ﬁ».
 const fold = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const foldQuery = (text) => fold(text).replace(/\s+/g, ' ').trim();
 
-// El texto de una página, ya plegado y con los espacios juntados, y de dónde salió cada letra (pieza de texto del
-// PDF y posición dentro de ella), para poder pintar una coincidencia encima de la página.
 function indexPage(items) {
   let text = '';
   const map = [];
@@ -41,8 +34,6 @@ function indexPage(items) {
   return { items, text, map };
 }
 
-// Qué parte de una pieza de texto ocupa una coincidencia: el PDF da el ancho de la pieza entera, y la proporción
-// se mide con una letra parecida (lo mismo que hace la capa de texto de PDF.js).
 let measurer;
 const measure = (text) => {
   measurer ||= document.createElement('canvas').getContext('2d');
@@ -70,7 +61,6 @@ export default class extends Controller {
       const pdfjs = await loadPdfjs();
       this.Util = pdfjs.Util;
       pdfjs.GlobalWorkerOptions.workerSrc = this.workerValue;
-      // Sin eval: el CSP de la app solo deja correr sus propios scripts.
       this.task = pdfjs.getDocument({ url: this.urlValue, isEvalSupported: false });
       this.pdf = await this.task.promise;
       if (!this.element.isConnected) return;
@@ -87,7 +77,6 @@ export default class extends Controller {
     this.loadOutline();
     this.onScroll = () => this.scheduleTrack();
     this.viewportTarget.addEventListener('scroll', this.onScroll, { passive: true });
-    // Al terminar un salto (o si la persona lo interrumpe), la página vuelve a seguir al scroll.
     this.onScrollEnd = () => { this.jumpingTo = null; this.trackCurrent(); };
     this.viewportTarget.addEventListener('scrollend', this.onScrollEnd);
     this.onResize = () => { clearTimeout(this.resizeTimer); this.resizeTimer = setTimeout(() => this.relayout(), 200); };
@@ -113,7 +102,6 @@ export default class extends Controller {
     this.task?.destroy();
   }
 
-  // Ajusta la página al ancho del visor (sin pasar de su tamaño real), y el zoom multiplica eso.
   get scale() {
     const available = this.viewportTarget.clientWidth - (window.innerWidth < 768 ? 24 : 48);
     const fit = Math.min(available / this.baseSize.width, 1.5);
@@ -173,7 +161,6 @@ export default class extends Controller {
       this.renders.set(number, task);
       await task.promise;
       this.renders.delete(number);
-      // Una página puede medir distinto que la primera: el marco toma su tamaño real.
       shell.style.width = canvas.style.width;
       shell.style.height = canvas.style.height;
       shell.replaceChildren(canvas);
@@ -192,7 +179,6 @@ export default class extends Controller {
     delete shell.dataset.scale;
   }
 
-  // Las miniaturas (solo en la computadora, donde se ve la columna): se dibujan al asomarse.
   buildThumbs() {
     if (!this.hasThumbsTarget || this.thumbsTarget.offsetParent === null) return;
     const height = Math.round(THUMB_WIDTH * (this.baseSize.height / this.baseSize.width));
@@ -238,7 +224,6 @@ export default class extends Controller {
     }
   }
 
-  // El índice que trae el PDF (sus marcadores), si trae: el primer nivel y el segundo.
   async loadOutline() {
     let outline;
     try { outline = await this.pdf.getOutline(); } catch { return; }
@@ -292,18 +277,13 @@ export default class extends Controller {
     else event.target.value = this.currentPage;
   }
 
-  // Al tocar el número de página queda todo seleccionado, para escribir el nuevo encima.
   selectPage(event) { event.target.select(); }
 
-  // Enter en el número: suelta el campo, y el «change» de ahí hace el salto (el teclado del teléfono se cierra).
   confirmPage(event) {
     event.preventDefault();
     event.target.blur();
   }
 
-  // --- Buscar en el manual --------------------------------------------------------------------------------
-
-  // Ctrl+F (o ⌘F) abre el buscador del lector: el del navegador no ve el texto, que está dibujado.
   shortcut(event) {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
       event.preventDefault();
@@ -352,7 +332,6 @@ export default class extends Controller {
     this.searchTimer = setTimeout(() => this.runSearch(), 180);
   }
 
-  // Lee el texto de todas las páginas una sola vez (un manual de 200 páginas tarda uno o dos segundos).
   buildIndex() {
     this.indexing ||= (async () => {
       const pages = [];
@@ -390,7 +369,6 @@ export default class extends Controller {
     });
     this.setMatches(query, matches);
     if (!matches.length) return;
-    // Como Ctrl+F: la primera coincidencia desde la página donde se está leyendo.
     const from = matches.findIndex((match) => match.page >= this.currentPage);
     this.selectMatch(from === -1 ? 0 : from);
   }
@@ -428,7 +406,6 @@ export default class extends Controller {
     this.scrollToMatch(match);
   }
 
-  // Lleva la coincidencia al primer tercio del visor (y al centro a lo ancho, si el zoom hace scroll de lado).
   async scrollToMatch(match) {
     const page = await this.pdf.getPage(match.page);
     if (match !== this.matches[this.matchIndex]) return;
@@ -457,7 +434,6 @@ export default class extends Controller {
     this.searchStepTargets.forEach((button) => { button.disabled = this.matches.length === 0; });
   }
 
-  // Las coincidencias de una página dibujada, pintadas encima del dibujo; la actual, más fuerte.
   async paintHighlights(number) {
     const shell = this.shells[number - 1];
     if (!shell) return;
@@ -487,7 +463,6 @@ export default class extends Controller {
     shell.appendChild(layer);
   }
 
-  // Los rectángulos de una coincidencia en la página (uno por pieza de texto que toca), en píxeles del visor.
   matchRects(match, viewport) {
     const page = this.pageTexts?.[match.page - 1];
     if (!page) return [];
@@ -526,7 +501,6 @@ export default class extends Controller {
     this.relayout();
   }
 
-  // Cambió el zoom o el ancho: nuevos tamaños, se redibuja lo que se ve y se vuelve a la misma página.
   relayout() {
     if (!this.pdf) return;
     const page = this.currentPage;
@@ -544,8 +518,6 @@ export default class extends Controller {
     if (!this.pdf) return;
     const page = Math.min(Math.max(number, 1), this.pdf.numPages);
     const shell = this.shells[page - 1];
-    // El scroll suave pasa por las páginas de en medio: sin esto, trackCurrent marcaba (y guardaba) la de
-    // origen hasta llegar, y quien salía del lector en ese momento volvía a la página equivocada.
     this.jumpingTo = behavior === 'smooth' ? page : null;
     this.viewportTarget.scrollTo({ top: shell.offsetTop - 12, behavior });
     this.currentPage = page;
@@ -561,7 +533,6 @@ export default class extends Controller {
     });
   }
 
-  // La página actual es la que cruza el primer tercio del visor.
   trackCurrent() {
     const line = this.viewportTarget.scrollTop + this.viewportTarget.clientHeight / 3;
     const shell = this.shells.find((candidate) => candidate.offsetTop + candidate.offsetHeight > line) || this.shells.at(-1);
@@ -607,7 +578,6 @@ export default class extends Controller {
     try {
       localStorage.setItem(this.storageKeyValue, JSON.stringify({ page: this.currentPage, total }));
     } catch {
-      // Sin almacenamiento (modo privado): el lector funciona igual, solo no recuerda la página.
     }
   }
 

@@ -1,12 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { readQueue, flushQueue, showToast } from "lib/conteo_queue"
 
-// El modo sin conexión, en todas las páginas de quien entró (layouts/application):
-// - registra el service worker (app/views/pwa/service-worker.js.erb), que guarda la página «Sin conexión»;
-// - de vez en cuando (WARM_EVERY) le pasa las páginas de esta persona (OfflineController#pages: la agenda,
-//   «Mi QR», su lista del Conteo) para que las guarde aunque no las haya abierto;
-// - muestra el aviso «Sin conexión» mientras no hay señal;
-// - envía el Conteo que quedó guardado sin señal (lib/conteo_queue) en cuanto vuelve.
 const WARM_EVERY = 20 * 60 * 1000
 const RETRY_EVERY = 30 * 1000
 
@@ -43,7 +37,6 @@ export default class extends Controller {
     this.flush()
   }
 
-  // El aviso de arriba: sin señal, y cuántos conteos esperan para salir.
   update() {
     const pending = readQueue().filter((entry) => entry.owner === this.ownerValue).length
     const offline = !navigator.onLine
@@ -65,8 +58,6 @@ export default class extends Controller {
       const type = status === "sent" ? "notice" : "alert"
       if (status === "kept" && !message) return
 
-      // Si la lista enviada es la que está abierta, se recarga para mostrarla «Reporte enviado», y el aviso va
-      // en la página nueva (en esta se perdería con la recarga).
       if (status !== "kept" && window.Turbo && new URL(entry.url, location.origin).pathname === location.pathname) {
         document.addEventListener("turbo:load", () => showToast(message, type), { once: true })
         window.Turbo.visit(location.href, { action: "replace" })
@@ -77,8 +68,6 @@ export default class extends Controller {
     this.update()
   }
 
-  // Las páginas de esta persona, para el service worker. Si en el teléfono entró otra cuenta, lo guardado de la
-  // anterior se borra primero.
   async warm() {
     try {
       if (localStorage.getItem("fsy:offline-owner") !== this.ownerValue) {
@@ -96,7 +85,6 @@ export default class extends Controller {
       localStorage.setItem("fsy:offline-warmed-at", String(Date.now()))
       await this.post({ type: "warm", pages })
     } catch (error) {
-      // Sin red o sin localStorage: se intenta en otra página.
     }
   }
 

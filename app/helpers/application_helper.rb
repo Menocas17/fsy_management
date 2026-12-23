@@ -1,13 +1,14 @@
 module ApplicationHelper
-  # Incluido aquí para que el super de #icon siempre lo encuentre, también fuera de las vistas (pruebas, jobs).
   include RailsIcons::Helpers::IconHelper
 
   ICON_CACHE = Concurrent::Map.new
   ICON_CACHE_LIMIT = 2_000
 
-  # rails_icons lee el .svg del disco y lo pasa por Nokogiri en cada llamada (~0.15 ms), y una página dibuja
-  # unas 70. Con los mismos argumentos el SVG sale idéntico, así que se arma una vez por proceso.
-  # Un ícono que no existe no se guarda: sigue fallando igual.
+  def event_dates_label(year: true)
+    SpanishDates.span(Rails.configuration.x.event_start_on, Rails.configuration.x.event_end_on, year: year)
+  end
+
+  # rails_icons lee y parsea el SVG en cada llamada; con los mismos argumentos sale idéntico, se memoiza por proceso.
   def icon(name, **options)
     return super if Rails.application.config.enable_reloading
 
@@ -15,9 +16,6 @@ module ApplicationHelper
     ICON_CACHE.compute_if_absent([ name.to_s, options ]) { super.to_str.freeze }.html_safe
   end
 
-  # Con un bucket público (R2_PUBLIC_URL) la imagen sale directo de Cloudflare: sin la redirección por Rails,
-  # que en una página con 48 fotos eran 48 peticiones más al servidor. Si no hay bucket público, o la variante
-  # aún no se procesó (key nil), queda la ruta de Active Storage, que la procesa al pedirla.
   def storage_url(attachable)
     base = Rails.configuration.x.public_storage_url
     key = attachable.key if base.present?
@@ -32,7 +30,6 @@ module ApplicationHelper
     end
   end
 
-  # Solo el color de la franja izquierda cambia por tipo; el resto del aviso sigue el tema.
   def toast_styles(type)
     case type.to_s
     when "notice" then "border-l-cat-green dark:border-l-cat-green"
@@ -43,12 +40,6 @@ module ApplicationHelper
 
   THUMB_URLS = ActiveSupport::Cache::MemoryStore.new(size: 4.megabytes)
 
-  # La dirección de la miniatura de una ficha (nil sin foto). Sacarla cuesta: la variante calcula su huella y
-  # busca su registro, y las listas dibujan cada foto dos veces (tabla y tarjetas) además de la de la barra
-  # superior en todas las páginas. Se guarda en la memoria del proceso según el updated_at de la ficha, que cambia
-  # al cambiar la foto y cuando su miniatura queda lista (config/initializers/image_processing.rb).
-  # size: :small (listas, 128 px) o :thumb (perfil, 300 px). Una foto anterior a :small usa :thumb hasta que
-  # fotos:miniaturas le haga la suya: pedirla sin procesar la procesaría ahí mismo, en medio del pedido.
   def participant_thumb_url(participant, size: :small)
     THUMB_URLS.fetch([ participant.id, participant.updated_at.to_f, size ], skip_nil: false) do
       next unless participant.avatar.attached?
@@ -59,16 +50,12 @@ module ApplicationHelper
     end
   end
 
-  # Precarga la foto (Participant::AVATAR_PRELOAD) solo de quienes aún no tienen su dirección guardada
-  # (participant_thumb_url). Con todas guardadas no consulta nada: armar los ~9 registros de foto por persona
-  # costaba más que la persona misma. Para las listas largas, en lugar de with_attached_avatar en la consulta.
   def preload_thumbs(participants)
     missing = participants.reject { |participant| THUMB_URLS.exist?([ participant.id, participant.updated_at.to_f, :small ]) }
     ActiveRecord::Associations::Preloader.new(records: missing, associations: Participant::AVATAR_PRELOAD).call if missing.any?
     participants
   end
 
-  # options[:class] sets the size (and initials font size); the round shape and gradient fallback are always applied.
   def current_user_avatar_tag(options = {})
     size_classes = options[:class] || "w-9 h-9 text-body"
     participant = Current.user&.participant

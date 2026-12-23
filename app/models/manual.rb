@@ -1,6 +1,3 @@
-# Los manuales del FSY en PDF (ManualsController, «Manuales» en el menú): el del joven lo ven todos, el de
-# líderes todo el staff. Uno por clase; lo sube o reemplaza el acceso total desde la página. Los enlaces a la
-# Biblioteca del Evangelio que van con ellos son aparte (ManualLinks).
 class Manual < ApplicationRecord
   MAX_BYTES = 25.megabytes
 
@@ -17,7 +14,6 @@ class Manual < ApplicationRecord
     find_or_initialize_by(kind: kind)
   end
 
-  # Las clases que ve quien entra: el joven solo el suyo.
   def self.kinds_for(user)
     user&.participant&.joven? ? %w[joven] : kinds.keys
   end

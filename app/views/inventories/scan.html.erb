@@ -2,7 +2,6 @@
 <% content_for :eyebrow, "Inventario" %>
 <% back_to "Inventario", inventories_path %>
 <%= render PageComponent.new(width: :form) do %>
-  <%# La ficha del artículo abre sola el cuadro de ajuste cuando se llega escaneando. %>
   <section class="<%= card_classes("overflow-hidden") %>"
            data-controller="qr-scanner" data-qr-scanner-url-value="<%= lookup_inventory_items_path(code: 'CODE') %>">
     <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-line-soft">

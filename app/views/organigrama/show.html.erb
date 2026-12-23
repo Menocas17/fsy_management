@@ -1,15 +1,10 @@
 <% content_for :title, "Organigrama" %>
 <% content_for :eyebrow, "Participantes" %>
-<%# Cambiar de vista se mezcla en la página (ver SegmentedToggleComponent); el lienzo lleva la vista en su id
-    para que se cambie entero y vuelva a ajustarse. %>
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
-<%# The chart fills the screen on desktop, so the page itself carries no padding there. %>
 <div class="md:h-full">
   <% if @view == "mi_compania" %>
     <%= render "organigrama/mine" %>
   <% else %>
-    <%# Igual para todos: en caché, y sus datos se cargan solo si hace falta dibujarlo. Con las compañías cerradas
-        el selector de vistas no sale (organigrama/_view_switch): eso también va en la llave. %>
     <% cache [ "organigrama", @view, @organigrama_version, phone_hint?, Current.user.company_hidden?, Company.readable_params? ] do %>
       <% load_general_organigrama %>
       <%= render "organigrama/general" %>

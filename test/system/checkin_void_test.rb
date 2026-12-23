@@ -1,6 +1,5 @@
 require "application_system_test_case"
 
-# Llega alguien con el gafete de otra persona: desde el escáner se anula el último registro, con motivo.
 class CheckinVoidTest < ApplicationSystemTestCase
   setup do
     ScanWindow.activate!(ScanWindow.arrival)
@@ -39,7 +38,6 @@ class CheckinVoidTest < ApplicationSystemTestCase
     assert_not @andrea.reload.arrived?
     assert_match(/No era la persona: Llegó un muchacho con su gafete/, AuditLog.registro.sole.summary)
 
-    # La dueña verdadera llega después y entra normal.
     fill_in "Código del gafete", with: "421"
     click_on "Registrar"
     within("[data-last-scan]") { assert_text "Registrado" }

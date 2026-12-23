@@ -66,4 +66,34 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     patch scan_windows_settings_path, params: { scan: "arrival" }
     assert_nil ScanWindow.active
   end
+
+  test "direction creates the TV screen link and changing it turns off the old one" do
+    sign_in_as(users(:one))
+    get settings_path
+    assert_select "#settings-tv button", text: /Crear enlace/
+
+    patch tv_screen_settings_path
+    first = TvScreen.token
+    assert first.present?
+    get settings_path
+    assert_select "#settings-tv input[value='#{tv_screen_url(first)}']"
+
+    assert_difference -> { AuditLog.count } do
+      patch tv_screen_settings_path
+    end
+    assert_not_equal first, TvScreen.token
+    assert_not TvScreen.valid?(first)
+  end
+
+  test "a counselor neither sees nor changes the TV screen link" do
+    counselor = Participant.create!(first_name: "Ana", last_name: "Ruiz", age: 30, stake: "las_americas",
+                                    shirt_number: "m", gender: "M", rol: :consejero)
+    sign_in_as(User.create!(email_address: "ana@fsy.com", password: "Consejera1!", participant: counselor))
+
+    get settings_path
+    assert_select "#settings-tv", 0
+
+    patch tv_screen_settings_path
+    assert_nil TvScreen.token
+  end
 end

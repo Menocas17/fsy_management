@@ -1,4 +1,4 @@
-<%# Phones: each activity opens in place, so nobody has to scroll to a separate panel. %>
+<%# locals: (days:) -%>
 <div class="flex flex-col gap-4">
   <% days.each do |day| %>
     <% activities = activities_by_day.fetch(day, []) %>
@@ -11,7 +11,6 @@
       <% if activities.any? %>
         <div class="divide-y divide-line-soft">
           <% activities.each do |activity| %>
-            <%# data-starts-at/ends-at: agenda_now_controller marca la que está en curso («Ahora») y atenúa las que ya pasaron. %>
             <details class="group agenda-details data-[agenda-past]:opacity-60" data-activity-id="<%= activity.id %>" <%= "open" if @activity&.id == activity.id && params[:activity_id].present? %>
                      data-agenda-now-target="activity" data-starts-at="<%= activity.starts_at.iso8601 %>" data-ends-at="<%= activity.ends_at.iso8601 %>">
               <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden border-l-[3px] <%= activity.styles[:block] %>">
@@ -29,9 +28,7 @@
                 <%= icon "chevron-down", class: "w-4 h-4 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
               </summary>
               <div class="px-4 pt-4 pb-5 bg-surface border-t border-line-soft">
-                <%# Lazy: un frame dentro de un <details> cerrado no es visible, así que se pide al abrirlo.
-                    target _top: Editar y Eliminar van a la página entera; dentro del frame, Turbo buscaba este frame
-                    en la página de edición y mostraba «Content missing». %>
+                <%# target _top: dentro del frame, Editar buscaba este frame en la otra página y mostraba «Content missing». %>
                 <%= turbo_frame_tag dom_id(activity, :details), src: agenda_activity_path(activity), loading: :lazy, target: "_top" do %>
                   <%= render SkeletonComponent.new(variant: :details, count: 3, label: "Cargando la actividad…") %>
                 <% end %>

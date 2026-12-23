@@ -1,6 +1,5 @@
 require "application_system_test_case"
 
-# El lector de manuales dibuja el PDF de verdad con PDF.js: páginas, ir a otra y recordar dónde se iba.
 class ManualReaderTest < ApplicationSystemTestCase
   setup do
     pdf = Prawn::Document.new
@@ -42,7 +41,6 @@ class ManualReaderTest < ApplicationSystemTestCase
 
     find("body").send_keys([ :control, "f" ])
     find("[data-pdf-reader-target='searchInput']").fill_in(with: "hoja de PRUEBA")
-    # Como Ctrl+F, empieza desde la página donde se está leyendo, y Enter sigue (dando la vuelta al final).
     assert_selector "[data-pdf-reader-target='searchCount']", text: "3/3"
     assert_selector "[data-page='3'] [data-current-match]"
 

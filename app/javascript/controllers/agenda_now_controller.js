@@ -1,9 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// La agenda durante el evento: la actividad en curso lleva «Ahora» (data-agenda-now) y las que ya terminaron se
-// atenúan (data-agenda-past); se revisa cada minuto. Al abrir la página, si no se pidió una actividad, baja sola
-// hasta la que está en curso (o la siguiente de hoy). Se hace aquí y no en el servidor porque las listas van en
-// caché, iguales para todos, y así también funciona en la copia guardada sin señal.
 const EVERY = 60 * 1000
 
 export default class extends Controller {
@@ -32,7 +28,6 @@ export default class extends Controller {
     })
   }
 
-  // Solo la lista visible (la del teléfono o la cuadrícula de la semana), y solo si la actividad es de hoy.
   jump() {
     const now = Date.now()
     const today = new Date().toDateString()

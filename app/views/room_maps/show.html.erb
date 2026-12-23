@@ -2,8 +2,6 @@
 <% content_for :eyebrow, "Cuartos" %>
 <% mapped = @rooms.select { |room| @map.include?(room.number) } %>
 <% states = @map.rooms.map { |shape| map_room_state(@tiles[shape.number]) }.tally %>
-<%# La leyenda: los colores de siempre, y lo que solo sale si hay (fuera de uso, mixto, por confirmar). %>
-<%# Solo el plano (los jóvenes todavía cerrados, RoomMapsController#plan_only?): nada pintado por género. %>
 <% legend = (plan_only? ? %w[empty] : %w[M H staff empty]) + %w[mixed off unused].select { |state| states[state].to_i.positive? } %>
 <% legend << "pending" if @map.blocks.any? %>
 <%= render PageComponent.new(width: :page) do |page| %>
@@ -12,9 +10,6 @@
     <%= render "rooms/views_toggle" unless plan_only? %>
   <% end %>
 
-  <%# El mapa y su panel: solo el plano, el buscador y la leyenda (las camas y la ocupación están en Pasillos). En
-      el teléfono el mapa va de orilla a orilla y el panel es una hoja que sube al tocar un cuarto; desde lg, una
-      tarjeta que flota dentro del mapa, bajo el buscador, como en Google Maps. Todo lo gobierna hotel_map_controller. %>
   <div class="min-w-0"
        data-controller="hotel-map"
        data-hotel-map-full-value="<%= @map.view_box.to_json %>"
@@ -75,10 +70,6 @@
         </svg>
       </div>
 
-      <%# Encima del plano, sin recibir el arrastre: el buscador. %>
-      <%# En el teléfono el mapa se abre en pantalla completa, como la cámara de Registro (data-fullscreen,
-          .hotel-map-stage en application.css): la ✕ o «atrás» lo dejan dentro de la página, y «Pantalla completa»
-          lo vuelve a abrir. %>
       <div class="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-start gap-2" data-map-top>
         <button type="button" data-fullscreen-only data-action="hotel-map#collapse" aria-label="Salir de pantalla completa"
                 class="pointer-events-auto shrink-0 size-11 grid place-items-center rounded-full bg-surface border border-line-soft shadow-md text-ink-900 active:scale-[0.95] cursor-pointer transition">
@@ -95,7 +86,6 @@
         </div>
       </div>
 
-      <%# La leyenda, abajo a la izquierda: qué es cada color, sin cifras. %>
       <div class="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-4.5rem)] lg:max-w-[calc(100%-5.5rem)]" data-map-legend>
         <div class="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-tile bg-surface/95 border border-line-soft shadow-md px-3 py-2 text-label font-bold text-ink-900">
           <% legend.each do |state| %>

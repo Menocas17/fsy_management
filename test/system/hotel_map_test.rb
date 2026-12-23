@@ -1,7 +1,5 @@
 require "application_system_test_case"
 
-# El mapa del hotel (room_maps/show, hotel_map_controller): tocar un cuarto abre su detalle, la búsqueda lleva al
-# cuarto de una persona con el punto verde, y en el teléfono el detalle es una hoja que no tapa el mapa entero.
 class HotelMapTest < ApplicationSystemTestCase
   setup do
     @admin = users(:one)
@@ -81,7 +79,7 @@ class HotelMapTest < ApplicationSystemTestCase
       cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)
     end
 
-    # MAP_SHOTS=<carpeta> guarda capturas para revisar el diseño a ojo; sin ella, nada.
+    # MAP_SHOTS=<carpeta> guarda capturas para revisar el diseño a ojo.
     def shot(name)
       return if ENV["MAP_SHOTS"].blank?
 

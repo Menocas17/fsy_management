@@ -1,19 +1,8 @@
 #!/usr/bin/env bash
 # Prepara un droplet nuevo de DigitalOcean (Ubuntu 24.04) para recibir el despliegue de Kamal.
-# Es idempotente: se puede volver a correr. Guía completa en docs/deploy_vps.md.
-#
 # Uso, desde tu máquina:
 #   scp script/vps/setup_server.sh script/vps/backup.sh root@<IP>:~
 #   ssh root@<IP> 'bash ~/setup_server.sh'
-#
-# Qué hace:
-#   1. Crea el usuario deploy (Kamal no entra como root) con las mismas llaves SSH que root.
-#   2. Instala Docker y deja a deploy usarlo.
-#   3. Firewall: solo SSH, 80 y 443.
-#   4. Un swap de 2 GB: el colchón para los picos de memoria (fotos, migraciones).
-#   5. Actualizaciones de seguridad automáticas.
-#   6. El respaldo de la base a R2 (backup.sh): diario, y cada hora en la semana del evento. Queda listo en cuanto
-#      se llene /etc/fsy-backup.env.
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then
@@ -56,7 +45,6 @@ if ! swapon --show | grep -q /swapfile; then
   swapon /swapfile
   grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
-# Que use el swap solo cuando de verdad falte memoria.
 echo 'vm.swappiness=10' > /etc/sysctl.d/99-swappiness.conf
 sysctl -q -p /etc/sysctl.d/99-swappiness.conf
 
@@ -80,8 +68,6 @@ export BACKUP_BUCKET=fsy-management-respaldos
 ENV
   chmod 600 /etc/fsy-backup.env
 fi
-# La semana del evento, un respaldo cada hora (fechas UTC, las dos incluidas). En un servidor que ya tenía el
-# archivo se agregan al final, sin tocar las llaves.
 if ! grep -q BACKUP_HOURLY_FROM /etc/fsy-backup.env; then
   cat >> /etc/fsy-backup.env <<'ENV'
 # Respaldo cada hora entre estas fechas (UTC, AAAA-MM-DD, las dos incluidas): la semana del evento.
@@ -89,8 +75,6 @@ export BACKUP_HOURLY_FROM=2027-01-10
 export BACKUP_HOURLY_UNTIL=2027-01-17
 ENV
 fi
-# Cada hora en punto; backup.sh decide si toca: siempre a las 3:00 de Nicaragua (9:00 UTC) y, en la semana del
-# evento, todas las horas.
 echo '0 * * * * root /usr/local/bin/fsy-backup --programado >> /var/log/fsy-backup.log 2>&1' > /etc/cron.d/fsy-backup
 
 echo

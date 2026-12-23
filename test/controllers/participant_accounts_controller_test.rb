@@ -99,7 +99,7 @@ class ParticipantAccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-contact-account] [data-account-badge]", text: "Todavía no entra"
 
     account.signed_in!
-    account.sessions.destroy_all # cerró sesión: sigue contando como que ya entró
+    account.sessions.destroy_all
     get participant_path(@juan)
     assert_select "[data-contact-account] [data-account-badge]", 0
     assert_select "[data-contact-account]", text: /Ya entró a la app/
@@ -258,7 +258,6 @@ class ParticipantAccountsControllerTest < ActionDispatch::IntegrationTest
   test "an account just created cannot be entered with any password anyone knows" do
     account = User.create_for_participant(@juan, email: "juan@fsy.com", email_confirmation: "juan@fsy.com")
 
-    # La que antes era la predeterminada para todas las cuentas nuevas.
     post session_path, params: { email_address: "juan@fsy.com", password: "FsyManagua2026!" }
 
     assert_redirected_to new_session_path

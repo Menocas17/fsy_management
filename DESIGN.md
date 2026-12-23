@@ -9,7 +9,7 @@ colors:
   sun: "oklch(78% 0.14 78)"
   ink: "oklch(24% 0.02 260)"
   ink-muted: "oklch(40% 0.018 260)"
-  ink-quiet: "oklch(56% 0.015 260)"
+  ink-quiet: "oklch(50% 0.015 260)"
   surface: "oklch(99% 0.003 260)"
   canvas: "oklch(96.5% 0.006 258)"
   line: "oklch(90% 0.008 258)"
@@ -167,11 +167,11 @@ Un azul marino que sostiene, un sol que marca el momento y una paleta de categor
 
 **La regla del color propio.** Lo que la persona colorea a su gusto (un inventario, una categoría de gasto) conserva su relleno sólido: ese color es su identidad, no una categoría de la paleta. Es la única excepción a la regla de color, y solo en el mosaico de ese elemento.
 
-**Las otras dos excepciones.** Los avatares de iniciales usan su propia paleta de quince tonos (AvatarComponent): su trabajo es distinguir a una persona de otra, no categorizar. Los visores de cámara (registro, escanear, inventario) van sobre azul FSY profundo (primary-950), que se queda oscuro en los dos modos.
+**Las otras dos excepciones.** Los avatares de iniciales usan su propia paleta de quince tonos (AvatarComponent, letra 700 sobre fondo 100 para llegar a 4.5:1): su trabajo es distinguir a una persona de otra, no categorizar. Los visores de cámara (registro, escanear, inventario) van sobre azul FSY profundo (primary-950), que se queda oscuro en los dos modos.
 
 **La regla del sol.** El sol nunca decora: marca lo que está ocurriendo ahora. Una pantalla tiene como mucho un elemento de sol.
 
-**La regla de la tinta.** Texto sobre un tinte siempre en su tinta (`text-cat-*-ink`), nunca en el tono base: en letra chica no llega a 4.5:1.
+**La regla de la tinta.** Texto sobre un tinte siempre en su tinta (`text-cat-*-ink`), nunca en el tono base ni con opacidad: en letra chica no llega a 4.5:1. En oscuro la tinta es un tono más claro del mismo color.
 
 ## Typography
 

@@ -1,10 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { DirectUpload } from '@rails/activestorage';
 
-// Muestra la foto elegida, la achica en el teléfono a maxSize px por lado y la sube en ese momento, directo a
-// R2 (DirectUploadsController), mientras se llena el resto del formulario: al guardar solo viaja la referencia
-// firmada, y el servidor no recibe cientos de fotos la mañana en que se cargan todas. Si la subida directa
-// falla (sin conexión, CORS mal puesto en el bucket), la foto achicada se manda con el formulario como antes.
 export default class extends Controller {
   // empty/chosen (opcionales): el texto de «Tomar foto» o «Cambiar foto», según haya una elegida (formulario de los obispos).
   static targets = ['input', 'image', 'placeholder', 'status', 'empty', 'chosen'];
@@ -33,7 +29,6 @@ export default class extends Controller {
     if (this.hasPlaceholderTarget) this.placeholderTarget.classList.add('hidden');
     this.#toggleChosen(true);
 
-    // Otra foto elegida antes de que termine la anterior: la anterior ya no cuenta.
     const attempt = (this.attempt = {});
     this.#useFileInput();
 
@@ -100,7 +95,6 @@ export default class extends Controller {
     });
   }
 
-  // La foto ya está en el bucket: el formulario manda su referencia y el campo de archivo no manda nada.
   #useSignedId(signedId) {
     this.hidden ||= Object.assign(document.createElement('input'), { type: 'hidden' });
     this.hidden.name = this.fieldName;
@@ -114,7 +108,6 @@ export default class extends Controller {
     this.inputTarget.name = this.fieldName;
   }
 
-  // Si mandan el formulario mientras la foto se achica o se sube, espera y lo manda después.
   async #holdSubmit(event) {
     if (!this.pending) return;
 

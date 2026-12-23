@@ -1,7 +1,5 @@
 <% content_for :title, "Agenda" %>
 <% content_for :eyebrow, "Evento" %>
-<%# Cambiar de día, de vista o de actividad se mezcla en la página (enlaces con turbo_action replace):
-    sin copia en caché que parpadee arriba, sin perder el lugar ni mover el menú lateral. %>
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <%= render PageComponent.new(width: :page) do %>
   <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
@@ -25,7 +23,6 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <%# Las capacitaciones son fechas del staff previas al evento: viven aquí, junto a la agenda. %>
       <%= render SegmentedToggleComponent.new(label: "Vista de la agenda", items: [
             { text: "Semana", icon: "calendar-days", href: agenda_path(date: @selected_day, view: "semana"), active: @view == "semana", data: { agenda_view: "semana" } },
             { text: "Día", icon: "list", href: agenda_path(date: @selected_day, view: "dia"), active: @view == "dia", data: { agenda_view: "dia" } },
@@ -40,13 +37,9 @@
     </div>
   </div>
 
-  <%# Durante el evento, la actividad en curso lleva «Ahora» y la página baja sola hasta ella (agenda_now_controller):
-      en el navegador, porque las listas van en caché y son las mismas para todos. %>
   <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start"
        data-controller="agenda-now" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>">
     <div class="min-w-0">
-      <%# La leyenda va antes de la agenda, plegada: se ven solo los colores y al tocarla, qué es cada uno. Abierta
-          ocupaba dos o tres renglones en cada visita del teléfono. %>
       <details class="<%= card_classes("group mb-3") %>" data-agenda-legend>
         <summary class="flex items-center gap-3 px-4 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <span class="text-meta font-bold tracking-[.07em] uppercase text-ink-500">Tipos de actividad</span>
@@ -67,16 +60,12 @@
         </div>
       </details>
 
-      <%# La cuadrícula de la semana necesita unos 680px más el panel de detalle: solo cabe desde xl.
-          Por debajo (teléfono, tablet, portátil chica con la barra lateral) cada actividad se abre en su lugar. %>
-      <%# En caché: es la misma para todos (menos el «Agregar» de quien maneja la agenda). %>
       <% cache [ "agenda", @agenda_version, @days.first, @view, @selected_day, @activity&.id, params[:activity_id].present?, can_manage_agenda? ] do %>
         <div class="hidden xl:block"><%= render "agenda/week", days: @visible_days %></div>
         <div class="xl:hidden"><%= render "agenda/day_list", days: @visible_days %></div>
       <% end %>
     </div>
 
-    <%# Fijo al desplazarse: la actividad que se toca al final del día se ve sin volver arriba. %>
     <div class="hidden xl:block xl:sticky xl:top-5 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto"><%= render "agenda/detail", activity: @activity %></div>
   </div>
 <% end %>

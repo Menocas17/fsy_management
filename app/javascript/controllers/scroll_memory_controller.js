@@ -1,9 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Turbo solo recuerda el scroll de la ventana, pero aquí el que se desplaza es <main>. Sin esto,
-// volver de una ficha a la lista la deja arriba de todo y hay que buscar otra vez el lugar.
-// Se recupera al volver con el navegador (visita «restore») y con el botón «Volver» de la barra
-// superior (enlaces con data-scroll-restore), que es por donde vuelve casi todo el mundo.
+// Turbo solo recuerda el scroll de la ventana, y aquí se desplaza <main>.
 let restoreNext = false;
 document.addEventListener('turbo:visit', (event) => {
   if (event.detail?.action === 'restore') restoreNext = true;
@@ -11,8 +8,6 @@ document.addEventListener('turbo:visit', (event) => {
 document.addEventListener('click', (event) => {
   if (event.target.closest?.('a[data-scroll-restore]')) restoreNext = true;
 });
-// Hasta turbo:load, no antes: en una visita normal Turbo pinta primero la copia en caché y luego la
-// página fresca, y las dos tienen que llegar al mismo lugar.
 document.addEventListener('turbo:load', () => {
   queueMicrotask(() => (restoreNext = false));
 });
@@ -35,8 +30,6 @@ export default class extends Controller {
     this.stopFollowing();
   }
 
-  // En el teléfono las listas cargan por tandas (frames lazy): si el lugar guardado queda más abajo
-  // de lo que ya hay, se baja hasta el final, eso trae la tanda siguiente, y se sigue hasta llegar.
   restore(target) {
     this.target = target;
     requestAnimationFrame(() => this.follow());
@@ -44,7 +37,6 @@ export default class extends Controller {
     this.boundFollow = () => this.follow();
     this.element.addEventListener('turbo:frame-load', this.boundFollow);
     this.followTimer = setTimeout(() => this.stopFollowing(), 5000);
-    // Si la persona empieza a desplazarse, manda ella.
     this.boundStop = () => this.stopFollowing();
     this.element.addEventListener('touchstart', this.boundStop, { passive: true, once: true });
     this.element.addEventListener('wheel', this.boundStop, { passive: true, once: true });
@@ -67,14 +59,12 @@ export default class extends Controller {
   }
 
   save() {
-    // Mientras se recupera el lugar, los saltos intermedios no pisan el valor guardado.
     if (this.target != null || this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = null;
       try {
         sessionStorage.setItem(this.key, String(this.element.scrollTop));
       } catch (e) {
-        // sessionStorage no disponible (navegación privada): se pierde el lugar, nada más.
       }
     });
   }

@@ -1,6 +1,4 @@
 module ParticipantImportsHelper
-  # Opciones para corregir un campo de lista. Si lo que trajo el archivo no es ninguna opción válida
-  # («Bello Orizonte»), se muestra igual, marcado, para que se vea qué había y se elija la correcta.
   def import_select_options(options, current)
     known = options.any? { |label, value| [ label, value ].map { |v| ImportRowEvaluator.normalize(v) }.include?(ImportRowEvaluator.normalize(current)) }
     extra = current.present? && !known ? [ [ "#{current} (del archivo, no válido)", current ] ] : []

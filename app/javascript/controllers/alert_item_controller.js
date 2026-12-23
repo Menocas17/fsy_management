@@ -1,11 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Una alerta en la campanita o en Notificaciones. Con el dedo se desliza a la izquierda y deja ver
-// «Eliminar» detrás (como en el correo del teléfono); deslizada hasta el fondo se borra sola. Al borrarse,
-// por el botón o por la X de escritorio, se va hacia la izquierda y la lista se cierra sobre el hueco.
-// Las tarjetas de capacitaciones usan el mismo gesto para borrarse (trainings/_summary_card).
-const REVEAL = 96 // ancho del botón «Eliminar»
-const SLOP = 8 // px antes de decidir si el gesto es horizontal o de scroll
+const REVEAL = 96
+const SLOP = 8
 
 export default class extends Controller {
   static targets = ["panel", "actions"]
@@ -31,7 +27,6 @@ export default class extends Controller {
   }
 
   down(event) {
-    // Solo el dedo: con ratón se usa la X, y arrastrar seleccionaría texto.
     if (event.pointerType !== "touch" || this.leaving) return
 
     this.start = { x: event.clientX, y: event.clientY, offset: this.offset }
@@ -48,7 +43,6 @@ export default class extends Controller {
 
     if (!this.axis) {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return
-      // touch-pan-y deja el scroll vertical al navegador: si el gesto es vertical, no es nuestro.
       this.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"
       if (this.axis === "y") return this.stopTracking()
 
@@ -60,7 +54,6 @@ export default class extends Controller {
     this.moved = true
     const width = this.element.offsetWidth
     let next = Math.min(0, this.start.offset + dx)
-    // Pasado el botón cuesta más (resistencia), así el borrado por deslizamiento completo es intencional.
     if (next < -REVEAL) next = -REVEAL + (next + REVEAL) * 0.6
     this.translate(Math.max(next, -width))
   }
@@ -81,8 +74,6 @@ export default class extends Controller {
     this.panelTarget.removeEventListener("pointercancel", this.onUp)
   }
 
-  // Tras deslizar, el dedo se levanta sobre el enlace estirado: ese clic no debe abrir la alerta. Y si
-  // está abierta, tocarla la cierra en vez de navegar.
   swallowClick(event) {
     if (this.moved || this.offset !== 0) {
       event.preventDefault()
@@ -105,14 +96,11 @@ export default class extends Controller {
     }, { once: true })
   }
 
-  // Vuelve a mostrar «Eliminar» antes de mandar: si el borrado pide confirmación y se cancela, la tarjeta
-  // queda abierta en vez de colgada a medio deslizar.
   submit() {
     this.open()
     this.actionsTarget.querySelector("form")?.requestSubmit()
   }
 
-  // Al mandar el borrado (cualquiera de los dos botones) la tarjeta se va; la respuesta la quita del DOM.
   leave() {
     this.leaving = true
     if (this.reducedMotion) return (this.element.style.opacity = "0.4")
@@ -125,7 +113,6 @@ export default class extends Controller {
                          { duration: 220, delay: 120, easing: "ease-out", fill: "forwards" })
   }
 
-  // Si el servidor no pudo, la alerta vuelve a su lugar.
   settle(event) {
     if (event.detail.success) return
 

@@ -1,14 +1,9 @@
-# Este workflow es también la puerta del deploy: el job deploy (al final) sube main al VPS con Kamal solo
-# cuando todos los demás pasan, y solo si la variable KAMAL_DEPLOY del repositorio vale "true"
-# (docs/deploy_vps.md). Mientras tanto Render sigue desplegando main por su cuenta (autoDeployTrigger:
-# checksPass en render.yaml).
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
-  # "Run workflow" en la pestaña Actions: corre todo y, sobre main, despliega sin necesidad de un push.
   workflow_dispatch:
 
 jobs:
@@ -84,12 +79,6 @@ jobs:
           - 5432:5432
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
-      # redis:
-      #   image: valkey/valkey:8
-      #   ports:
-      #     - 6379:6379
-      #   options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
-
     steps:
       - name: Install packages
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
@@ -106,8 +95,6 @@ jobs:
         env:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
-          # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
   system-test:
@@ -122,12 +109,6 @@ jobs:
         ports:
           - 5432:5432
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
-
-      # redis:
-      #   image: valkey/valkey:8
-      #   ports:
-      #     - 6379:6379
-      #   options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
 
     steps:
       - name: Install packages
@@ -145,8 +126,6 @@ jobs:
         env:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
-          # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test:system
 
       - name: Keep screenshots from failed system tests
@@ -159,10 +138,8 @@ jobs:
 
   deploy:
     needs: [scan_ruby, scan_js, lint, test, system-test]
-    # Solo main, y solo cuando el VPS ya está listo: sin la variable el job se salta y el CI sigue en verde.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.KAMAL_DEPLOY == 'true'
     runs-on: ubuntu-latest
-    # Un deploy a la vez; si llegan dos pushes seguidos, el segundo espera al primero.
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -173,7 +150,6 @@ jobs:
     env:
       SERVER_IP: ${{ vars.SERVER_IP }}
       APP_HOST: ${{ vars.APP_HOST }}
-      # El tamaño del droplet (config/deploy.yml); sin la variable, el de 6 dólares.
       DROPLET_SIZE: ${{ vars.DROPLET_SIZE }}
       KAMAL_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
       RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
@@ -202,9 +178,7 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          # Solo la llave ed25519. net-ssh (el SSH de Kamal) elige ed25519 o ecdsa aunque known_hosts no las
-          # tenga, y si ssh-keyscan trae solo la rsa (le pasaba en el runner) da HostKeyMismatch. Con el secret
-          # SSH_KNOWN_HOSTS (la línea de tu ~/.ssh/known_hosts) se usa esa en vez de preguntarle al servidor.
+          # Solo la llave ed25519: si ssh-keyscan trae solo la rsa, net-ssh da HostKeyMismatch.
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
@@ -216,10 +190,7 @@ jobs:
           grep -q ssh-ed25519 ~/.ssh/known_hosts || { echo "No llegó la llave ed25519 del servidor $SERVER_IP"; exit 1; }
           ssh-keygen -lf ~/.ssh/known_hosts
 
-      # Si cambió DROPLET_SIZE, Postgres todavía corre con la memoria del tamaño anterior: se compara el
-      # comando del contenedor con el que pide config/deploy.yml y, solo si difiere, se reinicia la base
-      # (unos segundos sin base). Así cambiar de tamaño es el Resize en DigitalOcean + la variable, y nada
-      # más en una terminal (docs/deploy_vps.md, «Cambiar de tamaño»).
+      # Postgres sigue con la memoria del tamaño anterior: se reinicia solo si su comando difiere del de config/deploy.yml.
       - name: Postgres con la memoria del tamaño del droplet
         run: |
           esperado=$(ruby -rerb -ryaml -e 'puts YAML.safe_load(ERB.new(File.read("config/deploy.yml")).result).dig("accessories", "db", "cmd")')

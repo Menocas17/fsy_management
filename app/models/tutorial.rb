@@ -1,16 +1,3 @@
-# El tutorial de la app (solo en el teléfono, con el modo simple): un recorrido de unos 5 minutos por las
-# páginas de verdad que ilumina una parte a la vez (tour_controller.js). Cada paso dice en qué página va
-# (path), qué ilumina (target, un selector CSS) y qué se hace:
-#
-#   info     se lee y se sigue con «Siguiente»
-#   tap      se toca lo iluminado (si es un enlace, el tutorial va a la página del paso siguiente)
-#   play     se usa de verdad y se sigue con «Siguiente» (el modo oscuro)
-#   locked   se ve pero no se mueve durante el tutorial (el modo simple)
-#   practice se hace el gesto real (deslizar y borrar, avisar, confirmar, enviar) y el envío se frena: no se guarda
-#   real     se hace de verdad porque no afecta a nadie (borrar su propia alerta de bienvenida)
-#
-# Lo que le toca a cada quien sale de lo que puede hacer, no del nombre del rol. Los textos viven en
-# config/tutorial.yml. Practicar llevar a enfermería y el Conteo usa los jóvenes de práctica (PracticeMode).
 class Tutorial
   include Rails.application.routes.url_helpers
 
@@ -21,12 +8,10 @@ class Tutorial
     body: "Te la envió el tutorial, solo a ti, para practicar cómo se borra una alerta deslizándola. Puedes borrarla sin problema."
   }.freeze
 
-  # El staff y los jóvenes, cada uno con su recorrido (#steps, #joven_steps).
   def self.available_to?(user)
     user.present? && user.simple_mode? && (user.participant&.staff_member? || user.participant&.joven?) || false
   end
 
-  # La alerta con la que se practica borrar: una por persona, y se va al terminar el tutorial.
   def self.welcome_alert_for(user)
     Alert.source_tutorial.find_by(recipient: user.participant) ||
       Alert.create!(WELCOME_ALERT.merge(source: :tutorial, audience: :individual, recipient: user.participant,
@@ -38,8 +23,6 @@ class Tutorial
     Alert.source_tutorial.where(recipient: user.participant).destroy_all
   end
 
-  # preview: el superadmin lo recorre en «Ver como»; ve los pasos de esa persona, pero sin su alerta de
-  # bienvenida (borrarla se explica en vez de practicarse) y sin marcarle nada en la cuenta.
   def initialize(user, preview: false)
     @user = user
     @participant = user.participant
@@ -72,8 +55,6 @@ class Tutorial
     ]
   end
 
-  # El del joven, más corto: su compañía (o «Próximamente» hasta que se finaliza el registro), su QR, la agenda,
-  # la campanita, su foto y «Más», donde está Configuración.
   def joven_steps
     [
       step(:joven_welcome, dashboard_path),
@@ -105,7 +86,6 @@ class Tutorial
       }.compact
     end
 
-    # El botón de su rol en la barra (NavigationHelper#simple_own_item).
     def own_steps
       case @participant.rol
       when "consejero" then practice_company ? [ step(:own_company, dashboard_path, target: "[data-tour='own']", action: :tap) ] : []
@@ -116,7 +96,6 @@ class Tutorial
       end
     end
 
-    # Consejero y auxiliar: llevar a un joven de práctica a enfermería, de la compañía a su ficha y al aviso.
     def infirmary_steps
       return [] unless practice_company
 
@@ -141,7 +120,6 @@ class Tutorial
       ]
     end
 
-    # Quien edita la agenda borra capacitaciones deslizándolas; se practica con una de verdad sin borrarla.
     def training_steps
       return [] unless @user.agenda_manager? && Training.exists?
 
@@ -151,8 +129,6 @@ class Tutorial
       ]
     end
 
-    # Lo que se abre desde «Más»: el escáner de gafetes (si lo tiene: NavigationHelper#simple_more_items) y los
-    # manuales, que tiene todo el staff.
     def more_steps
       manuals = [
         step(:sheet_manuals, dashboard_path, target: "[data-more-items] a[href='#{manuals_path}']", action: :tap),
@@ -196,7 +172,6 @@ class Tutorial
       step(:notification_swipe, notifications_path, target: "[data-alert-tutorial]", action: :real)
     end
 
-    # El botón amarillo (NavigationHelper#simple_center).
     def center_key
       if @user.global_searcher? then :center_search
       elsif @user.checkin_member? then :center_checkin

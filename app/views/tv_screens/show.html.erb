@@ -1,0 +1,20 @@
+<% board = @board %>
+<div class="tv-screen" data-tv-screen data-refresh-url="<%= tv_screen_path(@token, tablero: 1) %>" data-time-zone="<%= Time.zone.tzinfo.identifier %>">
+  <header class="tv-header">
+    <div class="tv-brand">
+      <span class="tv-logo">FSY</span>
+      <div>
+        <h1><%= Rails.configuration.x.event_name %> · <%= Rails.configuration.x.event_region %></h1>
+        <p data-tv-day><%= board.event_day? ? event_day_label(board.today) : SpanishDates.long(board.today) %></p>
+      </div>
+    </div>
+    <div class="tv-clock">
+      <b data-tv-clock><%= board.now.strftime("%-l:%M") %></b>
+      <span data-tv-meridiem><%= board.now.strftime("%P") %></span>
+    </div>
+  </header>
+  <p class="tv-offline" data-tv-offline hidden>Sin conexión · se muestra lo último</p>
+  <div data-tv-board>
+    <%= render "tv_screens/board", board: board %>
+  </div>
+</div>

@@ -1,7 +1,4 @@
 <% content_for :title, "Sin conexión" %>
-<%# La muestra el service worker cuando una página no abre sin red. Es la misma para todos: lo de cada persona
-    (su QR, la agenda, sus listas del Conteo) lo saca el script de abajo de lo que el teléfono ya guardó
-    (offline_controller.js guarda la lista en localStorage, el service worker las copias en la caché fsy-pages). %>
 <div class="w-full max-w-form flex flex-col gap-4" data-offline-page>
   <section class="<%= card_classes("p-6 flex flex-col items-center text-center") %>">
     <%= render IconTileComponent.new(icon: "wifi-off", tone: :amber, size: :lg) %>
@@ -13,7 +10,6 @@
     </button>
   </section>
 
-  <%# Lo guardado: aparece solo si el teléfono tiene algo. %>
   <section class="<%= card_classes("p-5 md:p-6") %>" data-offline-saved hidden>
     <%= section_heading "Guardado en este teléfono", "cloud-off", tone: :indigo %>
 

@@ -1,10 +1,3 @@
-# Los textos del tutorial (Tutorial, tour_controller.js), en palabras de quien usa la app. Qué pasos le tocan
-# a cada persona, en qué página y qué iluminan lo decide Tutorial#steps según lo que puede hacer; aquí solo va
-# lo que se lee. %{name} es su nombre de pila y %{role_notes} para quién son las notas de la agenda.
-#
-#   title:  el título de la tarjeta
-#   text:   lo que explica (o pide hacer)
-#   result: después de practicar, lo que pasó (y que no se guardó)
 welcome:
   title: "Hola, %{name}"
   text: "En 5 minutos te mostramos lo que vas a usar en la semana, sobre la app de verdad, y lo practicas. Lo que practiques no se guarda. Puedes saltarlo y verlo después desde Configuración."
@@ -139,8 +132,6 @@ done:
   title: ¡Listo para la semana!
   text: "Eso es todo. Si quieres repasarlo, está en Configuración → Ver el tutorial."
 
-# El tutorial del joven (Tutorial#joven_steps): lo de arriba que comparte (la agenda, la alerta de bienvenida,
-# «Más», el modo oscuro y las notificaciones) y esto, que es solo suyo.
 joven_welcome:
   title: "Hola, %{name}"
   text: "En 2 minutos te mostramos la app del FSY: dónde está tu compañía, tu código QR, la agenda y los avisos. Puedes saltarlo y verlo después desde Configuración."

@@ -14,7 +14,6 @@
                      "Contacto 1 y 2 (nombre, correo, teléfono)", "Nombre de la estaca o distrito", "Nombre del barrio o rama", "Obispo (nombre y correo)" ]
 %>
 <%= render PageComponent.new(width: :page) do %>
-  <%# Compañías, consejeros y staff arman el personal: esas pestañas solo las ve quien tiene acceso total. %>
   <% if can_import_staffing? %>
     <div class="flex flex-col gap-2">
       <%= render SegmentedToggleComponent.new(label: "Qué cargar", items: tabs.map { |key, meta|
@@ -26,7 +25,6 @@
   <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5 items-start">
     <section class="<%= card_classes("p-5 md:p-6") %>" data-import-form="<%= @tab %>">
       <%= section_heading tab[:button].sub("Cargar", "Subir"), "upload", tone: tab[:tone] %>
-      <%# Subir redirige al informe de la carga, que queda guardado (las compañías vuelven aquí con su resumen). %>
       <%= form_with url: tab[:url], multipart: true, class: "space-y-4" do |form| %>
         <%= hidden_field_tag :tipo, @tab %>
         <div>

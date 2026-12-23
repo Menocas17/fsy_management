@@ -1,11 +1,11 @@
 <% content_for :title, "Iniciar sesión" %>
 <%= render layout: "shared/auth_screen",
            locals: { headline: "Todo el evento, en un solo lugar.",
-                     meta_icon: "calendar-days", meta_text: "11 al 16 de enero de 2027" } do %>
+                     meta_icon: "calendar-days", meta_text: event_dates_label } do %>
   <h1 class="text-display font-extrabold tracking-tight text-ink-900">Iniciar sesión</h1>
   <p class="mt-1.5 text-body leading-snug text-ink-500">Entra con el correo que registraste para el evento.</p>
 
-  <%= form_with url: session_url, class: "mt-6 space-y-4" do |form| %>
+  <%= form_with url: session_url, class: "mt-6 space-y-4", data: { turbo: false } do |form| %>
     <div>
       <%= form.label :email_address, "Correo electrónico", class: field_label_classes %>
       <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username",
@@ -15,7 +15,6 @@
     <%= render "shared/password_field", form: form, attribute: :password, label: "Contraseña",
                autocomplete: "current-password", placeholder: "Tu contraseña" %>
 
-    <%# Sin correo configurado no hay enlace que mandar: la restablece la coordinación. %>
     <div class="flex justify-end">
       <% if password_reset_emails? %>
         <%= link_to "¿Olvidaste tu contraseña?", new_password_path,
@@ -36,5 +35,4 @@
   </p>
 <% end %>
 
-<%# En el iPhone la app instalada no comparte la sesión con Safari: conviene instalarla antes de entrar. %>
 <%= render "shared/install_sheet" %>

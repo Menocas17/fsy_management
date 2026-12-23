@@ -1,7 +1,6 @@
 class AuditLogsController < ApplicationController
   before_action :require_staff_manager!
 
-  # Lo que cada fila puede enlazar: si el registro sigue existiendo, su nombre lleva a él.
   LINKABLE = %w[Participant Company AuxiliarCompany LogisticsArea Inventory InventoryItem Alert Expense Activity].freeze
   FILTERS = %i[query category kind period].freeze
 
@@ -17,7 +16,6 @@ class AuditLogsController < ApplicationController
   end
 
   private
-    # Una consulta por tipo, no una por fila.
     def load_targets(logs)
       logs.select { |log| LINKABLE.include?(log.target_type) && log.target_id }
           .group_by(&:target_type)

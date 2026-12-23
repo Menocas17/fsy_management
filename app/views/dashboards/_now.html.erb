@@ -1,6 +1,4 @@
-<%# «Ahora»: el banner del inicio durante la semana del FSY, en lugar de la cuenta regresiva. Arriba la actividad en
-    curso con lo que le queda; abajo, las que siguen. Sin actividad en curso, cuándo empieza la siguiente. Mismo
-    fondo que el banner de antes (la única pieza fuera de la guía, a propósito), pero mide lo que mide su contenido. %>
+<%# locals: (activity:, next_activities:) -%>
 <% now = Time.current %>
 <% after = after_now_items(next_activities, now) %>
 <% following = next_activities.first %>

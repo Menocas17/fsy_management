@@ -1,6 +1,4 @@
-<%# La figura de cada tipo de referencia, la misma en el mapa, la lista y el panel: círculo las áreas del hotel,
-    cuadrado los servicios, rombo los salones. %>
-<% x ||= 0 %>
+<%# locals: (kind:, x: 0) -%>
 <% case kind %>
 <% when "service" %>
   <rect class="hotel-map-glyph" x="<%= x - 4 %>" y="-4" width="8" height="8" rx="1.5" />

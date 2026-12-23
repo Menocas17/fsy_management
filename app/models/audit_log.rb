@@ -9,8 +9,6 @@ class AuditLog < ApplicationRecord
                       "finanzas" => "Finanzas", "cuentas" => "Cuentas",
                       "asistencia" => "Conteo", "enfermeria" => "Enfermería", "cuartos" => "Cuartos", "manuales" => "Manuales", "videos" => "Videos" }.freeze
 
-  # Qué clase de cosa se hizo, para el ícono de cada fila y el filtro «Acción». La frase completa (quién,
-  # qué y a quién) ya viene en summary; esto solo la agrupa. Las acciones que no estén aquí caen en «Otro».
   ACTION_KINDS = {
     "creo" => { label: "Creó", icon: "plus", tone: "bg-cat-green/15 text-cat-green-ink", actions: %w[created imported] },
     "edito" => { label: "Editó", icon: "pencil", tone: "bg-cat-blue/15 text-cat-blue-ink", actions: %w[updated reset reserved restored companies_opened companies_closed staff_jovenes_opened staff_jovenes_closed registro_finished registro_reopened arrival_scan_opened arrival_scan_closed] },
@@ -37,8 +35,6 @@ class AuditLog < ApplicationRecord
     when "mes" then where(created_at: (today - 29).beginning_of_day..)
     end
   }
-  # Quién lo hizo, a quién o qué, o lo que dice la frase («anulo», «cuarto», el nombre de una compañía),
-  # sin importar tildes ni mayúsculas. translate() en vez de la extensión unaccent: nada que instalar.
   ACCENTS = [ "áéíóúüñÁÉÍÓÚÜÑ", "aeiouunaeiouun" ].freeze
   scope :search, ->(query) {
     next if query.blank?

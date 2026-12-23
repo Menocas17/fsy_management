@@ -1,6 +1,5 @@
 require "test_helper"
 
-# «Preparación del evento»: el resumen del inicio, la página del detalle y los filtros «Pendientes» a los que lleva.
 class EventReadinessTest < ActionDispatch::IntegrationTest
   BEFORE_EVENT = Time.zone.local(2026, 12, 20, 10)
 
@@ -48,11 +47,9 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
       assert_select "[data-readiness-row='sin_talla'][data-readiness-count='0']", text: /Todas las fichas tienen talla de camisa/
       assert_select "[data-readiness-row='sin_talla'] a", 0
       assert_select "[data-readiness-row='sin_cuenta'][data-readiness-count='1'] a[href=?]", staff_participants_path(pendiente: "sin_cuenta")
-      # María es la consejera; le falta el consejero hombre.
       assert_select "[data-readiness-row='consejero_H'][data-readiness-count='1']"
       assert_select "[data-readiness-companies='consejero_H'] a", text: "Compañía 4"
       assert_select "[data-readiness-row='consejero_M'][data-readiness-count='0']"
-      # En la computadora, la lista y el atajo para resolverlo.
       assert_select "[data-readiness-row='sin_compania'] a[data-readiness-list][href=?]", participants_path(pendiente: "sin_compania"), text: /Ver quiénes/
       assert_select "[data-readiness-row='sin_compania'] a[data-readiness-action][href=?]", company_plan_path(modo: "pendientes"), text: /Repartir jóvenes/
       assert_select "[data-readiness-row='sin_cuarto'] a[data-readiness-action][href=?]", room_plan_path, text: /Ordenar cuartos/
@@ -150,7 +147,6 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
     assert_includes response.body, lead.full_name
     assert_not_includes response.body, @maria.full_name
 
-    # Quien no administra cuentas no tiene el filtro: se ignora y ve a todos.
     area = LogisticsArea.create!(name: "Cocina")
     cook = Participant.create!(first_name: "Rosa", last_name: "Paz", age: 30, stake: "las_americas", shirt_number: "m",
                                gender: "M", rol: :logistica, logistics_area: area)

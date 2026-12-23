@@ -3,11 +3,6 @@ import { queueList, queuedFor } from "lib/conteo_queue"
 
 const REASONS = { enfermeria: "Enfermería" }
 
-// Pasar lista: un toque en la fila marca presente (otro lo quita); «Falta» abre la hoja del motivo. Lo marcado
-// va en los campos ocultos de cada fila; aquí se lleva la cuenta y se habilita «Confirmar» al completar.
-// Un reporte ya enviado llega cerrado: «Modificar» pide el motivo en su hoja y recién entonces abre la lista.
-// Sin señal, confirmar la deja guardada en el teléfono (lib/conteo_queue) y offline_controller.js la envía al
-// volver; al abrir la lista otra vez, lo guardado vuelve a aparecer marcado.
 export default class extends Controller {
   static targets = ["list", "row", "count", "fill", "hint", "confirm", "sheet", "sheetName", "detail", "save",
     "lock", "falta", "modify", "cancel", "note", "noteText", "reasonSheet", "reason", "reasonSave", "reasonCount",
@@ -22,7 +17,6 @@ export default class extends Controller {
     if (queued) this.restore(queued)
   }
 
-  // Confirmar sin señal: ni se intenta, se guarda en el teléfono.
   submit(event) {
     if (navigator.onLine || !this.ownerValue) return
 
@@ -30,7 +24,6 @@ export default class extends Controller {
     this.enqueue()
   }
 
-  // La señal se cayó mientras se enviaba (Turbo no muestra nada en ese caso): también se guarda.
   submitEnd(event) {
     const { success, fetchResponse } = event.detail
     if (success || fetchResponse || !this.ownerValue) return
@@ -46,7 +39,6 @@ export default class extends Controller {
     window.dispatchEvent(new CustomEvent("fsy:conteo-queued"))
   }
 
-  // Lo guardado sin señal vuelve a la lista: las marcas y, si era una corrección, el motivo.
   restore(queued) {
     const values = Object.fromEntries(queued.entries)
     const reason = values.modification_reason
@@ -63,7 +55,6 @@ export default class extends Controller {
     this.hintTarget.textContent = "Guardada · se envía al volver la señal"
   }
 
-  // Copia de otra noche: se ve, pero sin marcar ni confirmar.
   markStale() {
     this.staleNightTarget.textContent = this.nightLabelValue
     this.staleTarget.hidden = false
@@ -138,7 +129,6 @@ export default class extends Controller {
     if (event.target === this.reasonSheetTarget) this.closeReason()
   }
 
-  // Con el motivo escrito, la lista se abre para corregirla y el botón pasa a «Enviar corrección».
   unlock() {
     const reason = this.reasonTarget.value.trim()
     if (!reason) return
@@ -169,8 +159,6 @@ export default class extends Controller {
     this.reorder()
   }
 
-  // Los ausentes arriba y el resto en su orden de siempre (data-order). Las filas que cambian de lugar se
-  // deslizan desde donde estaban (FLIP): se mide, se reordena y cada una parte de su posición vieja.
   reorder() {
     const rows = this.rowTargets
     const sorted = [...rows].sort((a, b) =>
@@ -209,7 +197,6 @@ export default class extends Controller {
   }
 }
 
-// La noche de ahora, como NightAttendance.current_night: de 6 pm a 6 am es una sola (antes de las 6 am, la de ayer).
 function currentNight() {
   const date = new Date(Date.now() - 6 * 60 * 60 * 1000)
   return [ date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0") ].join("-")

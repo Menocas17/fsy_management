@@ -1,6 +1,5 @@
 require "rqrcode"
 
-# Hoja de etiquetas para recortar y pegar en las cajas: QR, nombre y código de cada artículo.
 class InventoryLabelsReport < ApplicationReport
   filename_stem "etiquetas"
 

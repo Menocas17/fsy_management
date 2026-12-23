@@ -1,6 +1,3 @@
-# Las compañías sugeridas (CompanySuggester) para un joven sin compañía. En el formulario se piden con lo que
-# va escrito (fecha de nacimiento, género, barrio) y «Elegir» llena el campo; en la ficha (modo=ficha) salen
-# con lo guardado y «Asignar» la guarda.
 class CompanySuggestionsController < ApplicationController
   before_action -> { head :forbidden unless can_suggest_company? }
   before_action :require_jovenes_revealed!
@@ -14,7 +11,6 @@ class CompanySuggestionsController < ApplicationController
   end
 
   private
-    # La fecha como se escribe en el formulario (14/03/2010) o en ISO; sin ella, la edad de la ficha.
     def requested_age
       text = params[:fecha].to_s.strip
       date = [ "%d/%m/%Y", "%Y-%m-%d" ].lazy.filter_map { |format| Date.strptime(text, format) rescue nil }.first if text.present?

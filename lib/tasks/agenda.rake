@@ -21,13 +21,6 @@ namespace :agenda do
 end
 
 namespace :agenda do
-  # Los recordatorios de «termina en 5 min · sigue…» (ActivityReminder) solo corren los días del evento, así que
-  # esto los deja ver antes:
-  #   bin/rails 'agenda:recordatorios[2027-01-12]'                 → todos los de ese día, sin enviar nada
-  #   bin/rails 'agenda:recordatorios[2027-01-12 08:55]'           → los que saldrían a esa hora, sin enviar
-  #   APLICAR=1 bin/rails 'agenda:recordatorios[2027-01-12 08:55]' → los envía de verdad (campanita y push),
-  #                                                                  como si fuera esa hora (no en producción)
-  # Cada actividad avisa una sola vez; REPETIR=1 vuelve a dejarlas sin avisar antes de enviar.
   desc "Muestra (o con APLICAR=1 envía) los recordatorios de la agenda de un día u hora del evento"
   task :recordatorios, [ :cuando ] => :environment do |_task, args|
     abort "Uso: bin/rails 'agenda:recordatorios[2027-01-12]' o '[2027-01-12 08:55]'" if args[:cuando].blank?

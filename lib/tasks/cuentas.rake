@@ -4,8 +4,6 @@ namespace :cuentas do
     roles = [ args[:rol], *args.extras ].compact_blank
     abort "Indica los roles: bin/rails 'cuentas:invitar[auxiliar]' (hay: #{Participant.rols.keys.join(", ")})" if roles.empty?
 
-    # Gmail manda unos 100 correos al día por el Apps Script (config/apps_script_mail.rb): por tandas de 90,
-    # para dejar lugar a los restablecimientos del día. LIMITE=0 los manda todos.
     limit = ENV.fetch("LIMITE", "90").to_i
     invitations = begin
       AccountInvitations.new(roles: roles, limit: limit.positive? ? limit : nil)

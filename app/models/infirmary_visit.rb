@@ -1,7 +1,3 @@
-# Una visita de un joven a la enfermería. Empieza de dos formas: su consejero (o el auxiliar de su rama) avisa
-# «lo llevo a enfermería» y queda en camino hasta que enfermería confirma la entrada, o enfermería lo ingresa
-# directamente. Al entrar se avisa a sus consejeros y auxiliares; al darle de alta, solo si se va a casa o al
-# hospital (InfirmaryNotifier). La ficha clínica son sus notas (InfirmaryNote), que solo se agregan.
 class InfirmaryVisit < ApplicationRecord
   belongs_to :participant
   belongs_to :announced_by, class_name: "Participant", optional: true
@@ -26,20 +22,17 @@ class InfirmaryVisit < ApplicationRecord
 
   normalizes :reason_detail, :discharge_notes, with: ->(text) { text.strip.presence }
 
-  # Cada cambio (y cada nota, que toca la visita) refresca el tablero y las fichas abiertas.
   after_commit -> { broadcast_refresh_later_to "infirmary" }
 
   scope :ongoing, -> { where(discharged_at: nil) }
   scope :admitted_on, ->(date) { where(admitted_at: date.all_day) }
   scope :discharged_between, ->(range) { alta.where(discharged_at: range) }
 
-  # El consejero (o el auxiliar) avisa que lo lleva: enfermería lo ve llegar y confirma la entrada.
   def self.announce(participant, by:, reason:, detail: nil)
     new(participant: participant, status: :en_camino, reason: reason.presence, reason_detail: detail,
         announced_at: Time.current, announced_by: by, announced_by_name: name_of(by))
   end
 
-  # Enfermería lo recibe sin aviso previo: entra de una vez.
   def self.admit_directly(participant, by:, reason:, detail: nil)
     new(participant: participant, status: :adentro, reason: reason.presence, reason_detail: detail,
         admitted_at: Time.current, admitted_by: by, admitted_by_name: name_of(by))
@@ -49,9 +42,7 @@ class InfirmaryVisit < ApplicationRecord
     participant&.full_name || "Administrador del sistema"
   end
 
-  # Guarda la visita y, si ya está adentro (ingreso directo), avisa a sus consejeros y auxiliares.
-  # El aviso a los consejeros va fuera del rescate: si fallara, la visita ya quedó guardada y no se le dice a
-  # nadie «ya está en enfermería».
+  # El aviso va fuera del rescue: si fallara, la visita ya quedó guardada.
   def start
     begin
       save!
@@ -63,8 +54,6 @@ class InfirmaryVisit < ApplicationRecord
     true
   end
 
-  # Enfermería confirma que el joven del aviso llegó. Con la fila bloqueada: dos toques a «Confirmar entrada»
-  # (o dos enfermeros a la vez) daban dos entradas y dos avisos. false si ya no venía en camino.
   def admit!(by:)
     admitted = with_lock do
       next false unless en_camino?
@@ -90,7 +79,6 @@ class InfirmaryVisit < ApplicationRecord
     discharged
   end
 
-  # Desde cuándo cuenta: la entrada, o el aviso mientras viene en camino.
   def started_at
     admitted_at || announced_at
   end
@@ -103,8 +91,6 @@ class InfirmaryVisit < ApplicationRecord
     DISPOSITION_LABELS[disposition.to_s]
   end
 
-  # Quienes lo cuidan: los consejeros de su compañía y los auxiliares y consejeros asistentes de su rama. A ellos
-  # les llega el aviso y ellos (además de enfermería y la dirección) leen las notas.
   def care_team
     company = participant.company
     return [] if company.nil?

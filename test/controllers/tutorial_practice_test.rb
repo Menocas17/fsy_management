@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Los jóvenes de práctica del tutorial solo existen con ?practica=1 en la compañía de quien lo hace; nada de
-# lo practicado se guarda, ni con ellos ni sobre registros reales.
 class TutorialPracticeTest < ActionDispatch::IntegrationTest
   setup do
     @company = Company.create!(number: 7)
