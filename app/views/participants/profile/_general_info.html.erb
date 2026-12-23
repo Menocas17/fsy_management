@@ -28,6 +28,10 @@
     <%= info_row "Talla de camisa", "shirt", participant.shirt_number&.upcase %>
   </div>
 
+  <% if can_view_identity_photo?(participant) %>
+    <%= render "participants/profile/identity_document_photo", participant: participant %>
+  <% end %>
+
   <div class="mt-5 pt-4 border-t border-line-soft">
     <% bishop = participant.bishop_name.present? || participant.bishop_email.present? %>
     <h3 class="<%= "mb-3" if bishop %> text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Obispo o presidente de rama</h3>

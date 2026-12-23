@@ -48,6 +48,7 @@ class DocumentSubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert record.reload.approved?
     assert_equal "0011403101000B", @juan.reload.identity_document
     assert_not @juan.avatar.attached?
+    assert_equal record.document_photo.blob, @juan.identity_document_photo.blob
   end
 
   test "a submission without a joven is assigned by the reviewer before approving" do

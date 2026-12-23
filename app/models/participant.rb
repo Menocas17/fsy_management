@@ -252,6 +252,7 @@ class Participant < ApplicationRecord
       .where("lower(btrim(medical_info ->> :field)) <> ALL (ARRAY[:none]::text[])", field: field.to_s, none: MEDICAL_NONE)
   }
 
+  has_one_attached :identity_document_photo
   has_one_attached :avatar do |attachable|
    attachable.variant :small, resize_to_fill: [ 128, 128 ], format: :webp, saver: { quality: 75, strip: true },
    preprocessed: true

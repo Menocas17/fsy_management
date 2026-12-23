@@ -251,6 +251,7 @@ Rails.application.routes.draw do
       resources :assignments, only: [ :new, :create ], path: "asignaciones"
       # Crear la cuenta de la ficha (POST) o restablecerla (PATCH); en los dos casos le llega un enlace por correo.
       resource :account, only: %i[create update], controller: "participant_accounts", path: "cuenta"
+      resource :document_photo, only: %i[show update destroy], controller: "participant_document_photos", path: "foto-documento"
       collection do
         get :staff
         get :myprofile

@@ -93,7 +93,10 @@ class DocumentSubmission < ApplicationRecord
     end
 
     transaction do
-      participant.identity_document = number_for_ficha if includes_document?
+      if includes_document?
+        participant.identity_document = number_for_ficha
+        participant.identity_document_photo.attach(document_photo.blob)
+      end
       participant.avatar.attach(portrait.blob) if use_portrait && portrait.attached?
       participant.save!(validate: false)
       update!(status: :approved, reviewed_by_name: by_name, reviewed_at: Time.current)

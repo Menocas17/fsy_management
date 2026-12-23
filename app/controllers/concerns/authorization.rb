@@ -17,7 +17,7 @@ module Authorization
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
                   :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_suggest_company?,
                   :can_manage_reserve?, :can_reserve_participant?, :pending_filters, :can_view_event_readiness?,
-                  :can_manage_bishop_forms?
+                  :can_manage_bishop_forms?, :can_view_identity_photo?, :can_edit_identity_photo?
   end
 
   def can_view_companies?
@@ -182,6 +182,17 @@ module Authorization
 
   def can_manage_bishop_forms?
     Current.user&.bishop_forms_manager? || false
+  end
+
+  def can_view_identity_photo?(participant)
+    return false unless Current.user&.identity_photo_viewer? && participant && !participant.practice?
+    return true if participant == Current.user.participant
+
+    !(participant.joven? ? Current.user.jovenes_hidden? : Current.user.company_hidden?)
+  end
+
+  def can_edit_identity_photo?(participant)
+    can_view_identity_photo?(participant) && can_edit_participant?(participant)
   end
 
   def can_manage_reserve?
