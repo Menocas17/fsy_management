@@ -170,7 +170,18 @@ export default class extends Controller {
     const h = w / (this.width / this.height);
     // En el teléfono la hoja tapa la parte de abajo del mapa: el cuarto va al centro de lo que queda a la vista.
     const offset = (this.coveredHeight() / 2) * (h / this.height);
-    return { x: x - w / 2, y: y - h / 2 + offset, w, h };
+    // En escritorio la tarjeta flota a la izquierda (se abre con cada cuarto enfocado): el cuarto va al centro del resto.
+    const side = (this.coveredWidth() / 2) * (w / this.width);
+    return { x: x - w / 2 - side, y: y - h / 2 + offset, w, h };
+  }
+
+  // Cuánto tapa la tarjeta flotante de escritorio por la izquierda: hasta su borde derecho, con su margen.
+  coveredWidth() {
+    if (this.sheetCovers) return 0;
+
+    const left = this.viewportTarget.getBoundingClientRect().left;
+    const right = this.panelTarget.getBoundingClientRect().right;
+    return Math.min(this.width * 0.5, Math.max(0, right - left + 12));
   }
 
   // Cuánto del mapa tapa la hoja abierta, contando con dónde va a quedar el mapa después de reveal.

@@ -13,9 +13,9 @@
   <% end %>
 
   <%# El mapa y su panel: solo el plano, el buscador y la leyenda (las camas y la ocupación están en Pasillos). En
-      el teléfono el mapa va de orilla a orilla y el panel es una hoja que sube al tocar un cuarto; desde lg, la
-      columna de la derecha. Todo lo gobierna hotel_map_controller. %>
-  <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-4 md:gap-5 lg:items-start"
+      el teléfono el mapa va de orilla a orilla y el panel es una hoja que sube al tocar un cuarto; desde lg, una
+      tarjeta que flota dentro del mapa, bajo el buscador, como en Google Maps. Todo lo gobierna hotel_map_controller. %>
+  <div class="min-w-0"
        data-controller="hotel-map"
        data-hotel-map-full-value="<%= @map.view_box.to_json %>"
        data-hotel-map-rooms-value="<%= @map.rooms_box.to_json %>"
@@ -79,12 +79,12 @@
       <%# En el teléfono el mapa se abre en pantalla completa, como la cámara de Registro (data-fullscreen,
           .hotel-map-stage en application.css): la ✕ o «atrás» lo dejan dentro de la página, y «Pantalla completa»
           lo vuelve a abrir. %>
-      <div class="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start gap-2" data-map-top>
+      <div class="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-start gap-2" data-map-top>
         <button type="button" data-fullscreen-only data-action="hotel-map#collapse" aria-label="Salir de pantalla completa"
                 class="pointer-events-auto shrink-0 size-11 grid place-items-center rounded-full bg-surface border border-line-soft shadow-md text-ink-900 active:scale-[0.95] cursor-pointer transition">
           <%= icon "x", class: "size-5" %>
         </button>
-        <div class="pointer-events-auto relative grow basis-60 lg:grow-0 lg:w-[22rem]" data-hotel-map-target="searchBox">
+        <div class="pointer-events-auto relative grow basis-60 lg:grow-0 lg:w-[23rem]" data-hotel-map-target="searchBox">
           <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
           <input type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
                  placeholder="Buscar persona o cuarto" aria-label="Buscar el cuarto de una persona o un número de cuarto"
@@ -126,11 +126,8 @@
         <% end %>
       </div>
 
-    </section>
-
-    <div class="lg:sticky lg:top-6">
       <%= render "room_maps/panel", focus: @focus %>
-    </div>
+    </section>
   </div>
 
   <section class="<%= card_classes("p-5 md:p-6") %>" data-hotel-places>
