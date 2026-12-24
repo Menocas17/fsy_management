@@ -97,7 +97,7 @@
               class: button_classes(:secondary, size: :sm, extra: "flex-1"), data: { discard_submission: submission.id } %>
         <%= button_tag type: "submit", form: form_id, class: button_classes(size: :sm, extra: "max-sm:flex-1 whitespace-nowrap"), data: { turbo_submits_with: "Aprobando…", approve_submission: submission.id } do %>
           <%= icon "check", class: "w-4 h-4" %>
-          <span>Aprobar<span class="max-sm:hidden"><%= submission.includes_document? ? " y pasar a la ficha" : " la foto" %></span></span>
+          Aprobar
         <% end %>
       </div>
     </div>
