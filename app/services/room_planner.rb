@@ -8,6 +8,9 @@ class RoomPlanner
   ADULT_ROLES = (COUNSELOR_ROLES + COORDINATION_ROLES + LOGISTICS_ROLES).freeze
   COUPLES = { direccion: "director", logistica: "director_logistica" }.freeze
   PLANNED_ROLES = Participant.rols.keys.freeze
+  BROKEN_RULE_COST = 5_000
+
+  Rule = Struct.new(:number, :kind, :a, :b)
 
   Slot = Struct.new(:room, :hallway, :kind, :gender, :occupants, :spill, keyword_init: true) do
     def free = room.capacity - occupants.size
@@ -17,14 +20,15 @@ class RoomPlanner
   end
 
   class Plan
-    attr_reader :seed, :slots, :unplaced, :warnings, :arrived_only
+    attr_reader :seed, :slots, :unplaced, :warnings, :arrived_only, :broken_rules
 
-    def initialize(seed:, slots:, unplaced:, warnings:, arrived_only:)
+    def initialize(seed:, slots:, unplaced:, warnings:, arrived_only:, broken_rules: [])
       @seed = seed
       @slots = slots
       @unplaced = unplaced
       @warnings = warnings
       @arrived_only = arrived_only
+      @broken_rules = broken_rules
     end
 
     def assignments
@@ -61,7 +65,7 @@ class RoomPlanner
 
     def score
       @score ||= unplaced.sum { |person, _| person.joven? ? 20_000 : 10_000 } + lone_rooms * 1_000 + spill_rooms * 100 + mixed_rooms * 10 +
-                 split_companies * 4 + rooms_used
+                 split_companies * 4 + rooms_used + broken_rules.size * BROKEN_RULE_COST
     end
   end
 
@@ -76,32 +80,38 @@ class RoomPlanner
     people = self.people(arrived_only: arrived_only).map { |person| [ person.id, person.rol, person.gender, person.company_id ] }
     rooms = Room.order(:id).pluck(:id, :hallway_id, :capacity, :purpose, :position)
     halls = Hallway.order(:id).pluck(:id, :gender, :long, :position)
-    Digest::SHA256.hexdigest([ people, rooms, halls ].to_json)[0, 16]
+    rules = RoomRule.order(:number).pluck(:number, :kind, :participant_id, :other_id)
+    Digest::SHA256.hexdigest([ people, rooms, halls, rules ].to_json)[0, 16]
   end
 
-  def initialize(seed: nil, arrived_only: false, hallways: nil, people: nil)
+  def initialize(seed: nil, arrived_only: false, hallways: nil, people: nil, rules: nil)
     @seed = seed&.to_i
     @arrived_only = arrived_only
     @hallways = hallways || Hallway.ordered.includes(:rooms).to_a
     @people = people || self.class.people(arrived_only: arrived_only)
+    @rules = (rules || RoomRule.for_planning(@people.map(&:id))).map do |rule|
+      rule.is_a?(Rule) ? rule : Rule.new(rule.number, rule.kind, rule.participant_id, rule.other_id)
+    end
   end
 
   def call
     random = Random.new(@seed || 0)
     attempts = Array.new(TRIALS) do |index|
       Attempt.new(hallways: @hallways, people: @people, random: Random.new(random.rand(2**31)),
-                  shuffle: !(@seed.nil? && index.zero?)).run
+                  shuffle: !(@seed.nil? && index.zero?), rules: @rules).run
     end
     best = attempts.min_by { |attempt| attempt[:plan_score] }
-    Plan.new(seed: @seed, slots: best[:slots], unplaced: best[:unplaced], warnings: best[:warnings], arrived_only: @arrived_only)
+    Plan.new(seed: @seed, slots: best[:slots], unplaced: best[:unplaced], warnings: best[:warnings], arrived_only: @arrived_only,
+             broken_rules: best[:broken_rules])
   end
 
   class Attempt
-    def initialize(hallways:, people:, random:, shuffle:)
+    def initialize(hallways:, people:, random:, shuffle:, rules: [])
       @hallways = hallways
       @hall_by_id = hallways.index_by(&:id)
       @room_order = hallways.flat_map(&:rooms).each_with_index.to_h { |room, index| [ room.id, index ] }
       @people = people
+      @people_by_id = people.index_by(&:id)
       @by_gender = people.group_by { |person| [ person.joven? ? :joven : person.rol, person.gender ] }
       @adults = GENDERS.to_h { |gender| [ gender, people.select { |person| ADULT_ROLES.include?(person.rol) && person.gender == gender } ] }
       @random = random
@@ -110,6 +120,8 @@ class RoomPlanner
       @spill_staff = []
       @unplaced = []
       @warnings = []
+      @rules = rules
+      @broken_rules = []
     end
 
     def run
@@ -120,8 +132,9 @@ class RoomPlanner
       GENDERS.each { |gender| plan_gender(gender, halls_by_gender) }
       GENDERS.each { |gender| seat_leftover_adults(gender, halls_by_gender) }
       label_adult_rooms
-      plan = Plan.new(seed: nil, slots: @slots, unplaced: @unplaced, warnings: @warnings, arrived_only: false)
-      { slots: @slots, unplaced: @unplaced, warnings: @warnings, plan_score: plan.score }
+      enforce_rules
+      plan = Plan.new(seed: nil, slots: @slots, unplaced: @unplaced, warnings: @warnings, arrived_only: false, broken_rules: @broken_rules)
+      { slots: @slots, unplaced: @unplaced, warnings: @warnings, plan_score: plan.score, broken_rules: @broken_rules }
     end
 
     private
@@ -527,6 +540,93 @@ class RoomPlanner
           else :staff
           end
         end
+      end
+
+      def enforce_rules
+        return if @rules.empty?
+
+        @where = {}
+        @slots.each_value { |slot| slot.occupants.each { |person| @where[person.id] = slot } }
+        @rules_of = Hash.new { |hash, key| hash[key] = [] }
+        @rules.each { |rule| [ rule.a, rule.b ].each { |id| @rules_of[id] << rule } }
+        2.times { @rules.each { |rule| repair(rule) unless rule_met?(rule) } }
+        @broken_rules = @rules.reject { |rule| rule_met?(rule) }.map(&:number)
+      end
+
+      def rule_met?(rule)
+        first, second = @where[rule.a], @where[rule.b]
+        return true if first.nil? || second.nil?
+
+        case rule.kind
+        when "separados" then !first.equal?(second)
+        when "juntos" then first.equal?(second)
+        when "cerca" then near_slots?(first, second)
+        end
+      end
+
+      def near_slots?(first, second)
+        return true if first.equal?(second)
+
+        map = HotelMap.current
+        a, b = map.room(first.room.number), map.room(second.room.number)
+        return Math.hypot(a.x - b.x, a.y - b.y) <= RoomRule::NEAR_DISTANCE if a && b
+
+        first.hallway == second.hallway && (@room_order[first.room.id] - @room_order[second.room.id]).abs <= RoomRule::NEAR_IN_HALLWAY
+      end
+
+      def room_class(slot)
+        return :jovenes if slot.kind == :jovenes
+
+        :adultos if adult_slot?(slot)
+      end
+
+      def peers_of(slot)
+        @slots.values.select { |other| !other.equal?(slot) && other.gender == slot.gender && room_class(other) == room_class(slot) }
+      end
+
+      def repair(rule)
+        a, b = @people_by_id.values_at(rule.a, rule.b)
+        return if a.nil? || b.nil? || @where[a.id].nil? || @where[b.id].nil?
+
+        case rule.kind
+        when "separados" then [ b, a ].any? { |mover| move_to_any(mover, peers_of(@where[mover.id])) }
+        when "juntos" then [ [ b, a ], [ a, b ] ].any? { |mover, anchor| move_to_any(mover, [ @where[anchor.id] ], keep: anchor) }
+        when "cerca"
+          [ [ b, a ], [ a, b ] ].any? do |mover, anchor|
+            targets = peers_of(@where[mover.id]).select { |slot| near_slots?(slot, @where[anchor.id]) }
+            move_to_any(mover, targets.sort_by { |slot| (@room_order[slot.room.id] - @room_order[@where[anchor.id].room.id]).abs })
+          end
+        end
+      end
+
+      def move_to_any(mover, targets, keep: nil)
+        from = @where[mover.id]
+        return false if from.nil? || room_class(from).nil?
+
+        targets.select { |slot| room_class(slot) == room_class(from) && slot.gender == from.gender }.each do |target|
+          return true if target.free.positive? && try_moves(mover => target)
+
+          partners = target.occupants.reject { |person| person.equal?(keep) || person.equal?(mover) }
+          partners.sort_by { |person| person.company_id == mover.company_id ? 0 : 1 }.each do |partner|
+            return true if try_moves(mover => target, partner => from)
+          end
+        end
+        false
+      end
+
+      def try_moves(moves)
+        touched = moves.keys.flat_map { |person| @rules_of[person.id] }.uniq
+        before = touched.select { |rule| rule_met?(rule) }
+        origins = moves.keys.to_h { |person| [ person, @where[person.id] ] }
+        place = ->(plan) { plan.each { |person, slot| @where[person.id].occupants.delete(person); slot.occupants << person; @where[person.id] = slot } }
+        place.(moves)
+
+        broken = before.any? { |rule| !rule_met?(rule) }
+        unfit = (origins.values + moves.values).uniq.any? { |slot| slot.lone? || slot.free.negative? }
+        return true unless broken || unfit
+
+        place.(origins)
+        false
       end
   end
 end

@@ -44,6 +44,19 @@
             icon: "layers-2", tone: :amber, hint: "Solo cuando no sobran camas para separarlas.", value_data: { figure: "mezclados" }) %>
     </section>
 
+    <% if Current.user.superadmin? && @plan.broken_rules.any? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-broken-rules>
+        <%= section_heading "Reglas especiales", "list-checks", tone: :rose do %>
+          <%= link_to "Ver reglas", room_rules_path, class: button_classes(:secondary, size: :sm) %>
+        <% end %>
+        <ul class="space-y-2 text-body text-ink-700">
+          <% @plan.broken_rules.each do |number| %>
+            <li class="flex gap-2"><%= icon "triangle-alert", class: "size-4 mt-0.5 shrink-0 text-cat-rose-ink" %><span>No se pudo cumplir la regla n.º <%= number %>.</span></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
     <% if @plan.warnings.any? || @plan.unplaced.any? || @plan.spill_rooms.positive? %>
       <section class="<%= card_classes("p-5 md:p-6") %>" data-plan-warnings>
         <%= section_heading "Para revisar", "triangle-alert", tone: :amber %>

@@ -1,0 +1,33 @@
+<%# locals: (field:, label:, people:, selected: nil) -%>
+<div data-controller="person-pick">
+  <label for="<%= field %>-search" class="<%= field_label_classes %>"><%= label %></label>
+  <input type="hidden" name="room_rule[<%= field %>]" value="<%= selected&.id %>" data-person-pick-target="field">
+  <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-control border border-line bg-canvas"
+       data-person-pick-target="picked" data-rule-person <%= "hidden" unless selected %>>
+    <span class="min-w-0">
+      <span class="block text-body font-semibold text-ink-900 truncate" data-person-pick-target="name"><%= selected&.full_name %></span>
+      <span class="block text-label text-ink-500" data-person-pick-target="detail"><%= room_rule_person_detail(selected) if selected %></span>
+    </span>
+    <button type="button" data-action="person-pick#clear" class="<%= button_classes(:secondary, size: :sm) %>">Cambiar</button>
+  </div>
+  <div class="relative" data-person-pick-target="search" <%= "hidden" if selected %>>
+    <%= icon "search", class: "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
+    <input type="search" id="<%= field %>-search" autocomplete="off" placeholder="Busca por nombre…"
+           data-person-pick-target="query" data-action="input->person-pick#filter keydown->person-pick#keydown"
+           class="<%= field_input_classes %> pl-10">
+  </div>
+  <p class="mt-1 text-label text-ink-500" data-person-pick-target="status" role="status" aria-live="polite"></p>
+  <ul class="mt-1.5 max-h-56 overflow-y-auto rounded-control border border-line divide-y divide-line-soft"
+      data-person-pick-target="results" hidden>
+    <% people.each do |person| %>
+      <% detail = room_rule_person_detail(person) %>
+      <li data-person-pick-target="option" data-search="<%= "#{person.full_name} #{detail}" %>" hidden>
+        <button type="button" data-action="person-pick#pick" data-id="<%= person.id %>" data-name="<%= person.full_name %>" data-detail="<%= detail %>"
+                class="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-muted cursor-pointer transition">
+          <span class="text-body font-semibold text-ink-900"><%= person.full_name %></span>
+          <span class="text-label font-semibold text-ink-500 text-right"><%= detail %></span>
+        </button>
+      </li>
+    <% end %>
+  </ul>
+</div>

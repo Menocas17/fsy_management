@@ -1,0 +1,72 @@
+<% content_for :title, "Reglas especiales" %>
+<% content_for :eyebrow, "Cuartos" %>
+<% back_to "Cuartos", rooms_path %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { "Las respeta «Ordenar cuartos». Solo tú las ves: si alguna no se puede cumplir, la propuesta solo te dice su número." } %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-5 items-start">
+    <section class="<%= card_classes("p-5 md:p-6") %>" data-room-rules>
+      <%= section_heading "Reglas", "list-checks", tone: :indigo do %>
+        <% if @rules.any? %><%= render ChipComponent.new(label: pluralize(@rules.size, "regla"), tone: :indigo) %><% end %>
+      <% end %>
+      <% if @rules.empty? %>
+        <%= render EmptyStateComponent.new(title: "Sin reglas todavía", icon: "list-checks", tone: :indigo, name: "room-rules",
+              text: "Agrega una: dos personas que no deben compartir cuarto, que deben compartirlo o que deben quedar cerca.") %>
+      <% else %>
+        <ul class="divide-y divide-line-soft">
+          <% @rules.each do |rule| %>
+            <% icon_name, tone = RoomRule::KIND_LOOKS.fetch(rule.kind) %>
+            <li class="flex items-start gap-3 py-3.5" data-room-rule="<%= rule.number %>">
+              <span class="shrink-0 w-10 text-title font-bold text-ink-900 tabular-nums">n.º <%= rule.number %></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <%= render ChipComponent.new(label: rule.kind_label, tone: tone, icon: icon_name) %>
+                  <%= room_rule_status_chip(rule) %>
+                </div>
+                <p class="mt-1.5 text-body text-ink-900"><%= rule.sentence %>.</p>
+                <p class="mt-0.5 text-label text-ink-500">
+                  <%= rule.people.map { |person| "#{person.full_name}: #{person.room.presence ? "cuarto #{person.room}" : "sin cuarto"}" }.join(" · ") %>
+                </p>
+                <% if rule.note.present? %><p class="mt-1 text-label text-ink-700"><%= rule.note %></p><% end %>
+              </div>
+              <%= button_to room_rule_path(rule), method: :delete, class: button_classes(:secondary, size: :sm),
+                    form: { data: { turbo_confirm: "¿Borrar la regla n.º #{rule.number}?" } }, aria: { label: "Borrar la regla n.º #{rule.number}" } do %>
+                <%= icon "trash-2", class: "size-4" %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+
+    <section class="<%= card_classes("p-5 md:p-6 lg:sticky lg:top-4") %>">
+      <%= section_heading "Nueva regla", "plus", tone: :green %>
+      <%= form_with model: @rule, url: room_rules_path, class: "space-y-4", data: { new_room_rule: true } do |form| %>
+        <% if @rule.errors.any? %>
+          <div class="px-3.5 py-2.5 rounded-control bg-cat-rose/15 text-body text-cat-rose-ink" role="alert" data-rule-errors>
+            <%= @rule.errors.full_messages.to_sentence %>
+          </div>
+        <% end %>
+        <%= render "room_rules/person_pick", field: "participant_id", label: "Persona", people: @people, selected: @rule.participant %>
+        <fieldset>
+          <legend class="<%= field_label_classes %>">Regla</legend>
+          <div class="space-y-2">
+            <% RoomRule::KIND_LABELS.each do |kind, label| %>
+              <label class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-control border border-line cursor-pointer has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10">
+                <%= form.radio_button :kind, kind, required: true %>
+                <span class="text-body font-semibold text-ink-900"><%= label %></span>
+              </label>
+            <% end %>
+          </div>
+          <p class="mt-1.5 text-label text-ink-500">«Compartir cuarto» solo entre dos del mismo género. «Cerca» mide en el mapa del hotel, aunque sean de otro género.</p>
+        </fieldset>
+        <%= render "room_rules/person_pick", field: "other_id", label: "Con", people: @people, selected: @rule.other %>
+        <div>
+          <%= form.label :note, "Nota (opcional)", class: field_label_classes %>
+          <%= form.text_field :note, maxlength: 140, class: field_input_classes, placeholder: "Para acordarte por qué" %>
+        </div>
+        <%= form.submit "Agregar regla", class: button_classes(:primary, extra: "w-full"), data: { turbo_submits_with: "Guardando…" } %>
+      <% end %>
+    </section>
+  </div>
+<% end %>
