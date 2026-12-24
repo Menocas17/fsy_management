@@ -11,12 +11,6 @@
           Imprimir
         <% end %>
       <% end %>
-      <% if Current.user.superadmin? %>
-        <%= link_to room_rules_path, class: button_classes(:secondary, extra: "grow sm:grow-0"), data: { room_rules_link: true } do %>
-          <%= icon "list-checks", class: "size-4" %>
-          Reglas especiales
-        <% end %>
-      <% end %>
       <% if can_manage_rooms? %>
         <%= link_to hallways_path, class: button_classes(:secondary, extra: "grow sm:grow-0") do %>
           <%= icon "settings-2", class: "size-4" %>

@@ -26,7 +26,7 @@ class RoomRulesController < ApplicationController
 
   private
     def require_superadmin!
-      redirect_to rooms_path, alert: "Solo el administrador del sistema ve las reglas de cuartos." unless Current.user&.superadmin?
+      raise ActionController::RoutingError, "Not Found" unless Current.user&.superadmin?
     end
 
     def rule_params

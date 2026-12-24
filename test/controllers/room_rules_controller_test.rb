@@ -13,16 +13,14 @@ class RoomRulesControllerTest < ActionDispatch::IntegrationTest
   test "only the system admin opens the rules, and nothing about them reaches the history" do
     sign_in_as account(@director)
     get room_rules_path
-    assert_redirected_to rooms_path
+    assert_response :not_found
     post room_rules_path, params: { room_rule: { participant_id: @ana.id, other_id: @bea.id, kind: "separados" } }
-    assert_redirected_to rooms_path
+    assert_response :not_found
     assert_equal 0, RoomRule.count
-    get rooms_path
-    assert_select "[data-room-rules-link]", 0
 
     sign_in_as users(:one)
     get rooms_path
-    assert_select "[data-room-rules-link]"
+    assert_no_match(/cuartos\/reglas|Reglas especiales/, response.body, "solo se entra por la dirección")
     assert_no_difference -> { AuditLog.count } do
       post room_rules_path, params: { room_rule: { participant_id: @ana.id, other_id: @bea.id, kind: "separados", note: "Primas" } }
       assert_redirected_to room_rules_path
@@ -59,6 +57,7 @@ class RoomRulesControllerTest < ActionDispatch::IntegrationTest
     get room_plan_path
     assert_select "[data-broken-rules]", text: /No se pudo cumplir la regla n.º/
     assert_select "[data-broken-rules]", text: /Ana|Bea|Pedro/, count: 0
+    assert_select "[data-broken-rules] a", 0
 
     sign_in_as account(@director)
     get room_plan_path
