@@ -66,8 +66,8 @@ class SelfRegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='participant[first_name]'][value='Lucía']"
     assert_select "[data-form-index] a", 4
-    assert_select "[data-reject-open]", 2
-    assert_select "[data-form-save-bar].sticky button[type=submit][form='participant-form']", text: /Aprobar\s*y crear ficha/
+    assert_select "[data-reject-open]", 1
+    assert_select "[data-form-save-bar].sticky button[type=submit][form='participant-form']", text: /Aprobar y crear ficha/
     assert_select "[data-form-save-bar] [data-reject-open]"
 
     assert_difference -> { Participant.joven.count }, 1 do

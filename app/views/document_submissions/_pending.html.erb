@@ -90,17 +90,14 @@
         <% end %>
       <% end %>
 
-      <div class="mt-4 flex flex-wrap items-center gap-2">
-        <%= button_tag type: "submit", form: form_id, class: button_classes(size: :sm), data: { turbo_submits_with: "Aprobando…", approve_submission: submission.id } do %>
-          <%= icon "check", class: "w-4 h-4" %>
-          <%= submission.includes_document? ? "Aprobar y pasar a la ficha" : "Aprobar la foto" %>
-        <% end %>
-        <%= button_to discard_document_submission_path(submission), method: :patch,
-              form: { class: "ml-auto", data: { turbo_confirm: "¿Descartar el envío de #{submission.name}?",
+      <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+        <%= button_to "Descartar", discard_document_submission_path(submission), method: :patch,
+              form: { class: "max-sm:flex-1 flex", data: { turbo_confirm: "¿Descartar el envío de #{submission.name}?",
                                                 turbo_confirm_detail: "No pasa nada a su ficha. Queda en «Descartados».", turbo_confirm_button: "Sí, descartar" } },
-              class: button_classes(:ghost, size: :sm, extra: "text-cat-rose-ink"), data: { discard_submission: submission.id } do %>
-          <%= icon "x", class: "w-4 h-4" %>
-          Descartar
+              class: button_classes(:secondary, size: :sm, extra: "flex-1"), data: { discard_submission: submission.id } %>
+        <%= button_tag type: "submit", form: form_id, class: button_classes(size: :sm, extra: "max-sm:flex-1 whitespace-nowrap"), data: { turbo_submits_with: "Aprobando…", approve_submission: submission.id } do %>
+          <%= icon "check", class: "w-4 h-4" %>
+          <span>Aprobar<span class="max-sm:hidden"><%= submission.includes_document? ? " y pasar a la ficha" : " la foto" %></span></span>
         <% end %>
       </div>
     </div>

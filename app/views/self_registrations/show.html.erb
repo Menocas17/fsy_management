@@ -24,13 +24,6 @@
               Por el enlace «<%= link.display_title %>» (<%= link.audience_label %>) · llegó el <%= SpanishDates.short_with_time(@registration.created_at) %>
             </p>
           </div>
-          <div class="shrink-0">
-            <button type="button" data-action="click->dialog#open" data-reject-open
-                    class="<%= button_classes(:ghost, size: :sm, extra: "text-cat-rose-ink") %>">
-              <%= icon "x", class: "w-4 h-4" %>
-              Descartar
-            </button>
-          </div>
         </div>
         <% if @registration.answers["identity_document"].present? %>
           <p class="mt-2 inline-flex items-center gap-1.5 text-label font-semibold text-ink-700" data-registration-document>
@@ -115,17 +108,13 @@
 
   <div class="sticky bottom-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 pt-2 pb-3 bg-gradient-to-t from-canvas from-70% to-transparent" data-form-save-bar>
     <div class="<%= card_classes("px-4 py-3 flex items-center gap-2.5 shadow-lg") %>">
-      <button type="button" data-action="click->dialog#open" data-reject-open aria-label="Descartar"
-              class="<%= button_classes(:ghost, size: :sm, extra: "text-cat-rose-ink max-sm:px-2.5") %>">
-        <%= icon "x", class: "w-4 h-4" %>
-        <span class="max-sm:hidden">Descartar</span>
-      </button>
       <div class="flex flex-1 min-w-0 gap-2.5 sm:flex-none sm:ml-auto">
-        <%= link_to "Cancelar", self_registrations_path, class: button_classes(:secondary, extra: "flex-1 sm:flex-none") %>
+        <button type="button" data-action="click->dialog#open" data-reject-open
+                class="<%= button_classes(:secondary, extra: "flex-1 sm:flex-none") %>">Descartar</button>
         <button type="submit" form="participant-form" data-turbo-submits-with="Creando…" data-approve-registration
                 class="<%= button_classes(:primary, extra: "flex-1 sm:flex-none whitespace-nowrap") %>">
           <%= icon "user-check", class: "w-4 h-4" %>
-          Aprobar<span class="max-sm:hidden"> y crear ficha</span>
+          <span>Aprobar<span class="max-sm:hidden"> y crear ficha</span></span>
         </button>
       </div>
     </div>
