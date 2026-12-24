@@ -123,6 +123,37 @@ class SelfRegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_acceptable
   end
 
+  test "the document number has to look like the chosen document" do
+    attempt = ->(**extra) do
+      post self_registration_form_path(@link.token), params: { participant: answers(**extra), self_registration: { photo: photo } }
+    end
+
+    assert_no_difference -> { SelfRegistration.count } do
+      attempt.(identity_document: "hola mundo")
+      assert_select "[data-registration-errors]", text: /Elige qué documento es/
+      attempt.(document_type: "cedula", identity_document: "cualquier cosa")
+      assert_select "[data-registration-errors]", text: /no parece una cédula/
+      attempt.(document_type: "cedula", identity_document: "001-310299-1000A")
+      assert_select "[data-registration-errors]", text: /no es una fecha/
+      attempt.(document_type: "cedula", identity_document: "001-150310-1000A")
+      assert_select "[data-registration-errors]", text: %r{la cédula dice 15/03/2010}
+      attempt.(document_type: "pasaporte", identity_document: "ABCDEF")
+      assert_select "[data-registration-errors]", text: /no parece un pasaporte/
+      attempt.(document_type: "partida", identity_document: "no sé")
+      assert_select "[data-registration-errors]", text: /partida de nacimiento/
+    end
+
+    attempt.(document_type: "cedula", identity_document: "001-140310-1000a")
+    assert_equal({ "document_type" => "cedula", "identity_document" => "0011403101000A" },
+                 SelfRegistration.last.answers.slice("document_type", "identity_document"))
+    attempt.(document_type: "partida", identity_document: "Partida 123, tomo 45, folio 67")
+    assert_equal "Partida 123, tomo 45, folio 67", SelfRegistration.last.answers["identity_document"]
+
+    staff_link = RegistrationLink.create!(rol: :consejero, expires_on: Date.current + 5, created_by_name: "Prueba")
+    get self_registration_form_path(staff_link.token)
+    assert_select "select#participant_document_type option[value=partida]", 0
+  end
+
   test "the joven link prints a QR poster" do
     sign_in_as(users(:one))
     get registration_links_path

@@ -32,6 +32,12 @@
             <%= render "self_registrations/reject_dialog", registration: @registration %>
           </div>
         </div>
+        <% if @registration.answers["identity_document"].present? %>
+          <p class="mt-2 inline-flex items-center gap-1.5 text-label font-semibold text-ink-700" data-registration-document>
+            <%= icon "id-card", class: "w-4 h-4 text-ink-500" %>
+            <%= @registration.document_type_label || "Documento" %>: <%= @participant.formatted_identity_document || @registration.answers["identity_document"] %>
+          </p>
+        <% end %>
         <% if @registration.possible_matches.any? %>
           <div class="mt-3 rounded-tile border border-cat-amber/40 bg-cat-amber/15 px-4 py-3 text-label text-cat-amber-ink" data-possible-match>
             <p class="font-bold">Puede que ya tenga ficha:</p>

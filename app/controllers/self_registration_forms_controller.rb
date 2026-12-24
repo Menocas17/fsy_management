@@ -18,7 +18,7 @@ class SelfRegistrationFormsController < ApplicationController
   end
 
   def create
-    @registration = SelfRegistration.from_form(@link, params.fetch(:participant, {}).permit(*SelfRegistration::FIELDS))
+    @registration = SelfRegistration.from_form(@link, params.fetch(:participant, {}).permit(*SelfRegistration::FIELDS, :document_type))
     @registration.photo.attach(params.dig(:self_registration, :photo)) if params.dig(:self_registration, :photo).respond_to?(:content_type)
     @participant = @registration.to_participant
     if @registration.save

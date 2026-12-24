@@ -21,12 +21,25 @@ class SelfRegistration < ApplicationRecord
   validate :photo_is_an_image
   validate :answers_make_a_ficha, on: :create
 
+  def self.document_types_for(link)
+    link.for_joven? ? %w[partida cedula pasaporte] : %w[cedula pasaporte]
+  end
+
   def self.from_form(link, values)
-    registration = new(registration_link: link, answers: values.to_h.slice(*FIELDS).transform_values { |value| value.to_s.strip }.compact_blank)
+    values = values.to_h
+    registration = new(registration_link: link, answers: values.slice(*FIELDS).transform_values { |value| value.to_s.strip }.compact_blank)
     participant = registration.to_participant
     registration.answers["birth_date"] = participant.birth_date.iso8601 if participant.birth_date
-    registration.answers["identity_document"] = participant.identity_document if participant.identity_document
+    type = values["document_type"].presence_in(document_types_for(link))
+    number = IdentityDocument.normalize(type, values["identity_document"])
+    registration.answers["document_type"] = type if type
+    registration.answers.delete("identity_document")
+    registration.answers["identity_document"] = number if number
     registration
+  end
+
+  def document_type_label
+    IdentityDocument::TYPES[answers["document_type"]]
   end
 
   def to_participant
@@ -60,14 +73,24 @@ class SelfRegistration < ApplicationRecord
       end
     end
 
+    def document_problem(birth_date)
+      return if answers["identity_document"].blank?
+      return "Elige qué documento es: #{self.class.document_types_for(registration_link).map { |type| IdentityDocument::TYPES[type].downcase }.to_sentence(two_words_connector: " o ", last_word_connector: " o ")}." if answers["document_type"].blank?
+
+      error = IdentityDocument.error_for(answers["document_type"], answers["identity_document"], birth_date: birth_date)
+      "El número del documento #{error}." if error
+    end
+
     def answers_make_a_ficha
       required = registration_link.staff? ? REQUIRED.merge(STAFF_REQUIRED) : REQUIRED
       required.each { |key, label| errors.add(:base, "Falta #{label}.") if answers[key].blank? }
 
       participant = to_participant
+      document_problem(participant.birth_date)&.then { |problem| errors.add(:base, problem) }
       participant.valid?
       participant.errors.each do |error|
         next if error.attribute == :birth_date && answers["birth_date"].blank?
+        next if error.attribute == :identity_document
 
         errors.add(:base, error.full_message)
       end

@@ -58,10 +58,23 @@
           <%= form.label :shirt_number, "Talla de camisa", class: field_label_classes %>
           <%= form.select :shirt_number, Participant.shirt_numbers.keys.map { |key| [ key.upcase, key ] }, { prompt: "Elige tu talla" }, required: true, class: field_select_classes %>
         </div>
-        <div class="sm:col-span-2">
-          <%= form.label :identity_document, "Cédula o documento de identidad (opcional)", class: field_label_classes %>
-          <%= form.text_field :identity_document, value: participant.formatted_identity_document, maxlength: 40, autocomplete: "off",
-                autocapitalize: "characters", placeholder: "001-010190-0001A", class: field_input_classes %>
+        <% types = SelfRegistration.document_types_for(@link) %>
+        <% chosen_type = @registration.answers["document_type"] %>
+        <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-4" data-controller="document-type">
+          <div>
+            <%= label_tag "participant_document_type", "Documento de identidad (opcional)", class: field_label_classes %>
+            <%= select_tag "participant[document_type]",
+                  options_for_select(types.map { |type| [ IdentityDocument::TYPES[type], type, { data: { placeholder: IdentityDocument::PLACEHOLDERS[type], hint: IdentityDocument::HINTS[type] } } ] }, chosen_type),
+                  prompt: "¿Cuál tienes?", id: "participant_document_type", class: field_select_classes,
+                  data: { document_type_target: "type", action: "document-type#update" } %>
+          </div>
+          <div>
+            <%= form.label :identity_document, "Número", class: field_label_classes %>
+            <%= form.text_field :identity_document, value: @registration.answers["identity_document"] || participant.formatted_identity_document, maxlength: 80, autocomplete: "off",
+                  autocapitalize: "characters", placeholder: IdentityDocument::PLACEHOLDERS[chosen_type] || "Elige primero el documento", class: field_input_classes,
+                  data: { document_type_target: "number" } %>
+            <p class="mt-1 text-meta text-ink-500" data-document-type-target="hint"><%= IdentityDocument::HINTS[chosen_type] %></p>
+          </div>
         </div>
       </div>
     </fieldset>

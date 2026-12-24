@@ -5,7 +5,7 @@ class DocumentSubmission < ApplicationRecord
   enum :document_type, { cedula: 0, pasaporte: 1, partida: 2 }, validate: { allow_nil: true }
   enum :status, { pending: 0, approved: 1, discarded: 2 }
 
-  DOCUMENT_TYPE_LABELS = { "cedula" => "Cédula", "pasaporte" => "Pasaporte", "partida" => "Partida de nacimiento" }.freeze
+  DOCUMENT_TYPE_LABELS = IdentityDocument::TYPES
   REPLACED_BY = "el obispo, que mandó otro más nuevo".freeze
   STATUS_LABELS = { "pending" => "Por revisar", "approved" => "Aprobado", "discarded" => "Descartado" }.freeze
 
@@ -19,10 +19,8 @@ class DocumentSubmission < ApplicationRecord
 
   validates :document_type, presence: true, if: :includes_document?
   validates :document_number, presence: { message: "es obligatorio" }, if: :includes_document?
-  validates :document_number, format: { with: /\A\d{13}[A-Z]\z/, message: "no parece una cédula: son 13 números y una letra al final (001-010203-1000A)" },
-                              if: -> { includes_document? && cedula? && document_number.present? }
-  validates :document_number, format: { with: /\A[A-Z0-9]{5,15}\z/, message: "no parece un pasaporte: de 5 a 15 letras y números" },
-                              if: -> { includes_document? && pasaporte? && document_number.present? }
+  validate -> { (error = IdentityDocument.error_for(document_type, document_number)) && errors.add(:document_number, error) },
+           if: -> { includes_document? && document_number.present? }
   validates :document_number, length: { maximum: 80 }
   validates :typed_name, length: { maximum: 120 }
   validate :someone_chosen
@@ -115,14 +113,7 @@ class DocumentSubmission < ApplicationRecord
   end
 
   def cedula_birth_date
-    digits = document_number.to_s[3, 6]
-    return unless digits&.match?(/\A\d{6}\z/)
-
-    day, month, year = digits[0, 2].to_i, digits[2, 2].to_i, digits[4, 2].to_i
-    century = year > Date.current.year % 100 ? 1900 : 2000
-    Date.new(century + year, month, day)
-  rescue Date::Error
-    nil
+    IdentityDocument.cedula_birth_date(document_number)
   end
 
   private
@@ -133,11 +124,7 @@ class DocumentSubmission < ApplicationRecord
 
     def normalize_document_number
       self.document_type = self.document_number = nil unless includes_document?
-      self.document_number = if partida?
-        document_number.to_s.squish.presence
-      else
-        document_number.to_s.upcase.gsub(/[^0-9A-Z]/, "").presence
-      end
+      self.document_number = IdentityDocument.normalize(document_type, document_number)
       self.typed_name = typed_name.to_s.squish.presence
     end
 
