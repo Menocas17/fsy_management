@@ -62,9 +62,9 @@ class SimplifyFlowsTest < ActionDispatch::IntegrationTest
     CompanyReveal.close!
     CompanyReveal.close_to_jovenes!
     get settings_path
-    assert_equal %w[companias jovenes arrival finalizar], css_select("[data-opening-step]").map { |step| step["data-opening-step"] }
+    assert_equal %w[companias jovenes staff_arrival arrival finalizar], css_select("[data-opening-step]").map { |step| step["data-opening-step"] }
     assert_select "[data-opening-step=companias][data-opening-state=siguiente]", text: /Siguiente/
-    assert_select "[data-opening-progress='0']", text: "0 de 4"
+    assert_select "[data-opening-progress='0']", text: "0 de 5"
 
     patch company_reveal_settings_path, params: { abrir: "1" }
     assert_redirected_to settings_path(anchor: "settings-opening")

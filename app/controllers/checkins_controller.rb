@@ -6,11 +6,15 @@ class CheckinsController < ApplicationController
   before_action :require_checkin_access!
   before_action :require_scan_manager!, only: %i[finish reopen]
   before_action :set_mode, except: %i[finish reopen]
-  helper_method :recent_stream
+  helper_method :recent_stream, :scan_params, :progress_stream, :progress_locals
 
   def index
-    if @training.nil? && (active = ScanWindow.active_training)
-      return redirect_to checkins_path(training_id: active.id, volver: helpers.safe_return_to(nil))
+    if @training.nil? && !@staff && (active = ScanWindow.active)
+      if (training = ScanWindow.active_training)
+        return redirect_to checkins_path(training_id: training.id, volver: helpers.safe_return_to(nil))
+      elsif active.staff_arrival?
+        return redirect_to checkins_path(registro: "staff", volver: helpers.safe_return_to(nil))
+      end
     end
 
     @expected = expected_scope.count
@@ -39,7 +43,7 @@ class CheckinsController < ApplicationController
   def create
     scans = Array(params[:checkins]).first(MAX_BATCH).select { |scan| scan.respond_to?(:key?) }
     results = scans.map { |scan| scan[:kind] == "void" ? void(scan) : register(scan) }
-    broadcast_staff_progress if @training && results.any? { |result| %w[registered voided].include?(result[:status]) }
+    broadcast_staff_progress if (@training || @staff) && results.any? { |result| %w[registered voided].include?(result[:status]) }
 
     render json: { results: results, arrived: registered_count, total: expected_scope.count }
   end
@@ -71,24 +75,37 @@ class CheckinsController < ApplicationController
 
     def set_mode
       @training = Training.find_by(id: params[:training_id]) if params[:training_id].present?
-      @mode = @training ? "training" : "arrival"
-      @window = ScanWindow.for(@training)
+      @staff = @training.nil? && params[:registro] == "staff"
+      @mode = @training ? "training" : (@staff ? "staff" : "arrival")
+      @window = @training ? ScanWindow.for(@training) : (@staff ? ScanWindow.staff_arrival : ScanWindow.arrival)
+    end
+
+    def scan_params
+      { training_id: @training&.id, registro: ("staff" if @staff) }.compact
     end
 
     def expected_scope
-      @training ? Training.expected : Participant.joven
+      @training ? Training.expected : (@staff ? Participant.staff : Participant.joven)
+    end
+
+    def records_scope
+      @training ? @training.attendances : Checkin.joins(:participant).merge(expected_scope)
     end
 
     def registered_count
-      (@training ? @training.attendances : Checkin).joins(:participant).count
+      records_scope.joins(:participant).count
     end
 
     def registered_ids
-      @training ? @training.attendances.pluck(:participant_id).to_set : Checkin.arrived_ids
+      records_scope.pluck(:participant_id).to_set
     end
 
     def recent_stream
-      @training ? [ @training, :checkins ] : :arrival_checkins
+      @training ? [ @training, :checkins ] : (@staff ? :staff_checkins : :arrival_checkins)
+    end
+
+    def progress_stream
+      @training ? [ @training, :staff_progress ] : :staff_arrival_progress
     end
 
     def broadcast_recent(record)
@@ -97,12 +114,20 @@ class CheckinsController < ApplicationController
     end
 
     def broadcast_staff_progress
-      Turbo::StreamsChannel.broadcast_replace_later_to([ @training, :staff_progress ], target: "staff_progress",
-                                                       partial: "checkins/staff_progress", locals: { training: @training })
+      Turbo::StreamsChannel.broadcast_replace_later_to(progress_stream, target: "staff_progress",
+                                                       partial: "checkins/staff_progress", locals: progress_locals)
+    end
+
+    def progress_locals
+      if @training
+        { title: "Avance de la capacitación", name: @training.name, groups: @training.progress, memory_key: "training-#{@training.id}" }
+      else
+        { title: "Avance de la llegada del staff", name: "Llegada del staff", groups: StaffProgress.staff_arrival, memory_key: "staff-arrival" }
+      end
     end
 
     def registrations
-      (@training ? @training.attendances : Checkin).joins(:participant).recent.includes(participant: :company)
+      records_scope.joins(:participant).recent.includes(participant: :company)
     end
 
     def register(scan)
@@ -123,7 +148,7 @@ class CheckinsController < ApplicationController
       reason = VOID_REASONS[scan[:reason].to_s]
       return { client_token: scan[:client_token], status: "invalid" } if reason.nil?
 
-      records = @training ? @training.attendances : Checkin.all
+      records = records_scope
       record = if scan[:record_id].present?
         records.find_by(id: scan[:record_id])
       elsif scan[:target_token].present?
@@ -168,7 +193,7 @@ class CheckinsController < ApplicationController
         gender: Participant::GENDER_LABELS[participant.gender],
         photo: helpers.participant_thumb_url(participant),
         url: participant_path(participant, from: "escaner",
-                              volver: checkins_path(training_id: @training&.id, volver: helpers.safe_return_to(nil)))
+                              volver: checkins_path(**scan_params, volver: helpers.safe_return_to(nil)))
       }
     end
 

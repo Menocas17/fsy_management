@@ -11,7 +11,7 @@ class AuditLog < ApplicationRecord
 
   ACTION_KINDS = {
     "creo" => { label: "Creó", icon: "plus", tone: "bg-cat-green/15 text-cat-green-ink", actions: %w[created imported] },
-    "edito" => { label: "Editó", icon: "pencil", tone: "bg-cat-blue/15 text-cat-blue-ink", actions: %w[updated reset reserved restored companies_opened companies_closed staff_jovenes_opened staff_jovenes_closed registro_finished registro_reopened arrival_scan_opened arrival_scan_closed] },
+    "edito" => { label: "Editó", icon: "pencil", tone: "bg-cat-blue/15 text-cat-blue-ink", actions: %w[updated reset reserved restored companies_opened companies_closed staff_jovenes_opened staff_jovenes_closed registro_finished registro_reopened arrival_scan_opened arrival_scan_closed staff_arrival_scan_opened staff_arrival_scan_closed] },
     "elimino" => { label: "Eliminó", icon: "trash-2", tone: "bg-cat-rose/15 text-cat-rose-ink", actions: %w[destroyed deleted] },
     "anulo" => { label: "Anuló", icon: "undo-2", tone: "bg-cat-amber/20 text-cat-amber-ink", actions: %w[voided] },
     "staff" => { label: "Movió staff", icon: "users", tone: "bg-cat-indigo/15 text-cat-indigo-ink", actions: %w[assigned_staff removed_staff] },

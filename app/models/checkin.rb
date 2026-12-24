@@ -11,10 +11,6 @@ class Checkin < ApplicationRecord
 
   scope :recent, -> { order(recorded_at: :desc, created_at: :desc) }
 
-  def self.arrived_ids
-    pluck(:participant_id).to_set
-  end
-
   def self.register(participant:, recorded_by:, recorded_at: nil, source: :qr, client_token: nil)
     existing = find_by(participant: participant) || (client_token.present? && find_by(client_token: client_token))
     return [ existing, :already ] if existing

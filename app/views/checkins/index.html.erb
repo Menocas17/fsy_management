@@ -1,30 +1,30 @@
 <% content_for :page_h1, true %>
-<% content_for :title, @training ? "Asistencia · #{@training.name}" : "Registro de llegadas" %>
+<% content_for :title, @training ? "Asistencia · #{@training.name}" : (@staff ? "Llegada del staff" : "Registro de llegadas") %>
 <% content_for :eyebrow, "Evento" %>
 <% back_to_origin "Inicio", dashboard_path %>
 <% open = @window.open? %>
 <%= turbo_stream_from recent_stream if open %>
-<% staff_progress = @training && Current.user.full_access? %>
-<%= turbo_stream_from @training, :staff_progress if staff_progress %>
+<% staff_progress = @training ? Current.user.full_access? : (@staff && Current.user.scan_manager?) %>
+<%= turbo_stream_from(*Array(progress_stream)) if staff_progress %>
 <%= render PageComponent.new(width: :page,
             data: (open ? { controller: "checkin-scanner",
-                            checkin_scanner_roster_url_value: checkins_roster_path(training_id: @training&.id, volver: params[:volver].presence),
-                            checkin_scanner_sync_url_value: register_checkins_path(training_id: @training&.id),
-                            checkin_scanner_mode_value: @training ? "training-#{@training.id}" : "arrival",
+                            checkin_scanner_roster_url_value: checkins_roster_path(**scan_params, volver: params[:volver].presence),
+                            checkin_scanner_sync_url_value: register_checkins_path(**scan_params),
+                            checkin_scanner_mode_value: @training ? "training-#{@training.id}" : (@staff ? "staff" : "arrival"),
                             checkin_scanner_total_value: @expected,
                             checkin_scanner_arrived_value: @registered } : { scan_closed: true })) do %>
 
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="text-display font-extrabold tracking-tight text-ink-900">
-        <%= @training ? "Asistencia a la capacitación" : "Registro de llegadas" %>
+        <%= @training ? "Asistencia a la capacitación" : (@staff ? "Llegada del staff" : "Registro de llegadas") %>
       </h1>
       <% if @training %>
         <p class="text-body font-semibold text-ink-700" data-scan-current><%= @training.label %></p>
       <% end %>
       <p class="text-label font-semibold text-ink-500">
         <span class="text-ink-900 tabular-nums" data-checkin-scanner-target="arrived" data-arrived><%= @registered %></span>
-        de <%= @expected %> <%= @training ? "del staff" : "jóvenes" %> registrados
+        de <%= @expected %> <%= @training || @staff ? "del staff" : "jóvenes" %> registrados
       </p>
     </div>
     <span hidden data-checkin-scanner-target="pending" data-pending
@@ -39,7 +39,7 @@
         <div class="min-w-0">
           <h2 class="text-title font-bold text-ink-900">Escáner</h2>
           <p class="text-label font-semibold text-primary-600 dark:text-primary-300">
-            <%= @training ? @training.label : "Llegada al FSY · #{SpanishDates.long(Rails.configuration.x.event_start_on)}" %>
+            <%= @training ? @training.label : (@staff ? "Llegada del staff · #{SpanishDates.long(Rails.configuration.x.staff_start_on)}" : "Llegada al FSY · #{SpanishDates.long(Rails.configuration.x.event_start_on)}") %>
           </p>
           <p role="status" class="mt-0.5 text-label font-semibold text-ink-500" data-checkin-scanner-target="status">
             Activa la cámara para empezar
@@ -186,19 +186,19 @@
           <% if Current.user.scan_manager? %>
             <% empty.with_action do %>
               <%
-                target = @training ? "el registro de #{@training.name}" : "el registro de llegadas"
+                target = @window.arrival? ? "el registro de llegadas" : "el registro de #{@window.name}"
                 other = ScanWindow.active
-                other_name = other && (other.arrival? ? "la llegada" : Training.find_by(id: other.training_id)&.name)
+                other_name = other&.name
                 detail = other_name ? "Se cerrará el registro de #{other_name}: solo hay uno abierto a la vez." :
                                       "Quienes registran podrán empezar a escanear en cuanto se abra."
               %>
               <%= button_to scan_windows_settings_path, method: :patch,
-                    params: { scan: @window.key, volver: checkins_path(training_id: @training&.id) },
+                    params: { scan: @window.key, volver: checkins_path(**scan_params) },
                     form: { data: { turbo_confirm: "¿Abrir #{target}?", turbo_confirm_detail: detail,
                                     turbo_confirm_button: "Sí, abrirlo", turbo_confirm_tone: "primary" } },
                     data: { scan_activate: @window.key }, class: button_classes do %>
                 <%= icon "scan-line", class: "w-4 h-4" %>
-                <%= @training ? "Activar este registro" : "Activar registro de llegadas" %>
+                <%= @training ? "Activar este registro" : (@staff ? "Activar la llegada del staff" : "Activar registro de llegadas") %>
               <% end %>
             <% end %>
           <% end %>
@@ -210,13 +210,13 @@
     <% if staff_progress %>
       <div class="group/expand staff-progress-frame" data-controller="expand-panel"
            data-action="keydown.esc@window->expand-panel#close">
-        <%= render "checkins/staff_progress", training: @training %>
+        <%= render "checkins/staff_progress", **progress_locals %>
       </div>
     <% end %>
 
     <section class="<%= card_classes("p-5 md:p-6") %>">
       <%= section_heading @training ? "Últimos en llegar" : "Últimos registrados", "clipboard-check", tone: :green do %>
-        <%= link_to "Ver todos", registered_checkins_path(training_id: @training&.id), data: { all_checkins: true },
+        <%= link_to "Ver todos", registered_checkins_path(**scan_params), data: { all_checkins: true },
               class: "text-label font-bold text-primary-600 dark:text-primary-300 hover:underline" %>
       <% end %>
       <ul id="recent_checkins" class="recent-checkins divide-y divide-line-soft" data-recent-checkins>
@@ -238,7 +238,7 @@
     </div>
   </div>
 
-  <% if @training.nil? && Current.user.scan_manager? %>
+  <% if @training.nil? && !@staff && Current.user.scan_manager? %>
     <% finished = CompanyReveal.open_to_jovenes? %>
     <% last_change = CompanyReveal.last_jovenes_change %>
     <section class="<%= card_classes("p-5 md:p-6") %>" data-registro-finish="<%= finished ? "finalizado" : "abierto" %>">
