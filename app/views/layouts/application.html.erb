@@ -9,6 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <% if Current.user && !Current.viewing_as %><meta name="push-subscription-url" content="<%= push_subscription_notifications_path %>"><% end %>
+    <% if Current.user && !Current.viewing_as && !Current.real_user.superadmin? %><meta name="page-visit-url" content="<%= page_visits_path %>"><% end %>
     <%= csp_meta_tag %>
     <%= yield :head %>
     <script nonce="<%= content_security_policy_nonce %>">

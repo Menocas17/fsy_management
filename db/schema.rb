@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -430,6 +430,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.index ["taken_by_id"], name: "index_night_attendances_on_taken_by_id"
   end
 
+  create_table "page_visits", force: :cascade do |t|
+    t.uuid "user_id"
+    t.string "actor_name", null: false
+    t.uuid "participant_id"
+    t.string "title"
+    t.string "path", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_page_visits_on_created_at"
+    t.index ["participant_id", "created_at"], name: "index_page_visits_on_participant_id_and_created_at"
+    t.index ["user_id", "created_at"], name: "index_page_visits_on_user_and_time"
+    t.index ["user_id"], name: "index_page_visits_on_user_id"
+  end
+
   create_table "participant_import_rows", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "participant_import_id", null: false
     t.integer "row_number", null: false
@@ -683,6 +698,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
   add_foreign_key "night_attendance_marks", "participants", on_delete: :cascade
   add_foreign_key "night_attendances", "companies", on_delete: :cascade
   add_foreign_key "night_attendances", "participants", column: "taken_by_id", on_delete: :nullify
+  add_foreign_key "page_visits", "users", on_delete: :nullify
   add_foreign_key "participant_import_rows", "participant_imports", on_delete: :cascade
   add_foreign_key "participant_import_rows", "participants", on_delete: :nullify
   add_foreign_key "participant_imports", "participants", column: "uploaded_by_id", on_delete: :nullify
