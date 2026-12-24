@@ -81,7 +81,8 @@ module NavigationHelper
         ({ text: "Inventario", url: inventories_path, lucide_icon: "boxes",
            active_paths: [ inventories_path, "/articulos" ] } if Current.user&.inventory_member?),
         ({ text: "Finanzas", url: finances_path, lucide_icon: "wallet", active_paths: [ finances_path ] } if Current.user&.finance_viewer?),
-        ({ text: "Cuartos", url: rooms_path, lucide_icon: "bed-double", active_paths: [ rooms_path ] } if Current.user&.rooms_viewer?)
+        ({ text: "Cuartos", url: rooms_path, lucide_icon: "bed-double", active_paths: [ rooms_path ], except_paths: [ room_map_path ] } if Current.user&.rooms_viewer?),
+        ({ text: "Mapa del hotel", url: room_map_path, lucide_icon: "map", active_paths: [ room_map_path ] } if Current.user&.rooms_viewer?)
       ] },
       { id: "seguimiento", label: "Seguimiento", items: [
         ({ text: "Reportes", url: reports_path, lucide_icon: "file-text",
@@ -162,6 +163,7 @@ module NavigationHelper
     elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
     end
     items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
+    items.reject! { |item| item[:text] == "Mapa del hotel" }
     if (rooms = items.index { |item| item[:text] == "Cuartos" })
       items.insert(rooms + 1, items[rooms].merge(text: "Mapa del hotel", url: room_map_path, icon: "map", locked: nil))
     end

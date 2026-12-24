@@ -41,7 +41,7 @@ class NavigationHelperTest < ActionView::TestCase
     assert_equal({ nil => [ "Inicio" ],
                    "Participantes" => [ "Jóvenes", "Staff", "Compañías", "Organigrama", "Reserva", "Documentos", "Autorregistro" ],
                    "Evento" => [ "Agenda", "Manuales", "Videos", "Registro", "Alertas" ],
-                   "Logística" => [ "Áreas", "Inventario", "Finanzas", "Cuartos" ],
+                   "Logística" => [ "Áreas", "Inventario", "Finanzas", "Cuartos", "Mapa del hotel" ],
                    "Seguimiento" => [ "Reportes", "Conteo", "Asignaciones", "Enfermería", "Historial" ] }, groups)
   ensure
     Current.reset
