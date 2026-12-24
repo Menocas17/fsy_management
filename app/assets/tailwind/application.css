@@ -1147,3 +1147,10 @@ html.tv { font-size: calc(100vw / 120); background: var(--color-primary-950); co
 .tv-main--single .tv-now h2 { font-size: 7rem; }
 .tv-main--single .tv-meta { font-size: 2.2rem; }
 .tv-stakes--groups .tv-stake { grid-template-columns: 17rem 1fr 6.5rem; }
+
+/* Fuera de las capas para ganarle a sr-only: al cancelar el selector el navegador enfoca el input y desplazaba la página entera, dejando una franja abajo. */
+input[type="file"].sr-only {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
