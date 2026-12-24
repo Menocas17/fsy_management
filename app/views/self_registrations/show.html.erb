@@ -3,6 +3,7 @@
 <% back_to "Autorregistro", self_registrations_path %>
 <% link = @registration.registration_link %>
 <%= render PageComponent.new(width: :page) do |page| %>
+  <div data-controller="dialog" class="space-y-5">
   <% page.with_intro do %>
     Revisa y corrige lo que haga falta: al aprobar se crea su ficha con estos datos y su foto.
   <% end %>
@@ -23,13 +24,12 @@
               Por el enlace «<%= link.display_title %>» (<%= link.audience_label %>) · llegó el <%= SpanishDates.short_with_time(@registration.created_at) %>
             </p>
           </div>
-          <div data-controller="dialog" class="shrink-0">
+          <div class="shrink-0">
             <button type="button" data-action="click->dialog#open" data-reject-open
-                    class="<%= button_classes(:secondary, extra: "hover:border-cat-rose/40 hover:bg-cat-rose/10") %>">
-              <span class="size-6 -ml-1 rounded-full bg-cat-rose/15 text-cat-rose-ink flex items-center justify-center"><%= icon "user-x", class: "w-3.5 h-3.5" %></span>
+                    class="<%= button_classes(:ghost, size: :sm, extra: "text-cat-rose-ink") %>">
+              <%= icon "x", class: "w-4 h-4" %>
               Descartar
             </button>
-            <%= render "self_registrations/reject_dialog", registration: @registration %>
           </div>
         </div>
         <% if @registration.answers["identity_document"].present? %>
@@ -65,7 +65,20 @@
       </div>
     <% end %>
 
-    <section id="ficha-esencial" class="<%= card_classes("p-6") %>">
+    <nav aria-label="Secciones de la ficha" data-form-index
+         class="xl:hidden sticky top-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 py-2 bg-canvas/95 backdrop-blur-sm">
+      <div class="flex gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none]">
+        <% [ [ "Esencial", "ficha-esencial", "user-round" ], [ "General", "ficha-general", "layers" ], [ "Contacto", "ficha-contacto", "phone" ],
+             [ "Médico", "ficha-medico", "shield-plus" ] ].each do |label, anchor, icon_name| %>
+          <a href="#<%= anchor %>" data-form-index-link="<%= anchor %>" data-turbo="false"
+             class="shrink-0 inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-full border border-line bg-surface text-label font-bold text-ink-700 hover:border-primary-300 transition-colors">
+            <%= icon icon_name, class: "max-sm:hidden size-4 text-ink-500" %><%= label %>
+          </a>
+        <% end %>
+      </div>
+    </nav>
+
+    <section id="ficha-esencial" class="scroll-mt-16 <%= card_classes("p-6") %>">
       <%= section_heading "Esencial", "id-card" %>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
@@ -98,12 +111,25 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap justify-end gap-2">
-      <%= link_to "Volver", self_registrations_path, class: button_classes(:secondary) %>
-      <%= form.button type: "submit", class: button_classes, data: { turbo_submits_with: "Creando…", approve_registration: true } do %>
-        <%= icon "user-check", class: "w-4 h-4" %>
-        Aprobar y crear ficha
-      <% end %>
-    </div>
   <% end %>
+
+  <div class="sticky bottom-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 pt-2 pb-3 bg-gradient-to-t from-canvas from-70% to-transparent" data-form-save-bar>
+    <div class="<%= card_classes("px-4 py-3 flex items-center gap-2.5 shadow-lg") %>">
+      <button type="button" data-action="click->dialog#open" data-reject-open aria-label="Descartar"
+              class="<%= button_classes(:ghost, size: :sm, extra: "text-cat-rose-ink max-sm:px-2.5") %>">
+        <%= icon "x", class: "w-4 h-4" %>
+        <span class="max-sm:hidden">Descartar</span>
+      </button>
+      <div class="flex flex-1 min-w-0 gap-2.5 sm:flex-none sm:ml-auto">
+        <%= link_to "Cancelar", self_registrations_path, class: button_classes(:secondary, extra: "flex-1 sm:flex-none") %>
+        <button type="submit" form="participant-form" data-turbo-submits-with="Creando…" data-approve-registration
+                class="<%= button_classes(:primary, extra: "flex-1 sm:flex-none whitespace-nowrap") %>">
+          <%= icon "user-check", class: "w-4 h-4" %>
+          Aprobar<span class="max-sm:hidden"> y crear ficha</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <%= render "self_registrations/reject_dialog", registration: @registration %>
+  </div>
 <% end %>
