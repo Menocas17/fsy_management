@@ -12,12 +12,19 @@
   <% end %>
 
   <%= render SegmentedToggleComponent.new(label: "Registros", items: SelfRegistrationsController::TABS.map { |key, status|
-        { text: "#{key.humanize.sub("-", " ")} (#{@counts[status.to_s].to_i})", href: self_registrations_path(vista: key), active: @tab == key }
+        { text: "#{key.humanize.sub("-", " ")} (#{@counts[status.to_s].to_i})", href: self_registrations_path(vista: key, **stake_ward_params), active: @tab == key }
       }) %>
+
+  <%= form_with url: self_registrations_path, method: :get, data: { controller: "auto-submit" } do |form| %>
+    <%= hidden_field_tag :vista, @tab %>
+    <%= render "shared/stake_ward_filters", form: form %>
+  <% end %>
 
   <section class="<%= card_classes("p-5 md:p-6") %>">
     <% if @registrations.empty? %>
-      <% if @tab == "por-revisar" %>
+      <% if filter_stake %>
+        <%= render EmptyStateComponent.new(title: "Nada de esa estaca o barrio", text: "Prueba con otra estaca o barrio.", icon: "search-x", name: "self-registrations") %>
+      <% elsif @tab == "por-revisar" %>
         <%= render EmptyStateComponent.new(title: "Nada por revisar", icon: "clipboard-pen", name: "self-registrations",
               text: @links_count.zero? ? "Crea un enlace en «Enlaces de autorregistro» y compártelo: lo que llenen aparece aquí." : "Cuando alguien llene el formulario, aparece aquí.") %>
       <% else %>

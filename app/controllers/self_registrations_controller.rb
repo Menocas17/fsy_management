@@ -1,5 +1,6 @@
 class SelfRegistrationsController < ApplicationController
   include ActiveStorage::SetCurrent
+  include StakeWardFilter
 
   before_action :require_self_registrations_reviewer!
   before_action :set_registration, only: %i[show approve reject]
@@ -8,8 +9,11 @@ class SelfRegistrationsController < ApplicationController
 
   def index
     @tab = TABS.key?(params[:vista]) ? params[:vista] : "por-revisar"
-    @counts = SelfRegistration.group(:status).count
-    scope = SelfRegistration.where(status: TABS.fetch(@tab)).includes(:participant, registration_link: :logistics_area, photo_attachment: :blob)
+    filtered = SelfRegistration.all
+    filtered = filtered.where("answers->>'stake' = ?", filter_stake) if filter_stake
+    filtered = filtered.where("answers->>'ward' = ?", filter_ward) if filter_ward
+    @counts = filtered.group(:status).count
+    scope = filtered.where(status: TABS.fetch(@tab)).includes(:participant, registration_link: :logistics_area, photo_attachment: :blob)
     scope = @tab == "por-revisar" ? scope.order(:created_at, :id) : scope.order(reviewed_at: :desc, id: :desc)
     @pagy, @registrations = pagy(scope, limit: 20)
     @links_count = RegistrationLink.count
