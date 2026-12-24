@@ -158,6 +158,30 @@ class SelfRegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#participant_document_type option[value=partida]", 0
   end
 
+  test "registro opens Documentos and reviews every self-registration, staff ones too" do
+    staff_link = RegistrationLink.create!(rol: :consejero, expires_on: Date.current + 5, created_by_name: "Prueba")
+    post self_registration_form_path(staff_link.token),
+         params: { participant: answers(birth_date: "01/01/1995", phone_number: "8888 0000", email_address: "ana@example.com"), self_registration: { photo: photo } }
+    registration = SelfRegistration.last
+    staff(:auxiliar)
+    User.order(:created_at).last.update!(checkin_access_granted: true)
+
+    get document_submissions_path
+    assert_response :success
+    get bishop_links_path
+    assert_response :success
+    get self_registrations_path
+    assert_select "a[href='#{self_registration_path(registration)}']"
+    get self_registration_path(registration)
+    assert_response :success
+
+    assert_difference -> { Participant.consejero.count }, 1 do
+      patch approve_self_registration_path(registration),
+            params: { participant: answers(rol: "consejero", birth_date: "01/01/1995", phone_number: "8888 0000", email_address: "ana@example.com") }
+    end
+    assert registration.reload.approved?
+  end
+
   test "the joven link prints a QR poster" do
     sign_in_as(users(:one))
     get registration_links_path

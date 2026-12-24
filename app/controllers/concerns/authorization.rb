@@ -35,6 +35,7 @@ module Authorization
     actor = Current.user.participant
     return false if actor.nil?
     return true if actor.id == participant.id
+    return true if Current.user.checkin_member? && participant.joven?
 
     case actor.rol.to_s
     when "director_logistica" then participant.logistica? || participant.director_logistica?
@@ -367,7 +368,7 @@ module Authorization
     end
 
     def require_self_registrations_reviewer!
-      deny_unless(Current.user&.self_registrations_reviewer?, dashboard_path, "Revisar el autorregistro es de la dirección y la coordinación")
+      deny_unless(Current.user&.self_registrations_reviewer?, dashboard_path, "Revisar el autorregistro es de la dirección, la coordinación y registro")
     end
 
     def require_bishop_forms_manager!

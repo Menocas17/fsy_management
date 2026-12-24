@@ -44,6 +44,8 @@ Rails.application.routes.draw do
   delete "accesos/sesiones/:id" => "accesses#destroy_session", as: :access_session
   post "accesos/acceso-total" => "accesses#grant_full_access", as: :access_full_access_grants
   delete "accesos/acceso-total/:id" => "accesses#revoke_full_access", as: :access_full_access_grant
+  post "accesos/registro" => "accesses#grant_checkin_access", as: :access_checkin_grants
+  delete "accesos/registro/:id" => "accesses#revoke_checkin_access", as: :access_checkin_grant
   # Finanzas: el panel y su configuración, las categorías y los gastos con sus tres etapas (docs/finanzas.md).
   resource :finances, only: %i[show edit update], path: "finanzas", path_names: { edit: "configurar" }
   resources :expense_categories, only: %i[new create edit update destroy], path: "finanzas/categorias",
