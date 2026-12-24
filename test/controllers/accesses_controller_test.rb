@@ -104,4 +104,25 @@ class AccessesControllerTest < ActionDispatch::IntegrationTest
     post access_full_access_grants_path, params: { user_id: @counselor_user.id }
     assert_not @counselor_user.reload.full_access_granted?
   end
+
+  test "only the superadmin gives and takes back registro's permissions, and they work like the committee's" do
+    sign_in_as(@admin)
+    get accesses_path
+    assert_select "[data-checkin-grants] option", text: /María/
+
+    assert_difference -> { AuditLog.where(category: "cuentas").count }, 1 do
+      post access_checkin_grants_path, params: { user_id: @counselor_user.id }
+    end
+    assert @counselor_user.reload.checkin_access_granted?
+    assert @counselor_user.checkin_member?
+    assert @counselor_user.checkin_registrar?
+    assert @counselor_user.bishop_forms_manager?
+
+    delete access_checkin_grant_path(@counselor_user)
+    refute @counselor_user.reload.checkin_member?
+
+    sign_in_as(@counselor_user)
+    post access_checkin_grants_path, params: { user_id: @counselor_user.id }
+    refute @counselor_user.reload.checkin_access_granted?
+  end
 end

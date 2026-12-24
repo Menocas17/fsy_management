@@ -166,7 +166,16 @@ class User < ApplicationRecord
   end
 
   def checkin_member?
+    return true if checkin_access_granted? && participant.present? && !participant.joven?
+
     participant&.logistica? && participant.logistics_area&.checkin? || false
+  end
+
+  def self.checkin_access_candidates
+    joins(:participant).where(superadmin: false, full_access_granted: false, checkin_access_granted: false)
+                       .where.not(participants: { rol: %i[joven director coordinador] })
+                       .includes(:participant).order("participants.first_name", "participants.last_name")
+                       .reject(&:checkin_member?)
   end
 
   def finance_member?
@@ -198,16 +207,17 @@ class User < ApplicationRecord
   end
 
   def bishop_forms_manager?
-    full_access?
+    full_access? || checkin_member?
   end
 
   def registration_links_manager?
-    full_access? || participant&.director_logistica? || false
+    full_access? || checkin_member? || participant&.director_logistica? || false
   end
 
   def self_registrations_reviewer?
-    full_access?
+    full_access? || checkin_member?
   end
+
 
   def identity_photo_viewer?
     checkin_registrar?

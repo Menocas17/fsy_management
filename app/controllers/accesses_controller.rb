@@ -10,6 +10,8 @@ class AccessesController < ApplicationController
     @failed_today = LoginAttempt.where.not(result: :success).where(created_at: Date.current.all_day).count
     @granted = User.where(full_access_granted: true).includes(:participant).order(:email_address)
     @grant_candidates = User.full_access_candidates
+    @checkin_granted = User.where(checkin_access_granted: true).includes(:participant).order(:email_address)
+    @checkin_candidates = User.checkin_access_candidates
   end
 
   def grant_full_access
@@ -28,6 +30,24 @@ class AccessesController < ApplicationController
     record_audit!(category: :cuentas, action: "updated", target: user.participant,
                   summary: "Le quitó el acceso total a #{user.participant&.full_name || user.email_address}")
     redirect_to accesses_path(anchor: "acceso-total"), notice: "Se quitó el acceso total a #{user.participant&.full_name || user.email_address}."
+  end
+
+  def grant_checkin_access
+    user = User.checkin_access_candidates.find { |candidate| candidate.id.to_s == params[:user_id].to_s }
+    return redirect_to accesses_path(anchor: "acceso-registro"), alert: "Elige una cuenta de staff que todavía no sea de registro." unless user
+
+    user.update!(checkin_access_granted: true)
+    record_audit!(category: :cuentas, action: "updated", target: user.participant,
+                  summary: "Le dio los permisos de registro a #{user.participant.full_name} (#{user.email_address})")
+    redirect_to accesses_path(anchor: "acceso-registro"), notice: "#{user.participant.full_name} ahora tiene los permisos de registro."
+  end
+
+  def revoke_checkin_access
+    user = User.where(checkin_access_granted: true).find(params[:id])
+    user.update!(checkin_access_granted: false)
+    record_audit!(category: :cuentas, action: "updated", target: user.participant,
+                  summary: "Le quitó los permisos de registro a #{user.participant&.full_name || user.email_address}")
+    redirect_to accesses_path(anchor: "acceso-registro"), notice: "Se quitaron los permisos de registro a #{user.participant&.full_name || user.email_address}."
   end
 
   def destroy_session
