@@ -1,0 +1,28 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Redirect",
+      "warning_code": 18,
+      "fingerprint": "1f4d28625e189a207ef2bc348058a080e1957a8df788183b349ace5792324578",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/participant_document_photos_controller.rb",
+      "line": 16,
+      "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
+      "code": "redirect_to(Participant.find(params[:participant_id]).identity_document_photo.url(:expires_in => 5.minutes, :disposition => :inline), :allow_other_host => true)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "ParticipantDocumentPhotosController",
+        "method": "show"
+      },
+      "user_input": "Participant.find(params[:participant_id]).identity_document_photo.url(:expires_in => 5.minutes, :disposition => :inline)",
+      "confidence": "Weak",
+      "cwe_id": [
+        601
+      ],
+      "note": "La URL la genera Active Storage para el adjunto de la ficha, con vencimiento de 5 minutos; no viene del usuario."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}
