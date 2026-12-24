@@ -1,0 +1,9 @@
+<%# locals: (person:) -%>
+<li class="flex items-center gap-3 min-w-0 px-3 py-2 rounded-tile border border-line-soft bg-canvas" data-unplaced-person>
+  <span class="size-9 shrink-0 rounded-full flex items-center justify-center text-label font-extrabold
+               <%= person.gender == "M" ? "bg-cat-rose/15 text-cat-rose-ink" : "bg-cat-blue/15 text-cat-blue-ink" %>"><%= person.initials %></span>
+  <span class="min-w-0">
+    <%= link_to person.full_name, participant_path(person, volver: return_here), class: "block truncate text-body font-bold text-ink-900 hover:underline" %>
+    <span class="block truncate text-label text-ink-500"><%= [ Participant.role_label(person.rol), company_label_for(person) ].compact.join(" · ") %></span>
+  </span>
+</li>

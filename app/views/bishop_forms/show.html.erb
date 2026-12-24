@@ -1,0 +1,122 @@
+<% content_for :title, "Documentos de identidad · #{@link.ward_label}" %>
+<%= render layout: "shared/auth_screen",
+           locals: { headline: "Documentos de identidad de los jóvenes", meta_icon: "map-pin", meta_text: @link.place_label, stacked: true } do %>
+  <% if @link.asks_solo_foto? %>
+    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar la foto de un joven</h1>
+    <p class="mt-1.5 text-body leading-snug text-ink-500">
+      Un joven por envío: elige a quién corresponde y sube una foto suya, de frente y con buena luz. Será la foto de su ficha.
+      El equipo del evento la revisa antes de pasarla.
+    </p>
+  <% else %>
+    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar un documento</h1>
+    <p class="mt-1.5 text-body leading-snug text-ink-500">
+      Un joven por envío: elige a quién corresponde, escribe el número de su documento y sube una foto clara del documento.
+      <% if @link.asks_ambos? %>De los jóvenes cuyo documento ya tenemos, solo se pide la foto.<% end %>
+      El equipo del evento lo revisa antes de pasarlo a su ficha.
+    </p>
+  <% end %>
+
+  <% if @jovenes.any? %>
+    <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>">
+      <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, sent: @sent, statuses: @statuses,
+                 typed_count: @typed_count, token: @link.token, version: @progress_version %>
+    </div>
+  <% end %>
+
+  <% submission = @submission %>
+  <% base_errors = submission.errors.full_messages_for(:base) %>
+  <%= form_with model: submission, scope: :submission, url: bishop_form_path(@link.token), method: :post,
+        id: "formulario", class: "mt-6 space-y-5 scroll-mt-4", html: { multipart: true },
+        data: { turbo: false, controller: "bishop-form", bishop_form_link_document_value: @link.asks_document?,
+                bishop_form_link_portrait_value: @link.asks_portrait?, bishop_form_status_url_value: bishop_form_status_path(@link.token),
+                action: "submit->bishop-form#check bishop-progress:updated@window->bishop-form#progressChanged" } do |form| %>
+    <%= hidden_field_tag :visto_en, @seen_at.to_f, data: { bishop_form_target: "seenAt" } %>
+    <%= hidden_field_tag :reemplazar, "0", data: { bishop_form_target: "replace" } %>
+    <div>
+      <%= form.label :participant_id, "Joven", class: field_label_classes %>
+      <% option = ->(joven, text) { [ text, joven.id, { data: { document: @needs_document[joven.id] ? "1" : "0" } } ] } %>
+      <% groups = { "Faltan" => @missing.map { |joven| option.(joven, "#{joven.full_name}#{" · volver a enviar" if @statuses[joven.id] == :reenviar}#{" · solo la foto" if @link.asks_ambos? && !@needs_document[joven.id]}") },
+                    "Ya enviados" => @sent.reject { |joven| @statuses[joven.id] == :completo }
+                                          .map { |joven| option.(joven, "#{joven.full_name} · #{BishopLink::JOVEN_STATUS_LABELS.fetch(@statuses[joven.id]).downcase}") } }.reject { |_, options| options.empty? } %>
+      <%= form.select :participant_id, grouped_options_for_select(groups, submission.participant_id),
+            { include_blank: @jovenes.any? ? "Elige al joven" : "No hay jóvenes registrados en este barrio" },
+            class: field_select_classes, data: { joven_select: true, bishop_form_target: "joven", action: "bishop-form#update" } %>
+      <p class="hidden mt-1.5 text-label font-semibold text-cat-amber-ink" role="status" data-bishop-form-target="conflict" data-conflict-note></p>
+      <% if @resending %>
+        <p class="mt-1.5 text-label font-semibold text-cat-blue-ink" data-resending>
+          <%= @resending == :listo ? "Ya está listo en su ficha. Si lo mandas de nuevo, el equipo lo vuelve a revisar y reemplaza lo anterior." :
+                                     "Ya lo mandaste. Si lo mandas de nuevo, este envío reemplaza al anterior." %>
+        </p>
+      <% end %>
+      <% base_errors.each do |message| %>
+        <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
+      <% end %>
+
+      <details class="mt-2 group" <%= "open" if submission.typed_name.present? || @jovenes.none? %>>
+        <summary class="text-label font-bold text-primary-700 cursor-pointer hover:underline">¿No aparece en la lista?</summary>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <%= form.label :typed_name, "Nombre completo", class: field_label_classes %>
+            <%= form.text_field :typed_name, class: field_input_classes, autocomplete: "off", maxlength: 120,
+                  data: { bishop_form_target: "typedName", action: "input->bishop-form#update" } %>
+          </div>
+          <div>
+            <%= label_tag "submission_typed_birth_date", "Fecha de nacimiento", class: field_label_classes %>
+            <%= date_input "submission[typed_birth_date]", submission.typed_birth_date, id: "submission_typed_birth_date", max: Date.current %>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <% needs_document = submission.includes_document? %>
+    <fieldset class="space-y-5 <%= "hidden" unless needs_document %>" <%= "disabled" unless needs_document %> data-bishop-form-target="document" data-document-part>
+    <fieldset>
+      <legend class="<%= field_label_classes %>">Documento</legend>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <% DocumentSubmission::DOCUMENT_TYPE_LABELS.each do |value, text| %>
+          <label class="flex items-center gap-2 h-11 px-3 rounded-control border border-line bg-surface text-body font-semibold text-ink-700 cursor-pointer has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10 has-[:checked]:text-ink-900">
+            <%= form.radio_button :document_type, value, class: "accent-primary-700" %>
+            <%= text %>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <div>
+      <%= form.label :document_number, "Número del documento", class: field_label_classes %>
+      <%= form.text_field :document_number, required: true, autocomplete: "off", autocapitalize: "characters", maxlength: 80,
+            placeholder: "001-010203-1000A", class: field_input_classes %>
+      <p class="mt-1 text-meta text-ink-500">En la partida de nacimiento, escribe también el tomo y el folio si los trae.</p>
+      <% submission.errors.full_messages_for(:document_number).each do |message| %>
+        <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
+      <% end %>
+    </div>
+
+    <%= render "bishop_forms/photo_field", form: form, attribute: :document_photo, label: "Foto del documento", required: true,
+               icon_name: "id-card", max_size: 2000, hint: "Que se lea el número completo, sin reflejos." %>
+    </fieldset>
+    <% if @link.asks_portrait? %>
+      <%= render "bishop_forms/photo_field", form: form, attribute: :portrait, label: "Foto del joven", required: !needs_document, removable: true,
+                 icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
+    <% end %>
+
+    <%= tag.button type: "submit", class: auth_button_classes, data: { turbo_submits_with: "Enviando…", bishop_form_target: "submit" } do %>
+      <%= icon "send", class: "w-4 h-4" %>
+      Enviar
+    <% end %>
+
+    <dialog class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-tile border border-line bg-surface p-5 shadow-lg backdrop:bg-ink-900/40"
+            data-bishop-form-target="dialog" data-conflict-dialog>
+      <p class="text-title font-bold text-ink-900">Ya hay un envío más reciente</p>
+      <p class="mt-1.5 text-body leading-snug text-ink-700" data-bishop-form-target="dialogText"></p>
+      <div class="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+        <button type="button" class="<%= button_classes(:secondary) %>" data-action="bishop-form#keep">Elegir otro joven</button>
+        <button type="button" class="<%= button_classes %>" data-action="bishop-form#confirmReplace" data-confirm-replace>Mandar y reemplazar</button>
+      </div>
+    </dialog>
+  <% end %>
+
+  <p class="mt-6 pt-4 border-t border-line-soft text-label leading-snug text-ink-500">
+    Este enlace es solo para <%= @link.ward_label %> y vale hasta el <%= @link.expires_on.strftime("%d/%m/%Y") %>. No lo compartas fuera del obispado.
+  </p>
+<% end %>

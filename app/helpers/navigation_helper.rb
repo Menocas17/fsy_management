@@ -63,7 +63,11 @@ module NavigationHelper
           active_paths: [ staff_participants_path ] },
         { text: "Compañías", url: companies_path, lucide_icon: "building-2", section: "companies", active_paths: [ companies_path, auxiliar_companies_path ] },
         { text: "Organigrama", url: organigrama_path, lucide_icon: "network" },
-        ({ text: "Reserva", url: reserves_path, lucide_icon: "archive", active_paths: [ reserves_path ] } if Current.user&.reserve_manager?)
+        ({ text: "Reserva", url: reserves_path, lucide_icon: "archive", active_paths: [ reserves_path ] } if Current.user&.reserve_manager?),
+        ({ text: "Documentos", url: document_submissions_path, lucide_icon: "file-user",
+           active_paths: [ document_submissions_path ] } if Current.user&.bishop_forms_manager?),
+        ({ text: "Autorregistro", url: Current.user.self_registrations_reviewer? ? self_registrations_path : registration_links_path,
+           lucide_icon: "clipboard-pen", active_paths: [ self_registrations_path, registration_links_path ] } if Current.user&.registration_links_manager?)
       ] },
       { id: "evento", label: "Evento", items: [
         { text: "Agenda", url: agenda_path, lucide_icon: "calendar-days", active_paths: [ agenda_path, activities_path ] },
@@ -77,7 +81,8 @@ module NavigationHelper
         ({ text: "Inventario", url: inventories_path, lucide_icon: "boxes",
            active_paths: [ inventories_path, "/articulos" ] } if Current.user&.inventory_member?),
         ({ text: "Finanzas", url: finances_path, lucide_icon: "wallet", active_paths: [ finances_path ] } if Current.user&.finance_viewer?),
-        ({ text: "Cuartos", url: rooms_path, lucide_icon: "bed-double", active_paths: [ rooms_path ] } if Current.user&.rooms_viewer?)
+        ({ text: "Cuartos", url: rooms_path, lucide_icon: "bed-double", active_paths: [ rooms_path ], except_paths: [ room_map_path ] } if Current.user&.rooms_viewer?),
+        ({ text: "Mapa del hotel", url: room_map_path, lucide_icon: "map", active_paths: [ room_map_path ] } if Current.user&.rooms_viewer?)
       ] },
       { id: "seguimiento", label: "Seguimiento", items: [
         ({ text: "Reportes", url: reports_path, lucide_icon: "file-text",
@@ -158,6 +163,7 @@ module NavigationHelper
     elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
     end
     items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
+    items.reject! { |item| item[:text] == "Mapa del hotel" }
     if (rooms = items.index { |item| item[:text] == "Cuartos" })
       items.insert(rooms + 1, items[rooms].merge(text: "Mapa del hotel", url: room_map_path, icon: "map", locked: nil))
     end

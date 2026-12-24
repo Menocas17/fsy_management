@@ -1,0 +1,72 @@
+<%# locals: (participant:) -%>
+<% photo = participant.identity_document_photo %>
+<% editable = can_edit_identity_photo?(participant) %>
+<% input_id = "identity_document_photo_#{participant.id}" %>
+<div class="mt-5 pt-4 border-t border-line-soft scroll-mt-4" id="foto-documento" data-identity-photo>
+  <h3 class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Foto del documento</h3>
+  <%= form_with url: participant_document_photo_path(participant), method: :patch, multipart: true,
+        data: { controller: "avatar-preview", avatar_preview_max_size_value: 2000 } do %>
+    <div class="rounded-tile border <%= photo.attached? ? "border-line-soft" : "border-dashed border-line" %> bg-canvas">
+    <div class="flex items-center gap-3 p-2.5 pr-3">
+      <span class="size-14 shrink-0 rounded-inner overflow-hidden border border-line-soft bg-surface flex items-center justify-center text-ink-500">
+        <% if photo.attached? %>
+          <%= link_to participant_document_photo_path(participant), target: "_blank", rel: "noopener", class: "block w-full h-full",
+                aria: { label: "Ver la foto del documento" }, data: { identity_photo_link: true, avatar_preview_target: "placeholder" } do %>
+            <%= image_tag participant_document_photo_path(participant), alt: "", loading: "lazy", class: "w-full h-full object-cover" %>
+          <% end %>
+        <% else %>
+          <span data-avatar-preview-target="placeholder"><%= icon "id-card", class: "w-6 h-6" %></span>
+        <% end %>
+        <img alt="" class="hidden w-full h-full object-cover" data-avatar-preview-target="image">
+      </span>
+
+      <div class="min-w-0 flex-1">
+        <div data-avatar-preview-target="empty">
+          <% if photo.attached? %>
+            <%= link_to "Ver documento", participant_document_photo_path(participant), target: "_blank", rel: "noopener",
+                  class: "block text-body font-bold text-primary-700 dark:text-primary-300 hover:underline" %>
+            <p class="text-label text-ink-500">Subida el <%= SpanishDates.short_with_time(photo.created_at) %></p>
+          <% else %>
+            <p class="text-body font-bold text-ink-700" data-identity-photo-empty>Sin foto</p>
+            <p class="text-label text-ink-500"><%= editable ? "Súbela para cotejarla al registrar." : "Todavía no la han subido." %></p>
+          <% end %>
+        </div>
+        <div class="hidden" data-avatar-preview-target="chosen">
+          <p class="text-body font-bold text-ink-900">Foto nueva</p>
+          <p class="text-label text-ink-500" role="status" data-avatar-preview-target="status">Revisa que se lea y guárdala.</p>
+        </div>
+      </div>
+    </div>
+      <% if editable %>
+        <div class="flex gap-2 px-2.5 pb-2.5" data-avatar-preview-target="empty">
+          <label for="<%= input_id %>" class="<%= button_classes(:secondary, size: :sm, extra: "flex-1 whitespace-nowrap cursor-pointer") %>">
+            <%= icon "camera", class: "w-4 h-4" %>
+            <%= photo.attached? ? "Cambiar foto" : "Subir foto" %>
+          </label>
+          <% if photo.attached? %>
+            <button type="submit" form="remove-identity-photo-<%= participant.id %>"
+                    class="<%= button_classes(:secondary, size: :sm, extra: "flex-1 text-cat-rose-ink hover:border-cat-rose/40 hover:bg-cat-rose/10") %>"
+                    data-remove-identity-photo>
+              <%= icon "trash-2", class: "w-4 h-4" %>
+              Quitar
+            </button>
+          <% end %>
+        </div>
+        <div class="hidden gap-2 px-2.5 pb-2.5 [&:not(.hidden)]:flex" data-avatar-preview-target="chosen">
+          <button type="button" class="<%= button_classes(:secondary, size: :sm, extra: "flex-1") %>" data-action="avatar-preview#clear">Cancelar</button>
+          <%= button_tag type: "submit", class: button_classes(size: :sm, extra: "flex-1"), data: { turbo_submits_with: "Guardando…" } do %>
+            <%= icon "check", class: "w-4 h-4" %>
+            Guardar
+          <% end %>
+        </div>
+        <%= file_field_tag :identity_document_photo, id: input_id, accept: "image/*", class: "sr-only",
+              data: { avatar_preview_target: "input", action: "change->avatar-preview#preview" } %>
+      <% end %>
+    </div>
+  <% end %>
+  <% if editable && photo.attached? %>
+    <%= form_with url: participant_document_photo_path(participant), method: :delete, id: "remove-identity-photo-#{participant.id}", class: "hidden",
+          data: { turbo_confirm: "¿Quitar la foto del documento de #{participant.full_name}?", turbo_confirm_button: "Sí, quitar" } do %>
+    <% end %>
+  <% end %>
+</div>

@@ -16,7 +16,8 @@ module Authorization
                   :can_view_infirmary?, :can_operate_infirmary?, :can_announce_infirmary?, :can_read_infirmary_notes?,
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
                   :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_suggest_company?,
-                  :can_manage_reserve?, :can_reserve_participant?, :pending_filters, :can_view_event_readiness?
+                  :can_manage_reserve?, :can_reserve_participant?, :pending_filters, :can_view_event_readiness?,
+                  :can_manage_bishop_forms?, :can_view_identity_photo?, :can_edit_identity_photo?
   end
 
   def can_view_companies?
@@ -177,6 +178,21 @@ module Authorization
 
   def can_suggest_company?
     allowed_participant_attributes(Participant.new(rol: "joven")).include?(:company_id)
+  end
+
+  def can_manage_bishop_forms?
+    Current.user&.bishop_forms_manager? || false
+  end
+
+  def can_view_identity_photo?(participant)
+    return false unless Current.user&.identity_photo_viewer? && participant && !participant.practice?
+    return true if participant == Current.user.participant
+
+    !(participant.joven? ? Current.user.jovenes_hidden? : Current.user.company_hidden?)
+  end
+
+  def can_edit_identity_photo?(participant)
+    can_view_identity_photo?(participant) && can_edit_participant?(participant)
   end
 
   def can_manage_reserve?
@@ -346,6 +362,18 @@ module Authorization
                              identity_document gender stake ward other_stake other_ward bishop_name bishop_email
                              rol company_id logistics_area_id].freeze
 
+    def require_registration_links_manager!
+      deny_unless(Current.user&.registration_links_manager?, dashboard_path, "No estás autorizado para ver los enlaces de autorregistro")
+    end
+
+    def require_self_registrations_reviewer!
+      deny_unless(Current.user&.self_registrations_reviewer?, dashboard_path, "Revisar el autorregistro es de la dirección y la coordinación")
+    end
+
+    def require_bishop_forms_manager!
+      deny_unless(can_manage_bishop_forms?, dashboard_path, "No estás autorizado para ver los documentos de los obispos")
+    end
+
     def deny_unless(allowed, fallback, message)
       redirect_to fallback, alert: message unless allowed
     end
@@ -478,6 +506,7 @@ module Authorization
 
       attributes -= %i[rol company_id logistics_area_id] if editing_self?(actor, target) && !full_company_access?
       attributes -= %i[emotional_information] unless can_read_emotional_information?(target)
+      attributes += %i[auxiliar_company_id] if full_company_access? && target.nil?
       attributes
     end
 

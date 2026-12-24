@@ -46,6 +46,15 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "018", @girls.first.reload.room
   end
 
+  test "who is left without a bed shows as a list of cards, one per person" do
+    16.times { |index| person("Extra#{index}", "joven", "M", company: @company) }
+    sign_in_as account(@director)
+
+    get room_plan_path
+    assert_select "[data-unplaced]", text: /Sin cama/
+    assert_select "[data-unplaced-person]", minimum: 1
+  end
+
   test "the director previews a plan, reorders and applies it" do
     sign_in_as account(@director)
 

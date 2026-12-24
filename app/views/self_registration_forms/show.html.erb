@@ -1,0 +1,188 @@
+<% content_for :title, "Autorregistro · #{@link.display_title}" %>
+<% joven = @link.for_joven? %>
+<%= render layout: "shared/auth_screen",
+           locals: { headline: joven ? "Regístrate para el FSY" : "Regístrate como parte del staff", meta_icon: "user-plus", meta_text: @link.audience_label, stacked: true } do %>
+  <h1 class="text-display font-extrabold tracking-tight text-ink-900">Tus datos</h1>
+  <p class="mt-1.5 text-body leading-snug text-ink-500">
+    Llena lo que se pide para tu ficha. El equipo del evento lo revisa antes de crearla<%= joven ? " y te asigna tu compañía" : "" %>.
+  </p>
+
+  <% participant = @participant %>
+  <%= form_with model: participant, scope: :participant, url: self_registration_form_path(@link.token), method: :post,
+        id: "formulario", class: "mt-6 space-y-6", html: { multipart: true },
+        data: { turbo: false, controller: "stake-ward", stake_ward_wards_value: stake_ward_options.to_json, stake_ward_other_value: Participant::OTHER_STAKE } do |form| %>
+    <%= hidden_field_tag :rol_actual, @link.rol, data: { stake_ward_target: "role" } %>
+    <% if @registration.errors.any? %>
+      <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-4 py-3 text-label font-semibold text-cat-rose-ink" role="alert" data-registration-errors>
+        <p>Revisa esto antes de enviar:</p>
+        <ul class="mt-1 list-disc pl-5">
+          <% @registration.errors.full_messages.uniq.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+        <% if @registration.photo.attached? %>
+          <p class="mt-1">Por seguridad, vuelve a elegir tu foto.</p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= fields_for :self_registration, @registration do |photo_form| %>
+      <%= render "bishop_forms/photo_field", form: photo_form, attribute: :photo, label: "Tu foto", required: true, id_prefix: "self_registration",
+                 icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de tu ficha." %>
+    <% end %>
+
+    <fieldset class="space-y-4">
+      <legend class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Quién eres</legend>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= form.label :first_name, "Nombres", class: field_label_classes %>
+          <%= form.text_field :first_name, required: true, maxlength: 80, autocomplete: "given-name", class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :last_name, "Apellidos", class: field_label_classes %>
+          <%= form.text_field :last_name, required: true, maxlength: 80, autocomplete: "family-name", class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :preferred_name, "Cómo te gusta que te digan (opcional)", class: field_label_classes %>
+          <%= form.text_field :preferred_name, maxlength: 40, autocomplete: "nickname", class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :gender, "Género", class: field_label_classes %>
+          <%= form.select :gender, Participant::GENDER_LABELS.map { |key, label| [ label, key ] }, { prompt: "Elige uno" }, required: true, class: field_select_classes %>
+        </div>
+        <div>
+          <%= label_tag "participant_birth_date", "Fecha de nacimiento", class: field_label_classes %>
+          <%= date_input "participant[birth_date]", participant.birth_date || participant.birth_date_before_type_cast, id: "participant_birth_date", required: true, max: Date.current %>
+        </div>
+        <div>
+          <%= form.label :shirt_number, "Talla de camisa", class: field_label_classes %>
+          <%= form.select :shirt_number, Participant.shirt_numbers.keys.map { |key| [ key.upcase, key ] }, { prompt: "Elige tu talla" }, required: true, class: field_select_classes %>
+        </div>
+        <% types = SelfRegistration.document_types_for(@link) %>
+        <% chosen_type = @registration.answers["document_type"] %>
+        <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-4" data-controller="document-type">
+          <div>
+            <%= label_tag "participant_document_type", "Documento de identidad (opcional)", class: field_label_classes %>
+            <%= select_tag "participant[document_type]",
+                  options_for_select(types.map { |type| [ IdentityDocument::TYPES[type], type, { data: { placeholder: IdentityDocument::PLACEHOLDERS[type], hint: IdentityDocument::HINTS[type] } } ] }, chosen_type),
+                  prompt: "¿Cuál tienes?", id: "participant_document_type", class: field_select_classes,
+                  data: { document_type_target: "type", action: "document-type#update" } %>
+          </div>
+          <div>
+            <%= form.label :identity_document, "Número", class: field_label_classes %>
+            <%= form.text_field :identity_document, value: @registration.answers["identity_document"] || participant.formatted_identity_document, maxlength: 80, autocomplete: "off",
+                  autocapitalize: "characters", placeholder: IdentityDocument::PLACEHOLDERS[chosen_type] || "Elige primero el documento", class: field_input_classes,
+                  data: { document_type_target: "number" } %>
+            <p class="mt-1 text-meta text-ink-500" data-document-type-target="hint"><%= IdentityDocument::HINTS[chosen_type] %></p>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="space-y-4">
+      <legend class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Tu barrio</legend>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <% wards = stake_ward_options.fetch(participant.stake.to_s, []) %>
+        <div>
+          <%= form.label :stake, "Estaca o distrito", class: field_label_classes %>
+          <%= form.select :stake, options_for_select(Participant.stake_options, participant.stake_choice) +
+                                    (joven ? "".html_safe : tag.option("Otra (escribirla)", value: Participant::OTHER_STAKE, selected: participant.stake_choice == Participant::OTHER_STAKE,
+                                                                       data: { stake_ward_target: "otherOption" })),
+                { prompt: "Elige tu estaca o distrito" }, required: true, class: field_select_classes,
+                data: { stake_ward_target: "stake", action: "stake-ward#refresh" } %>
+        </div>
+        <%= tag.div data: { stake_ward_target: "wardField" } do %>
+          <%= form.label :ward, "Barrio o rama", class: field_label_classes %>
+          <%= form.select :ward, wards, { prompt: "Elige tu barrio o rama" }, class: field_select_classes,
+                disabled: wards.empty?, data: { stake_ward_target: "ward" } %>
+        <% end %>
+        <% unless joven %>
+          <% other = participant.stake_choice == Participant::OTHER_STAKE %>
+          <%= tag.div hidden: !other, data: { stake_ward_target: "other" } do %>
+            <%= form.label :other_stake, "Nombre de la estaca o distrito", class: field_label_classes %>
+            <%= form.text_field :other_stake, class: field_input_classes, disabled: !other, maxlength: 80 %>
+          <% end %>
+          <%= tag.div hidden: !other, data: { stake_ward_target: "other" } do %>
+            <%= form.label :other_ward, "Nombre del barrio o rama", class: field_label_classes %>
+            <%= form.text_field :other_ward, class: field_input_classes, disabled: !other, maxlength: 80 %>
+          <% end %>
+        <% end %>
+        <div>
+          <%= form.label :bishop_name, "Tu obispo o presidente de rama (opcional)", class: field_label_classes %>
+          <%= form.text_field :bishop_name, maxlength: 120, class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :bishop_email, "Correo del obispo (opcional)", class: field_label_classes %>
+          <%= form.email_field :bishop_email, maxlength: 120, class: field_input_classes %>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="space-y-4">
+      <legend class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Contacto</legend>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= form.label :phone_number, "Tu teléfono#{" (opcional)" if joven}", class: field_label_classes %>
+          <%= form.phone_field :phone_number, required: !joven, maxlength: 30, autocomplete: "tel", placeholder: "+505 0000 0000", class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :email_address, "Tu correo#{" (opcional)" if joven}", class: field_label_classes %>
+          <%= form.email_field :email_address, required: !joven, maxlength: 120, autocomplete: "email", class: field_input_classes %>
+        </div>
+      </div>
+      <% [ [ "Contacto de emergencia", "", true ], [ "Segundo contacto de emergencia (opcional)", "2_", false ] ].each do |title, n, required| %>
+        <div class="pt-2">
+          <p class="mb-2 text-label font-bold text-cat-amber-ink"><%= title %></p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <%= form.label :"emergency_contact_#{n}name", "Nombre", class: field_label_classes %>
+              <%= form.text_field :"emergency_contact_#{n}name", required: required, maxlength: 120, class: field_input_classes %>
+            </div>
+            <div>
+              <%= form.label :"emergency_contact_#{n}number", "Número", class: field_label_classes %>
+              <%= form.phone_field :"emergency_contact_#{n}number", required: required, maxlength: 30, placeholder: "+505 0000 0000", class: field_input_classes %>
+            </div>
+            <div>
+              <%= form.label :"emergency_contact_#{n}relation", "Parentesco", class: field_label_classes %>
+              <%= form.text_field :"emergency_contact_#{n}relation", maxlength: 60, placeholder: joven ? "Ej. Madre, Padre, Tutor" : "Ej. Esposa, Hermano", class: field_input_classes %>
+            </div>
+            <div>
+              <%= form.label :"emergency_contact_#{n}email", "Correo (opcional)", class: field_label_classes %>
+              <%= form.email_field :"emergency_contact_#{n}email", maxlength: 120, class: field_input_classes %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </fieldset>
+
+    <fieldset class="space-y-4">
+      <legend class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Salud</legend>
+      <div>
+        <%= form.label :medical_information, "Alergias, medicinas o condiciones", class: field_label_classes %>
+        <%= form.text_area :medical_information, rows: 3, maxlength: 1000, class: field_textarea_classes,
+              placeholder: "Ej. alergia a la penicilina; uso inhalador. Déjalo vacío si no tienes." %>
+      </div>
+      <div>
+        <%= form.label :diet, "Dieta", class: field_label_classes %>
+        <%= form.text_area :diet, rows: 2, maxlength: 500, class: field_textarea_classes, placeholder: "Ej. vegetariana, sin gluten. Déjalo vacío si no tienes." %>
+      </div>
+      <div>
+        <%= form.label :emotional_information, class: "mb-1.5 flex items-center gap-1.5 text-label font-bold text-ink-700" do %>
+          Algo emocional que debamos saber para cuidarte mejor
+          <span class="inline-flex items-center gap-1 text-meta font-bold text-cat-indigo-ink"><%= icon "lock", class: "size-3" %>Privado</span>
+        <% end %>
+        <%= form.text_area :emotional_information, rows: 2, maxlength: 1000, class: field_textarea_classes,
+              placeholder: "Opcional. Solo lo ven enfermería, la dirección y tus líderes." %>
+      </div>
+    </fieldset>
+
+    <%= tag.button type: "submit", class: auth_button_classes, data: { turbo_submits_with: "Enviando…" } do %>
+      <%= icon "send", class: "w-4 h-4" %>
+      Enviar mis datos
+    <% end %>
+  <% end %>
+
+  <p class="mt-6 pt-4 border-t border-line-soft text-label leading-snug text-ink-500">
+    Tus datos solo los ve el equipo del evento. Este enlace vale hasta el <%= @link.expires_on.strftime("%d/%m/%Y") %>.
+  </p>
+<% end %>

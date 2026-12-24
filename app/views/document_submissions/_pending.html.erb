@@ -1,0 +1,105 @@
+<%# locals: (submission:) -%>
+<% issues = submission.issues %>
+<% link = submission.bishop_link %>
+<% form_id = "aprobar-#{submission.id}" %>
+<article class="<%= card_classes("p-5") %> scroll-mt-4" id="envio-<%= submission.id %>" data-pending-submission="<%= submission.id %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <p class="text-title font-bold text-ink-900">
+      <% if submission.participant %>
+        <%= link_to submission.participant.full_name, participant_path(submission.participant), target: "_blank", rel: "noopener", class: "hover:underline" %>
+      <% else %>
+        <%= submission.name %><%= tag.span(" · nació el #{submission.typed_birth_date.strftime("%d/%m/%Y")}", class: "text-ink-500") if submission.typed_birth_date %>
+      <% end %>
+    </p>
+    <p class="text-label font-semibold text-ink-500">
+      <%= link.place_label %><%= " · #{link.bishop_name}" if link.bishop_name.present? %> · <%= SpanishDates.short_with_time(submission.created_at) %>
+    </p>
+  </div>
+
+  <div class="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <div class="grid grid-cols-2 gap-3">
+      <% photos = [ [ "documento", submission.document_photo, "Documento" ], [ "retrato", submission.portrait, "Foto del joven" ] ] %>
+      <% photos.shift unless submission.includes_document? %>
+      <% photos.each do |kind, attachment, caption| %>
+        <figure>
+          <% if attachment.attached? %>
+            <%= link_to photo_document_submission_path(submission, kind: kind), target: "_blank", rel: "noopener",
+                  class: "block aspect-[4/3] rounded-tile overflow-hidden border border-line-soft bg-canvas" do %>
+              <%= image_tag photo_document_submission_path(submission, kind: kind), alt: "#{caption} de #{submission.name}", loading: "lazy",
+                    class: "w-full h-full object-contain" %>
+            <% end %>
+          <% else %>
+            <div class="aspect-[4/3] rounded-tile border border-dashed border-line bg-canvas flex items-center justify-center text-label font-semibold text-ink-500">Sin foto</div>
+          <% end %>
+          <figcaption class="mt-1 text-meta font-semibold text-ink-500"><%= caption %></figcaption>
+        </figure>
+      <% end %>
+    </div>
+
+    <div>
+      <% if issues.any? %>
+        <ul class="space-y-1.5 mb-4">
+          <% issues.each do |issue| %>
+            <li class="flex flex-wrap items-baseline gap-x-2 text-body <%= issue[:blocking] ? "text-cat-rose-ink" : "text-cat-amber-ink" %>">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-meta font-bold <%= issue[:blocking] ? "bg-cat-rose/15" : "bg-cat-amber/20" %>">
+                <%= issue[:blocking] ? "Bloquea" : "Aviso" %>
+              </span>
+              <span class="font-semibold"><%= issue[:text] %></span>
+              <% if issue[:match] %>
+                <%= link_to "Ver la ficha", participant_path(issue[:match]), target: "_blank", rel: "noopener",
+                      class: "text-label font-bold text-primary-700 dark:text-primary-300 underline" %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+
+      <%= form_with url: approve_document_submission_path(submission), method: :patch, id: form_id, class: "grid gap-3 sm:grid-cols-2" do %>
+        <div class="sm:col-span-2">
+          <%= label_tag "#{form_id}-joven", "Joven", class: field_label_classes %>
+          <% if submission.participant_id %>
+            <%= select_tag "submission[participant_id]", options_from_collection_for_select(link.jovenes.to_a | [ submission.participant ], :id, :full_name, submission.participant_id),
+                  id: "#{form_id}-joven", class: field_select_classes %>
+          <% else %>
+            <% same_place = @all_jovenes.select { |joven| joven.ward == link.ward } %>
+            <%= select_tag "submission[participant_id]",
+                  grouped_options_for_select({ "De #{link.ward_label}" => same_place.map { |joven| [ joven.full_name, joven.id ] },
+                                               "Otros jóvenes" => (@all_jovenes - same_place).map { |joven| [ joven.full_name, joven.id ] } }),
+                  include_blank: "Elige a qué joven corresponde", id: "#{form_id}-joven", class: field_select_classes, data: { choose_joven: submission.id } %>
+          <% end %>
+        </div>
+        <% if submission.includes_document? %>
+        <div>
+          <%= label_tag "#{form_id}-tipo", "Documento", class: field_label_classes %>
+          <%= select_tag "submission[document_type]", options_for_select(DocumentSubmission::DOCUMENT_TYPE_LABELS.invert, submission.document_type),
+                id: "#{form_id}-tipo", class: field_select_classes %>
+        </div>
+        <div>
+          <%= label_tag "#{form_id}-numero", "Número", class: field_label_classes %>
+          <%= text_field_tag "submission[document_number]", submission.formatted_document_number, id: "#{form_id}-numero", required: true,
+                autocomplete: "off", class: "#{field_input_classes} tabular-nums" %>
+        </div>
+        <% else %>
+          <p class="sm:col-span-2 text-body text-ink-500" data-portrait-only>Solo la foto del joven: al aprobarla pasa a ser la foto de su ficha.</p>
+        <% end %>
+        <% if submission.includes_document? && submission.portrait.attached? %>
+          <label class="sm:col-span-2 flex items-center gap-2 text-body font-semibold text-ink-700 cursor-pointer">
+            <%= check_box_tag "use_portrait", "1", !submission.participant&.avatar&.attached?, id: "#{form_id}-foto", class: "accent-primary-700" %>
+            Usar la foto del joven como foto de su ficha
+          </label>
+        <% end %>
+      <% end %>
+
+      <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+        <%= button_to "Descartar", discard_document_submission_path(submission), method: :patch,
+              form: { class: "max-sm:flex-1 flex", data: { turbo_confirm: "¿Descartar el envío de #{submission.name}?",
+                                                turbo_confirm_detail: "No pasa nada a su ficha. Queda en «Descartados».", turbo_confirm_button: "Sí, descartar" } },
+              class: button_classes(:secondary, size: :sm, extra: "flex-1"), data: { discard_submission: submission.id } %>
+        <%= button_tag type: "submit", form: form_id, class: button_classes(size: :sm, extra: "max-sm:flex-1 whitespace-nowrap"), data: { turbo_submits_with: "Aprobando…", approve_submission: submission.id } do %>
+          <%= icon "check", class: "w-4 h-4" %>
+          Aprobar
+        <% end %>
+      </div>
+    </div>
+  </div>
+</article>

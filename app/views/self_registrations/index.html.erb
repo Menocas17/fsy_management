@@ -1,0 +1,70 @@
+<% content_for :title, "Autorregistro" %>
+<% content_for :eyebrow, "Participantes" %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro do %>
+    <%= pluralize(@counts["pending"].to_i, "registro por revisar", plural: "registros por revisar") %> · la ficha se crea al aprobarlo
+  <% end %>
+  <% page.with_actions do %>
+    <%= link_to registration_links_path, class: button_classes(:secondary) do %>
+      <%= icon "link", class: "w-4 h-4" %>
+      Enlaces de autorregistro
+    <% end %>
+  <% end %>
+
+  <%= render SegmentedToggleComponent.new(label: "Registros", items: SelfRegistrationsController::TABS.map { |key, status|
+        { text: "#{key.humanize.sub("-", " ")} (#{@counts[status.to_s].to_i})", href: self_registrations_path(vista: key), active: @tab == key }
+      }) %>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <% if @registrations.empty? %>
+      <% if @tab == "por-revisar" %>
+        <%= render EmptyStateComponent.new(title: "Nada por revisar", icon: "clipboard-pen", name: "self-registrations",
+              text: @links_count.zero? ? "Crea un enlace en «Enlaces de autorregistro» y compártelo: lo que llenen aparece aquí." : "Cuando alguien llene el formulario, aparece aquí.") %>
+      <% else %>
+        <%= render EmptyStateComponent.new(title: @tab == "aprobados" ? "Nada aprobado todavía" : "Nada descartado", icon: "clipboard-pen", name: "self-registrations") %>
+      <% end %>
+    <% else %>
+      <ul class="divide-y divide-line-soft" data-self-registrations="<%= @tab %>">
+        <% @registrations.each do |registration| %>
+          <% link = registration.registration_link %>
+          <li class="flex items-center gap-3 py-3" id="registro-<%= registration.id %>">
+            <span class="size-11 shrink-0 rounded-full overflow-hidden bg-canvas border border-line-soft flex items-center justify-center text-ink-500">
+              <% if registration.photo.attached? %>
+                <%= image_tag registration.photo.url(expires_in: 10.minutes), alt: "", loading: "lazy", class: "w-full h-full object-cover" %>
+              <% else %>
+                <%= icon "user-round", class: "w-5 h-5" %>
+              <% end %>
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="text-body font-bold text-ink-900 truncate">
+                <% if registration.participant %>
+                  <%= link_to registration.full_name, participant_path(registration.participant, volver: return_here), class: "text-primary-700 dark:text-primary-300 hover:underline" %>
+                <% else %>
+                  <%= registration.full_name %>
+                <% end %>
+              </p>
+              <p class="text-label text-ink-500">
+                <%= link.audience_label %> · <%= registration.answers["stake"].present? ? Participant::STAKE_LABELS[registration.answers["stake"]] : registration.answers["other_stake"] %>
+                <% if registration.pending? %>
+                  · llegó el <%= SpanishDates.short_with_time(registration.created_at) %>
+                <% else %>
+                  · <%= registration.status_label.downcase %> por <%= registration.reviewed_by_name %> el <%= SpanishDates.short_with_time(registration.reviewed_at) %><%= ": #{registration.rejection_reason}" if registration.rejection_reason %>
+                <% end %>
+              </p>
+            </div>
+            <% if registration.pending? %>
+              <%= link_to self_registration_path(registration), class: button_classes(:secondary, size: :sm), data: { review_registration: registration.id } do %>
+                Revisar
+                <%= icon "chevron-right", class: "w-4 h-4" %>
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <% if @pagy.pages > 1 %>
+    <div class="overflow-x-auto"><%== @pagy.series_nav %></div>
+  <% end %>
+<% end %>

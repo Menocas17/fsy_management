@@ -236,7 +236,7 @@ export default class extends Controller {
 
     const person = this.roster[id]
     if (!person) return this.show({ tone: "unknown", title: "Código no reconocido", detail: "No aparece en el padrón de este registro." }, [ 200 ])
-    if (person.arrived) return this.show({ tone: "already", title: person.name, detail: this.summary(person), gender: person.gender, url: person.url }, [ 60, 50, 60 ])
+    if (person.arrived) return this.show({ tone: "already", title: person.name, detail: this.summary(person), gender: person.gender, photo: person.photo, url: person.url }, [ 60, 50, 60 ])
 
     person.arrived = true
     this.writeStore(this.rosterKey, this.roster)
@@ -255,6 +255,7 @@ export default class extends Controller {
       title: person.name,
       detail: this.summary(person),
       gender: person.gender,
+      photo: person.photo,
       url: person.url,
       void: { token, participantId: id, name: person.name }
     }, [ 90 ])
@@ -430,6 +431,7 @@ export default class extends Controller {
 
       this.roster = roster
       this.writeStore(this.rosterKey, roster)
+      this.warmPhotos(Object.values(roster))
       this.say(this.scanning ? "Apunta al código del gafete" : "Padrón actualizado")
     } catch (error) {
       this.say("Sin conexión: se trabaja con el padrón guardado y se sincroniza después.")
@@ -446,6 +448,7 @@ export default class extends Controller {
 
     this.cardTarget.className = `absolute inset-x-3 bottom-3 z-10 h-[76px] flex items-center gap-3 rounded-tile border border-line border-l-4 ${tone.bar} bg-surface/95 px-3.5 shadow-lg transition-opacity duration-200`
     this.cardTarget.innerHTML = `
+      ${result.tone === "unknown" ? "" : this.photoTile(result)}
       <div class="min-w-0 flex-1 flex flex-col justify-center">
         <p class="text-meta font-bold uppercase tracking-[.07em] leading-tight ${tone.text}">${tone.label}</p>
         <p class="flex items-center gap-2 min-w-0"><span class="text-title font-extrabold leading-snug text-ink-900 truncate">${this.escape(result.title)}</span>${this.genderChip(result.gender)}</p>
@@ -453,6 +456,8 @@ export default class extends Controller {
       </div>
       ${result.void && this.fullscreen ? this.voidButton(result.void, "data-void-card") : ""}
     `
+    // La CSP bloquea onerror en línea: el listener quita la foto que no carga.
+    this.cardTarget.querySelector("[data-scan-photo]")?.addEventListener("error", (event) => event.target.remove())
     this.cardTarget.hidden = false
     this.cardTarget.classList.remove("opacity-0")
     this.scheduleHide()
@@ -460,6 +465,30 @@ export default class extends Controller {
     this.pulse(tone.corner)
     navigator.vibrate?.(vibration)
     this.chime(result.tone)
+  }
+
+  photoTile(result) {
+    const initials = (result.title || "").split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase()
+    const image = result.photo
+      ? `<img src="${this.escape(result.photo)}" alt="" decoding="async" class="absolute inset-0 w-full h-full object-cover" data-scan-photo>`
+      : ""
+    return `<span class="relative shrink-0 size-14 rounded-inner overflow-hidden bg-muted flex items-center justify-center text-body font-bold text-ink-500" aria-hidden="true">${this.escape(initials)}${image}</span>`
+  }
+
+  warmPhotos(people) {
+    if (navigator.connection?.saveData) return
+    const pending = people.map((person) => person.photo).filter(Boolean)
+    const idle = window.requestIdleCallback || ((callback) => setTimeout(callback, 200))
+    const next = () => {
+      if (!this.element.isConnected || pending.length === 0) return
+      const batch = pending.splice(0, 6)
+      Promise.allSettled(batch.map((url) => new Promise((resolve) => {
+        const image = new Image()
+        image.onload = image.onerror = resolve
+        image.src = url
+      }))).then(() => idle(next))
+    }
+    idle(next)
   }
 
   summary(person) {

@@ -1,0 +1,105 @@
+<% content_for :title, "Enlaces de los obispos" %>
+<% content_for :eyebrow, "Participantes" %>
+<% back_to "Documentos", document_submissions_path %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro do %>
+    <%= pluralize(@links.count(&:active?), "enlace activo", plural: "enlaces activos") %> · cada obispo manda por el suyo los documentos de los jóvenes de su barrio
+  <% end %>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <%= section_heading "Nuevo enlace", "link", tone: :primary %>
+    <%= form_with model: @link, url: bishop_links_path, class: "grid gap-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto] sm:items-end" do |form| %>
+      <div>
+        <%= form.label :ward, "Barrio o rama", class: field_label_classes %>
+        <%= form.select :ward,
+              grouped_options_for_select(Participant::WARDS_BY_STAKE.map { |stake, wards| [ Participant::STAKE_LABELS.fetch(stake), wards.map { |ward| [ Participant.ward_label(ward), ward ] } ] }, @link.ward),
+              { include_blank: "Elige el barrio" }, required: true, class: field_select_classes %>
+      </div>
+      <div>
+        <%= form.label :bishop_name, "Obispo (opcional)", class: field_label_classes %>
+        <%= form.text_field :bishop_name, maxlength: 120, autocomplete: "off", class: field_input_classes %>
+      </div>
+      <div>
+        <%= label_tag "bishop_link_expires_on", "Vale hasta", class: field_label_classes %>
+        <%= date_input "bishop_link[expires_on]", @link.expires_on, id: "bishop_link_expires_on", required: true, min: Date.current %>
+      </div>
+      <fieldset class="sm:col-span-3 sm:row-start-2">
+        <legend class="<%= field_label_classes %>">Qué pide</legend>
+        <div class="grid gap-2 md:grid-cols-3">
+          <% BishopLink::REQUEST_LABELS.each do |value, text| %>
+            <label class="flex gap-2.5 p-3 rounded-control border border-line bg-surface cursor-pointer has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10">
+              <%= form.radio_button :requests, value, class: "mt-1 accent-primary-700" %>
+              <span>
+                <span class="block text-body font-bold text-ink-900"><%= text %></span>
+                <span class="block mt-0.5 text-label leading-snug text-ink-500"><%= BishopLink::REQUEST_HINTS.fetch(value) %></span>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <%= form.button type: "submit", class: button_classes(:primary, extra: "sm:col-start-4 sm:row-start-1") do %>
+        <%= icon "plus", class: "w-4 h-4" %>
+        Crear enlace
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <%= section_heading "Enlaces", "link-2", tone: :blue %>
+    <% if @links.empty? %>
+      <%= render EmptyStateComponent.new(title: "Todavía no hay enlaces", icon: "link", name: "bishop-links",
+            text: "Crea uno por barrio y mándaselo a su obispo por WhatsApp o correo.") %>
+    <% else %>
+      <ul class="divide-y divide-line-soft" data-bishop-links>
+        <% @links.each do |link| %>
+          <% pending = @counts[[ link.id, "pending" ]].to_i %>
+          <% approved = @counts[[ link.id, "approved" ]].to_i %>
+          <li class="py-3.5 scroll-mt-4" id="enlace-<%= link.id %>" data-bishop-link="<%= link.id %>">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p class="text-body font-bold text-ink-900">
+                <%= link.place_label %>
+                <%= render ChipComponent.new(label: link.requests_label, tone: link.asks_solo_foto? ? :indigo : :neutral) unless link.active? || link.asks_ambos? %><%= tag.span(" · #{link.bishop_name}", class: "font-semibold text-ink-500") if link.bishop_name.present? %>
+              </p>
+              <p class="text-label font-semibold text-ink-500">
+                <% if link.revoked_at %>
+                  <%= render ChipComponent.new(label: "Revocado", tone: :rose) %>
+                <% elsif link.expired? %>
+                  <%= render ChipComponent.new(label: "Vencido", tone: :amber) %>
+                <% else %>
+                  Vale hasta el <%= link.expires_on.strftime("%d/%m/%Y") %>
+                <% end %>
+                · <%= pending %> por revisar · <%= approved %> <%= approved == 1 ? "aprobado" : "aprobados" %>
+              </p>
+            </div>
+            <% if link.active? %>
+              <%= form_with model: link, url: bishop_link_path(link), method: :patch, class: "mt-2 flex flex-wrap items-center gap-2",
+                    data: { controller: "auto-submit" } do |form| %>
+                <%= form.label :requests, "Pide", for: "requests-#{link.id}", class: "text-label font-semibold text-ink-500" %>
+                <div class="w-64 max-w-full">
+                  <%= form.select :requests, BishopLink::REQUEST_LABELS.invert, {}, id: "requests-#{link.id}",
+                        class: field_select_classes, data: { action: "change->auto-submit#changed", link_requests: link.id } %>
+                </div>
+                <noscript><%= form.button "Cambiar", class: button_classes(:secondary, size: :sm) %></noscript>
+              <% end %>
+              <div class="mt-2 flex flex-wrap items-center gap-2" data-controller="copy-link">
+                <input type="text" readonly value="<%= bishop_form_url(link.token) %>" aria-label="Enlace de <%= link.place_label %>"
+                       class="<%= field_input_classes %> flex-1 basis-72 text-label tabular-nums" data-copy-link-target="field">
+                <button type="button" class="<%= button_classes(:secondary, size: :sm) %>" data-action="copy-link#copy">
+                  <%= icon "copy", class: "w-4 h-4" %>
+                  <span data-copy-link-target="label" aria-live="polite">Copiar</span>
+                </button>
+                <%= button_to revoke_bishop_link_path(link), method: :patch,
+                      form: { data: { turbo_confirm: "¿Revocar el enlace de #{link.ward_label}?",
+                                      turbo_confirm_detail: "Deja de abrir el formulario. Lo ya enviado se queda para revisar.", turbo_confirm_button: "Sí, revocar" } },
+                      class: button_classes(:ghost, size: :sm, extra: "text-cat-rose-ink"), data: { revoke_link: link.id } do %>
+                  <%= icon "link-2-off", class: "w-4 h-4" %>
+                  Revocar
+                <% end %>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>

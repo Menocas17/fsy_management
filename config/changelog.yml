@@ -1,3 +1,19 @@
+- id: 2026-12-27-autorregistro-y-documentos
+  date: 2026-12-27
+  title: Autorregistro y documentos de los jóvenes 📝
+  summary: Ahora las personas pueden llenar su propia ficha con un enlace, y los obispos pueden mandar los documentos de sus jóvenes. Ábrela para ver todo lo nuevo.
+  changes:
+    - "Autorregistro: crea un enlace por rol para que cada persona llene su ficha con su foto. Nada se guarda hasta que lo apruebas en «Participantes › Autorregistro»."
+    - "Para los jóvenes que lleguen sin registro, el enlace trae un cartel con QR para imprimir."
+    - "El autorregistro pregunta qué documento es (partida de nacimiento, cédula o pasaporte) y revisa que el número tenga sentido; la cédula tiene que coincidir con la fecha de nacimiento."
+    - "Al revisar un registro, la app avisa si la persona quizás ya tenía ficha, y «Descartar» pide el motivo."
+    - "Documentos de los obispos: un enlace por barrio para que el obispo mande el documento y la foto de cada joven. Varias personas pueden usarlo a la vez."
+    - "Cada enlace de obispo puede pedir las dos cosas, solo la foto o solo el documento."
+    - "Al aprobar un documento, su foto queda en la ficha del joven, en «Foto del documento»; también la puedes subir, cambiar o quitar desde ahí."
+    - "Al crear un consejero, coordinador auxiliar o consejero asistente, la app sugiere dónde le falta alguien de su género."
+    - "En «Ordenar cuartos», las personas que se quedan sin cama ahora salen ordenadas por motivo, con su rol y compañía."
+    - "«Copiar» copia el enlace directo al portapapeles."
+  roles: [ director, coordinador ]
 - id: 2026-12-26-jovenes-sin-conexion
   date: 2026-12-26
   title: ¡Tu agenda y tu QR, aun sin internet! 📲

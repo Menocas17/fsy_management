@@ -55,11 +55,10 @@
           <% @plan.warnings.uniq.each do |warning| %>
             <li class="flex gap-2"><%= icon "triangle-alert", class: "size-4 mt-0.5 shrink-0 text-cat-amber-ink" %><span><%= warning %></span></li>
           <% end %>
-          <% @plan.unplaced.group_by(&:last).each do |reason, pairs| %>
-            <li class="flex gap-2"><%= icon "user-x", class: "size-4 mt-0.5 shrink-0 text-cat-rose-ink" %>
-              <span><strong class="font-bold"><%= reason %>:</strong> <%= pairs.map { |person, _| person.full_name }.first(12).join(", ") %><%= " y #{pairs.size - 12} más" if pairs.size > 12 %></span></li>
-          <% end %>
         </ul>
+        <% if @plan.unplaced.any? %>
+          <%= render "room_plans/unplaced", unplaced: @plan.unplaced %>
+        <% end %>
       </section>
     <% end %>
 

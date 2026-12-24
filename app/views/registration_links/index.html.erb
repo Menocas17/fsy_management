@@ -1,0 +1,95 @@
+<% content_for :title, "Enlaces de autorregistro" %>
+<% content_for :eyebrow, "Participantes" %>
+<% back_to("Autorregistro", self_registrations_path) if Current.user.self_registrations_reviewer? %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro do %>
+    <%= pluralize(@links.count(&:active?), "enlace activo", plural: "enlaces activos") %> · cada quien llena sus datos y la dirección los revisa antes de crear la ficha
+  <% end %>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <%= section_heading "Nuevo enlace", "link", tone: :primary %>
+    <%= form_with model: @link, url: registration_links_path, class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto] lg:items-end",
+          data: { controller: "role-fields" } do |form| %>
+      <div>
+        <%= form.label :rol, "Para quién", class: field_label_classes %>
+        <%= form.select :rol, @roles.map { |rol| [ Participant.role_label(rol), rol ] }, {}, required: true, class: field_select_classes,
+              data: { role_fields_target: "role", action: "role-fields#toggle" } %>
+      </div>
+      <% committee = @link.for_logistica? %>
+      <%= tag.div hidden: !committee, data: { role_fields_target: "field", roles: "logistica" } do %>
+        <%= form.label :logistics_area_id, "Comité", class: field_label_classes %>
+        <%= form.select :logistics_area_id, @areas.map { |area| [ area.name, area.id ] }, { include_blank: "Lo elige quien revisa" },
+              class: field_select_classes, disabled: !committee %>
+      <% end %>
+      <div>
+        <%= form.label :title, "Nombre (opcional)", class: field_label_classes %>
+        <%= form.text_field :title, maxlength: 80, autocomplete: "off", placeholder: "Ej. Jóvenes que llegan el lunes", class: field_input_classes %>
+      </div>
+      <div>
+        <%= label_tag "registration_link_expires_on", "Vale hasta", class: field_label_classes %>
+        <%= date_input "registration_link[expires_on]", @link.expires_on, id: "registration_link_expires_on", required: true, min: Date.current %>
+      </div>
+      <%= form.button type: "submit", class: button_classes(:primary) do %>
+        <%= icon "plus", class: "w-4 h-4" %>
+        Crear enlace
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <%= section_heading "Enlaces", "link-2", tone: :blue %>
+    <% if @links.empty? %>
+      <%= render EmptyStateComponent.new(title: "Todavía no hay enlaces", icon: "clipboard-pen", name: "registration-links",
+            text: "Crea uno para los jóvenes que lleguen sin registro (con su QR para imprimir) o para el staff, y mándalo.") %>
+    <% else %>
+      <ul class="divide-y divide-line-soft" data-registration-links>
+        <% @links.each do |link| %>
+          <% pending = @counts[[ link.id, "pending" ]].to_i %>
+          <% approved = @counts[[ link.id, "approved" ]].to_i %>
+          <li class="py-3.5 scroll-mt-4" id="enlace-<%= link.id %>" data-registration-link="<%= link.id %>">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p class="text-body font-bold text-ink-900">
+                <%= link.display_title %>
+                <%= tag.span(" · #{link.audience_label}", class: "font-semibold text-ink-500") if link.title.present? %>
+              </p>
+              <p class="text-label font-semibold text-ink-500">
+                <% if link.revoked_at %>
+                  <%= render ChipComponent.new(label: "Revocado", tone: :rose) %>
+                <% elsif link.expired? %>
+                  <%= render ChipComponent.new(label: "Vencido", tone: :amber) %>
+                <% else %>
+                  Vale hasta el <%= link.expires_on.strftime("%d/%m/%Y") %>
+                <% end %>
+                · <%= pending %> por revisar · <%= approved %> <%= approved == 1 ? "aprobado" : "aprobados" %>
+              </p>
+            </div>
+            <% if link.active? %>
+              <div class="mt-2 flex flex-wrap items-center gap-2" data-controller="copy-link">
+                <input type="text" readonly value="<%= self_registration_form_url(link.token) %>" aria-label="Enlace «<%= link.display_title %>»"
+                       class="<%= field_input_classes %> flex-1 basis-72 text-label tabular-nums" data-copy-link-target="field">
+                <button type="button" class="<%= button_classes(:secondary, size: :sm) %>" data-action="copy-link#copy">
+                  <%= icon "copy", class: "w-4 h-4" %>
+                  <span data-copy-link-target="label" aria-live="polite">Copiar</span>
+                </button>
+                <% if link.for_joven? %>
+                  <%= link_to poster_registration_link_path(link), target: "_blank", rel: "noopener",
+                        class: button_classes(:secondary, size: :sm), data: { poster_link: link.id } do %>
+                    <%= icon "qr-code", class: "w-4 h-4" %>
+                    Imprimir QR
+                  <% end %>
+                <% end %>
+                <%= button_to revoke_registration_link_path(link), method: :patch,
+                      form: { data: { turbo_confirm: "¿Revocar el enlace «#{link.display_title}»?",
+                                      turbo_confirm_detail: "Deja de abrir el formulario. Lo ya enviado se queda para revisar.", turbo_confirm_button: "Sí, revocar" } },
+                      class: button_classes(:ghost, size: :sm, extra: "text-cat-rose-ink"), data: { revoke_link: link.id } do %>
+                  <%= icon "link-2-off", class: "w-4 h-4" %>
+                  Revocar
+                <% end %>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>

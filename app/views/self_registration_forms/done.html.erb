@@ -1,0 +1,20 @@
+<% content_for :title, "Registro recibido" %>
+<%= render layout: "shared/auth_screen",
+           locals: { headline: "Autorregistro del FSY", meta_icon: "user-check", meta_text: @link.audience_label, stacked: true } do %>
+  <div data-registration-done>
+    <span class="size-12 rounded-full bg-cat-green/15 text-cat-green-ink flex items-center justify-center">
+      <%= icon "check", class: "w-6 h-6" %>
+    </span>
+    <h1 class="mt-4 text-display font-extrabold tracking-tight text-ink-900">¡Listo<%= ", #{@name}" if @name.present? %>!</h1>
+    <p class="mt-1.5 text-body leading-snug text-ink-500">
+      Recibimos tus datos. El equipo del evento los revisa y crea tu ficha; si falta algo, te buscan.
+      <%= "Ya puedes cerrar esta página." if @link.staff? %>
+    </p>
+    <% if @link.for_joven? %>
+      <%= link_to self_registration_form_path(@link.token), class: "#{auth_button_classes} mt-6" do %>
+        <%= icon "user-plus", class: "w-4 h-4" %>
+        Registrar a otra persona
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

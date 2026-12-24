@@ -1,5 +1,9 @@
 class AuxiliarCompany < ApplicationRecord
   has_many :companies, dependent: :nullify
+
+  def initials
+    name.to_s.split.filter_map { |word| word.first if word.match?(/\A\p{L}/) }.last(2).join.upcase.presence || "A"
+  end
   has_many :memberships, as: :associable, dependent: :destroy
   has_many :auxiliars,  -> { where(rol: :auxiliar) },   through: :memberships, source: :participant
   has_many :assistant_counselors, -> { where(rol: :consejero_asistente) }, through: :memberships, source: :participant

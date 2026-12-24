@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { DirectUpload } from '@rails/activestorage';
 
 export default class extends Controller {
-  static targets = ['input', 'image', 'placeholder', 'status'];
+  static targets = ['input', 'image', 'placeholder', 'status', 'empty', 'chosen'];
   static values = { maxSize: { type: Number, default: 1600 }, directUploadUrl: String };
 
   connect() {
@@ -26,6 +26,7 @@ export default class extends Controller {
     this.imageTarget.src = this.objectUrl;
     this.imageTarget.classList.remove('hidden');
     if (this.hasPlaceholderTarget) this.placeholderTarget.classList.add('hidden');
+    this.#toggleChosen(true);
 
     const attempt = (this.attempt = {});
     this.#useFileInput();
@@ -34,6 +35,24 @@ export default class extends Controller {
       if (this.pending === pending) this.pending = null;
     });
     this.pending = pending;
+  }
+
+  clear() {
+    this.attempt = {};
+    this.pending = null;
+    this.#revoke();
+    this.#useFileInput();
+    this.inputTarget.value = '';
+    this.imageTarget.removeAttribute('src');
+    this.imageTarget.classList.add('hidden');
+    if (this.hasPlaceholderTarget) this.placeholderTarget.classList.remove('hidden');
+    this.#status('');
+    this.#toggleChosen(false);
+  }
+
+  #toggleChosen(chosen) {
+    this.emptyTargets.forEach((element) => element.classList.toggle('hidden', chosen));
+    this.chosenTargets.forEach((element) => element.classList.toggle('hidden', !chosen));
   }
 
   async #prepare(file, attempt) {

@@ -1,0 +1,55 @@
+<% content_for :title, "Documentos de los obispos" %>
+<% content_for :eyebrow, "Participantes" %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro do %>
+    <%= pluralize(@counts["pending"].to_i, "envío por revisar", plural: "envíos por revisar") %> · nada pasa a la ficha hasta aprobarlo
+  <% end %>
+  <% page.with_actions do %>
+    <%= link_to bishop_links_path, class: button_classes(:secondary) do %>
+      <%= icon "link", class: "w-4 h-4" %>
+      Enlaces de los obispos
+    <% end %>
+  <% end %>
+
+  <%= render SegmentedToggleComponent.new(label: "Envíos", items: DocumentSubmissionsController::TABS.map { |key, status|
+        { text: "#{key.humanize.sub("-", " ")} (#{@counts[status.to_s].to_i})", href: document_submissions_path(vista: key), active: @tab == key }
+      }) %>
+
+  <% if @submissions.empty? %>
+    <section class="<%= card_classes("p-5 md:p-6") %>">
+      <% if @tab == "por-revisar" %>
+        <%= render EmptyStateComponent.new(title: "Nada por revisar", icon: "file-user", name: "document-submissions",
+              text: @links_count.zero? ? "Crea un enlace para cada obispo en «Enlaces de los obispos» y mándaselo: lo que envíen aparece aquí." : "Cuando un obispo mande un documento por su enlace, aparece aquí.") %>
+      <% else %>
+        <%= render EmptyStateComponent.new(title: @tab == "aprobados" ? "Nada aprobado todavía" : "Nada descartado", icon: "file-user", name: "document-submissions") %>
+      <% end %>
+    </section>
+  <% elsif @tab == "por-revisar" %>
+    <div class="space-y-3" data-pending-submissions>
+      <% @submissions.each do |submission| %>
+        <%= render "document_submissions/pending", submission: submission %>
+      <% end %>
+    </div>
+  <% else %>
+    <section class="<%= card_classes("p-5 md:p-6") %>">
+      <ul class="divide-y divide-line-soft" data-reviewed-submissions="<%= @tab %>">
+        <% @submissions.each do |submission| %>
+          <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-2.5 text-body" id="envio-<%= submission.id %>">
+            <% if submission.participant %>
+              <%= link_to submission.participant.full_name, participant_path(submission.participant, volver: return_here), class: "font-bold text-primary-700 dark:text-primary-300 hover:underline" %>
+            <% else %>
+              <span class="font-bold text-ink-700"><%= submission.name %></span>
+            <% end %>
+            <span class="text-ink-500">· <%= submission.document_type_label %> <%= submission.formatted_document_number %></span>
+            <span class="text-ink-500">· <%= submission.bishop_link.ward_label %></span>
+            <span class="text-ink-500">· <%= submission.status_label.downcase %> por <%= submission.reviewed_by_name %> el <%= SpanishDates.short_with_time(submission.reviewed_at) %></span>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if @pagy.pages > 1 %>
+    <div class="overflow-x-auto"><%== @pagy.series_nav %></div>
+  <% end %>
+<% end %>

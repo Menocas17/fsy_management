@@ -31,7 +31,7 @@ class CheckinsController < ApplicationController
   def roster
     return render json: { error: @window.closed_reason }, status: :forbidden unless @window.open?
 
-    people = expected_scope.includes(:company, :logistics_area).order(:first_name, :last_name)
+    people = helpers.preload_thumbs(expected_scope.includes(:company, :logistics_area).order(:first_name, :last_name).to_a)
     already = registered_ids
 
     render json: {
@@ -191,6 +191,7 @@ class CheckinsController < ApplicationController
         company: participant.company&.name || participant.logistics_area&.name || participant.role_label,
         stake: participant.stake_name,
         gender: Participant::GENDER_LABELS[participant.gender],
+        photo: helpers.participant_thumb_url(participant),
         url: participant_path(participant, from: "escaner",
                               volver: checkins_path(**scan_params, volver: helpers.safe_return_to(nil)))
       }

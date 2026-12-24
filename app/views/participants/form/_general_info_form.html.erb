@@ -9,6 +9,15 @@
         <%= form.select :company_id, Company.order(:name).map { |c| [ c.name, c.id ] },
               { include_blank: "Sin compañía" }, class: field_select_classes, data: { company_suggest_target: "company" } %>
       </div>
+      <% if form.object.new_record? && full_company_access? %>
+        <% branch = form.object.branch_staff? %>
+        <%= tag.div hidden: !branch, data: { role_fields_target: "field", roles: "auxiliar consejero_asistente" }, class: "sm:col-span-2" do %>
+          <%= form.label :auxiliar_company_id, "Compañía auxiliar", class: field_label_classes %>
+          <%= form.select :auxiliar_company_id, AuxiliarCompany.order(:name).map { |branch_company| [ branch_company.name, branch_company.id ] },
+                { include_blank: "Sin compañía auxiliar" }, class: field_select_classes, disabled: !branch,
+                data: { company_suggest_target: "auxiliarCompany" } %>
+        <% end %>
+      <% end %>
       <% if can_suggest_company? %>
         <%= turbo_frame_tag "company_suggestions", hidden: true, class: "sm:col-span-2",
               data: { company_suggest_target: "frame", participant_id: form.object.id } %>

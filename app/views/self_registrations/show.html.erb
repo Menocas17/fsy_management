@@ -1,0 +1,124 @@
+<% content_for :title, "Revisar · #{@registration.full_name}" %>
+<% content_for :eyebrow, "Autorregistro" %>
+<% back_to "Autorregistro", self_registrations_path %>
+<% link = @registration.registration_link %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <div data-controller="dialog" class="space-y-5">
+  <% page.with_intro do %>
+    Revisa y corrige lo que haga falta: al aprobar se crea su ficha con estos datos y su foto.
+  <% end %>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>" data-registration-summary>
+    <div class="flex flex-col sm:flex-row gap-5">
+      <% if @registration.photo.attached? %>
+        <%= link_to @registration.photo.url(expires_in: 10.minutes), target: "_blank", rel: "noopener", class: "shrink-0" do %>
+          <%= image_tag @registration.photo.url(expires_in: 10.minutes), alt: "Foto que mandó #{@registration.full_name}",
+                class: "size-36 rounded-panel object-cover border border-line-soft" %>
+        <% end %>
+      <% end %>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-title font-extrabold text-ink-900"><%= @registration.full_name %></p>
+            <p class="mt-1 text-label text-ink-500">
+              Por el enlace «<%= link.display_title %>» (<%= link.audience_label %>) · llegó el <%= SpanishDates.short_with_time(@registration.created_at) %>
+            </p>
+          </div>
+        </div>
+        <% if @registration.answers["identity_document"].present? %>
+          <p class="mt-2 inline-flex items-center gap-1.5 text-label font-semibold text-ink-700" data-registration-document>
+            <%= icon "id-card", class: "w-4 h-4 text-ink-500" %>
+            <%= @registration.document_type_label || "Documento" %>: <%= @participant.formatted_identity_document || @registration.answers["identity_document"] %>
+          </p>
+        <% end %>
+        <% if @registration.possible_matches.any? %>
+          <div class="mt-3 rounded-tile border border-cat-amber/40 bg-cat-amber/15 px-4 py-3 text-label text-cat-amber-ink" data-possible-match>
+            <p class="font-bold">Puede que ya tenga ficha:</p>
+            <ul class="mt-1 space-y-0.5">
+              <% @registration.possible_matches.each do |candidate, reason| %>
+                <li>
+                  <%= link_to candidate.full_name, participant_path(candidate, volver: return_here), class: "font-bold underline" %>
+                  · coincide por <%= reason %>
+                </li>
+              <% end %>
+            </ul>
+            <p class="mt-1">Si es la misma persona, descarta este registro y completa su ficha.</p>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <%= form_with model: @participant, scope: :participant, url: approve_self_registration_path(@registration), method: :patch, id: "participant-form", class: "space-y-5",
+        data: { controller: "role-fields stake-ward company-suggest", stake_ward_wards_value: stake_ward_options.to_json, stake_ward_other_value: Participant::OTHER_STAKE,
+                company_suggest_url_value: company_suggestions_path, action: "change->company-suggest#refresh input->company-suggest#refresh" } do |form| %>
+    <% if @participant.errors.any? %>
+      <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-5 py-3 text-label font-semibold text-cat-rose-ink" role="alert">
+        <%= @participant.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <nav aria-label="Secciones de la ficha" data-form-index
+         class="xl:hidden sticky top-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 py-2 bg-canvas/95 backdrop-blur-sm">
+      <div class="flex gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none]">
+        <% [ [ "Esencial", "ficha-esencial", "user-round" ], [ "General", "ficha-general", "layers" ], [ "Contacto", "ficha-contacto", "phone" ],
+             [ "Médico", "ficha-medico", "shield-plus" ] ].each do |label, anchor, icon_name| %>
+          <a href="#<%= anchor %>" data-form-index-link="<%= anchor %>" data-turbo="false"
+             class="shrink-0 inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-full border border-line bg-surface text-label font-bold text-ink-700 hover:border-primary-300 transition-colors">
+            <%= icon icon_name, class: "max-sm:hidden size-4 text-ink-500" %><%= label %>
+          </a>
+        <% end %>
+      </div>
+    </nav>
+
+    <section id="ficha-esencial" class="scroll-mt-16 <%= card_classes("p-6") %>">
+      <%= section_heading "Esencial", "id-card" %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= form.label :first_name, "Nombres", class: field_label_classes %>
+          <%= form.text_field :first_name, class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :last_name, "Apellidos", class: field_label_classes %>
+          <%= form.text_field :last_name, class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :preferred_name, "Nombre que se prefiere", class: field_label_classes %>
+          <%= form.text_field :preferred_name, class: field_input_classes %>
+        </div>
+        <div>
+          <%= form.label :rol, "Rol", class: field_label_classes %>
+          <%= form.select :rol, Participant.rols.keys.map { |key| [ Participant.role_label(key), key ] }, {}, class: field_select_classes,
+                data: { role_fields_target: "role", stake_ward_target: "role", action: "role-fields#toggle stake-ward#refresh" } %>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5 items-start">
+      <div class="space-y-5">
+        <%= render "participants/form/general_info_form", form: form %>
+      </div>
+      <div class="space-y-5">
+        <%= render "participants/form/contact_info_form", form: form %>
+        <%= render "participants/form/medical_info_form", form: form %>
+      </div>
+    </div>
+
+  <% end %>
+
+  <div class="sticky bottom-0 z-20 -mx-4 md:mx-0 px-4 md:px-0 pt-2 pb-3 bg-gradient-to-t from-canvas from-70% to-transparent" data-form-save-bar>
+    <div class="<%= card_classes("px-4 py-3 flex items-center gap-2.5 shadow-lg") %>">
+      <div class="flex flex-1 min-w-0 gap-2.5 sm:flex-none sm:ml-auto">
+        <button type="button" data-action="click->dialog#open" data-reject-open
+                class="<%= button_classes(:secondary, extra: "flex-1 sm:flex-none") %>">Descartar</button>
+        <button type="submit" form="participant-form" data-turbo-submits-with="Creando…" data-approve-registration
+                class="<%= button_classes(:primary, extra: "flex-1 sm:flex-none whitespace-nowrap") %>">
+          <%= icon "user-check", class: "w-4 h-4" %>
+          Aprobar
+        </button>
+      </div>
+    </div>
+  </div>
+  <%= render "self_registrations/reject_dialog", registration: @registration %>
+  </div>
+<% end %>

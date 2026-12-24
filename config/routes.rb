@@ -131,6 +131,20 @@ Rails.application.routes.draw do
       end
     end
   end
+  get "formulario/:token", to: "bishop_forms#show", as: :bishop_form
+  post "formulario/:token", to: "bishop_forms#create"
+  get "formulario/:token/avance", to: "bishop_forms#progress", as: :bishop_form_progress
+  get "formulario/:token/estado", to: "bishop_forms#status", as: :bishop_form_status
+  resources :bishop_links, only: %i[index create update], path: "documentos-obispos/enlaces" do
+    patch :revoke, on: :member, path: "revocar"
+  end
+  resources :document_submissions, only: %i[index], path: "documentos-obispos" do
+    member do
+      patch :approve, path: "aprobar"
+      patch :discard, path: "descartar"
+      get "foto/:kind", action: :photo, as: :photo, constraints: { kind: /documento|retrato/ }
+    end
+  end
   resources :notifications, only: [ :index, :destroy ], path: "notificaciones" do
     collection do
       delete "limpiar" => "notifications#clear", as: :clear
@@ -233,10 +247,27 @@ Rails.application.routes.draw do
     patch :restore, on: :member, path: "devolver"
   end
   get "participants/:participant_id/qr" => "participant_qrs#show", as: :participant_qr
+  resources :registration_links, only: %i[index create], path: "autorregistro/enlaces" do
+    member do
+      patch :revoke
+      get :poster, path: "cartel"
+    end
+  end
+  resources :self_registrations, only: %i[index show], path: "autorregistro" do
+    member do
+      patch :approve
+      patch :reject
+    end
+  end
+  get "inscripcion/:token" => "self_registration_forms#show", as: :self_registration_form
+  post "inscripcion/:token" => "self_registration_forms#create"
+  get "inscripcion/:token/listo" => "self_registration_forms#done", as: :self_registration_form_done
+
   resources :participants do
       resources :assignments, only: [ :new, :create ], path: "asignaciones"
       # Crear la cuenta de la ficha (POST) o restablecerla (PATCH); en los dos casos le llega un enlace por correo.
       resource :account, only: %i[create update], controller: "participant_accounts", path: "cuenta"
+      resource :document_photo, only: %i[show update destroy], controller: "participant_document_photos", path: "foto-documento"
       collection do
         get :staff
         get :myprofile

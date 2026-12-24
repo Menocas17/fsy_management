@@ -86,7 +86,17 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert_equal Participant::GENDER_LABELS[@joven.gender], person["gender"]
     assert_equal participant_path(@joven, from: "escaner", volver: checkins_path), person["url"]
     assert_nil person["care"], "los datos médicos no viajan al padrón del dispositivo"
+    assert_nil person["photo"], "sin foto en la ficha, la tarjeta pinta las iniciales"
     refute person["arrived"]
+  end
+
+  test "the roster carries each photo's small thumbnail, to check the face against the badge" do
+    @joven.avatar.attach(io: file_fixture("tiny.png").open, filename: "foto.png", content_type: "image/png")
+
+    get checkins_roster_path, headers: { "Accept" => "application/json" }
+
+    person = response.parsed_body["people"].find { |candidate| candidate["id"] == @joven.id }
+    assert_predicate person["photo"], :present?
   end
 
   test "a scan registers the arrival with who took it" do
