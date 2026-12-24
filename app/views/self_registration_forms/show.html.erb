@@ -1,7 +1,7 @@
 <% content_for :title, "Autorregistro · #{@link.display_title}" %>
 <% joven = @link.for_joven? %>
 <%= render layout: "shared/auth_screen",
-           locals: { headline: joven ? "Regístrate para el FSY" : "Regístrate como parte del staff", meta_icon: "user-plus", meta_text: @link.audience_label } do %>
+           locals: { headline: joven ? "Regístrate para el FSY" : "Regístrate como parte del staff", meta_icon: "user-plus", meta_text: @link.audience_label, stacked: true } do %>
   <h1 class="text-display font-extrabold tracking-tight text-ink-900">Tus datos</h1>
   <p class="mt-1.5 text-body leading-snug text-ink-500">
     Llena lo que se pide para tu ficha. El equipo del evento lo revisa antes de crearla<%= joven ? " y te asigna tu compañía" : "" %>.

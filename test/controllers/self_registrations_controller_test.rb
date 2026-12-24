@@ -113,6 +113,16 @@ class SelfRegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
   end
 
+  test "the public forms open on an iPhone with Safari 16, the rest of the app asks for a newer one" do
+    safari16 = { "HTTP_USER_AGENT" => "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1" }
+    get self_registration_form_path(@link.token), headers: safari16
+    assert_response :success
+    get bishop_form_path(BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 3, created_by_name: "Prueba").token), headers: safari16
+    assert_response :success
+    get new_session_path, headers: safari16
+    assert_response :not_acceptable
+  end
+
   test "the joven link prints a QR poster" do
     sign_in_as(users(:one))
     get registration_links_path

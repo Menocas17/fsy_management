@@ -1,6 +1,6 @@
 <% content_for :title, "Registro recibido" %>
 <%= render layout: "shared/auth_screen",
-           locals: { headline: "Autorregistro del FSY", meta_icon: "user-check", meta_text: @link.audience_label } do %>
+           locals: { headline: "Autorregistro del FSY", meta_icon: "user-check", meta_text: @link.audience_label, stacked: true } do %>
   <div data-registration-done>
     <span class="size-12 rounded-full bg-cat-green/15 text-cat-green-ink flex items-center justify-center">
       <%= icon "check", class: "w-6 h-6" %>

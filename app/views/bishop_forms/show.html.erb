@@ -1,6 +1,6 @@
 <% content_for :title, "Documentos de identidad · #{@link.ward_label}" %>
 <%= render layout: "shared/auth_screen",
-           locals: { headline: "Documentos de identidad de los jóvenes", meta_icon: "map-pin", meta_text: @link.place_label } do %>
+           locals: { headline: "Documentos de identidad de los jóvenes", meta_icon: "map-pin", meta_text: @link.place_label, stacked: true } do %>
   <% if @link.asks_solo_foto? %>
     <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar la foto de un joven</h1>
     <p class="mt-1.5 text-body leading-snug text-ink-500">

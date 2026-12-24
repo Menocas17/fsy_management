@@ -1,6 +1,7 @@
 class BishopFormsController < ApplicationController
   allow_unauthenticated_access
   allow_jovenes
+  self.public_form = true
   layout "auth"
 
   rate_limit to: 60, within: 10.minutes, only: :create, name: "link",
