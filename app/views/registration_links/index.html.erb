@@ -69,7 +69,7 @@
                        class="<%= field_input_classes %> flex-1 basis-72 text-label tabular-nums" data-copy-link-target="field">
                 <button type="button" class="<%= button_classes(:secondary, size: :sm) %>" data-action="copy-link#copy">
                   <%= icon "copy", class: "w-4 h-4" %>
-                  <span data-copy-link-target="label">Copiar</span>
+                  <span data-copy-link-target="label" aria-live="polite">Copiar</span>
                 </button>
                 <% if link.for_joven? %>
                   <%= link_to poster_registration_link_path(link), target: "_blank", rel: "noopener",

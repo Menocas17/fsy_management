@@ -86,7 +86,7 @@
                        class="<%= field_input_classes %> flex-1 basis-72 text-label tabular-nums" data-copy-link-target="field">
                 <button type="button" class="<%= button_classes(:secondary, size: :sm) %>" data-action="copy-link#copy">
                   <%= icon "copy", class: "w-4 h-4" %>
-                  <span data-copy-link-target="label">Copiar</span>
+                  <span data-copy-link-target="label" aria-live="polite">Copiar</span>
                 </button>
                 <%= button_to revoke_bishop_link_path(link), method: :patch,
                       form: { data: { turbo_confirm: "¿Revocar el enlace de #{link.ward_label}?",
