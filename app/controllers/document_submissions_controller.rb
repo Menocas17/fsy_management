@@ -1,5 +1,6 @@
 class DocumentSubmissionsController < ApplicationController
   include ActiveStorage::SetCurrent
+  include StakeWardFilter
 
   before_action :require_bishop_forms_manager!
   before_action :set_submission, only: %i[approve discard photo]
@@ -8,8 +9,10 @@ class DocumentSubmissionsController < ApplicationController
 
   def index
     @tab = TABS.key?(params[:vista]) ? params[:vista] : "por-revisar"
-    @counts = DocumentSubmission.group(:status).count
-    scope = DocumentSubmission.where(status: TABS.fetch(@tab))
+    filtered = DocumentSubmission.all
+    filtered = filtered.joins(:bishop_link).where(bishop_links: stake_ward_params) if filter_stake
+    @counts = filtered.group(:status).count
+    scope = filtered.where(status: TABS.fetch(@tab))
                               .includes(:bishop_link, :participant, document_photo_attachment: :blob, portrait_attachment: :blob)
     scope = @tab == "por-revisar" ? scope.order(:created_at, :id) : scope.order(reviewed_at: :desc, id: :desc)
     @pagy, @submissions = pagy(scope, limit: 20)

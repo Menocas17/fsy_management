@@ -12,12 +12,19 @@
   <% end %>
 
   <%= render SegmentedToggleComponent.new(label: "Envíos", items: DocumentSubmissionsController::TABS.map { |key, status|
-        { text: "#{key.humanize.sub("-", " ")} (#{@counts[status.to_s].to_i})", href: document_submissions_path(vista: key), active: @tab == key }
+        { text: "#{key.humanize.sub("-", " ")} (#{@counts[status.to_s].to_i})", href: document_submissions_path(vista: key, **stake_ward_params), active: @tab == key }
       }) %>
+
+  <%= form_with url: document_submissions_path, method: :get, data: { controller: "auto-submit" } do |form| %>
+    <%= hidden_field_tag :vista, @tab %>
+    <%= render "shared/stake_ward_filters", form: form %>
+  <% end %>
 
   <% if @submissions.empty? %>
     <section class="<%= card_classes("p-5 md:p-6") %>">
-      <% if @tab == "por-revisar" %>
+      <% if filter_stake %>
+        <%= render EmptyStateComponent.new(title: "Nada de esa estaca o barrio", text: "Prueba con otra estaca o barrio.", icon: "search-x", name: "document-submissions") %>
+      <% elsif @tab == "por-revisar" %>
         <%= render EmptyStateComponent.new(title: "Nada por revisar", icon: "file-user", name: "document-submissions",
               text: @links_count.zero? ? "Crea un enlace para cada obispo en «Enlaces de los obispos» y mándaselo: lo que envíen aparece aquí." : "Cuando un obispo mande un documento por su enlace, aparece aquí.") %>
       <% else %>
