@@ -51,6 +51,13 @@
             Ver como
           <% end %>
         <% end %>
+        <% if Current.user.superadmin? %>
+          <%= link_to page_visits_path(ficha: participant.id), data: { ficha_visits: true },
+                class: button_classes(:secondary, extra: "col-span-full sm:col-auto whitespace-nowrap") do %>
+            <%= icon "footprints", class: "w-4 h-4" %>
+            Quién la vio
+          <% end %>
+        <% end %>
       </div>
     </div>
 

@@ -1,0 +1,93 @@
+<% content_for :title, "Visitas" %>
+<% content_for :eyebrow, "Seguimiento" %>
+<% back_to "Accesos", accesses_path %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro do %>
+    Qué páginas abrió cada cuenta, a qué hora, desde qué IP y dispositivo. Solo lo ves tú; se guarda <%= PageVisit::KEEP_FOR.in_days.to_i %> días.
+  <% end %>
+
+  <%= form_with url: page_visits_path, method: :get, data: filter_sheet_form_data("page_visits_list"),
+        class: "flex flex-wrap items-center gap-2 lg:gap-3" do |f| %>
+    <%= hidden_field_tag :persona, params[:persona] if params[:persona].present? %>
+    <%= hidden_field_tag :ficha, params[:ficha] if params[:ficha].present? %>
+    <div class="relative flex-1 min-w-56 lg:max-w-96">
+      <%= icon "search", class: "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
+      <%= f.search_field :query, value: params[:query], placeholder: "Buscar persona o página…",
+            aria: { label: "Buscar por persona o página" },
+            class: "w-full h-10 pl-10 pr-3 rounded-control bg-surface border border-line text-body text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500",
+            data: { action: "input->auto-submit#typed" } %>
+    </div>
+    <%= f.select :period, options_for_select(PageVisit::PERIODS.map { |key, label| [ label, key ] }, params[:period]),
+          { include_blank: "Cualquier fecha" }, aria: { label: "Filtrar por fecha" }, data: { action: "change->auto-submit#changed" },
+          class: "h-10 pl-3 pr-8 rounded-control bg-surface border border-line text-body font-semibold text-ink-700 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500" %>
+  <% end %>
+
+  <%= turbo_frame_tag "page_visits_list" do %>
+    <% if @person || @ficha %>
+      <div class="flex flex-wrap gap-2" data-visit-scope>
+        <% if @person %>
+          <%= render ChipComponent.new(label: "Cuenta: #{@person.participant&.full_name || @person.email_address}", tone: :primary, icon: "user") %>
+        <% end %>
+        <% if @ficha %>
+          <%= render ChipComponent.new(label: "Ficha: #{@ficha.full_name}", tone: :indigo, icon: "id-card") %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <div class="flex items-center justify-between gap-3 px-1 min-h-6">
+      <p class="text-label font-medium text-ink-500" data-visits-total>
+        <%= @pagy.count.zero? ? "Sin visitas" : pluralize(@pagy.count, "visita", plural: "visitas") %>
+      </p>
+      <% if @filtered %>
+        <%= link_to "Quitar filtros", page_visits_path, data: { turbo_frame: "_top" },
+              class: "text-label font-bold text-primary-600 dark:text-primary-300 hover:underline" %>
+      <% end %>
+    </div>
+
+    <% if @visits.any? %>
+      <% fichas = Participant.where(id: @visits.filter_map(&:participant_id).uniq).index_by(&:id) %>
+      <% @visits.group_by { |visit| visit.created_at.to_date }.each do |day, visits| %>
+        <section class="<%= card_classes("px-5 py-4 md:px-6") %>">
+          <h2 class="mb-1 text-meta font-bold tracking-[.06em] uppercase text-ink-500"><%= SpanishDates.long(day) %></h2>
+          <ul class="divide-y divide-line-soft">
+            <% visits.each do |visit| %>
+              <% ficha = fichas[visit.participant_id] %>
+              <li class="flex flex-col md:flex-row md:items-center gap-x-4 gap-y-1 py-3" data-page-visit="<%= visit.id %>">
+                <span class="shrink-0 w-16 text-body font-bold tabular-nums text-ink-500"><%= visit.created_at.strftime("%-l:%M %P") %></span>
+                <span class="min-w-0 md:w-56 md:shrink-0 truncate">
+                  <% if visit.user_id %>
+                    <%= link_to visit.actor_name, page_visits_path(persona: visit.user_id), data: { turbo_frame: "_top" },
+                          class: "text-body font-semibold text-ink-900 hover:text-primary-600 dark:hover:text-primary-300" %>
+                  <% else %>
+                    <span class="text-body font-semibold text-ink-900"><%= visit.actor_name %></span>
+                  <% end %>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <%= link_to visit.title.presence || visit.path, visit.path, data: { turbo_frame: "_top" },
+                        class: "block truncate text-body text-ink-700 hover:underline" %>
+                  <% if ficha %>
+                    <%= link_to page_visits_path(ficha: ficha.id), data: { turbo_frame: "_top" },
+                          class: "inline-flex items-center gap-1 text-label font-semibold text-cat-indigo-ink hover:underline" do %>
+                      <%= icon "id-card", class: "w-3.5 h-3.5" %>
+                      Quién más vio esta ficha
+                    <% end %>
+                  <% end %>
+                </span>
+                <span class="shrink-0 md:text-right text-label font-medium text-ink-500">
+                  <%= visit.device_label %><% if visit.ip_address %> · <span class="tabular-nums"><%= visit.ip_address %></span><% end %>
+                </span>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+      <% if @pagy.last > 1 %>
+        <div class="flex justify-center"><%== @pagy.series_nav(anchor_string: 'data-turbo-action="advance"') %></div>
+      <% end %>
+    <% else %>
+      <%= render EmptyStateComponent.new(title: @filtered ? "Nada con esos filtros" : "Todavía no hay visitas",
+            text: "Cada página que abre alguien con su cuenta aparece aquí, con la hora, la IP y el dispositivo.",
+            icon: "eye", tone: :neutral, name: "page-visits") %>
+    <% end %>
+  <% end %>
+<% end %>

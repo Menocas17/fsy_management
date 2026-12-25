@@ -35,6 +35,23 @@ document.addEventListener('turbo:before-render', stopPageLoading);
 document.addEventListener('turbo:load', stopPageLoading);
 document.addEventListener('turbo:fetch-request-error', stopPageLoading);
 
+let prefetchedVisit = false;
+document.addEventListener('turbo:before-fetch-request', (event) => {
+  if (event.detail.fetchOptions.headers['Turbo-Frame']) return;
+  prefetchedVisit = Boolean(event.detail.fetchRequest);
+});
+document.addEventListener('turbo:load', () => {
+  if (!prefetchedVisit) return;
+  prefetchedVisit = false;
+  const url = document.querySelector('meta[name="page-visit-url"]')?.content;
+  if (!url) return;
+
+  const token = document.querySelector('meta[name="csrf-token"]')?.content;
+  const headers = token ? { 'X-CSRF-Token': token, Accept: 'application/json' } : { Accept: 'application/json' };
+  const body = new URLSearchParams({ path: location.pathname + location.search, title: document.title });
+  fetch(url, { method: 'POST', body, keepalive: true, headers }).catch(() => {});
+});
+
 let pressedNavLink = null;
 
 const tourInProgress = () => {

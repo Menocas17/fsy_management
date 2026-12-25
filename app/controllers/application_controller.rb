@@ -7,6 +7,7 @@ class ApplicationController < ActionController::Base
   include CompanyRevealGate
   include JovenAccess
   include Pagy::Method
+  include PageVisitTracking
   # :modern pide Safari 17.2; los enlaces públicos los abren obispos y jóvenes con iPhones más viejos.
   PUBLIC_FORM_BROWSERS = { safari: 16.4, chrome: 111, firefox: 128, opera: 97, ie: false }.freeze
   class_attribute :public_form, default: false

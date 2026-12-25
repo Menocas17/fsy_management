@@ -8,3 +8,6 @@ production:
   activity_reminders:
     class: ActivityReminderJob
     schedule: every minute
+  page_visit_cleanup:
+    class: PageVisitCleanupJob
+    schedule: "30 3 * * * America/Managua"
