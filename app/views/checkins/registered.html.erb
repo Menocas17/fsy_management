@@ -5,15 +5,16 @@
 <%= render PageComponent.new(width: :page, data: { all_checkins_page: true }) do |page| %>
   <% page.with_intro { pluralize(@pagy.count, @training ? "asistencia registrada" : (@staff ? "persona del staff registrada" : "joven registrado"), plural: @training ? "asistencias registradas" : (@staff ? "personas del staff registradas" : "jóvenes registrados")) } %>
   <%= form_with url: registered_checkins_path, method: :get, data: { turbo_frame: "checkins_table", turbo_action: "advance", controller: "auto-submit" },
-        class: "md:max-w-80" do |f| %>
+        class: "flex flex-col sm:flex-row gap-2" do |f| %>
     <%= hidden_field_tag :training_id, @training.id if @training %>
     <%= hidden_field_tag :registro, "staff" if @staff %>
-    <div class="relative">
+    <div class="relative sm:w-80">
       <%= icon "search", class: "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
       <%= f.search_field :query, value: params[:query], placeholder: "Buscar por nombre…", aria: { label: "Buscar por nombre" }, autocomplete: "off",
             class: "w-full h-10 pl-10 pr-3 rounded-control bg-surface border border-line text-body text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500",
             data: { action: "input->auto-submit#typed" } %>
     </div>
+    <%= render "shared/stake_ward_filters", form: f %>
   <% end %>
 
   <%= turbo_frame_tag "checkins_table" do %>
@@ -79,7 +80,9 @@
       </div>
     <% else %>
       <div class="<%= card_classes("p-5 md:p-6") %>">
-        <% if params[:query].present? %>
+        <% if filter_stake && params[:query].blank? %>
+          <%= render EmptyStateComponent.new(title: "Nadie registrado de ahí", text: "Prueba con otra estaca o barrio.", icon: "search-x", name: "all-checkins") %>
+        <% elsif params[:query].present? %>
           <%= render EmptyStateComponent.new(title: "Nadie con ese nombre", text: "Prueba con otra búsqueda. Si no ha llegado, todavía no aparece aquí.", icon: "search-x", name: "all-checkins") %>
         <% else %>
           <%= render EmptyStateComponent.new(title: "Todavía no hay nadie registrado", text: "Lo que se escanee aparece aquí, con la hora y quién lo registró.", icon: "clipboard-check", tone: :green, name: "all-checkins") %>

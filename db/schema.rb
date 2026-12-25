@@ -533,6 +533,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["token"], name: "index_registration_links_on_token", unique: true
   end
 
+  create_table "room_rules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "participant_id", null: false
+    t.uuid "other_id", null: false
+    t.integer "number", null: false
+    t.integer "kind", null: false
+    t.string "note"
+    t.string "created_by_name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["number"], name: "index_room_rules_on_number", unique: true
+    t.index ["other_id"], name: "index_room_rules_on_other_id"
+    t.index ["participant_id", "other_id", "kind"], name: "index_room_rules_on_participant_id_and_other_id_and_kind", unique: true
+    t.index ["participant_id"], name: "index_room_rules_on_participant_id"
+  end
+
   create_table "rooms", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "hallway_id", null: false
     t.string "number", null: false
@@ -706,6 +721,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "participants", "logistics_areas", on_delete: :nullify
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "registration_links", "logistics_areas", on_delete: :nullify
+  add_foreign_key "room_rules", "participants", column: "other_id", on_delete: :cascade
+  add_foreign_key "room_rules", "participants", on_delete: :cascade
   add_foreign_key "rooms", "hallways"
   add_foreign_key "self_registrations", "participants", on_delete: :nullify
   add_foreign_key "self_registrations", "registration_links"

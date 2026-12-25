@@ -45,6 +45,24 @@ class CheckinsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-empty-state='all-checkins']", text: /Nadie con ese nombre/
   end
 
+  test "the registered list filters by stake and ward" do
+    [ %w[Ana las_americas las_mercedes], %w[Bea las_americas bocana], %w[Ceci villa_flor villa_flor] ].each do |name, stake, ward|
+      joven = Participant.create!(first_name: name, last_name: "Prueba", age: 16, gender: "M", rol: "joven", stake: stake, ward: ward, shirt_number: "m")
+      Checkin.create!(participant: joven, recorded_at: Time.current, recorded_by_name: "Admin")
+    end
+
+    get registered_checkins_path(stake: "las_americas")
+    assert_select "[data-all-checkins-table] tbody tr", 2
+    assert_select "[data-stake-ward-filters] select[name='ward'] option[value='bocana']"
+
+    get registered_checkins_path(stake: "las_americas", ward: "bocana")
+    assert_select "[data-all-checkins-table] tbody tr", 1
+    assert_select "[data-all-checkins-table]", text: /Bea Prueba/
+
+    get registered_checkins_path(stake: "villa_flor", ward: "bocana")
+    assert_select "[data-all-checkins-table] tbody tr", 1, "a ward from another stake is ignored"
+  end
+
   test "what gets registered goes up to everyone's list on its own, and what gets voided leaves it" do
     get checkins_path
     assert_select "turbo-cable-stream-source"

@@ -1,4 +1,6 @@
 class CheckinsController < ApplicationController
+  include StakeWardFilter
+
   VOID_REASONS = { "otra_persona" => "No era la persona", "escaneo_incorrecto" => "Escaneo incorrecto", "otro" => "Otro" }.freeze
   RECENT_LIMIT = 10
   MAX_BATCH = 200
@@ -25,6 +27,7 @@ class CheckinsController < ApplicationController
   def registered
     records = registrations
     records = records.joins(:participant).merge(Participant.search_full_name(params[:query])) if params[:query].present?
+    records = records.where(participants: stake_ward_params) if filter_stake
     @pagy, @records = pagy(records, limit: 25)
   end
 

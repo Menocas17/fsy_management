@@ -182,6 +182,20 @@ class SelfRegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert registration.reload.approved?
   end
 
+  test "the list filters by the stake and ward the person wrote" do
+    post self_registration_form_path(@link.token), params: { participant: answers, self_registration: { photo: photo } }
+    post self_registration_form_path(@link.token), params: { participant: answers(first_name: "Marta", stake: "villa_flor", ward: "los_laureles"), self_registration: { photo: photo } }
+    sign_in_as(users(:one))
+
+    get self_registrations_path(stake: "villa_flor", ward: "los_laureles")
+    assert_select "[data-self-registrations] li", 1
+    assert_select "[data-self-registrations]", text: /Marta/
+
+    get self_registrations_path(stake: "bello_horizonte")
+    assert_select "[data-self-registrations] li", 1
+    assert_select "[data-self-registrations]", text: /Lucía/
+  end
+
   test "the joven link prints a QR poster" do
     sign_in_as(users(:one))
     get registration_links_path

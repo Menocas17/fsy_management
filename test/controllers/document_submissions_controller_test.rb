@@ -14,6 +14,21 @@ class DocumentSubmissionsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the list filters by the stake and ward of the bishop's link" do
+    submission
+    other_link = BishopLink.create!(ward: "villa_flor", expires_on: Date.current + 10, created_by_name: "Admin")
+    @link = other_link
+    submission(participant: participants(:maria))
+
+    get document_submissions_path(stake: "villa_flor")
+    assert_select "[data-pending-submissions] > *", 1
+    assert_select "[data-pending-submissions]", text: /#{participants(:maria).full_name}/
+
+    get document_submissions_path(stake: "bello_horizonte", ward: "la_rotonda")
+    assert_select "[data-pending-submissions] > *", 1
+    assert_select "a[href*='vista=aprobados'][href*='ward=la_rotonda']"
+  end
+
   test "creating a link logs it and shows it ready to copy" do
     assert_difference -> { AuditLog.where(category: :participantes, action: "created").count }, 1 do
       post bishop_links_path, params: { bishop_link: { ward: "ducuali", bishop_name: "Hno. Ruiz", expires_on: (Date.current + 5).strftime("%d/%m/%Y") } }
