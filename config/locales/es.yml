@@ -24,6 +24,8 @@ es:
         document_type: 'El tipo de documento'
         document_photo: 'La foto del documento'
         portrait: 'La foto del joven'
+        registration_form: 'El formulario de inscripción'
+        authorization: 'La autorización'
         typed_name: 'El nombre'
       bishop_link:
         ward: 'El barrio'

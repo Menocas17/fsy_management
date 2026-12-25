@@ -19,7 +19,8 @@ export default class extends Controller {
 
   preview() {
     const [file] = this.inputTarget.files;
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return this.#chooseOther(file);
 
     this.#revoke();
     this.objectUrl = URL.createObjectURL(file);
@@ -48,6 +49,18 @@ export default class extends Controller {
     if (this.hasPlaceholderTarget) this.placeholderTarget.classList.remove('hidden');
     this.#status('');
     this.#toggleChosen(false);
+  }
+
+  #chooseOther(file) {
+    this.attempt = {};
+    this.pending = null;
+    this.#revoke();
+    this.#useFileInput();
+    this.imageTarget.removeAttribute('src');
+    this.imageTarget.classList.add('hidden');
+    if (this.hasPlaceholderTarget) this.placeholderTarget.classList.remove('hidden');
+    this.#toggleChosen(true);
+    this.#status(file.name);
   }
 
   #toggleChosen(chosen) {

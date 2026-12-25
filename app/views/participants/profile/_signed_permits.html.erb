@@ -1,0 +1,49 @@
+<%# locals: (participant:) -%>
+<% editable = can_edit_identity_photo?(participant) %>
+<div class="mt-5 pt-4 border-t border-line-soft scroll-mt-4" id="permisos" data-signed-permits>
+  <h3 class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Permisos firmados</h3>
+  <ul class="space-y-2">
+    <% SignedPermits::KINDS.each do |kind, info| %>
+      <% attachment = participant.public_send(info[:ficha]) %>
+      <% input_id = "permit_#{info[:slug]}_#{participant.id}" %>
+      <li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-tile border <%= attachment.attached? ? "border-line-soft" : "border-dashed border-line" %> bg-canvas p-2.5 pr-3"
+          data-signed-permit="<%= info[:slug] %>">
+        <span class="size-10 shrink-0 rounded-inner flex items-center justify-center <%= attachment.attached? ? "bg-cat-green/15 text-cat-green-ink" : "bg-surface text-ink-500 border border-line-soft" %>">
+          <%= icon attachment.attached? ? "file-check" : "file-pen-line", class: "w-5 h-5" %>
+        </span>
+        <div class="min-w-0 flex-1">
+          <% if attachment.attached? %>
+            <%= link_to info[:label], participant_permit_path(participant, kind: info[:slug]), target: "_blank", rel: "noopener",
+                  class: "block text-body font-bold text-primary-700 dark:text-primary-300 hover:underline", data: { permit_link: info[:slug] } %>
+            <p class="text-label text-ink-500">Subido el <%= SpanishDates.short_with_time(attachment.created_at) %><%= " · PDF" unless attachment.blob.image? %></p>
+          <% else %>
+            <p class="text-body font-bold text-ink-700"><%= info[:label] %></p>
+            <p class="text-label text-ink-500" data-permit-missing>Falta</p>
+          <% end %>
+        </div>
+        <% if editable %>
+          <div class="flex gap-2 max-sm:w-full">
+            <%= form_with url: participant_permit_path(participant, kind: info[:slug]), method: :patch, multipart: true, class: "max-sm:flex-1 flex",
+                  data: { controller: "auto-submit" } do %>
+              <label for="<%= input_id %>" class="<%= button_classes(:secondary, size: :sm, extra: "flex-1 whitespace-nowrap cursor-pointer") %>">
+                <%= icon "upload", class: "w-4 h-4" %>
+                <%= attachment.attached? ? "Cambiar" : "Subir" %>
+              </label>
+              <%= file_field_tag :file, id: input_id, accept: "image/*,application/pdf", class: "sr-only",
+                    data: { action: "change->auto-submit#changed" }, aria: { label: "#{info[:label]} firmado" } %>
+            <% end %>
+            <% if attachment.attached? %>
+              <%= button_to participant_permit_path(participant, kind: info[:slug]), method: :delete,
+                    form: { class: "max-sm:flex-1 flex", data: { turbo_confirm: "¿Quitar #{info[:label].downcase} de #{participant.full_name}?", turbo_confirm_button: "Sí, quitar" } },
+                    class: button_classes(:secondary, size: :sm, extra: "flex-1 text-cat-rose-ink hover:border-cat-rose/40 hover:bg-cat-rose/10"),
+                    data: { remove_permit: info[:slug] } do %>
+                <%= icon "trash-2", class: "w-4 h-4" %>
+                Quitar
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

@@ -11,7 +11,7 @@ class BishopLinksController < ApplicationController
     @link = BishopLink.new(link_params.merge(created_by_name: actor_name))
     if @link.save
       record_audit!(category: :participantes, action: "created", target: nil,
-                    summary: "Creó el enlace de documentos de identidad para #{@link.place_label}")
+                    summary: "Creó el enlace de documentos para #{@link.place_label} (#{@link.requests_label.downcase})")
       redirect_to bishop_links_path(anchor: "enlace-#{@link.id}"), notice: "Enlace listo: cópialo y mándalo al obispo."
     else
       @links = BishopLink.recent.to_a
@@ -24,12 +24,13 @@ class BishopLinksController < ApplicationController
   def update
     link = BishopLink.find(params[:id])
     link.requests = params.dig(:bishop_link, :requests)
-    if link.requests_changed? && link.save
+    link.asks_permits = params.dig(:bishop_link, :asks_permits) == "1" if params.dig(:bishop_link, :asks_permits)
+    if link.changed? && link.save
       record_audit!(category: :participantes, action: "updated", target: nil,
-                    summary: "Cambió el enlace de documentos de identidad de #{link.place_label}: ahora pide #{link.requests_label.downcase}")
+                    summary: "Cambió el enlace de documentos de #{link.place_label}: ahora pide #{link.requests_label.downcase}")
       redirect_to bishop_links_path(anchor: "enlace-#{link.id}"), notice: "Listo: el enlace de #{link.ward_label} ahora pide #{link.requests_label.downcase}."
     else
-      redirect_to bishop_links_path(anchor: "enlace-#{link.id}")
+      redirect_to bishop_links_path(anchor: "enlace-#{link.id}"), alert: link.errors.full_messages.to_sentence.presence
     end
   rescue ArgumentError
     redirect_to bishop_links_path, alert: "Elige qué pide el enlace."
@@ -45,7 +46,7 @@ class BishopLinksController < ApplicationController
 
   private
     def link_params
-      params.require(:bishop_link).permit(:ward, :bishop_name, :expires_on, :requests)
+      params.require(:bishop_link).permit(:ward, :bishop_name, :expires_on, :requests, :asks_permits)
     end
 
     def default_expiry

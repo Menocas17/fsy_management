@@ -30,6 +30,7 @@
 
   <% if can_view_identity_photo?(participant) %>
     <%= render "participants/profile/identity_document_photo", participant: participant %>
+    <%= render "participants/profile/signed_permits", participant: participant if participant.joven? %>
   <% end %>
 
   <div class="mt-5 pt-4 border-t border-line-soft">

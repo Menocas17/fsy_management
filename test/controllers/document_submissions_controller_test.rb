@@ -141,6 +141,46 @@ class DocumentSubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert record.reload.approved?
     assert @juan.reload.avatar.attached?
     assert_nil @juan.identity_document
-    assert_match "ya tiene su foto en la ficha", flash[:notice]
+    assert_match "pasó a la ficha", flash[:notice]
+  end
+
+  test "approving the signed permits puts them on the ficha, where registro sees and replaces them" do
+    @link.update!(asks_permits: true)
+    record = @link.submissions.new(participant: @juan, includes_document: false)
+    record.registration_form.attach(io: file_fixture("manual.pdf").open, filename: "formulario.pdf", content_type: "application/pdf")
+    record.authorization.attach(io: file_fixture("tiny.png").open, filename: "autorizacion.png", content_type: "image/png")
+    record.save!
+
+    get document_submissions_path
+    assert_select "[data-pending-submission='#{record.id}'] a[data-permit-file='formulario']", text: /Ver PDF/
+    assert_select "[data-pending-submission='#{record.id}'] [data-permits-note]"
+    get photo_document_submission_path(record, kind: "autorizacion")
+    assert_response :redirect
+
+    patch approve_document_submission_path(record), params: { submission: { participant_id: @juan.id } }
+    assert record.reload.approved?
+    assert @juan.reload.signed_registration_form.attached?
+    assert @juan.signed_authorization.attached?
+    assert_match "formulario de inscripción y autorización", AuditLog.last.summary
+
+    get participant_path(@juan)
+    assert_select "[data-signed-permits] a[data-permit-link='formulario']"
+    get participant_permit_path(@juan, kind: "autorizacion")
+    assert_response :redirect
+
+    patch participant_permit_path(@juan, kind: "formulario"), params: { file: fixture_file_upload("tiny.png", "image/png") }
+    assert_equal "image/png", @juan.reload.signed_registration_form.blob.content_type
+    delete participant_permit_path(@juan, kind: "autorizacion")
+    perform_enqueued_jobs
+    refute @juan.reload.signed_authorization.attached?
+  end
+
+  test "only full access and registro open the permits on a ficha" do
+    @juan.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+    counselor = User.create!(email_address: "maria-permisos@fsy.com", password: "Password1!", participant: participants(:maria))
+    sign_in_as(counselor)
+
+    get participant_permit_path(@juan, kind: "autorizacion")
+    assert_redirected_to dashboard_path
   end
 end

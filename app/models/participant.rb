@@ -192,6 +192,10 @@ class Participant < ApplicationRecord
     Participant.where(rol: rol, gender: gender).where.not(id: id).first
   end
 
+  def missing_permits
+    SignedPermits::KINDS.reject { |_, info| public_send(info[:ficha]).attached? }.keys
+  end
+
   def formatted_identity_document
     doc = identity_document.to_s
     doc.match?(/\A\d{13}[A-Z]\z/) ? "#{doc[0, 3]}-#{doc[3, 6]}-#{doc[9, 5]}" : doc.presence
@@ -263,6 +267,8 @@ class Participant < ApplicationRecord
   }
 
   has_one_attached :identity_document_photo
+  has_one_attached :signed_registration_form
+  has_one_attached :signed_authorization
   has_one_attached :avatar do |attachable|
    attachable.variant :small, resize_to_fill: [ 128, 128 ], format: :webp, saver: { quality: 75, strip: true },
    preprocessed: true

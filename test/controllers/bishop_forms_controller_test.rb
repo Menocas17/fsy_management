@@ -241,4 +241,43 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     assert first.reload.discarded?
     assert_equal 1, DocumentSubmission.pending.where(participant: @juan).count
   end
+
+  test "a link that asks for the signed permits takes them as photo or PDF, separately from the document" do
+    @link.update!(asks_permits: true)
+    pdf = fixture_file_upload("manual.pdf", "application/pdf")
+
+    get bishop_form_path(@link.token, joven: @juan.id)
+    assert_select "[data-bishop-form-target='permit'][data-kind='registration_form'] input[type=file][accept='image/*,application/pdf']"
+    assert_select "select[data-joven-select] option[data-permits='registration_form,authorization']", text: /falta documento, formulario y autorización/
+
+    assert_difference -> { DocumentSubmission.pending.count }, 1 do
+      post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, registration_form: pdf } }
+    end
+    permits_only = DocumentSubmission.last
+    refute permits_only.includes_document?
+    assert permits_only.registration_form.attached?
+    assert_equal "Permisos firmados", permits_only.document_type_label
+
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula",
+                                                                document_number: "001-140310-1000A", document_photo: photo } }
+    assert permits_only.reload.pending?, "sending the document later does not replace the permits sent before"
+    assert_equal 2, DocumentSubmission.pending.where(participant: @juan).count
+  end
+
+  test "a link for the permits only asks nothing of identity, and a joven with both on the ficha is done" do
+    link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", requests: :ninguno, asks_permits: true)
+    refute BishopLink.new(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", requests: :ninguno).valid?
+
+    get bishop_form_path(link.token)
+    assert_select "input[name='submission[document_photo]']", 0
+    assert_select "input[name='submission[portrait]']", 0
+
+    post bishop_form_path(link.token), params: { submission: { participant_id: @juan.id } }
+    assert_response :unprocessable_entity
+
+    @juan.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
+    @juan.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+    get bishop_form_path(link.token)
+    assert_select "[data-joven-status='completo']", text: /Juan Pérez/
+  end
 end

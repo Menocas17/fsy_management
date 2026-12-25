@@ -14,6 +14,8 @@ class DocumentSubmission < ApplicationRecord
 
   has_one_attached :document_photo
   has_one_attached :portrait
+  has_one_attached :registration_form
+  has_one_attached :authorization
 
   before_validation :normalize_document_number
 
@@ -25,13 +27,34 @@ class DocumentSubmission < ApplicationRecord
   validates :typed_name, length: { maximum: 120 }
   validate :someone_chosen
   validate :document_photo_present, on: :create, if: :includes_document?
-  validate :portrait_present, on: :create, unless: :includes_document?
+  validate :portrait_present, on: :create, if: -> { !includes_document? && bishop_link&.asks_portrait? && !permits_attached? }
+  validate :something_sent, on: :create
   validate :images_ok
+  validate :permits_ok
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
   def document_type_label
-    includes_document? ? DOCUMENT_TYPE_LABELS.fetch(document_type.to_s, document_type.to_s) : "Solo foto"
+    return DOCUMENT_TYPE_LABELS.fetch(document_type.to_s, document_type.to_s) if includes_document?
+
+    portrait.attached? ? "Solo foto" : "Permisos firmados"
+  end
+
+  def permit_attachments
+    SignedPermits::KINDS.keys.to_h { |kind| [ kind, public_send(kind) ] }.select { |_, attachment| attachment.attached? }
+  end
+
+  def permits_attached?
+    permit_attachments.any?
+  end
+
+  def identity?
+    includes_document? || portrait.attached?
+  end
+
+  def parts
+    parts = permit_attachments.keys
+    identity? ? parts + [ "identity" ] : parts
   end
 
   def status_label
@@ -75,6 +98,12 @@ class DocumentSubmission < ApplicationRecord
       list << { text: text, blocking: false }
     end
 
+    permit_attachments.each_key do |kind|
+      if participant.public_send(SignedPermits::KINDS.fetch(kind)[:ficha]).attached?
+        list << { text: "Ya tiene #{SignedPermits.label(kind).downcase} en su ficha: el nuevo lo reemplaza.", blocking: false }
+      end
+    end
+
     others = DocumentSubmission.pending.where(participant: participant).where.not(id: id).count
     list << { text: "Hay #{others == 1 ? "otro envío" : "#{others} envíos más"} por revisar para este joven.", blocking: false } if others.positive?
     list
@@ -96,6 +125,7 @@ class DocumentSubmission < ApplicationRecord
         participant.identity_document_photo.attach(document_photo.blob)
       end
       participant.avatar.attach(portrait.blob) if use_portrait && portrait.attached?
+      permit_attachments.each { |kind, attachment| participant.public_send(SignedPermits::KINDS.fetch(kind)[:ficha]).attach(attachment.blob) }
       participant.save!(validate: false)
       update!(status: :approved, reviewed_by_name: by_name, reviewed_at: Time.current)
     end
@@ -140,6 +170,19 @@ class DocumentSubmission < ApplicationRecord
 
     def portrait_present
       errors.add(:portrait, "es obligatoria") unless portrait.attached?
+    end
+
+    def something_sent
+      return if document_photo.attached? || portrait.attached? || permits_attached?
+
+      errors.add(:base, "Sube al menos una foto o un permiso firmado.")
+    end
+
+    def permits_ok
+      permit_attachments.each do |kind, attachment|
+        error = SignedPermits.file_error(attachment.blob, attachment.blob.content_type)
+        errors.add(kind.to_sym, error) if error
+      end
     end
 
     def images_ok

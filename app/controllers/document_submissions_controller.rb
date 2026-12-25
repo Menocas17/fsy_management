@@ -37,16 +37,13 @@ class DocumentSubmissionsController < ApplicationController
     use_portrait = !@submission.includes_document? || params[:use_portrait] == "1"
     if @submission.approve!(by_name: actor_name, use_portrait: use_portrait)
       name = @submission.participant.full_name
-      if @submission.includes_document?
-        record_audit!(category: :participantes, action: "updated", target: @submission.participant,
-                      summary: "Aprobó el #{@submission.document_type_label.downcase} que mandó #{@submission.bishop_link.ward_label} para #{name}" \
-                               "#{" y su foto" if use_portrait && @submission.portrait.attached?}")
-        redirect_to document_submissions_path, notice: "Listo: #{name} ya tiene su documento en la ficha."
-      else
-        record_audit!(category: :participantes, action: "updated", target: @submission.participant,
-                      summary: "Aprobó la foto que mandó #{@submission.bishop_link.ward_label} para #{name}")
-        redirect_to document_submissions_path, notice: "Listo: #{name} ya tiene su foto en la ficha."
-      end
+      parts = []
+      parts << @submission.document_type_label.downcase if @submission.includes_document?
+      parts << "foto" if use_portrait && @submission.portrait.attached?
+      parts += @submission.permit_attachments.keys.map { |kind| SignedPermits.label(kind).downcase }
+      record_audit!(category: :participantes, action: "updated", target: @submission.participant,
+                    summary: "Aprobó lo que mandó #{@submission.bishop_link.ward_label} para #{name}: #{parts.to_sentence}")
+      redirect_to document_submissions_path, notice: "Listo: pasó a la ficha de #{name} (#{parts.to_sentence})."
     else
       redirect_to document_submissions_path(anchor: anchor), alert: @submission.errors.full_messages.to_sentence
     end
@@ -62,7 +59,11 @@ class DocumentSubmissionsController < ApplicationController
   end
 
   def photo
-    attachment = params[:kind] == "retrato" ? @submission.portrait : @submission.document_photo
+    attachment = case params[:kind]
+    when "retrato" then @submission.portrait
+    when "documento" then @submission.document_photo
+    else @submission.public_send(SignedPermits.kind_for_slug(params[:kind]))
+    end
     raise ActiveRecord::RecordNotFound unless attachment.attached?
 
     redirect_to attachment.url(expires_in: 5.minutes, disposition: :inline), allow_other_host: true

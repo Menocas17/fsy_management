@@ -1,4 +1,4 @@
-<%# locals: (jovenes:, missing:, sent:, statuses:, typed_count:, token:, version:) -%>
+<%# locals: (jovenes:, missing:, sent:, statuses:, typed_count:, token:, version:, missing_parts: {}) -%>
 <% total = jovenes.size %>
 <% done = total - missing.size %>
 <% tones = { falta: :neutral, revision: :blue, listo: :green, reenviar: :amber, completo: :green } %>
@@ -24,7 +24,12 @@
       <% (missing + sent).each do |joven| %>
         <% status = statuses[joven.id] %>
         <li class="flex items-center gap-2 py-2" data-joven-status="<%= status %>" data-joven-id="<%= joven.id %>">
-          <span class="flex-1 min-w-0 truncate text-body font-semibold text-ink-900"><%= joven.full_name %></span>
+          <span class="flex-1 min-w-0">
+            <span class="block truncate text-body font-semibold text-ink-900"><%= joven.full_name %></span>
+            <% if status.in?(%i[falta reenviar]) && missing_parts.fetch(joven.id, []).size.between?(1, 3) %>
+              <span class="block text-meta text-ink-500" data-missing-parts>Falta <%= missing_parts[joven.id].to_sentence %></span>
+            <% end %>
+          </span>
           <%= render ChipComponent.new(label: BishopLink::JOVEN_STATUS_LABELS.fetch(status), tone: tones.fetch(status)) %>
           <% if status == :completo %>
             <span class="shrink-0 w-16"></span>
