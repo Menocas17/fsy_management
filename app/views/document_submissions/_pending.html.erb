@@ -20,10 +20,18 @@
     <div class="grid grid-cols-2 gap-3">
       <% photos = [ [ "documento", submission.document_photo, "Documento" ], [ "retrato", submission.portrait, "Foto del joven" ] ] %>
       <% photos.shift unless submission.includes_document? %>
+      <% photos.pop unless submission.identity? || submission.portrait.attached? %>
+      <% submission.permit_attachments.each { |kind, attachment| photos << [ SignedPermits::KINDS.fetch(kind)[:slug], attachment, SignedPermits.label(kind) ] } %>
       <% photos.each do |kind, attachment, caption| %>
         <figure>
-          <% if attachment.attached? %>
-            <%= link_to photo_document_submission_path(submission, kind: kind), target: "_blank", rel: "noopener",
+          <% if attachment.attached? && !attachment.blob.image? %>
+            <%= link_to photo_document_submission_path(submission, kind: kind), target: "_blank", rel: "noopener", data: { permit_file: kind },
+                  class: "aspect-[4/3] rounded-tile border border-line-soft bg-canvas flex flex-col items-center justify-center gap-1.5 text-primary-700 dark:text-primary-300 hover:bg-primary-500/10" do %>
+              <%= icon "file-text", class: "w-7 h-7" %>
+              <span class="text-label font-bold">Ver PDF</span>
+            <% end %>
+          <% elsif attachment.attached? %>
+            <%= link_to photo_document_submission_path(submission, kind: kind), target: "_blank", rel: "noopener", data: { permit_file: kind },
                   class: "block aspect-[4/3] rounded-tile overflow-hidden border border-line-soft bg-canvas" do %>
               <%= image_tag photo_document_submission_path(submission, kind: kind), alt: "#{caption} de #{submission.name}", loading: "lazy",
                     class: "w-full h-full object-contain" %>
@@ -79,8 +87,13 @@
           <%= text_field_tag "submission[document_number]", submission.formatted_document_number, id: "#{form_id}-numero", required: true,
                 autocomplete: "off", class: "#{field_input_classes} tabular-nums" %>
         </div>
-        <% else %>
+        <% elsif submission.portrait.attached? %>
           <p class="sm:col-span-2 text-body text-ink-500" data-portrait-only>Solo la foto del joven: al aprobarla pasa a ser la foto de su ficha.</p>
+        <% end %>
+        <% if submission.permits_attached? %>
+          <p class="sm:col-span-2 text-body text-ink-500" data-permits-note>
+            <%= submission.permit_attachments.keys.map { |kind| SignedPermits.label(kind).downcase }.to_sentence.upcase_first %>: al aprobar pasa<%= "n" if submission.permit_attachments.size > 1 %> a su ficha.
+          </p>
         <% end %>
         <% if submission.includes_document? && submission.portrait.attached? %>
           <label class="sm:col-span-2 flex items-center gap-2 text-body font-semibold text-ink-700 cursor-pointer">

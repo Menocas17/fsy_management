@@ -1,7 +1,14 @@
-<% content_for :title, "Documentos de identidad · #{@link.ward_label}" %>
+<% headline = @link.asks_ninguno? ? "Permisos firmados de los jóvenes" : (@link.asks_permits? ? "Documentos de los jóvenes" : "Documentos de identidad de los jóvenes") %>
+<% content_for :title, "#{headline.sub(" de los jóvenes", "")} · #{@link.ward_label}" %>
 <%= render layout: "shared/auth_screen",
-           locals: { headline: "Documentos de identidad de los jóvenes", meta_icon: "map-pin", meta_text: @link.place_label, stacked: true } do %>
-  <% if @link.asks_solo_foto? %>
+           locals: { headline: headline, meta_icon: "map-pin", meta_text: @link.place_label, stacked: true } do %>
+  <% if @link.asks_ninguno? %>
+    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar los permisos de un joven</h1>
+    <p class="mt-1.5 text-body leading-snug text-ink-500">
+      Un joven por envío: elige a quién corresponde y sube su formulario de inscripción y su autorización firmados, en foto o PDF.
+      Si todavía no tienes los dos, manda el que tengas y el otro después. El equipo del evento los revisa antes de pasarlos a su ficha.
+    </p>
+  <% elsif @link.asks_solo_foto? %>
     <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar la foto de un joven</h1>
     <p class="mt-1.5 text-body leading-snug text-ink-500">
       Un joven por envío: elige a quién corresponde y sube una foto suya, de frente y con buena luz. Será la foto de su ficha.
@@ -15,11 +22,16 @@
       El equipo del evento lo revisa antes de pasarlo a su ficha.
     </p>
   <% end %>
+  <% if @link.asks_permits? && !@link.asks_ninguno? %>
+    <p class="mt-1.5 text-body leading-snug text-ink-500" data-permits-intro>
+      También se piden los permisos firmados (formulario de inscripción y autorización), en foto o PDF. Puedes mandarlos junto con lo demás o en otro envío.
+    </p>
+  <% end %>
 
   <% if @jovenes.any? %>
     <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>">
       <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, sent: @sent, statuses: @statuses,
-                 typed_count: @typed_count, token: @link.token, version: @progress_version %>
+                 typed_count: @typed_count, token: @link.token, version: @progress_version, missing_parts: @missing_parts %>
     </div>
   <% end %>
 
@@ -29,13 +41,21 @@
         id: "formulario", class: "mt-6 space-y-5 scroll-mt-4", html: { multipart: true },
         data: { turbo: false, controller: "bishop-form", bishop_form_link_document_value: @link.asks_document?,
                 bishop_form_link_portrait_value: @link.asks_portrait?, bishop_form_status_url_value: bishop_form_status_path(@link.token),
-                action: "submit->bishop-form#check bishop-progress:updated@window->bishop-form#progressChanged" } do |form| %>
+                bishop_form_link_permits_value: @link.permits_needed_for(nil).join(","),
+                action: "submit->bishop-form#check change->bishop-form#filesChanged bishop-progress:updated@window->bishop-form#progressChanged" } do |form| %>
     <%= hidden_field_tag :visto_en, @seen_at.to_f, data: { bishop_form_target: "seenAt" } %>
     <%= hidden_field_tag :reemplazar, "0", data: { bishop_form_target: "replace" } %>
     <div>
       <%= form.label :participant_id, "Joven", class: field_label_classes %>
-      <% option = ->(joven, text) { [ text, joven.id, { data: { document: @needs_document[joven.id] ? "1" : "0" } } ] } %>
-      <% groups = { "Faltan" => @missing.map { |joven| option.(joven, "#{joven.full_name}#{" · volver a enviar" if @statuses[joven.id] == :reenviar}#{" · solo la foto" if @link.asks_ambos? && !@needs_document[joven.id]}") },
+      <% option = ->(joven, text) { [ text, joven.id, { data: { document: @needs_document[joven.id] ? "1" : "0", identity: @needs_identity[joven.id] ? "1" : "0",
+                                                                    permits: @needs_permits[joven.id].join(",") } } ] } %>
+      <% missing_note = lambda do |joven|
+           parts = @missing_parts[joven.id]
+           if @link.asks_permits? && parts.any? then " · falta #{parts.to_sentence}"
+           elsif @link.asks_ambos? && !@needs_document[joven.id] then " · solo la foto"
+           end
+         end %>
+      <% groups = { "Faltan" => @missing.map { |joven| option.(joven, "#{joven.full_name}#{" · volver a enviar" if @statuses[joven.id] == :reenviar}#{missing_note.(joven)}") },
                     "Ya enviados" => @sent.reject { |joven| @statuses[joven.id] == :completo }
                                           .map { |joven| option.(joven, "#{joven.full_name} · #{BishopLink::JOVEN_STATUS_LABELS.fetch(@statuses[joven.id]).downcase}") } }.reject { |_, options| options.empty? } %>
       <%= form.select :participant_id, grouped_options_for_select(groups, submission.participant_id),
@@ -69,6 +89,8 @@
     </div>
 
     <% needs_document = submission.includes_document? %>
+    <% chosen_permits = submission.participant_id ? @needs_permits.fetch(submission.participant_id, []) : @link.permits_needed_for(nil) %>
+    <% unless @link.asks_ninguno? %>
     <fieldset class="space-y-5 <%= "hidden" unless needs_document %>" <%= "disabled" unless needs_document %> data-bishop-form-target="document" data-document-part>
     <fieldset>
       <legend class="<%= field_label_classes %>">Documento</legend>
@@ -95,9 +117,24 @@
     <%= render "bishop_forms/photo_field", form: form, attribute: :document_photo, label: "Foto del documento", required: true,
                icon_name: "id-card", max_size: 2000, hint: "Que se lea el número completo, sin reflejos." %>
     </fieldset>
+    <% end %>
     <% if @link.asks_portrait? %>
       <%= render "bishop_forms/photo_field", form: form, attribute: :portrait, label: "Foto del joven", required: !needs_document, removable: true,
                  icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
+    <% end %>
+
+    <% if @link.asks_permits? %>
+      <div class="space-y-5" data-permits-part>
+        <% SignedPermits::KINDS.each do |kind, info| %>
+          <% shown = chosen_permits.include?(kind) %>
+          <fieldset class="<%= "hidden" unless shown %>" <%= "disabled" unless shown %> data-bishop-form-target="permit" data-kind="<%= kind %>">
+            <%= render "bishop_forms/photo_field", form: form, attribute: kind.to_sym, label: "#{info[:label]} firmado".sub("Autorización firmado", "Autorización firmada"),
+                       required: false, removable: true, icon_name: "file-pen-line", max_size: 2400, accept: "image/*,application/pdf",
+                       pick_label: "Tomar foto o elegir PDF", change_label: "Cambiar archivo",
+                       hint: "Con la firma y todo el texto legibles. Si no lo tienes todavía, mándalo después." %>
+          </fieldset>
+        <% end %>
+      </div>
     <% end %>
 
     <%= tag.button type: "submit", class: auth_button_classes, data: { turbo_submits_with: "Enviando…", bishop_form_target: "submit" } do %>

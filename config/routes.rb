@@ -146,7 +146,7 @@ Rails.application.routes.draw do
     member do
       patch :approve, path: "aprobar"
       patch :discard, path: "descartar"
-      get "foto/:kind", action: :photo, as: :photo, constraints: { kind: /documento|retrato/ }
+      get "foto/:kind", action: :photo, as: :photo, constraints: { kind: /documento|retrato|formulario|autorizacion/ }
     end
   end
   resources :notifications, only: [ :index, :destroy ], path: "notificaciones" do
@@ -273,6 +273,9 @@ Rails.application.routes.draw do
       # Crear la cuenta de la ficha (POST) o restablecerla (PATCH); en los dos casos le llega un enlace por correo.
       resource :account, only: %i[create update], controller: "participant_accounts", path: "cuenta"
       resource :document_photo, only: %i[show update destroy], controller: "participant_document_photos", path: "foto-documento"
+      get "permisos/:kind", to: "participant_permits#show", as: :permit, constraints: { kind: /formulario|autorizacion/ }
+      patch "permisos/:kind", to: "participant_permits#update", constraints: { kind: /formulario|autorizacion/ }
+      delete "permisos/:kind", to: "participant_permits#destroy", constraints: { kind: /formulario|autorizacion/ }
       collection do
         get :staff
         get :myprofile

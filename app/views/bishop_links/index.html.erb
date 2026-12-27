@@ -24,8 +24,8 @@
         <%= date_input "bishop_link[expires_on]", @link.expires_on, id: "bishop_link_expires_on", required: true, min: Date.current %>
       </div>
       <fieldset class="sm:col-span-3 sm:row-start-2">
-        <legend class="<%= field_label_classes %>">Qué pide</legend>
-        <div class="grid gap-2 md:grid-cols-3">
+        <legend class="<%= field_label_classes %>">Qué pide de identidad</legend>
+        <div class="grid gap-2 md:grid-cols-2 lg:grid-cols-4">
           <% BishopLink::REQUEST_LABELS.each do |value, text| %>
             <label class="flex gap-2.5 p-3 rounded-control border border-line bg-surface cursor-pointer has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10">
               <%= form.radio_button :requests, value, class: "mt-1 accent-primary-700" %>
@@ -36,6 +36,13 @@
             </label>
           <% end %>
         </div>
+        <label class="mt-2 flex gap-2.5 p-3 rounded-control border border-line bg-surface cursor-pointer has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10">
+          <%= form.check_box :asks_permits, class: "mt-1 accent-primary-700" %>
+          <span>
+            <span class="block text-body font-bold text-ink-900">Pedir también los permisos firmados</span>
+            <span class="block mt-0.5 text-label leading-snug text-ink-500"><%= BishopLink::PERMITS_HINT %></span>
+          </span>
+        </label>
       </fieldset>
       <%= form.button type: "submit", class: button_classes(:primary, extra: "sm:col-start-4 sm:row-start-1") do %>
         <%= icon "plus", class: "w-4 h-4" %>
@@ -58,7 +65,7 @@
             <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p class="text-body font-bold text-ink-900">
                 <%= link.place_label %>
-                <%= render ChipComponent.new(label: link.requests_label, tone: link.asks_solo_foto? ? :indigo : :neutral) unless link.active? || link.asks_ambos? %><%= tag.span(" · #{link.bishop_name}", class: "font-semibold text-ink-500") if link.bishop_name.present? %>
+                <%= render ChipComponent.new(label: link.requests_label, tone: link.asks_solo_foto? ? :indigo : :neutral) unless link.active? || (link.asks_ambos? && !link.asks_permits?) %><%= tag.span(" · #{link.bishop_name}", class: "font-semibold text-ink-500") if link.bishop_name.present? %>
               </p>
               <p class="text-label font-semibold text-ink-500">
                 <% if link.revoked_at %>
@@ -79,6 +86,12 @@
                   <%= form.select :requests, BishopLink::REQUEST_LABELS.invert, {}, id: "requests-#{link.id}",
                         class: field_select_classes, data: { action: "change->auto-submit#changed", link_requests: link.id } %>
                 </div>
+                <label class="inline-flex items-center gap-2 text-label font-semibold text-ink-700 cursor-pointer">
+                  <%= form.hidden_field :asks_permits, value: "0", id: nil %>
+                  <%= form.check_box :asks_permits, { id: "permits-#{link.id}", include_hidden: false, class: "accent-primary-700",
+                        data: { action: "change->auto-submit#changed", link_permits: link.id } } %>
+                  Permisos firmados
+                </label>
                 <noscript><%= form.button "Cambiar", class: button_classes(:secondary, size: :sm) %></noscript>
               <% end %>
               <div class="mt-2 flex flex-wrap items-center gap-2" data-controller="copy-link">

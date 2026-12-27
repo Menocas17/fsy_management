@@ -1,4 +1,4 @@
-<%# locals: (form:, attribute:, label:, required:, icon_name:, max_size:, hint:, removable: false, id_prefix: "submission") -%>
+<%# locals: (form:, attribute:, label:, required:, icon_name:, max_size:, hint:, removable: false, id_prefix: "submission", accept: "image/*", pick_label: "Tomar o elegir foto", change_label: "Cambiar foto") -%>
 <% field_id = "#{id_prefix}_#{attribute}" %>
 <div data-controller="avatar-preview" data-avatar-preview-max-size-value="<%= max_size %>" data-photo-field="<%= attribute %>">
   <p class="<%= field_label_classes %>"><%= label %><%= tag.span(" (opcional)", class: class_names("font-semibold text-ink-500", hidden: required), data: { optional_hint: attribute }) %></p>
@@ -12,8 +12,8 @@
       <span class="min-w-0">
         <span class="block text-body font-bold text-primary-700">
           <%= icon "camera", class: "inline w-4 h-4 -mt-0.5" %>
-          <span data-avatar-preview-target="empty">Tomar o elegir foto</span>
-          <span class="hidden" data-avatar-preview-target="chosen">Cambiar foto</span>
+          <span data-avatar-preview-target="empty"><%= pick_label %></span>
+          <span class="hidden" data-avatar-preview-target="chosen"><%= change_label %></span>
         </span>
         <span class="block mt-0.5 text-label text-ink-500"><%= hint %></span>
         <span class="hidden mt-0.5 text-label font-semibold text-primary-700" role="status" data-avatar-preview-target="status"></span>
@@ -29,7 +29,7 @@
       </span>
     <% end %>
   </div>
-  <%= form.file_field attribute, id: field_id, accept: "image/*", required: required, class: "sr-only",
+  <%= form.file_field attribute, id: field_id, accept: accept, required: required, class: "sr-only",
         data: { avatar_preview_target: "input", action: "change->avatar-preview#preview" } %>
   <% form.object.errors.full_messages_for(attribute).each do |message| %>
     <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>

@@ -3,8 +3,8 @@ import { Controller } from '@hotwired/stimulus';
 const SENT = ['revision', 'listo'];
 
 export default class extends Controller {
-  static targets = ['joven', 'typedName', 'document', 'seenAt', 'replace', 'dialog', 'dialogText', 'conflict', 'submit'];
-  static values = { linkDocument: Boolean, linkPortrait: Boolean, statusUrl: String };
+  static targets = ['joven', 'typedName', 'document', 'permit', 'seenAt', 'replace', 'dialog', 'dialogText', 'conflict', 'submit'];
+  static values = { linkDocument: Boolean, linkPortrait: Boolean, linkPermits: String, statusUrl: String };
 
   connect() {
     this.statusAtLoad = this.statusesNow();
@@ -13,19 +13,41 @@ export default class extends Controller {
   update(event) {
     if (event?.target === this.jovenTarget) window.dispatchEvent(new CustomEvent('bishop-form:joven-changed'));
     const option = this.selectedOption;
-    const needsDocument = option?.value ? option.dataset.document === '1' : this.linkDocumentValue;
+    const permits = (option?.value ? option.dataset.permits : this.linkPermitsValue) || '';
+    this.permitTargets.forEach((fieldset) => this.#show(fieldset, permits.split(',').includes(fieldset.dataset.kind)));
+    this.#applyRequired();
+    this.progressChanged();
+  }
 
-    this.documentTarget.hidden = !needsDocument;
-    this.documentTarget.classList.toggle('hidden', !needsDocument);
-    this.documentTarget.disabled = !needsDocument;
+  filesChanged(event) {
+    if (event.target.type === 'file') this.#applyRequired();
+  }
+
+  // Si manda solo permisos, lo de identidad deja de ser obligatorio: el servidor lo trata igual.
+  #applyRequired() {
+    const option = this.selectedOption;
+    const needsDocument = option?.value ? option.dataset.document === '1' : this.linkDocumentValue;
+    const permitChosen = this.permitTargets.some((fieldset) => !fieldset.disabled && fieldset.querySelector('input[type=file]')?.files.length);
+
+    if (this.hasDocumentTarget) {
+      this.#show(this.documentTarget, needsDocument);
+      this.documentTarget.querySelectorAll('input[name="submission[document_number]"], input[type=file]').forEach((input) => {
+        input.required = !permitChosen;
+      });
+    }
 
     const portrait = this.element.querySelector('input[type=file][name="submission[portrait]"]');
     if (portrait) {
-      const required = this.linkPortraitValue && !needsDocument;
+      const required = this.linkPortraitValue && !needsDocument && !permitChosen;
       portrait.required = required;
       this.element.querySelector('[data-optional-hint="portrait"]')?.classList.toggle('hidden', required);
     }
-    this.progressChanged();
+  }
+
+  #show(fieldset, shown) {
+    fieldset.hidden = !shown;
+    fieldset.classList.toggle('hidden', !shown);
+    fieldset.disabled = !shown;
   }
 
   async check(event) {
