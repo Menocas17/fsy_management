@@ -144,7 +144,7 @@ module RoomsHelper
     button_to room_change_path(person), params: { cuarto: room.number, desde: person.room, con: partner&.id, q: query }.compact,
               form: { data: { turbo_frame: "room_change" } }, disabled: Current.viewing_as?, aria: { label: label },
               class: "inline-flex items-center gap-1 min-h-11 md:min-h-9 px-3 rounded-inner border border-primary-100 bg-primary-50 text-label font-bold text-primary-700 " \
-                     "whitespace-nowrap hover:bg-primary-100 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-primary-700/30 dark:border-primary-700 dark:text-primary-100 cursor-pointer transition" do
+                     "whitespace-nowrap hover:bg-primary-100 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-primary-700/30 dark:hover:bg-primary-700/50 dark:border-primary-700 dark:text-primary-100 cursor-pointer transition" do
       icon(icon_name, class: "size-3.5") + text
     end
   end
