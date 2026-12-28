@@ -68,14 +68,52 @@ class HotelMapTest < ApplicationSystemTestCase
     shot("telefono-todo")
   end
 
+  test "on a phone, dragging down halfway through the occupants scrolls them instead of closing the sheet" do
+    person("Diana", "M", company: @girls.first.company, room: "018")
+    sign_in_as(@admin)
+    emulate_phone(390, height: 600)
+    visit room_map_path(cuarto: "018")
+
+    assert_selector "[data-map-room-actions]"
+    sleep 0.5
+    assert evaluate_script("document.querySelector('[data-map-room-actions]').getBoundingClientRect().bottom <= window.innerHeight")
+
+    drag_occupants_down(scrolled: 60)
+    assert_selector "[data-hotel-map-target='panel'][data-open]"
+
+    drag_occupants_down(scrolled: 0)
+    assert_no_selector "[data-hotel-map-target='panel'][data-open]"
+  end
+
   private
+    def drag_occupants_down(scrolled:)
+      reached = evaluate_script(<<~JS)
+        (() => {
+          const scroller = document.querySelector('[data-map-detail-scroll]');
+          scroller.scrollTop = #{scrolled};
+          const target = scroller.querySelector('li');
+          const fire = (type, y) => {
+            const touch = new Touch({ identifier: 1, target, clientX: 200, clientY: y });
+            const touches = type === 'touchend' ? [] : [touch];
+            target.dispatchEvent(new TouchEvent(type, { touches, changedTouches: [touch], bubbles: true, cancelable: true }));
+          };
+          fire('touchstart', 300);
+          for (let y = 310; y <= 560; y += 10) fire('touchmove', y);
+          fire('touchend', 560);
+          return scroller.scrollTop;
+        })()
+      JS
+      assert_equal scrolled, reached
+      sleep 0.5
+    end
+
     def person(name, gender, company:, room:)
       Participant.create!(first_name: name, last_name: "Prueba", age: 15, stake: "bello_horizonte", ward: "la_rotonda",
                           shirt_number: "m", rol: "joven", gender: gender, company: company, room: room)
     end
 
-    def emulate_phone(width)
-      cdp("Emulation.setDeviceMetricsOverride", width: width, height: 844, deviceScaleFactor: 2, mobile: true)
+    def emulate_phone(width, height: 844)
+      cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 2, mobile: true)
       cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)
     end
 
