@@ -109,11 +109,11 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
 
     hallway = Hallway.find_by!(name: "C3")
     room = hallway.rooms.first
-    patch hallway_path(hallway), params: { hallway: { gender: "H", new_rooms: "165",
+    patch hallway_path(hallway), params: { hallway: { gender: "H", new_rooms: "300",
                                                      rooms_attributes: { "0" => { id: room.id, capacity: "5", purpose: "coordinacion" } } } }
     assert_redirected_to hallways_path
     assert hallway.reload.for_H?
-    assert_equal [ [ "164", 5, "coordinacion" ], [ "165", 4, "auto" ] ], hallway.rooms.map { |r| [ r.number, r.capacity, r.purpose ] }
+    assert_equal [ [ "164", 5, "coordinacion" ], [ "165", 4, "auto" ], [ "300", 4, "auto" ] ], hallway.rooms.map { |r| [ r.number, r.capacity, r.purpose ] }
     assert_match "C3", AuditLog.where(category: "cuartos").last.summary
 
     get edit_hallway_path(hallway)
