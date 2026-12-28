@@ -1,7 +1,8 @@
-<%# locals: (jovenes:, missing:, sent:, statuses:, typed_count:, token:, version:, missing_parts: {}) -%>
-<% total = jovenes.size %>
+<%# locals: (jovenes:, missing:, attendances:, typed_count:, version:) -%>
+<% total = jovenes.size - attendances.values.count("no_asistira") %>
 <% done = total - missing.size %>
-<% tones = { falta: :neutral, revision: :blue, listo: :green, reenviar: :amber, completo: :green } %>
+<% confirmed = attendances.values.count("confirmada") %>
+<% unanswered = attendances.values.count(nil) %>
 <section class="mt-5 rounded-tile border border-line-soft bg-canvas p-4" data-bishop-progress data-bishop-progress-target="section"
          data-version="<%= version %>">
   <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -14,37 +15,14 @@
        aria-valuemin="0" aria-valuemax="<%= total %>" aria-valuenow="<%= done %>">
     <div class="h-full rounded-full bg-cat-green-solid transition-all" style="width: <%= total.zero? ? 0 : (done * 100.0 / total).round %>%"></div>
   </div>
-  <% if missing.empty? %>
-    <p class="mt-2 text-label leading-snug text-ink-500">Si algo cambió, puedes volver a mandar a cualquiera: el equipo revisa el más reciente.</p>
+  <div class="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+    <p class="text-body font-bold text-ink-900"><span class="tabular-nums" data-confirmed-count><%= confirmed %></span> con asistencia confirmada</p>
+    <p class="text-label font-semibold <%= unanswered.zero? ? "text-cat-green-ink" : "text-ink-500" %>" data-unanswered-count="<%= unanswered %>">
+      <%= unanswered.zero? ? "Todos respondidos" : (unanswered == 1 ? "Falta 1" : "Faltan #{unanswered}") %>
+    </p>
+  </div>
+  <% if typed_count.positive? %>
+    <p class="mt-2 text-label text-ink-500">Además mandaste <%= pluralize(typed_count, "joven que no estaba", plural: "jóvenes que no estaban") %> en la lista.</p>
   <% end %>
-
-  <details class="mt-3" <%= "open" if missing.any? && total <= 15 %> data-progress-details>
-    <summary class="text-label font-bold text-primary-700 cursor-pointer hover:underline">Ver la lista del barrio</summary>
-    <ul class="mt-2 divide-y divide-line-soft" data-joven-list>
-      <% (missing + sent).each do |joven| %>
-        <% status = statuses[joven.id] %>
-        <li class="flex items-center gap-2 py-2" data-joven-status="<%= status %>" data-joven-id="<%= joven.id %>">
-          <span class="flex-1 min-w-0">
-            <span class="block truncate text-body font-semibold text-ink-900"><%= joven.full_name %></span>
-            <% if status.in?(%i[falta reenviar]) && missing_parts.fetch(joven.id, []).size.between?(1, 3) %>
-              <span class="block text-meta text-ink-500" data-missing-parts>Falta <%= missing_parts[joven.id].to_sentence %></span>
-            <% end %>
-          </span>
-          <%= render ChipComponent.new(label: BishopLink::JOVEN_STATUS_LABELS.fetch(status), tone: tones.fetch(status)) %>
-          <% if status == :completo %>
-            <span class="shrink-0 w-16"></span>
-          <% else %>
-            <%= link_to bishop_form_path(token, joven: joven.id, anchor: "formulario"),
-                  class: "shrink-0 w-16 text-right text-label font-bold text-primary-700 hover:underline", data: { send_joven: joven.id } do %>
-              <%= status.in?(%i[falta reenviar]) ? "Enviar" : "Cambiar" %>
-            <% end %>
-          <% end %>
-        </li>
-      <% end %>
-    </ul>
-    <% if typed_count.positive? %>
-      <p class="mt-2 text-label text-ink-500">Además mandaste <%= pluralize(typed_count, "joven que no estaba", plural: "jóvenes que no estaban") %> en la lista.</p>
-    <% end %>
-    <p class="mt-2 text-meta text-ink-500">«Volver a enviar»: el equipo no pudo usar lo que llegó (foto borrosa o número que no coincide). Manda otra foto clara.</p>
-  </details>
+  <template data-joven-options><%= bishop_joven_options %></template>
 </section>

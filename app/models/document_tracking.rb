@@ -2,7 +2,8 @@ class DocumentTracking
   PARTS = {
     "identity" => "Identificación",
     "registration_form" => "Formulario",
-    "authorization" => "Autorización"
+    "authorization" => "Autorización",
+    "attendance" => "Asistencia"
   }.freeze
 
   Ward = Struct.new(:stake, :ward, :leader, :jovenes, :missing, :in_review, keyword_init: true) do
@@ -15,7 +16,7 @@ class DocumentTracking
     def percent = total.zero? ? 0 : (complete * 100.0 / total).round
   end
 
-  Summary = Struct.new(:stake, :total, :identity, :registration_form, :authorization, :complete, keyword_init: true) do
+  Summary = Struct.new(:stake, :total, :identity, :registration_form, :authorization, :attendance, :complete, keyword_init: true) do
     def label = Participant.stake_short_name(stake)
     def pending = total - complete
     def percent = total.zero? ? 0 : (complete * 100.0 / total).round
@@ -27,8 +28,10 @@ class DocumentTracking
     identity = jovenes.where.not(identity_document: [ nil, "" ])
     form = jovenes.where(id: attached("signed_registration_form"))
     authorization = jovenes.where(id: attached("signed_authorization"))
+    attendance = jovenes.event_attendance_confirmada
     complete = complete_jovenes(jovenes)
-    counts = { total: jovenes, identity: identity, registration_form: form, authorization: authorization, complete: complete }
+    counts = { total: jovenes, identity: identity, registration_form: form, authorization: authorization, attendance: attendance,
+               complete: complete }
                .transform_values { |scope| scope.group(:stake).count }
     stakes.map do |stake|
       Summary.new(stake: stake, **counts.transform_values { |by_stake| by_stake[stake].to_i })
@@ -39,6 +42,7 @@ class DocumentTracking
     jovenes.where.not(identity_document: [ nil, "" ])
            .where(id: attached("signed_registration_form"))
            .where(id: attached("signed_authorization"))
+           .where(event_attendance: :confirmada)
   end
 
   def self.ward_counts
@@ -75,7 +79,13 @@ class DocumentTracking
   def self.status_for(joven)
     missing = missing_parts(joven)
     in_review = parts_in_review([ joven.id ])[joven.id]
-    PARTS.keys.index_with { |part| missing.exclude?(part) ? :ok : (in_review.include?(part) ? :review : :missing) }
+    PARTS.keys.index_with do |part|
+      if missing.exclude?(part) then :ok
+      elsif part == "attendance" && joven.event_attendance_no_asistira? then :declined
+      elsif in_review.include?(part) then :review
+      else :missing
+      end
+    end
   end
 
   def self.leaders(stake)
@@ -92,6 +102,7 @@ class DocumentTracking
     parts << "identity" if joven.identity_document.blank?
     parts << "registration_form" unless joven.signed_registration_form.attached?
     parts << "authorization" unless joven.signed_authorization.attached?
+    parts << "attendance" unless joven.event_attendance_confirmada?
     parts
   end
 

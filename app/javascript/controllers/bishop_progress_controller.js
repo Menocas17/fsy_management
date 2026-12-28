@@ -12,6 +12,7 @@ export default class extends Controller {
 
   connect() {
     this.lastActivity = Date.now();
+    this.answers = 0;
     this.onActivity = () => {
       const wasIdle = !this.active;
       this.lastActivity = Date.now();
@@ -47,24 +48,33 @@ export default class extends Controller {
     if (document.visibilityState !== 'visible' || !navigator.onLine || this.loading || !this.hasSectionTarget) return;
 
     this.loading = true;
+    const { answers } = this;
     try {
       const url = new URL(this.urlValue, window.location.href);
       url.searchParams.set('v', this.sectionTarget.dataset.version || '');
       const response = await fetch(url, { headers: { Accept: 'text/html' } });
       if (response.status !== 200) return;
 
-      const template = document.createElement('template');
-      template.innerHTML = (await response.text()).trim();
-      const fresh = template.content.querySelector('[data-bishop-progress]');
-      if (!fresh) return;
-
-      const wasOpen = this.sectionTarget.querySelector('[data-progress-details]')?.open;
-      fresh.querySelector('[data-progress-details]')?.toggleAttribute('open', !!wasOpen);
-      this.sectionTarget.replaceWith(fresh);
-      window.dispatchEvent(new CustomEvent('bishop-progress:updated'));
+      const html = await response.text();
+      if (answers === this.answers) this.replace(html);
     } catch {
     } finally {
       this.loading = false;
     }
+  }
+
+  show({ detail: html }) {
+    this.answers += 1;
+    this.replace(html);
+  }
+
+  replace(html) {
+    const template = document.createElement('template');
+    template.innerHTML = html.trim();
+    const fresh = template.content.querySelector('[data-bishop-progress]');
+    if (!fresh) return;
+
+    this.sectionTarget.replaceWith(fresh);
+    window.dispatchEvent(new CustomEvent('bishop-progress:updated'));
   }
 }

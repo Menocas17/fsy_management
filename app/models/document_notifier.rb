@@ -23,7 +23,7 @@ module DocumentNotifier
     DocumentTracking.summaries(followers.keys).select { |summary| summary.pending.positive? }.map do |summary|
       Alert.create!(
         title: "Faltan documentos en #{Participant::STAKE_LABELS.fetch(summary.stake)}",
-        body: "#{summary.pending} de #{summary.total} jóvenes todavía no tienen su identificación, formulario y autorización. " \
+        body: "#{summary.pending} de #{summary.total} jóvenes todavía no tienen su identificación, formulario, autorización y asistencia confirmada. " \
               "#{days_left == 1 ? "Falta 1 día" : "Faltan #{days_left} días"} para el FSY.",
         audience: :personas, recipient_ids: followers[summary.stake], priority: days_left <= 3 ? :importante : :informativa,
         source: :documentos, sender_name: SENDER, link_path: routes.document_tracking_path(summary.stake)
@@ -50,7 +50,7 @@ module DocumentNotifier
       Alert.create!(
         title: "#{Participant.ward_label(ward)} completó sus documentos",
         body: "Los #{total} jóvenes de #{Participant.ward_label(ward)} (#{Participant::STAKE_LABELS.fetch(stake)}) ya tienen " \
-              "identificación, formulario y autorización.",
+              "identificación, formulario, autorización y asistencia confirmada.",
         audience: :personas, recipient_ids: followers[stake], priority: :informativa,
         source: :documentos, sender_name: SENDER, link_path: routes.document_tracking_path(stake)
       )

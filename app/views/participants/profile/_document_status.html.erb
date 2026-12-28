@@ -1,7 +1,7 @@
 <%# locals: (participant:, status:, link: false) -%>
 <% complete = status.values.all?(:ok) %>
 <% missing = status.reject { |_, state| state == :ok }.keys.map { |part| DocumentTracking::PARTS[part].downcase } %>
-<% label = complete ? "Documentos y permisos completos" : "#{missing.size > 1 ? "Faltan" : "Falta"} #{missing.to_sentence(two_words_connector: " y ", last_word_connector: " y ")}" %>
+<% label = complete ? "Documentos, permisos y asistencia completos" : status["attendance"] == :declined ? "No asistirá al FSY" : "#{missing.size > 1 ? "Faltan" : "Falta"} #{missing.to_sentence(two_words_connector: " y ", last_word_connector: " y ")}" %>
 <% chip = render ChipComponent.new(label: label, tone: complete ? :green : :rose, icon: complete ? "circle-check" : "circle-alert",
                                     data: { document_status: complete ? "completo" : "pendiente" }) %>
 <div class="mt-2.5">

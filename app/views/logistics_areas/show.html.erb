@@ -81,7 +81,7 @@
             </span>
             <%= button_to logistics_area_members_path(@area), params: { participant_id: person.id, query: params[:query] },
                   aria: { label: "Agregar a #{person.full_name}" },
-                  class: "inline-flex items-center gap-1 min-h-11 md:min-h-9 px-3 rounded-inner border border-primary-100 bg-primary-50 text-label font-bold text-primary-700 hover:bg-primary-100 dark:bg-primary-700/30 dark:border-primary-700 dark:text-primary-100 cursor-pointer transition" do %>
+                  class: "inline-flex items-center gap-1 min-h-11 md:min-h-9 px-3 rounded-inner border border-primary-100 bg-primary-50 text-label font-bold text-primary-700 hover:bg-primary-100 dark:bg-primary-700/30 dark:hover:bg-primary-700/50 dark:border-primary-700 dark:text-primary-100 cursor-pointer transition" do %>
               <%= icon "plus", class: "w-3.5 h-3.5" %>
               Agregar
             <% end %>

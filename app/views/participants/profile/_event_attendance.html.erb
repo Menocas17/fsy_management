@@ -1,0 +1,25 @@
+<%# locals: (participant:, editable:) -%>
+<% answer = participant.event_attendance %>
+<li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-tile border <%= answer ? "border-line-soft" : "border-dashed border-line" %> bg-canvas p-2.5 pr-3" data-event-attendance="<%= answer || "pendiente" %>">
+  <span class="size-10 shrink-0 rounded-inner flex items-center justify-center <%= { "confirmada" => "bg-cat-green/15 text-cat-green-ink", "no_asistira" => "bg-cat-rose/15 text-cat-rose-ink" }.fetch(answer, "bg-surface text-ink-500 border border-line-soft") %>">
+    <%= icon({ "confirmada" => "user-check", "no_asistira" => "user-x" }.fetch(answer, "user-round"), class: "w-5 h-5") %>
+  </span>
+  <div class="min-w-0 flex-1">
+    <p class="text-body font-bold text-ink-700"><%= answer ? Participant::EVENT_ATTENDANCE_LABELS.fetch(answer) : "Asistencia" %></p>
+    <p class="text-label text-ink-500">
+      <%= answer ? [ participant.event_attendance_by, SpanishDates.short_with_time(participant.event_attendance_at) ].compact.join(" · ") : "Falta confirmar" %>
+    </p>
+  </div>
+  <% if editable %>
+    <div class="flex gap-2 max-sm:w-full">
+      <% { "confirmada" => "Asistirá", "no_asistira" => "No asistirá" }.except(answer).each do |value, text| %>
+        <%= button_to text, participant_event_attendance_path(participant), method: :patch, params: { asistencia: value },
+              form: { class: "max-sm:flex-1 flex" }, class: button_classes(:secondary, size: :sm, extra: "flex-1 whitespace-nowrap"), data: { answer_attendance: value } %>
+      <% end %>
+      <% if answer %>
+        <%= button_to "Quitar", participant_event_attendance_path(participant), method: :patch, params: { asistencia: "" },
+              form: { class: "max-sm:flex-1 flex" }, class: button_classes(:ghost, size: :sm, extra: "flex-1"), data: { answer_attendance: "quitar" } %>
+      <% end %>
+    </div>
+  <% end %>
+</li>

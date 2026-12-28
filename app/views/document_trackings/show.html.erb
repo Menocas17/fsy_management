@@ -81,7 +81,10 @@
                       <span class="text-body font-semibold text-ink-900"><%= joven.full_name %></span>
                     <% end %>
                     <span class="flex flex-wrap gap-1.5">
-                      <% ward.missing.fetch(joven.id).each do |part| %>
+                      <% if joven.event_attendance_no_asistira? %>
+                        <%= render ChipComponent.new(label: "No asistirá", tone: :rose, icon: "user-x", data: { not_coming: true }) %>
+                      <% end %>
+                      <% (joven.event_attendance_no_asistira? ? [] : ward.missing.fetch(joven.id)).each do |part| %>
                         <% if review.include?(part) %>
                           <%= render ChipComponent.new(label: "#{DocumentTracking::PARTS.fetch(part)} · en revisión", tone: :amber, data: { in_review: part }) %>
                         <% else %>
@@ -94,7 +97,7 @@
               </ul>
             </details>
           <% else %>
-            <p class="mt-3 text-body font-semibold text-cat-green-ink" data-ward-complete>Todos tienen sus documentos listos.</p>
+            <p class="mt-3 text-body font-semibold text-cat-green-ink" data-ward-complete>Todos tienen sus documentos listos y su asistencia confirmada.</p>
           <% end %>
         <% end %>
       </section>

@@ -9,7 +9,7 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
 
   test "full access sees every stake and each ward's figures with who misses what" do
     sign_in_as(users(:one))
-    complete = person("Ana", "joven", "M", identity_document: "C123456")
+    complete = person("Ana", "joven", "M", identity_document: "C123456", event_attendance: :confirmada)
     complete.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
     complete.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
 
@@ -27,7 +27,7 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-ward-row='la_rotonda'] [data-figure='total']", text: "3"
     assert_select "[data-ward-row='la_rotonda'] [data-figure='identity']", text: "2"
     assert_select "[data-ward-row='la_rotonda'] [data-figure='pending']", text: "2"
-    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 3
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 4
     assert_select "[data-pending-joven='#{complete.id}']", 0
     assert_select "[data-ward-row='ducuali']", text: /Todavía no hay jóvenes/
   end
@@ -42,7 +42,7 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
     get document_tracking_path("bello_horizonte")
     assert_select "[data-ward-row='la_rotonda'] [data-ward-leader]", text: "Hno. Ruiz"
     assert_select "[data-pending-joven='#{@juan.id}'] [data-in-review='authorization']"
-    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 2
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 3
   end
 
   test "full access assigns coordinadores auxiliares and registro to a stake, and they see only theirs" do
@@ -98,7 +98,7 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
   test "a joven's ficha says in green or red how their documents and permits stand" do
     sign_in_as(users(:one))
     get participant_path(@juan)
-    assert_select "a[href='#permisos'] [data-document-status=pendiente]", text: /Faltan identificación, formulario y autorización/
+    assert_select "a[href='#permisos'] [data-document-status=pendiente]", text: /Faltan identificación, formulario, autorización y asistencia/
     assert_select "[data-document-part=identity][data-state=missing]"
 
     link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", asks_permits: true)
@@ -108,18 +108,41 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
     @juan.update_columns(identity_document: "C123456")
     @juan.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
     get participant_path(@juan)
-    assert_select "[data-document-status=pendiente]", text: "Falta autorización"
+    assert_select "[data-document-status=pendiente]", text: "Faltan autorización y asistencia"
     assert_select "[data-document-part=authorization][data-state=review]", text: /en revisión/
 
     @juan.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+    get participant_path(@juan)
+    assert_select "[data-document-status=pendiente]", text: "Falta asistencia"
+    patch participant_event_attendance_path(@juan), params: { asistencia: "confirmada" }
+    assert_equal "Confirmó que Juan Pérez asistirá al FSY", AuditLog.last.summary
+
     sign_in_as(account(@auxiliar))
     get participant_path(@juan)
-    assert_select "[data-document-status=completo]", text: "Documentos y permisos completos"
+    assert_select "[data-document-status=completo]", text: "Documentos, permisos y asistencia completos"
     assert_select "a[href='#permisos'] [data-document-status]", 0
     assert_select "[data-document-parts]", 0
 
     get participant_path(@auxiliar)
     assert_select "[data-document-status]", 0
+  end
+
+  test "a joven who isn't coming shows as such, and only full access or registro change it on the ficha" do
+    sign_in_as(users(:one))
+    patch participant_event_attendance_path(@juan), params: { asistencia: "no_asistira" }
+    get participant_path(@juan)
+    assert_select "[data-document-status=pendiente]", text: "No asistirá al FSY"
+    get document_tracking_path("bello_horizonte")
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-not-coming]", 1
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 0
+
+    sign_in_as(account(@auxiliar))
+    patch participant_event_attendance_path(@juan), params: { asistencia: "confirmada" }
+    assert @juan.reload.event_attendance_no_asistira?
+
+    sign_in_as(account(@registro))
+    patch participant_event_attendance_path(@juan), params: { asistencia: "" }
+    assert_nil @juan.reload.event_attendance
   end
 
   test "whoever follows a stake sees how it goes on their home page" do

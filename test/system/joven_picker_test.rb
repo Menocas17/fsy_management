@@ -45,6 +45,30 @@ class JovenPickerTest < ApplicationSystemTestCase
     assert_equal "submission_typed_name", evaluate_script("document.activeElement.id")
   end
 
+  test "a bishop confirms who comes with a tap, without losing what the form has" do
+    visit bishop_form_path(@link.token, joven: @ana.id)
+    fill_in "Número del documento", with: "C123456"
+    within("[data-attendance-question]") { click_on "Asistirá", exact: true }
+    assert_text "Guardado: Ana López asistirá."
+    assert_selector "[data-unanswered-count='2']"
+    assert_selector "[data-attendance-question] button[value=confirmada][aria-pressed=true]"
+    assert_field "Número del documento", with: "C123456"
+
+    find("[data-joven-picker-open]").click
+    within("dialog[open]") { find("li button", text: "Sofía Núñez").click }
+    assert_selector "[data-attendance-question] button[value=confirmada][aria-pressed=false]"
+    within("[data-attendance-question]") { click_on "No asistirá" }
+    assert_text "no hace falta mandar nada suyo"
+    assert_no_button "Enviar"
+    assert_selector "[data-joven-picker-open]", text: "No asistirá"
+    find("[data-next-joven]", text: "Juan Pérez").click
+    assert_selector "[data-joven-picker-open]", text: "Juan Pérez"
+    assert_button "Enviar"
+    assert @sofia.reload.event_attendance_no_asistira?
+    assert @ana.reload.event_attendance_confirmada?
+    assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
+  end
+
   test "the reviewer gives a typed joven their ficha with the same picker" do
     submission = @link.submissions.new(typed_name: "Anita Lopez", document_type: :pasaporte, document_number: "C123456")
     submission.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
@@ -58,6 +82,21 @@ class JovenPickerTest < ApplicationSystemTestCase
 
     assert_text "pasó a la ficha de Ana López"
     assert_equal "C123456", @ana.reload.identity_document
+  end
+
+  test "on the phone the review's two selectors share a line, and choosing which submissions keeps the stake" do
+    submission = @link.submissions.new(participant: @ana, document_type: :pasaporte, document_number: "C123456", status: :approved,
+                                         reviewed_at: Time.current, reviewed_by_name: "Admin")
+    submission.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
+    submission.save!
+    sign_in_as users(:one)
+    visit document_submissions_path(stake: "bello_horizonte")
+
+    tops = evaluate_script("[...document.querySelector('[data-document-toggles]').children].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).map((r) => r.top + r.height / 2)")
+    assert_in_delta tops.first, tops.last, 1
+    select "Aprobados (1)", from: "Qué envíos ver"
+    assert_selector "[data-reviewed-submissions=aprobados]", text: "Ana López"
+    assert_current_path document_submissions_path(stake: "bello_horizonte", vista: "aprobados")
   end
 
   private

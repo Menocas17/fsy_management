@@ -12,6 +12,8 @@ module EventReadinessHelper
                      hint: "Hace falta para encargar las camisas." },
     "sin_documentos" => { icon: "file-check", label: "Sin documentos completos", done_label: "Todos los jóvenes tienen sus documentos y permisos",
                           hint: "Les falta la identificación, el formulario de inscripción o la autorización firmada." },
+    "sin_asistencia" => { icon: "user-check", label: "Sin asistencia confirmada", done_label: "Todos los jóvenes confirmaron su asistencia",
+                          hint: "Su obispo todavía no confirma que vienen, o dijo que no asistirán." },
     "sin_cuenta" => { icon: "key-round", label: "Sin cuenta", done_label: "Todo el staff tiene cuenta",
                       hint: "Staff que todavía no puede entrar a la app." },
     "sin_entrar" => { icon: "log-in", label: "Con cuenta, sin entrar", done_label: "Todo el staff con cuenta ya entró",
@@ -62,7 +64,7 @@ module EventReadinessHelper
       case key
       when "sin_compania" then { label: "Repartir jóvenes", url: company_plan_path(modo: "pendientes"), icon: "shuffle" } if full_company_access?
       when "sin_cuarto" then { label: "Ordenar cuartos", url: room_plan_path, icon: "bed-double" } if can_manage_rooms?
-      when "sin_documentos" then { label: "Avance por estaca", url: document_trackings_path, icon: "list-checks" } if Current.user.document_tracking_viewer?
+      when "sin_documentos", "sin_asistencia" then { label: "Avance por estaca", url: document_trackings_path, icon: "list-checks" } if Current.user.document_tracking_viewer?
       end
     end
 end

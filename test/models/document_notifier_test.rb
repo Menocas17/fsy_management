@@ -55,7 +55,7 @@ class DocumentNotifierTest < ActiveSupport::TestCase
 
   private
     def complete!(joven)
-      joven.update_columns(identity_document: "C#{SecureRandom.hex(3)}")
+      joven.update_columns(identity_document: "C#{SecureRandom.hex(3)}", event_attendance: :confirmada)
       joven.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
       joven.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
     end

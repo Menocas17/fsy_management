@@ -7,13 +7,14 @@
     <% DocumentTracking::PARTS.each do |part, part_label| %>
       <% state = status[part] %>
       <li>
-        <%= render ChipComponent.new(label: state == :review ? "#{part_label} · en revisión" : part_label,
-              tone: { ok: :green, review: :amber, missing: :rose }[state],
-              icon: { ok: "circle-check", review: "clock", missing: "circle-x" }[state], data: { document_part: part, state: state }) %>
+        <%= render ChipComponent.new(label: { review: "#{part_label} · en revisión", declined: "No asistirá" }.fetch(state, part_label),
+              tone: { ok: :green, review: :amber, missing: :rose, declined: :rose }[state],
+              icon: { ok: "circle-check", review: "clock", missing: "circle-x", declined: "user-x" }[state], data: { document_part: part, state: state }) %>
       </li>
     <% end %>
   </ul>
   <ul class="space-y-2">
+    <%= render "participants/profile/event_attendance", participant: participant, editable: editable %>
     <% SignedPermits::KINDS.each do |kind, info| %>
       <% attachment = participant.public_send(info[:ficha]) %>
       <% input_id = "permit_#{info[:slug]}_#{participant.id}" %>
