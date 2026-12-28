@@ -103,7 +103,7 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
 
     post load_layout_hallways_path
     assert_redirected_to hallways_path
-    assert_equal Room.count, Room.where(capacity: Room::DEFAULT_CAPACITY).count
+    assert_equal [ 164, 730 ], Room.where.not(purpose: :fuera_de_uso).pick(Arel.sql("count(*)"), Arel.sql("sum(capacity)"))
     assert Hallway.find_by!(name: "A1").long?
     assert_equal "017", Hallway.find_by!(name: "A1").rooms.first.number
 
@@ -113,7 +113,7 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
                                                      rooms_attributes: { "0" => { id: room.id, capacity: "5", purpose: "coordinacion" } } } }
     assert_redirected_to hallways_path
     assert hallway.reload.for_H?
-    assert_equal [ [ "164", 5, "coordinacion" ], [ "165", 4, "auto" ], [ "300", 4, "auto" ] ], hallway.rooms.map { |r| [ r.number, r.capacity, r.purpose ] }
+    assert_equal [ [ "164", 5, "coordinacion" ], [ "165", 4, "fuera_de_uso" ], [ "300", 4, "auto" ] ], hallway.rooms.map { |r| [ r.number, r.capacity, r.purpose ] }
     assert_match "C3", AuditLog.where(category: "cuartos").last.summary
 
     get edit_hallway_path(hallway)

@@ -40,6 +40,7 @@ class Hallway < ApplicationRecord
         create!(name: name, position: index + 1, long: numbers.size >= LONG_FROM,
                 new_rooms: numbers.join(","), new_rooms_capacity: Room::DEFAULT_CAPACITY)
       end
+      HotelAssignment.new.apply!
     end
     count
   end
