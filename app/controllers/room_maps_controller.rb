@@ -1,5 +1,6 @@
 class RoomMapsController < ApplicationController
   before_action :require_rooms_viewer!
+  before_action :require_rooms_manager!, only: :toggle_use
   helper_method :plan_only?
 
   SEARCH_LIMIT = 8
@@ -22,6 +23,16 @@ class RoomMapsController < ApplicationController
     load_detail(params[:id])
     @person = Participant.find_by(id: params[:persona]) if params[:persona].present? && !plan_only?
     render partial: "room_maps/detail_frame"
+  end
+
+  def toggle_use
+    room = Room.find_by!(number: params[:id])
+    return redirect_to(room_map_path(cuarto: room.number), alert: "Este cuarto está apartado: cámbialo en Configurar hotel.") unless room.purpose_auto? || room.purpose_fuera_de_uso?
+
+    room.update!(purpose: room.purpose_fuera_de_uso? ? :auto : :fuera_de_uso)
+    state = room.purpose_fuera_de_uso? ? "fuera de uso" : "de nuevo en uso"
+    record_audit!(category: :cuartos, action: "updated", target: room.hallway, summary: "Dejó el cuarto #{room.number} #{state}")
+    redirect_to room_map_path(cuarto: room.number), status: :see_other, notice: "Cuarto #{room.number} #{state}."
   end
 
   def search

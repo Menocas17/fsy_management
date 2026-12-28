@@ -31,7 +31,7 @@ class HallwaysController < ApplicationController
     before = @hallway.rooms.map { |room| [ room.id, [ room.number, room.capacity, room.purpose ] ] }.to_h
     if @hallway.update(hallway_params)
       audit_update(before)
-      redirect_to hallways_path, notice: "Pasillo actualizado."
+      redirect_to helpers.safe_return_to(hallways_path), notice: "Pasillo actualizado."
     else
       render :edit, status: :unprocessable_entity
     end

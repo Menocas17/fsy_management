@@ -1,7 +1,18 @@
 <%# locals: (participant:) -%>
 <% editable = can_edit_identity_photo?(participant) %>
 <div class="mt-5 pt-4 border-t border-line-soft scroll-mt-4" id="permisos" data-signed-permits>
-  <h3 class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Permisos firmados</h3>
+  <h3 class="mb-3 text-meta font-bold tracking-[.07em] uppercase text-cat-teal-ink">Documentos y permisos</h3>
+  <% status = DocumentTracking.status_for(participant) %>
+  <ul class="mb-3 flex flex-wrap gap-1.5" aria-label="Estado de los documentos" data-document-parts>
+    <% DocumentTracking::PARTS.each do |part, part_label| %>
+      <% state = status[part] %>
+      <li>
+        <%= render ChipComponent.new(label: state == :review ? "#{part_label} · en revisión" : part_label,
+              tone: { ok: :green, review: :amber, missing: :rose }[state],
+              icon: { ok: "circle-check", review: "clock", missing: "circle-x" }[state], data: { document_part: part, state: state }) %>
+      </li>
+    <% end %>
+  </ul>
   <ul class="space-y-2">
     <% SignedPermits::KINDS.each do |kind, info| %>
       <% attachment = participant.public_send(info[:ficha]) %>

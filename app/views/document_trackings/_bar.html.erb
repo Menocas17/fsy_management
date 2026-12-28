@@ -1,0 +1,9 @@
+<%# locals: (done:, total:, label:) -%>
+<% percent = total.zero? ? 0 : (done * 100.0 / total).round %>
+<div class="flex items-center gap-3">
+  <div class="flex-1 h-2.5 rounded-full bg-line-soft overflow-hidden" role="progressbar" aria-label="<%= label %>"
+       aria-valuemin="0" aria-valuemax="<%= total %>" aria-valuenow="<%= done %>">
+    <div class="h-full rounded-full <%= percent == 100 ? "bg-cat-green-solid" : "bg-primary-700" %>" style="width: <%= percent %>%"></div>
+  </div>
+  <span class="w-11 text-right text-label font-bold tabular-nums text-ink-700" data-percent><%= percent %> %</span>
+</div>

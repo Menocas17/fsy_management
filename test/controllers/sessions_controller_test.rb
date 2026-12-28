@@ -27,6 +27,14 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{session_url}'][data-turbo='false']"
   end
 
+  test "a background JSON request without a session doesn't decide where signing in lands" do
+    get agenda_path
+    get offline_pages_path, headers: { "Accept" => "application/json" }
+
+    post session_path, params: { email_address: @user.email_address, password: "password" }
+    assert_redirected_to agenda_url
+  end
+
   test "create with valid credentials" do
     post session_path, params: { email_address: @user.email_address, password: "password" }
 

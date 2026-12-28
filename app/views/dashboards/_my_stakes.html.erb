@@ -1,0 +1,29 @@
+<%# locals: (summaries:) -%>
+<section class="<%= card_classes("p-5 md:p-6") %>" data-my-stakes>
+  <%= section_heading "Documentos faltantes", "file-check", tone: :teal do %>
+    <%= link_to "Ver avance", document_trackings_path(vista: ("mias" if Current.user.bishop_forms_manager?)),
+          class: "whitespace-nowrap text-label font-bold text-primary-700 dark:text-primary-300 hover:underline" %>
+  <% end %>
+  <ul class="grid grid-cols-1 <%= "md:grid-cols-2" if summaries.size > 1 %> gap-3">
+    <% summaries.each do |summary| %>
+      <li>
+        <%= link_to document_tracking_path(summary.stake), data: { my_stake: summary.stake },
+              class: "block rounded-tile bg-sunken p-3.5 hover:bg-line-soft/60 transition-colors" do %>
+          <div class="mb-2 flex items-center justify-between gap-3">
+            <span class="text-body font-bold text-ink-900"><%= summary.label %></span>
+            <% if summary.total.zero? %>
+              <span class="text-label font-semibold text-ink-500">Sin jóvenes todavía</span>
+            <% elsif summary.pending.zero? %>
+              <%= render ChipComponent.new(label: "Completa", tone: :green, icon: "circle-check") %>
+            <% else %>
+              <%= render ChipComponent.new(label: "#{summary.pending} #{summary.pending == 1 ? "pendiente" : "pendientes"}", tone: :rose,
+                    data: { my_stake_pending: summary.pending }) %>
+            <% end %>
+          </div>
+          <%= render "document_trackings/bar", done: summary.complete, total: summary.total, label: "Avance de #{summary.label}" %>
+          <p class="mt-1.5 text-label text-ink-500"><%= summary.complete %> de <%= summary.total %> jóvenes con todo listo</p>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

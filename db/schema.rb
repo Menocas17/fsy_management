@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -586,6 +586,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_130000) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "stake_followers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "participant_id", null: false
+    t.integer "stake", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["participant_id", "stake"], name: "index_stake_followers_on_participant_id_and_stake", unique: true
+    t.index ["participant_id"], name: "index_stake_followers_on_participant_id"
+    t.index ["stake"], name: "index_stake_followers_on_stake"
+  end
+
   create_table "survey_responses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "survey_id", null: false
     t.uuid "participant_id", null: false
@@ -728,6 +738,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_130000) do
   add_foreign_key "self_registrations", "participants", on_delete: :nullify
   add_foreign_key "self_registrations", "registration_links"
   add_foreign_key "sessions", "users"
+  add_foreign_key "stake_followers", "participants"
   add_foreign_key "survey_responses", "participants", on_delete: :cascade
   add_foreign_key "survey_responses", "surveys", on_delete: :cascade
   add_foreign_key "surveys", "participants", column: "created_by_id", on_delete: :nullify

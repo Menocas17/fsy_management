@@ -1,6 +1,6 @@
 <% content_for :title, "Pasillo #{@hallway.name}" %>
 <% content_for :eyebrow, "Cuartos" %>
-<% back_to "Configurar hotel", hallways_path %>
+<% back_to_origin "Configurar hotel", hallways_path %>
 <%= render PageComponent.new(width: :form) do %>
-  <%= render "hallways/form", hallway: @hallway %>
+  <%= render "hallways/form", hallway: @hallway, return_to: (safe_return_to(nil) if params[:volver].present?), focus_room: params[:cuarto].presence %>
 <% end %>

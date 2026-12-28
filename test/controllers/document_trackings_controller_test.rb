@@ -1,0 +1,146 @@
+require "test_helper"
+
+class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    @juan = participants(:juan)
+    @auxiliar = person("Rosa", "auxiliar", "M")
+    @registro = person("Leo", "logistica", "H", logistics_area: LogisticsArea.create!(name: "Registro", checkin: true))
+  end
+
+  test "full access sees every stake and each ward's figures with who misses what" do
+    sign_in_as(users(:one))
+    complete = person("Ana", "joven", "M", identity_document: "C123456")
+    complete.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
+    complete.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+
+    half = person("Eva", "joven", "M", identity_document: "C654321")
+    half.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+
+    get document_trackings_path
+    assert_response :success
+    assert_select "[data-stake-summary='bello_horizonte'] [data-figure='pending']", text: "2"
+    assert_select "[data-stake-summary]", Participant.stakes.size
+    assert_select "[data-stake-summary='bello_horizonte'] [data-figure='total']", text: "3"
+
+    get document_tracking_path("bello_horizonte")
+    assert_response :success
+    assert_select "[data-ward-row='la_rotonda'] [data-figure='total']", text: "3"
+    assert_select "[data-ward-row='la_rotonda'] [data-figure='identity']", text: "2"
+    assert_select "[data-ward-row='la_rotonda'] [data-figure='pending']", text: "2"
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 3
+    assert_select "[data-pending-joven='#{complete.id}']", 0
+    assert_select "[data-ward-row='ducuali']", text: /Todavía no hay jóvenes/
+  end
+
+  test "what a bishop sent and waits for review shows as in review" do
+    sign_in_as(users(:one))
+    link = BishopLink.create!(ward: "la_rotonda", bishop_name: "Hno. Ruiz", expires_on: Date.current + 10, created_by_name: "Admin", asks_permits: true)
+    submission = link.submissions.new(participant: @juan, includes_document: false)
+    submission.authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+    submission.save!
+
+    get document_tracking_path("bello_horizonte")
+    assert_select "[data-ward-row='la_rotonda'] [data-ward-leader]", text: "Hno. Ruiz"
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-in-review='authorization']"
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 2
+  end
+
+  test "full access assigns coordinadores auxiliares and registro to a stake, and they see only theirs" do
+    sign_in_as(users(:one))
+    get document_tracking_path("bello_horizonte")
+    assert_select "select[name=participant_id] option[value='#{@auxiliar.id}']"
+    assert_select "select[name=participant_id] option[value='#{participants(:maria).id}']", 0
+
+    assert_difference -> { AuditLog.where(category: :participantes, action: "assigned_staff").count }, 1 do
+      post stake_followers_path, params: { stake: "bello_horizonte", participant_id: @auxiliar.id }
+    end
+    assert_redirected_to document_tracking_path("bello_horizonte", anchor: "seguimiento")
+    post stake_followers_path, params: { stake: "las_americas", participant_id: participants(:maria).id }
+    assert_equal [ "bello_horizonte" ], StakeFollower.pluck(:stake)
+
+    sign_in_as(account(@auxiliar))
+    get document_trackings_path
+    assert_select "[data-stake-summary]", 1
+    assert_select "[data-stake-summary='bello_horizonte']"
+    get document_tracking_path("las_americas")
+    assert_redirected_to document_trackings_path
+    get document_tracking_path("bello_horizonte")
+    assert_response :success
+    assert_select "[data-remove-follower]", 0
+    post stake_followers_path, params: { stake: "villa_flor", participant_id: @auxiliar.id }
+    assert_redirected_to document_trackings_path
+    assert_equal 1, StakeFollower.count
+  end
+
+  test "registro sees every stake and can switch to its own; others without a stake don't get in" do
+    StakeFollower.create!(participant: @registro, stake: "villa_flor")
+    sign_in_as(account(@registro))
+    get document_trackings_path
+    assert_select "[data-stake-summary]", Participant.stakes.size
+    get document_trackings_path(vista: "mias")
+    assert_select "[data-stake-summary]", 1
+
+    sign_in_as(account(person("Teo", "auxiliar", "H")))
+    get document_trackings_path
+    assert_redirected_to dashboard_path
+  end
+
+  test "removing someone from a stake is logged" do
+    follower = StakeFollower.create!(participant: @auxiliar, stake: "bello_horizonte")
+    sign_in_as(users(:one))
+
+    assert_difference -> { StakeFollower.count }, -1 do
+      delete stake_follower_path(follower)
+    end
+    assert_equal "removed_staff", AuditLog.last.action
+  end
+
+  test "a joven's ficha says in green or red how their documents and permits stand" do
+    sign_in_as(users(:one))
+    get participant_path(@juan)
+    assert_select "a[href='#permisos'] [data-document-status=pendiente]", text: /Faltan identificación, formulario y autorización/
+    assert_select "[data-document-part=identity][data-state=missing]"
+
+    link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", asks_permits: true)
+    submission = link.submissions.new(participant: @juan, includes_document: false)
+    submission.authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+    submission.save!
+    @juan.update_columns(identity_document: "C123456")
+    @juan.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
+    get participant_path(@juan)
+    assert_select "[data-document-status=pendiente]", text: "Falta autorización"
+    assert_select "[data-document-part=authorization][data-state=review]", text: /en revisión/
+
+    @juan.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+    sign_in_as(account(@auxiliar))
+    get participant_path(@juan)
+    assert_select "[data-document-status=completo]", text: "Documentos y permisos completos"
+    assert_select "a[href='#permisos'] [data-document-status]", 0
+    assert_select "[data-document-parts]", 0
+
+    get participant_path(@auxiliar)
+    assert_select "[data-document-status]", 0
+  end
+
+  test "whoever follows a stake sees how it goes on their home page" do
+    StakeFollower.create!(participant: @auxiliar, stake: "bello_horizonte")
+    sign_in_as(account(@auxiliar))
+    get dashboard_path
+    assert_select "[data-my-stakes] a[data-my-stake='bello_horizonte'][href=?]", document_tracking_path("bello_horizonte")
+    assert_select "[data-my-stake-pending='1']"
+
+    sign_in_as(account(person("Teo", "auxiliar", "H")))
+    get dashboard_path
+    assert_select "[data-my-stakes]", 0
+  end
+
+  private
+    def person(name, rol, gender, **attrs)
+      Participant.create!(first_name: name, last_name: "Prueba", age: rol == "joven" ? 15 : 30, stake: "bello_horizonte",
+                          ward: "la_rotonda", shirt_number: "m", gender: gender, rol: rol, **attrs)
+    end
+
+    def account(participant)
+      User.create!(email_address: "#{participant.first_name.downcase}@fsy.com", password: "Prueba123!", participant: participant)
+    end
+end

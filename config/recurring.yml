@@ -8,6 +8,12 @@ production:
   activity_reminders:
     class: ActivityReminderJob
     schedule: every minute
+  document_reminder:
+    class: DocumentReminderJob
+    schedule: "47 8 * * * America/Managua"
+  ward_document_completions:
+    class: WardCompletionJob
+    schedule: every 10 minutes
   page_visit_cleanup:
     class: PageVisitCleanupJob
     schedule: "30 3 * * * America/Managua"

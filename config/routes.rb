@@ -142,6 +142,8 @@ Rails.application.routes.draw do
   resources :bishop_links, only: %i[index create update], path: "documentos-obispos/enlaces" do
     patch :revoke, on: :member, path: "revocar"
   end
+  resources :document_trackings, only: %i[index show], path: "documentos-obispos/avance", param: :stake
+  resources :stake_followers, only: %i[create destroy], path: "documentos-obispos/avance/seguimiento"
   resources :document_submissions, only: %i[index], path: "documentos-obispos" do
     member do
       patch :approve, path: "aprobar"
@@ -239,6 +241,7 @@ Rails.application.routes.draw do
   get "cuartos/mapa" => "room_maps#show", as: :room_map
   get "cuartos/mapa/buscar" => "room_maps#search", as: :room_map_search
   get "cuartos/mapa/:id" => "room_maps#room", as: :room_map_room
+  patch "cuartos/mapa/:id/uso" => "room_maps#toggle_use", as: :room_map_room_use
   resources :rooms, only: %i[index show], path: "cuartos"
   # El panel: qué compañías ya pasaron la asistencia nocturna y quién falta.
   resources :night_attendances, only: :index, path: "asistencia-nocturna"

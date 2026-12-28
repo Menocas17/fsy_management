@@ -13,15 +13,15 @@
     <% page.with_intro { "Propuesta sin guardar: nada cambia hasta que la apliques." } %>
     <% page.with_actions do %>
       <div class="flex flex-wrap gap-2.5 w-full sm:w-auto">
-        <%= link_to room_plan_path(semilla: rand(1..999_999), llegados: ("1" if @arrived_only)),
+        <%= link_to room_plan_path(plan_options(semilla: rand(1..999_999))),
               class: button_classes(:secondary, extra: "grow sm:grow-0"), data: { turbo_action: "replace", rooms_action: "reordenar" } do %>
           <%= icon "shuffle", class: "size-4" %>
           Reordenar
         <% end %>
-        <%= button_to room_plan_path, params: { semilla: @seed, llegados: ("1" if @arrived_only), huella: @fingerprint }.compact,
+        <%= button_to room_plan_path, params: plan_options(huella: @fingerprint),
               form_class: "grow sm:grow-0 flex", class: button_classes(extra: "w-full"),
               form: { data: { turbo_confirm: "¿Aplicar esta distribución?",
-                              turbo_confirm_detail: "#{pluralize(@plan.placed_count, "persona")} quedan en el cuarto de esta propuesta. Lo que se haya cambiado a mano en las fichas se reemplaza.",
+                              turbo_confirm_detail: @keep_staff ? "Los jóvenes quedan en el cuarto de esta propuesta; el staff se queda donde está." : "#{pluralize(@plan.placed_count, "persona")} quedan en el cuarto de esta propuesta. Lo que se haya cambiado a mano en las fichas se reemplaza.",
                               turbo_confirm_button: "Sí, aplicar" } },
               data: { rooms_action: "aplicar" } do %>
           <%= icon "check-check", class: "size-4" %>
@@ -30,10 +30,16 @@
       </div>
     <% end %>
 
-    <%= render SegmentedToggleComponent.new(label: "Quiénes entran", items: [
-          { text: "Todos los jóvenes", href: room_plan_path(semilla: @seed), active: !@arrived_only, icon: "users" },
-          { text: "Solo los que llegaron · #{@arrived_count}", href: room_plan_path(semilla: @seed, llegados: "1"), active: @arrived_only, icon: "scan-line" }
-        ]) %>
+    <div class="flex flex-wrap gap-3">
+      <%= render SegmentedToggleComponent.new(label: "Quiénes entran", items: [
+            { text: "Todos los jóvenes", href: room_plan_path(plan_options(llegados: nil)), active: !@arrived_only, icon: "users" },
+            { text: "Solo los que llegaron · #{@arrived_count}", href: room_plan_path(plan_options(llegados: "1")), active: @arrived_only, icon: "scan-line" }
+          ]) %>
+      <%= render SegmentedToggleComponent.new(label: "Staff", items: [
+            { text: "Reordenar al staff", href: room_plan_path(plan_options(staff_fijo: nil)), active: !@keep_staff, icon: "shuffle" },
+            { text: "Staff en sus cuartos", href: room_plan_path(plan_options(staff_fijo: "1")), active: @keep_staff, icon: "lock" }
+          ]) %>
+    </div>
 
     <section class="grid grid-cols-3 gap-3 md:gap-4" aria-label="Resumen de la propuesta">
       <%= render StatTileComponent.new(value: @plan.placed_count, label: "Personas con cuarto", short_label: "Con cuarto",

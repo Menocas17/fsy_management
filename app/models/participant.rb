@@ -6,6 +6,7 @@ class Participant < ApplicationRecord
   has_one :checkin, dependent: :destroy
   has_many :training_attendances, dependent: :destroy
   has_many :assignments, dependent: :destroy
+  has_many :stake_followers, dependent: :destroy
   has_many :infirmary_visits, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :companies, through: :memberships, source: :associable, source_type: "Company"
@@ -243,7 +244,8 @@ class Participant < ApplicationRecord
 
   JOVEN_PENDING_FILTERS = {
     "sin_compania" => "Sin compañía", "sin_cuarto" => "Sin cuarto", "sin_emergencia" => "Sin contacto de emergencia",
-    "sin_nacimiento" => "Sin fecha de nacimiento", "sin_talla" => "Sin talla de camisa"
+    "sin_nacimiento" => "Sin fecha de nacimiento", "sin_talla" => "Sin talla de camisa",
+    "sin_documentos" => "Sin documentos o permisos completos"
   }.freeze
   STAFF_PENDING_FILTERS = { "sin_cuenta" => "Sin cuenta", "sin_entrar" => "Con cuenta, sin entrar" }.freeze
 
@@ -256,6 +258,10 @@ class Participant < ApplicationRecord
         .where("btrim(coalesce(participants.contact_info ->> 'emergency_contact_2_number', '')) = ''")
     when "sin_nacimiento" then where(birth_date: nil)
     when "sin_talla" then where(shirt_number: nil)
+    when "sin_documentos"
+      where("btrim(coalesce(participants.identity_document, '')) = ''")
+        .or(where.not(id: DocumentTracking.attached("signed_registration_form")))
+        .or(where.not(id: DocumentTracking.attached("signed_authorization")))
     when "sin_cuenta" then where.missing(:user)
     when "sin_entrar" then joins(:user).where(users: { first_signed_in_at: nil })
     end

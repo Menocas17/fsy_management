@@ -64,8 +64,8 @@ module NavigationHelper
         { text: "Compañías", url: companies_path, lucide_icon: "building-2", section: "companies", active_paths: [ companies_path, auxiliar_companies_path ] },
         { text: "Organigrama", url: organigrama_path, lucide_icon: "network" },
         ({ text: "Reserva", url: reserves_path, lucide_icon: "archive", active_paths: [ reserves_path ] } if Current.user&.reserve_manager?),
-        ({ text: "Documentos", url: document_submissions_path, lucide_icon: "file-user",
-           active_paths: [ document_submissions_path ] } if Current.user&.bishop_forms_manager?),
+        ({ text: "Documentos", url: Current.user.bishop_forms_manager? ? document_submissions_path : document_trackings_path, lucide_icon: "file-user",
+           active_paths: [ document_submissions_path ] } if Current.user&.document_tracking_viewer?),
         ({ text: "Autorregistro", url: Current.user.self_registrations_reviewer? ? self_registrations_path : registration_links_path,
            lucide_icon: "clipboard-pen", active_paths: [ self_registrations_path, registration_links_path ] } if Current.user&.registration_links_manager?)
       ] },

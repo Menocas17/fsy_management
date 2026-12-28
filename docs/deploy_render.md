@@ -68,6 +68,8 @@ Por qué así y no todo en Render:
    directo de Cloudflare en vez de pasar por Rails, que en el plan gratis hacía una petición más por cada
    foto. Las llaves de los archivos son aleatorias y no se pueden adivinar, pero quien tenga un enlace
    puede abrir esa foto. Sin `R2_PUBLIC_URL` la app funciona igual, con enlaces firmados.
+   Ojo: en el mismo bucket están las fotos de documentos y los permisos firmados, que quedan abiertos para
+   quien tenga su enlace; está aceptado por ahora y anotado en `docs/pendiente_archivos_privados.md`.
    R2.dev tiene límite de velocidad: para el evento conviene el dominio propio.
 6. **CORS**, para que las fotos de perfil se suban desde el teléfono directo al bucket, sin pasar por el
    servidor (`avatar_preview_controller.js`, `DirectUploadsController`), y para que el lector de Manuales

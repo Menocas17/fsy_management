@@ -69,6 +69,26 @@
         Abrir el cuarto
       <% end %>
     <% end %>
+
+    <% if can_manage_rooms? %>
+      <%= link_to edit_hallway_path(room.hallway, volver: room_map_path(cuarto: room.number), cuarto: room.number, anchor: "cuarto-#{room.number}"),
+            class: button_classes(:secondary, extra: "mt-2.5 w-full"), data: { turbo_frame: "_top", map_room_settings: true } do %>
+        <%= icon "settings", class: "size-4" %>
+        Configurar el cuarto
+      <% end %>
+    <% end %>
+
+    <% if can_manage_rooms? && (room.purpose_auto? || room.purpose_fuera_de_uso?) %>
+      <% off = room.purpose_fuera_de_uso? %>
+      <%= button_to room_map_room_use_path(room.number), method: :patch, form_class: "mt-2.5", class: button_classes(:secondary, extra: "w-full"),
+            form: { data: { turbo_frame: "_top", turbo_confirm: off ? "¿Volver a usar el cuarto #{room.number}?" : "¿Dejar el cuarto #{room.number} fuera de uso?",
+                            turbo_confirm_detail: off ? "El ordenamiento lo vuelve a tomar." : "El ordenamiento ya no lo toma.#{" Quien lo tiene en su ficha no se mueve hasta que reordenes." if tile.count.positive?}",
+                            turbo_confirm_button: off ? "Sí, usarlo" : "Sí, fuera de uso" } },
+            data: { map_room_use: off ? "activar" : "desactivar" } do %>
+        <%= icon off ? "circle-check" : "ban", class: "size-4" %>
+        <%= off ? "Volver a usar" : "Dejar fuera de uso" %>
+      <% end %>
+    <% end %>
   </div>
 <% elsif @detail_block %>
   <div data-map-detail="<%= @detail_block.code %>">

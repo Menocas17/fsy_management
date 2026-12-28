@@ -1,0 +1,61 @@
+module DocumentNotifier
+  module_function
+
+  REMINDER_DAYS = 14
+  SENDER = "Avance de documentos".freeze
+  COMPLETE_WARDS_KEY = "documentos_barrios_completos".freeze
+  REMINDER_DAY_KEY = "documentos_recordatorio_dia".freeze
+
+  def reminder_window?(today = Date.current)
+    start = Rails.configuration.x.event_start_on
+    (start - REMINDER_DAYS...start).cover?(today)
+  end
+
+  def daily_reminder(today = Date.current)
+    return [] unless reminder_window?(today)
+    return [] if AppSetting[REMINDER_DAY_KEY] == today.iso8601
+
+    AppSetting[REMINDER_DAY_KEY] = today.iso8601
+    followers = StakeFollower.group(:stake).pluck(:stake, Arel.sql("array_agg(participant_id)")).to_h
+    return [] if followers.empty?
+
+    days_left = (Rails.configuration.x.event_start_on - today).to_i
+    DocumentTracking.summaries(followers.keys).select { |summary| summary.pending.positive? }.map do |summary|
+      Alert.create!(
+        title: "Faltan documentos en #{Participant::STAKE_LABELS.fetch(summary.stake)}",
+        body: "#{summary.pending} de #{summary.total} jóvenes todavía no tienen su identificación, formulario y autorización. " \
+              "#{days_left == 1 ? "Falta 1 día" : "Faltan #{days_left} días"} para el FSY.",
+        audience: :personas, recipient_ids: followers[summary.stake], priority: days_left <= 3 ? :importante : :informativa,
+        source: :documentos, sender_name: SENDER, link_path: routes.document_tracking_path(summary.stake)
+      )
+    end
+  end
+
+  def ward_completions
+    counts = DocumentTracking.ward_counts
+    complete = counts.select { |_, (total, done)| total.positive? && done == total }.keys.map { |stake, ward| "#{stake}/#{ward}" }
+    known = AppSetting[COMPLETE_WARDS_KEY]
+    AppSetting[COMPLETE_WARDS_KEY] = complete.sort.join(",") unless known == complete.sort.join(",")
+    return [] if known.nil?
+
+    newly = complete - known.split(",")
+    return [] if newly.empty?
+
+    followers = StakeFollower.group(:stake).pluck(:stake, Arel.sql("array_agg(participant_id)")).to_h
+    newly.filter_map do |key|
+      stake, ward = key.split("/")
+      next if followers[stake].blank?
+
+      total = counts[[ stake, ward ]].first
+      Alert.create!(
+        title: "#{Participant.ward_label(ward)} completó sus documentos",
+        body: "Los #{total} jóvenes de #{Participant.ward_label(ward)} (#{Participant::STAKE_LABELS.fetch(stake)}) ya tienen " \
+              "identificación, formulario y autorización.",
+        audience: :personas, recipient_ids: followers[stake], priority: :informativa,
+        source: :documentos, sender_name: SENDER, link_path: routes.document_tracking_path(stake)
+      )
+    end
+  end
+
+  def routes = Rails.application.routes.url_helpers
+end
