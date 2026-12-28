@@ -549,8 +549,8 @@ class RoomPlanner
             open_slot(room, purpose, nil).occupants.concat(people)
             reserved.select { |candidate| candidate.capacity > room.capacity }.each do |bigger|
               @released << bigger.id
-              @warnings << "El cuarto #{bigger.number} está apartado para #{label}, pero tiene #{bigger.capacity} camas: " \
-                           "va al #{room.number}, de #{room.capacity}, y el #{bigger.number} queda para los demás."
+              @warnings << "El cuarto #{bigger.number} está apartado para #{label}, pero es de #{bigger.capacity}: " \
+                           "va al #{room.number}, de #{room.capacity} camas, y el #{bigger.number} queda para los demás."
             end
           else
             @warnings << "No quedó cuarto para #{label}: apártale uno en la configuración del hotel."
@@ -610,7 +610,7 @@ class RoomPlanner
 
       def warn_missing_beds
         @unplaced.map(&:first).select { |person| ADULT_ROLES.include?(person.rol) }.group_by { |person| staff_word(person) }.each do |who, people|
-          @warnings << "Faltan #{people.size} camas para #{who}: agrega cuartos o camas en la configuración del hotel."
+          @warnings << "#{people.one? ? "Falta 1 cama" : "Faltan #{people.size} camas"} para #{who}: agrega cuartos o camas en la configuración del hotel."
         end
       end
 
@@ -656,8 +656,11 @@ class RoomPlanner
       end
 
       def seat_small_rooms
-        people = GENDERS.flat_map { |gender| shuffled(@adults[gender]) }.select { |person| SMALL_ROOM_ROLES.include?(person.rol) }
-                        .sort_by.with_index { |person, index| [ SMALL_ROOM_ROLES.index(person.rol), index ] }
+        people = GENDERS.flat_map do |gender|
+          SMALL_ROOM_ROLES.each_with_index.flat_map do |rol, priority|
+            shuffled(@adults[gender].select { |person| person.rol == rol }).each_with_index.map { |person, turn| [ person, [ priority, turn, gender == "M" ? 0 : 1 ] ] }
+          end
+        end.sort_by(&:last).map(&:first)
         @hallways.flat_map(&:rooms).select { |room| room.capacity == SMALL_ROOM && shared?(room) && !taken?(room) }.each do |room|
           pair = people.lazy.filter_map { |person| (mate = people.find { |other| other != person && other.gender == person.gender }) && [ person, mate ] }.first
           break unless pair

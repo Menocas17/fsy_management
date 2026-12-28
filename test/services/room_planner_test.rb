@@ -145,7 +145,7 @@ class RoomPlannerTest < ActiveSupport::TestCase
 
     assert_equal [ "logistica" ], plan.unplaced.map { |person, _| person.rol }.uniq
     assert plan.slots.values.none? { |slot| slot.occupants.any?(&:joven?) && !slot.occupants.all?(&:joven?) }
-    assert plan.warnings.any? { |warning| warning.match?(/Faltan \d+ camas para logística/) }
+    assert plan.warnings.any? { |warning| warning.match?(/Faltan? \d+ camas? para logística/) }
   end
 
   test "with the staff kept in their rooms, it says that logistics holds beds the jovenes need" do
