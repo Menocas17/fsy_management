@@ -6,6 +6,7 @@ class HallwaysController < ApplicationController
 
   def index
     @hallways = Hallway.ordered.includes(:rooms).to_a
+    @assignment = HotelAssignment.new(@hallways.flat_map(&:rooms)) if @hallways.any?
   end
 
   def new
@@ -53,7 +54,7 @@ class HallwaysController < ApplicationController
     else
       record_audit!(category: :cuartos, action: "created", target: nil,
                     summary: "Cargó el plano del #{Hallway.layout_name}: #{helpers.pluralize(count, "pasillo")} y #{helpers.pluralize(Room.count, "cuarto")}")
-      redirect_to hallways_path, notice: "Listo: #{helpers.pluralize(count, "pasillo")} y #{helpers.pluralize(Room.count, "cuarto")} de #{Room::DEFAULT_CAPACITY} camas. Corrige las camas de cada cuarto."
+      redirect_to hallways_path, notice: "Listo: #{helpers.pluralize(count, "pasillo")} y #{helpers.pluralize(Room.count, "cuarto")} con las camas que asignó el hotel."
     end
   end
 

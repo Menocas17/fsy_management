@@ -1,0 +1,64 @@
+<% content_for :title, "Asignación del hotel" %>
+<% content_for :eyebrow, "Cuartos" %>
+<% back_to "Configurar hotel", hallways_path %>
+<% off = @assignment.off_changes %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { "#{@assignment.name} · nada cambia hasta que la apliques." } %>
+  <% page.with_actions do %>
+    <%= button_to hotel_assignment_path, class: button_classes(extra: "w-full"), form_class: "w-full sm:w-auto flex",
+          form: { data: { turbo_confirm: "¿Aplicar la lista del hotel?", turbo_confirm_detail: "Cambian las camas y los cuartos en uso. Nadie se mueve de cuarto.",
+                          turbo_confirm_button: "Sí, aplicar" } }, data: { apply_assignment: true } do %>
+      <%= icon "check-check", class: "size-4" %>
+      Aplicar
+    <% end %>
+  <% end %>
+
+  <section class="grid grid-cols-3 gap-3 md:gap-4" aria-label="Cómo queda el hotel">
+    <%= render StatTileComponent.new(value: @assignment.rooms_after, label: "Cuartos en uso", short_label: "En uso", icon: "door-open", tone: :indigo) %>
+    <%= render StatTileComponent.new(value: @assignment.beds_after, label: "Camas", icon: "bed-double", tone: :blue, hint: "Hoy hay #{@assignment.beds_before}") %>
+    <%= render StatTileComponent.new(value: off.size, label: "Cuartos que salen de uso", short_label: "Salen de uso", icon: "ban", tone: :rose) %>
+  </section>
+
+  <% if @assignment.crowded.any? || off.any?(&:reserved?) || @assignment.still_off.any? || @assignment.missing.any? %>
+    <section class="<%= card_classes("p-5 md:p-6") %>" data-assignment-warnings>
+      <%= section_heading "Revisa antes de aplicar", "triangle-alert", tone: :amber %>
+      <ul class="flex flex-col gap-2 text-body text-ink-700">
+        <% @assignment.crowded.each do |change, people| %>
+          <li><strong class="font-bold text-ink-900">Cuarto <%= change.room.number %>:</strong>
+            tiene <%= pluralize(people, "persona") %> y <%= change.off ? "sale de uso" : "queda con #{pluralize(change.capacity, "cama")}" %>. Hay que moverlas o volver a ordenar los cuartos.</li>
+        <% end %>
+        <% off.select(&:reserved?).each do |change| %>
+          <li><strong class="font-bold text-ink-900">Cuarto <%= change.room.number %>:</strong> estaba apartado para «<%= change.room.purpose_label %>» y el hotel no lo asignó.</li>
+        <% end %>
+        <% if @assignment.still_off.any? %>
+          <li><strong class="font-bold text-ink-900">Siguen fuera de uso:</strong> <%= @assignment.still_off.map(&:number).sort.join(", ") %>. El hotel sí los asignó, pero alguien los sacó de uso en la app.</li>
+        <% end %>
+        <% if @assignment.missing.any? %>
+          <li><strong class="font-bold text-ink-900">Faltan en la app:</strong> <%= @assignment.missing.sort.join(", ") %>. Agrégalos en su pasillo.</li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-label="Cambios por pasillo">
+    <% @assignment.changes.group_by { |change| change.room.hallway }.sort_by { |hallway, _| [ hallway.position, hallway.name ] }.each do |hallway, changes| %>
+      <article class="<%= card_classes("p-4 md:p-5") %>" data-assignment-hallway="<%= hallway.name %>">
+        <h2 class="text-title font-bold text-ink-900">Pasillo <%= hallway.name %></h2>
+        <dl class="mt-2 flex flex-col gap-2.5 text-body">
+          <% changes.reject(&:off).group_by { |change| [ change.room.capacity, change.capacity ] }.sort.each do |(before, after), group| %>
+            <div>
+              <dt class="font-semibold text-ink-900">De <%= before %> a <%= pluralize(after, "cama") %></dt>
+              <dd class="text-ink-700 tabular-nums"><%= group.map { |change| change.room.number }.sort.join(", ") %></dd>
+            </div>
+          <% end %>
+          <% if (out = changes.select(&:off)).any? %>
+            <div>
+              <dt class="font-semibold text-cat-rose-ink">Fuera de uso</dt>
+              <dd class="text-ink-700 tabular-nums"><%= out.map { |change| change.room.number }.sort.join(", ") %></dd>
+            </div>
+          <% end %>
+        </dl>
+      </article>
+    <% end %>
+  </section>
+<% end %>

@@ -235,6 +235,7 @@ Rails.application.routes.draw do
   # del hotel (sus pasillos y cuartos). Van antes de cuartos/:id, que si no se las tragaría.
   resource :room_plan, only: %i[show create], path: "cuartos/ordenar"
   resources :room_rules, only: %i[index create destroy], path: "cuartos/reglas"
+  resource :hotel_assignment, only: %i[show create], path: "cuartos/pasillos/asignacion"
   resources :hallways, except: :show, path: "cuartos/pasillos", path_names: { new: "nuevo", edit: "editar" } do
     post :load_layout, on: :collection, path: "cargar-hotel"
   end
