@@ -105,6 +105,38 @@ module RoomsHelper
     end
   end
 
+  def can_open_ficha?(person)
+    !(person.joven? && Current.user.jovenes_hidden?)
+  end
+
+  def room_ficha_link(person, volver: nil, **options, &block)
+    return tag.div(class: options[:class], data: options[:data], &block) unless can_open_ficha?(person)
+
+    link_to(participant_path(person, volver: volver), **options, &block)
+  end
+
+  def room_person_detail(person)
+    [ person.role_label, company_label_for(person) ].compact.join(" · ")
+  end
+
+  def room_change_link(person, text: "Cambiar", extra: nil)
+    link_to room_change_path(person), class: button_classes(:secondary, size: :sm, extra: [ "relative shrink-0 whitespace-nowrap max-md:h-11", extra ].compact.join(" ")),
+            aria: { label: "Cambiar de cuarto a #{person.full_name}" }, title: "Cambiar de cuarto",
+            data: { turbo_frame: "room_change", turbo_prefetch: false, room_change_open: person.id } do
+      icon("arrow-left-right", class: "size-4") + text
+    end
+  end
+
+  def room_change_button(person, text, room:, icon_name:, partner: nil, query: nil)
+    label = partner ? "Intercambiar a #{person.full_name} con #{partner.full_name}" : "Mover a #{person.full_name} al cuarto #{room.number}"
+    button_to room_change_path(person), params: { cuarto: room.number, desde: person.room, con: partner&.id, q: query }.compact,
+              form: { data: { turbo_frame: "room_change" } }, disabled: Current.viewing_as?, aria: { label: label },
+              class: "inline-flex items-center gap-1 min-h-11 md:min-h-9 px-3 rounded-inner border border-primary-100 bg-primary-50 text-label font-bold text-primary-700 " \
+                     "whitespace-nowrap hover:bg-primary-100 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-primary-700/30 dark:border-primary-700 dark:text-primary-100 cursor-pointer transition" do
+      icon(icon_name, class: "size-3.5") + text
+    end
+  end
+
   private
     def single_gender(people)
       genders = people.map(&:gender).uniq
@@ -112,6 +144,8 @@ module RoomsHelper
     end
 
     def company_numbers(people)
+      return [] if company_number_hidden?
+
       people.select(&:joven?).filter_map { |person| person.company&.number }.uniq.sort
     end
 
@@ -131,12 +165,6 @@ module RoomsHelper
     end
 
     def room_issue(room, people)
-      jovenes = people.select(&:joven?)
-      return "Jóvenes con adultos" if jovenes.any? && jovenes.size < people.size
-      return "Un joven solo" if jovenes.size == 1
-      return "Hombres y mujeres" if jovenes.map(&:gender).uniq.size > 1
-      return "Más personas que camas" if people.size > room.capacity
-
-      "Fuera de uso, con gente" if room.purpose_fuera_de_uso? && people.any?
+      Room.issues_for(people, room).first
     end
 end

@@ -123,7 +123,7 @@ module UiHelper
     end
   end
 
-  def info_row(label, icon_name, value, href: nil, links: nil)
+  def info_row(label, icon_name, value, href: nil, links: nil, action: nil)
     display = Array(value).compact_blank.join(" · ").presence || "—"
     value_classes = "mt-px text-body font-semibold text-ink-900 [overflow-wrap:anywhere]"
     link_classes = "text-primary-700 dark:text-primary-300 underline decoration-primary-300/60 underline-offset-2 hover:decoration-primary-500"
@@ -140,7 +140,7 @@ module UiHelper
             else
               tag.p(display, class: value_classes)
             end
-        end
+        end + (action ? tag.div(action, class: "ml-auto shrink-0") : "".html_safe)
     end
   end
 

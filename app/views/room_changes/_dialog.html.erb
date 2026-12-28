@@ -1,0 +1,26 @@
+<%# locals: () -%>
+<% if can_manage_rooms? %>
+  <dialog class="app-dialog p-0 w-full max-w-none mt-auto mb-0 mx-0 bg-transparent md:m-auto md:max-w-xl md:w-[calc(100%-2rem)] backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+          aria-labelledby="room-change-title" data-room-change-dialog data-no-pull-refresh data-controller="room-change"
+          data-action="turbo:before-fetch-request->room-change#open turbo:frame-load->room-change#loaded turbo:submit-end->room-change#submitted
+                       click->room-change#clickOutside close->room-change#reset keydown.esc->room-change#holdEscape turbo:before-cache@document->room-change#beforeCache">
+    <% placeholder = tag.p("Buscando cuartos…", class: "px-[18px] md:px-6 pb-8 text-body text-ink-500", role: "status") %>
+    <template data-room-change-target="placeholder"><%= placeholder %></template>
+    <div class="flex flex-col h-[85dvh] md:h-auto md:max-h-[80dvh] rounded-t-panel md:rounded-card bg-surface text-ink-900 shadow-lg overflow-hidden"
+         data-controller="sheet-drag" data-sheet-drag-media-value="(max-width: 47.99rem)" data-action="sheet-drag:dismiss->room-change#close">
+      <div class="shrink-0 px-[18px] md:px-6 pt-2.5 md:pt-5 pb-3">
+        <div class="md:hidden w-10 h-1 mx-auto mb-3 rounded-full bg-line" aria-hidden="true"></div>
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="room-change-title" class="text-title font-bold text-ink-900">Cambiar de cuarto</h2>
+          <button type="button" data-action="room-change#close" aria-label="Cerrar"
+                  class="size-11 md:size-9 -mr-2 shrink-0 rounded-control flex items-center justify-center text-ink-500 hover:bg-muted cursor-pointer">
+            <%= icon "x", class: "size-5" %>
+          </button>
+        </div>
+      </div>
+      <%= turbo_frame_tag "room_change", class: "flex min-h-0 flex-1 flex-col", data: { room_change_target: "frame" } do %>
+        <%= placeholder %>
+      <% end %>
+    </div>
+  </dialog>
+<% end %>

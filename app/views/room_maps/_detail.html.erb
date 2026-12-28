@@ -43,18 +43,18 @@
         <ul class="mt-4 divide-y divide-line-soft border-t border-line-soft" data-map-occupants>
           <% @detail_occupants.each do |person| %>
             <% me = @person && person.id == @person.id %>
-            <li>
-              <%= link_to participant_path(person, volver: room_map_path(cuarto: room.number)),
-                    class: "flex items-center gap-3 py-2.5 #{"-mx-2 px-2 rounded-control bg-cat-green/15" if me}", data: { map_occupant: (true if me) } do %>
+            <li class="flex items-center gap-3 py-2.5 <%= "-mx-2 px-2 rounded-control bg-cat-green/15" if me %>" <%= "data-map-occupant" if me %>>
+              <%= room_ficha_link(person, volver: room_map_path(cuarto: room.number), class: "min-w-0 flex-1 flex items-center gap-3") do %>
                 <%= render AvatarComponent.new(participant: person) %>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-body font-bold text-ink-900"><%= person.full_name %></span>
                   <span class="block truncate text-label font-semibold <%= me ? "text-cat-green-ink" : "text-ink-500" %>">
-                    <%= me ? "Duerme aquí" : [ person.role_label, person.company&.name ].compact.join(" · ") %>
+                    <%= me ? "Duerme aquí" : room_person_detail(person) %>
                   </span>
                 </span>
-                <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+                <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" unless can_manage_rooms? %>
               <% end %>
+              <%= room_change_link(person) if can_manage_rooms? %>
             </li>
           <% end %>
         </ul>

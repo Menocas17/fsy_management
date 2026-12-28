@@ -940,6 +940,7 @@ html[data-page-loading] .page-loading > span {
   border-radius: 0;
 }
 html:has(.hotel-map-stage[data-fullscreen]), html:has(.hotel-map-stage[data-fullscreen]) main { overflow: hidden; }
+html:has(.hotel-map-stage[data-fullscreen]) #flash-messages { z-index: 60; }
 .hotel-map-stage[data-fullscreen] .hotel-map { height: 100dvh; min-height: 0; max-height: none; }
 .hotel-map-stage[data-fullscreen] [data-map-top] { top: max(env(safe-area-inset-top), 12px); }
 .hotel-map-stage[data-fullscreen] :is([data-map-legend], [data-hotel-map-controls]) { bottom: max(env(safe-area-inset-bottom), 12px); }

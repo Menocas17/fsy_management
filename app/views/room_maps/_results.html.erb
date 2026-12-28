@@ -12,11 +12,11 @@
     <ul class="py-1" data-map-results>
       <% people.each do |person| %>
         <li>
-          <button type="button" data-action="hotel-map#pick" data-room="<%= person.room %>" data-persona="<%= person.id %>" data-href="<%= participant_path(person, volver: room_map_path) %>"
+          <button type="button" data-action="hotel-map#pick" data-room="<%= person.room %>" data-persona="<%= person.id %>" data-href="<%= participant_path(person, volver: room_map_path) if can_open_ficha?(person) %>"
                   class="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-muted focus-visible:bg-muted cursor-pointer transition-colors">
             <span class="min-w-0 flex-1">
               <span class="block truncate text-body font-bold text-ink-900"><%= person.full_name %></span>
-              <span class="block truncate text-label font-semibold text-ink-500"><%= [ person.role_label, person.company&.name ].compact.join(" · ") %></span>
+              <span class="block truncate text-label font-semibold text-ink-500"><%= room_person_detail(person) %></span>
             </span>
             <span class="shrink-0 text-label font-bold text-ink-700 tabular-nums">Cuarto <%= person.room %></span>
           </button>

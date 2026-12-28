@@ -18,6 +18,17 @@ class Room < ApplicationRecord
   after_update_commit -> { Participant.where(room: number_before_last_save).update_all(room: number, updated_at: Time.current) },
                       if: :saved_change_to_number?
 
+  def self.issues_for(people, room = nil)
+    jovenes = people.select(&:joven?)
+    issues = []
+    issues << "Jóvenes con adultos" if jovenes.any? && jovenes.size < people.size
+    issues << "Un joven solo" if jovenes.size == 1
+    issues << "Hombres y mujeres" if jovenes.map(&:gender).uniq.size > 1
+    issues << "Más personas que camas" if room && people.size > room.capacity
+    issues << "Fuera de uso, con gente" if room&.purpose_fuera_de_uso? && people.any?
+    issues
+  end
+
   def purpose_label
     PURPOSE_LABELS.fetch(purpose)
   end

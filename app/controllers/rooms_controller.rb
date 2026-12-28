@@ -1,8 +1,8 @@
 class RoomsController < ApplicationController
-  WITHOUT_ROOM_COLUMNS = %i[id first_name last_name gender].freeze
+  WITHOUT_ROOM_COLUMNS = %i[id first_name last_name gender rol].freeze
 
   before_action :require_rooms_viewer!
-  before_action :require_jovenes_revealed!
+  before_action :require_jovenes_revealed!, unless: :can_manage_rooms?
 
   def index
     @hallways = Hallway.ordered.includes(:rooms).to_a
