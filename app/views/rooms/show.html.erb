@@ -1,7 +1,8 @@
 <% content_for :title, "Cuarto #{@room.number}" %>
+<%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% content_for :eyebrow, "Cuartos" %>
 <% back_to_origin "Cuartos", rooms_path %>
-<% tone = @tile.count.zero? ? :neutral : (RoomsHelper::GENDER_TONES[@tile.gender] || :teal) %>
+<% tone = @tile.taken.zero? ? :neutral : (RoomsHelper::GENDER_TONES[@tile.gender] || :teal) %>
 <%= render PageComponent.new(width: :form) do |page| %>
   <% page.with_intro { "Pasillo #{@room.hallway.name} · #{pluralize(@room.capacity, "cama")}" } %>
   <% page.with_actions do %>
@@ -22,7 +23,7 @@
         <span class="text-title font-extrabold leading-none tabular-nums"><%= @room.number %></span>
       </span>
       <div class="min-w-0 flex-1">
-        <p class="text-title font-bold text-ink-900"><%= @tile.count %> de <%= pluralize(@room.capacity, "cama") %></p>
+        <p class="text-title font-bold text-ink-900"><%= @tile.taken %> de <%= pluralize(@room.capacity, "cama") %></p>
         <div class="mt-1.5 flex flex-wrap gap-1.5">
           <% if @tile.count.positive? %>
             <%= render ChipComponent.new(label: @tile.gender ? Hallway::GENDER_LABELS[@tile.gender] : "Hombres y mujeres", tone: tone) %>
@@ -42,7 +43,7 @@
     <% if @tile.issue %>
       <p class="mt-4 flex items-center gap-2.5 rounded-tile border border-cat-rose/40 bg-cat-rose/15 px-4 py-3 text-body font-bold text-cat-rose-ink" role="note" data-room-issue>
         <%= icon "triangle-alert", class: "size-4 shrink-0" %>
-        <%= @tile.issue %>: cámbialo en la ficha de quien corresponda.
+        <%= @tile.issue %><%= ": usa «Cambiar» con quien corresponda" if can_manage_rooms? %>.
       </p>
     <% end %>
   </section>
@@ -52,23 +53,26 @@
     <% if @occupants.any? %>
       <ul class="divide-y divide-line-soft" data-room-occupants>
         <% @occupants.each do |person| %>
-          <li>
-            <%= link_to participant_path(person, volver: room_path(@room)), class: "flex items-center gap-3 py-2.5" do %>
+          <li class="flex items-center gap-3 py-2.5">
+            <%= room_ficha_link(person, volver: room_path(@room), class: "min-w-0 flex-1 flex items-center gap-3") do %>
               <%= render AvatarComponent.new(participant: person) %>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-body font-bold text-ink-900"><%= person.full_name %></span>
                 <span class="block truncate text-label font-semibold text-ink-500">
-                  <%= [ person.role_label, person.company&.name ].compact.join(" · ") %>
+                  <%= room_person_detail(person) %>
                 </span>
               </span>
-              <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+              <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" unless can_manage_rooms? %>
             <% end %>
+            <%= room_change_link(person) if can_manage_rooms? %>
           </li>
         <% end %>
       </ul>
     <% else %>
-      <%= render EmptyStateComponent.new(title: "Cuarto libre", icon: "bed-double", tone: :neutral, name: "room",
-            text: @room.purpose_fuera_de_uso? ? "Está fuera de uso: el ordenamiento no lo toma." : "Nadie tiene este cuarto en su ficha.") %>
+      <%= render EmptyStateComponent.new(title: @tile.held? ? "Cuarto apartado" : "Cuarto libre", icon: "bed-double", tone: :neutral, name: "room",
+            text: empty_room_text(@room)) %>
     <% end %>
   </section>
+
+  <%= render "room_changes/dialog" %>
 <% end %>

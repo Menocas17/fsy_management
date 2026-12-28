@@ -2,7 +2,7 @@
 <% content_for :eyebrow, "Cuartos" %>
 <% mapped = @rooms.select { |room| @map.include?(room.number) } %>
 <% states = @map.rooms.map { |shape| map_room_state(@tiles[shape.number]) }.tally %>
-<% legend = (plan_only? ? %w[empty] : %w[M H staff empty]) + %w[mixed off unused].select { |state| states[state].to_i.positive? } %>
+<% legend = (plan_only? ? %w[staff empty].select { |state| state == "empty" || states[state].to_i.positive? } : %w[M H staff empty]) + %w[mixed off unused].select { |state| states[state].to_i.positive? } %>
 <% legend << "pending" if @map.blocks.any? %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro { tag.span("#{@map.name} · #{pluralize(mapped.size, "cuarto")} en el plano", class: "max-lg:hidden") } %>
@@ -159,4 +159,6 @@
       </div>
     </section>
   <% end %>
+
+  <%= render "room_changes/dialog" %>
 <% end %>

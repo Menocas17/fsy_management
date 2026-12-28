@@ -1,7 +1,7 @@
 <%# locals: () -%>
 <% if @detail_room %>
   <% room, tile = @detail_room, @detail_tile %>
-  <% tone = tile.count.zero? ? :neutral : (RoomsHelper::GENDER_TONES[tile.gender] || :indigo) %>
+  <% tone = tile.taken.zero? ? :neutral : (RoomsHelper::GENDER_TONES[tile.gender] || :indigo) %>
   <div data-map-detail="<%= room.number %>" class="flex min-h-0 flex-col">
     <div class="shrink-0 flex items-center gap-3.5">
       <span class="shrink-0 h-14 min-w-14 px-2.5 rounded-tile flex items-center justify-center text-title font-extrabold leading-none tabular-nums <%= Tones.tint(tone) %>" aria-hidden="true">
@@ -9,7 +9,7 @@
       </span>
       <div class="min-w-0">
         <h2 class="text-title font-bold text-ink-900">Cuarto <%= room.number %></h2>
-        <p class="text-label font-semibold text-ink-500">Pasillo <%= room.hallway.name %> · <%= plan_only? ? pluralize(room.capacity, "cama") : "#{tile.count} de #{pluralize(room.capacity, "cama")}" %></p>
+        <p class="text-label font-semibold text-ink-500">Pasillo <%= room.hallway.name %> · <%= plan_only? ? pluralize(room.capacity, "cama") : "#{tile.taken} de #{pluralize(room.capacity, "cama")}" %></p>
       </div>
     </div>
 
@@ -31,8 +31,8 @@
       <% end %>
 
       <% if plan_only? %>
-        <% if room.purpose_fuera_de_uso? %>
-          <p class="mt-4 text-body text-ink-500">Está fuera de uso: el ordenamiento no lo toma.</p>
+        <% if room.purpose_fuera_de_uso? || tile.held? %>
+          <p class="mt-4 text-body text-ink-500"><%= empty_room_text(room) %></p>
         <% else %>
           <div class="mt-4 flex items-start gap-2.5 rounded-tile bg-cat-amber/15 px-3 py-2.5" data-map-plan-only-note>
             <%= icon "lock", class: "mt-0.5 size-4 shrink-0 text-cat-amber-ink" %>
@@ -43,25 +43,23 @@
         <ul class="mt-4 divide-y divide-line-soft border-t border-line-soft" data-map-occupants>
           <% @detail_occupants.each do |person| %>
             <% me = @person && person.id == @person.id %>
-            <li>
-              <%= link_to participant_path(person, volver: room_map_path(cuarto: room.number)),
-                    class: "flex items-center gap-3 py-2.5 #{"-mx-2 px-2 rounded-control bg-cat-green/15" if me}", data: { map_occupant: (true if me) } do %>
+            <li class="flex items-center gap-3 py-2.5 <%= "-mx-2 px-2 rounded-control bg-cat-green/15" if me %>" <%= "data-map-occupant" if me %>>
+              <%= room_ficha_link(person, volver: room_map_path(cuarto: room.number), class: "min-w-0 flex-1 flex items-center gap-3") do %>
                 <%= render AvatarComponent.new(participant: person) %>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-body font-bold text-ink-900"><%= person.full_name %></span>
                   <span class="block truncate text-label font-semibold <%= me ? "text-cat-green-ink" : "text-ink-500" %>">
-                    <%= me ? "Duerme aquí" : [ person.role_label, person.company&.name ].compact.join(" · ") %>
+                    <%= me ? "Duerme aquí" : room_person_detail(person) %>
                   </span>
                 </span>
-                <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+                <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" unless can_manage_rooms? %>
               <% end %>
+              <%= room_change_link(person) if can_manage_rooms? %>
             </li>
           <% end %>
         </ul>
       <% else %>
-        <p class="mt-4 text-body text-ink-500">
-          <%= room.purpose_fuera_de_uso? ? "Está fuera de uso: el ordenamiento no lo toma." : "Nadie tiene este cuarto en su ficha." %>
-        </p>
+        <p class="mt-4 text-body text-ink-500"><%= empty_room_text(room) %></p>
       <% end %>
     </div>
 

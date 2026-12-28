@@ -1,8 +1,8 @@
 class RoomsController < ApplicationController
-  WITHOUT_ROOM_COLUMNS = %i[id first_name last_name gender].freeze
+  WITHOUT_ROOM_COLUMNS = %i[id first_name last_name gender rol].freeze
 
   before_action :require_rooms_viewer!
-  before_action :require_jovenes_revealed!
+  before_action :require_jovenes_revealed!, unless: :can_manage_rooms?
 
   def index
     @hallways = Hallway.ordered.includes(:rooms).to_a
@@ -12,7 +12,7 @@ class RoomsController < ApplicationController
     hotel_numbers = rooms.map(&:number).to_set
     @other_rooms = @occupants.reject { |number, _| hotel_numbers.include?(number) }.sort_by { |number, _| [ number.to_i, number ] }
     @beds = rooms.reject(&:purpose_fuera_de_uso?).sum(&:capacity)
-    @sleeping = rooms.sum { |room| @occupants.fetch(room.number, []).size }
+    @sleeping = @tiles.values.sum(&:taken)
     @without_room = Participant.where(room: [ nil, "" ]).order(:first_name, :last_name).select(WITHOUT_ROOM_COLUMNS).to_a
     @issues = @tiles.values.select(&:issue).sort_by { |tile| [ tile.room.hallway.position, tile.room.position ] }
   end

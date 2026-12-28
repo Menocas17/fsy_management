@@ -48,7 +48,7 @@ class RoomMapsController < ApplicationController
 
   private
     def plan_only?
-      jovenes_hidden_here?
+      jovenes_hidden_here? && Current.user.room_occupants_hidden?
     end
 
     def load_detail(number)

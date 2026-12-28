@@ -29,7 +29,8 @@ module NavigationHelper
     key = case text
     when "Compañías" then :companies if user.company_hidden?
     when "Staff", "Escanear gafete" then :companies if user.counselor_company_hidden?
-    when "Jóvenes", "Cuartos", "Conteo" then :jovenes if user.jovenes_hidden?
+    when "Jóvenes", "Conteo" then :jovenes if user.jovenes_hidden?
+    when "Cuartos" then :jovenes if user.room_occupants_hidden?
     when "Enfermería" then :jovenes if user.jovenes_hidden? && !user.infirmary_operator?
     end
     key && (user.company_hidden? ? NAV_LOCKS[:companies] : NAV_LOCKS.fetch(key))

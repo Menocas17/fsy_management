@@ -1,0 +1,67 @@
+<%# locals: () -%>
+<div class="shrink-0 px-[18px] md:px-6 pb-3 border-b border-line-soft" data-room-change="<%= @person.id %>">
+  <div class="flex items-center gap-3 rounded-tile bg-canvas border border-line-soft px-3 py-2.5">
+    <%= render AvatarComponent.new(participant: @person) %>
+    <span class="min-w-0 flex-1">
+      <span class="block truncate text-body font-bold text-ink-900"><%= @person.full_name %></span>
+      <span class="block truncate text-label font-semibold text-ink-500"><%= room_person_detail(@person) %></span>
+    </span>
+    <span class="shrink-0 text-right" data-room-change-current>
+      <% if @person.room.present? %>
+        <span class="block text-body font-extrabold text-ink-900 tabular-nums">Cuarto <%= @person.room %></span>
+        <span class="block text-label font-semibold text-ink-500"><%= @current_room ? "Pasillo #{@current_room.hallway.name}" : "Fuera del hotel" %></span>
+      <% else %>
+        <%= render ChipComponent.new(label: "Sin cuarto", tone: :amber) %>
+      <% end %>
+    </span>
+  </div>
+
+  <% if @message %>
+    <p class="mt-3 flex items-center gap-2 rounded-tile border border-cat-amber/40 bg-cat-amber/15 px-3 py-2 text-label font-bold text-cat-amber-ink" role="alert" data-room-change-message>
+      <%= icon "circle-alert", class: "size-4 shrink-0" %>
+      <%= @message %>
+    </p>
+  <% end %>
+  <% if Current.viewing_as? %>
+    <p class="mt-3 text-label text-ink-500">Viendo como otra persona solo se mira: aquí no se puede cambiar a nadie.</p>
+  <% end %>
+
+  <%= form_with url: room_change_path(@person), method: :get, class: "relative mt-3", data: { turbo_frame: "room_change_results" } do |form| %>
+    <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
+    <%= form.search_field :q, value: @options.query, placeholder: "Buscar cuarto o persona", autocomplete: "off", enterkeyhint: "search",
+          aria: { label: "Buscar a qué cuarto o con quién" }, class: "#{field_input_classes} pl-9",
+          data: { room_change_target: "search", action: "input->room-change#typed" } %>
+  <% end %>
+</div>
+
+<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] md:px-6 pt-3 pb-[max(env(safe-area-inset-bottom),20px)]">
+  <%= turbo_frame_tag "room_change_results" do %>
+    <% swap = !@current_room&.purpose_matrimonio_area? %>
+    <% if @options.searching? %>
+      <% people, rooms = @options.people, @options.rooms %>
+      <% if people.empty? && rooms.empty? %>
+        <p class="py-6 text-center text-body text-ink-500" data-room-change-empty>Ningún otro cuarto ni persona con cuarto coincide con «<%= @options.query %>».</p>
+      <% else %>
+        <ul class="divide-y divide-line-soft" data-room-change-results>
+          <% rooms.each do |option| %>
+            <%= render "room_changes/room", person: @person, option: option, query: @options.query, swap: swap, open: rooms.one? || option.room.number == @options.query %>
+          <% end %>
+          <% people.each do |found| %>
+            <%= render "room_changes/person", person: @person, found: found.person, option: found.option, query: @options.query, swap: swap %>
+          <% end %>
+        </ul>
+      <% end %>
+    <% else %>
+      <h3 class="text-meta font-bold tracking-[.07em] uppercase text-ink-500">Con cama libre</h3>
+      <% if @options.suggestions.any? %>
+        <ul class="divide-y divide-line-soft" data-room-change-suggestions>
+          <% @options.suggestions.each do |option| %>
+            <%= render "room_changes/room", person: @person, option: option, query: nil, swap: swap, open: false %>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="py-4 text-body text-ink-500">No hay camas libres en cuartos que le sirvan. Busca un cuarto o a una persona para intercambiar.</p>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

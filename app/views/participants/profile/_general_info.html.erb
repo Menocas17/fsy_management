@@ -14,7 +14,8 @@
       <% room_href = if participant.room.present? && can_view_rooms? && Room.exists?(number: participant.room)
            HotelMap.current.include?(participant.room) ? room_map_path(cuarto: participant.room, persona: participant.id) : room_path(participant.room, volver: request.fullpath)
          end %>
-      <%= info_row "Cuarto", "door-open", participant.room, href: room_href %>
+      <%= info_row "Cuarto", "door-open", participant.room, href: room_href,
+            action: (room_change_link(participant, text: participant.room.present? ? "Cambiar" : "Asignar") if can_manage_rooms? && !participant.practice?) %>
     <% end %>
     <% if participant.joven? && !coming_soon %>
       <% counselors = participant.company&.counselors_in_order.to_a %>

@@ -1,0 +1,14 @@
+<%# locals: (person:, found:, option:, query:, swap:) -%>
+<li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3" data-person-option="<%= found.id %>">
+  <%= render AvatarComponent.new(participant: found) %>
+  <span class="min-w-0 flex-1 basis-40">
+    <span class="block truncate text-body font-bold text-ink-900"><%= found.full_name %></span>
+    <span class="block truncate text-label font-semibold text-ink-500">
+      Cuarto <%= found.room %> · <%= option.full? ? "lleno" : "#{option.free} de #{option.room.capacity} libres" %> · <%= room_person_detail(found) %>
+    </span>
+  </span>
+  <span class="ml-auto flex gap-2">
+    <%= room_change_button(person, "Mover al #{found.room}", room: option.room, icon_name: "arrow-right", query: query) unless option.full? %>
+    <%= room_change_button(person, "Intercambiar", room: option.room, partner: found, icon_name: "arrow-left-right", query: query) if swap && !option.held? %>
+  </span>
+</li>

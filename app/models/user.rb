@@ -239,6 +239,10 @@ class User < ApplicationRecord
     full_access? || participant&.director_logistica? || false
   end
 
+  def room_occupants_hidden?
+    jovenes_hidden? && !rooms_manager?
+  end
+
   def logistics_areas_manager?
     full_access? || participant&.director_logistica? || false
   end

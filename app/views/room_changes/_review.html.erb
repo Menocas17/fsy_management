@@ -1,0 +1,60 @@
+<%# locals: () -%>
+<% moves = [ [ @change.person, @change.from, @change.to ] ] %>
+<% moves << [ @change.partner, @change.to, @change.from ] if @change.swap? %>
+<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] md:px-6 pb-4 space-y-4" data-room-change-review>
+  <ul class="divide-y divide-line-soft rounded-tile border border-line-soft bg-canvas px-3">
+    <% moves.each do |who, from, to| %>
+      <li class="flex items-center gap-3 py-2.5">
+        <%= render AvatarComponent.new(participant: who) %>
+        <span class="min-w-0 flex-1 truncate text-body font-bold text-ink-900"><%= who.full_name %></span>
+        <span class="shrink-0 inline-flex items-center gap-1.5 text-body font-extrabold text-ink-900 tabular-nums">
+          <span class="text-ink-500"><%= from || "Sin cuarto" %></span>
+          <%= icon "arrow-right", class: "size-4 text-ink-500" %>
+          <%= to || "Sin cuarto" %>
+        </span>
+      </li>
+    <% end %>
+  </ul>
+
+  <section class="rounded-tile border border-cat-amber/40 bg-cat-amber/15 p-4 space-y-3" role="alert" data-room-change-warnings>
+    <h3 class="flex items-center gap-2 text-body font-bold text-cat-amber-ink">
+      <%= icon "triangle-alert", class: "size-4 shrink-0" %>
+      Con este cambio
+    </h3>
+    <ul class="space-y-2.5 text-body text-ink-900">
+      <% @change.alerts.each do |alert| %>
+        <li data-room-change-alert><% if alert.place %><span class="font-bold"><%= alert.place %>:</span> <% end %><%= alert.text %></li>
+      <% end %>
+      <% @change.broken_conditions.each do |broken| %>
+        <li data-room-change-condition="<%= broken.condition.number %>">
+          <span class="flex flex-wrap items-center gap-2">
+            <span class="font-bold">No se cumple la regla n.º <%= broken.condition.number %></span>
+            <%= render ChipComponent.new(label: broken.condition.strength_label, tone: RoomCondition::STRENGTH_TONES.fetch(broken.condition.strength)) %>
+          </span>
+          <span class="mt-0.5 block text-label text-ink-700"><%= broken.condition.sentence %>.</span>
+          <span class="block text-label font-semibold text-ink-700"><%= broken.people.map(&:full_name).to_sentence(two_words_connector: " y ", last_word_connector: " y ") %></span>
+        </li>
+      <% end %>
+      <% @change.broken_special_rules.each do |number| %>
+        <li data-room-change-special-rule="<%= number %>">No se cumple la regla especial n.º <%= number %></li>
+      <% end %>
+    </ul>
+  </section>
+</div>
+
+<%= form_with url: room_change_path(@person), method: :post, data: { turbo_frame: "room_change" },
+      class: "shrink-0 border-t border-line-soft px-[18px] md:px-6 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]" do |form| %>
+  <%= hidden_field_tag :cuarto, @change.to, id: nil %>
+  <%= hidden_field_tag :desde, @change.from, id: nil %>
+  <%= hidden_field_tag :con, @change.partner.id, id: nil if @change.swap? %>
+  <%= hidden_field_tag :q, params[:q], id: nil if params[:q].present? %>
+  <%= hidden_field_tag :huella, @change.digest, id: nil %>
+  <label class="flex items-center gap-2.5 min-h-11 text-body font-semibold text-ink-900 cursor-pointer">
+    <input type="checkbox" name="permiso" value="1" required class="size-4">
+    Entiendo, hacer el cambio de todos modos
+  </label>
+  <div class="mt-2 grid grid-cols-2 gap-2.5">
+    <%= link_to "Elegir otro", room_change_path(@person, q: params[:q].presence), class: button_classes(:secondary, size: :lg), data: { turbo_frame: "room_change", turbo_prefetch: false } %>
+    <%= form.submit @change.swap? ? "Intercambiar" : "Mover", class: button_classes(:primary, size: :lg), data: { turbo_submits_with: "Guardando…" } %>
+  </div>
+<% end %>

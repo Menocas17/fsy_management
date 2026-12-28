@@ -1,4 +1,5 @@
 <% content_for :title, "Cuartos" %>
+<%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% content_for :eyebrow, "Logística" %>
 <% rooms_total = @hallways.sum { |hallway| hallway.rooms.size } %>
 <%= render PageComponent.new(width: :page) do |page| %>
@@ -85,15 +86,32 @@
             <div>
               <p class="mb-2 text-label font-bold text-ink-700"><%= label %> · <%= people.size %></p>
               <% if people.any? %>
-                <div class="flex flex-wrap gap-1.5">
-                  <% people.first(40).each do |person| %>
-                    <%= link_to person.full_name, participant_path(person, volver: rooms_path),
-                          class: "inline-flex items-center h-7 px-2.5 rounded-full text-label font-semibold #{Tones.tint(RoomsHelper::GENDER_TONES[gender])} hover:brightness-95 transition" %>
-                  <% end %>
+                <% if can_manage_rooms? %>
+                  <ul class="max-h-96 overflow-y-auto overscroll-contain divide-y divide-line-soft rounded-tile border border-line-soft px-3">
+                    <% people.first(40).each do |person| %>
+                      <li class="flex items-center gap-3 py-2" data-without-room-person="<%= person.id %>">
+                        <%= room_ficha_link(person, volver: rooms_path, class: "min-w-0 flex-1") do %>
+                          <span class="block truncate text-body font-bold text-ink-900"><%= person.full_name %></span>
+                          <span class="block truncate text-label font-semibold text-ink-500"><%= person.role_label %></span>
+                        <% end %>
+                        <%= room_change_link(person, text: "Asignar") %>
+                      </li>
+                    <% end %>
+                  </ul>
                   <% if people.size > 40 %>
-                    <span class="inline-flex items-center h-7 px-2.5 text-label font-semibold text-ink-500">y <%= people.size - 40 %> más</span>
+                    <p class="mt-2 text-label font-semibold text-ink-500">y <%= people.size - 40 %> más</p>
                   <% end %>
-                </div>
+                <% else %>
+                  <div class="flex flex-wrap gap-1.5">
+                    <% people.first(40).each do |person| %>
+                      <%= link_to person.full_name, participant_path(person, volver: rooms_path),
+                            class: "inline-flex items-center h-7 px-2.5 rounded-full text-label font-semibold #{Tones.tint(RoomsHelper::GENDER_TONES[gender])} hover:brightness-95 transition" %>
+                    <% end %>
+                    <% if people.size > 40 %>
+                      <span class="inline-flex items-center h-7 px-2.5 text-label font-semibold text-ink-500">y <%= people.size - 40 %> más</span>
+                    <% end %>
+                  </div>
+                <% end %>
               <% else %>
                 <p class="text-body text-ink-500">Nadie sin cuarto.</p>
               <% end %>
@@ -101,7 +119,7 @@
           <% end %>
         </div>
         <% if can_manage_rooms? %>
-          <p class="mt-4 text-label text-ink-500">«Ordenar cuartos» acomoda a todo el mundo; para una sola persona, cambia el cuarto en su ficha.</p>
+          <p class="mt-4 text-label text-ink-500">«Ordenar cuartos» acomoda a todo el mundo; «Asignar» busca cuarto para una sola persona.</p>
         <% end %>
       </section>
     <% end %>
@@ -115,7 +133,7 @@
             <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
               <span class="text-body font-extrabold text-ink-900"><%= number %></span>
               <span class="min-w-0 flex-1 text-label text-ink-700">
-                <%= safe_join(people.map { |person| link_to(person.full_name, participant_path(person), class: "hover:underline") }, ", ") %>
+                <%= safe_join(people.map { |person| can_open_ficha?(person) ? link_to(person.full_name, participant_path(person), class: "hover:underline") : person.full_name }, ", ") %>
               </span>
             </li>
           <% end %>
@@ -123,4 +141,6 @@
       </section>
     <% end %>
   <% end %>
+
+  <%= render "room_changes/dialog" %>
 <% end %>

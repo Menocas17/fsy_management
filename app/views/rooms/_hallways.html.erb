@@ -9,7 +9,7 @@
           <h2 class="text-title font-bold text-ink-900">Pasillo <%= hallway.name %></h2>
           <%= hallway_gender_chip(hallway_gender(hallway, tiles)) %>
         </div>
-        <span class="text-label font-semibold text-ink-500 tabular-nums"><%= hall_tiles.sum(&:count) %>/<%= beds %> camas</span>
+        <span class="text-label font-semibold text-ink-500 tabular-nums"><%= hall_tiles.sum(&:taken) %>/<%= beds %> camas</span>
       </div>
       <ol class="grid grid-cols-4 min-[414px]:grid-cols-5 sm:grid-cols-8 gap-1.5">
         <% hall_tiles.each do |tile| %>
@@ -24,7 +24,7 @@
                 <%= icon glyph, class: "size-3.5 shrink-0" if glyph %>
               </span>
               <span class="text-meta font-semibold tabular-nums truncate">
-                <%= tile.count %>/<%= tile.room.capacity %><% if !link_rooms && tile.companies.present? %> · C<%= tile.companies.join("·") %><% end %>
+                <%= tile.taken %>/<%= tile.room.capacity %><% if !link_rooms && tile.companies.present? %> · C<%= tile.companies.join("·") %><% end %>
               </span>
             <% end %>
           </li>
