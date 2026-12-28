@@ -6,6 +6,7 @@ class Participant < ApplicationRecord
   has_one :checkin, dependent: :destroy
   has_many :training_attendances, dependent: :destroy
   has_many :assignments, dependent: :destroy
+  has_many :stake_followers, dependent: :destroy
   has_many :infirmary_visits, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :companies, through: :memberships, source: :associable, source_type: "Company"

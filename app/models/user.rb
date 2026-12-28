@@ -210,6 +210,18 @@ class User < ApplicationRecord
     full_access? || checkin_member?
   end
 
+  def document_tracking_viewer?
+    bishop_forms_manager? || followed_stakes.any?
+  end
+
+  def followed_stakes
+    @followed_stakes ||= participant ? participant.stake_followers.pluck(:stake) : []
+  end
+
+  def tracked_stakes
+    bishop_forms_manager? ? Participant.stakes.keys : followed_stakes
+  end
+
   def registration_links_manager?
     full_access? || checkin_member? || participant&.director_logistica? || false
   end

@@ -142,6 +142,8 @@ Rails.application.routes.draw do
   resources :bishop_links, only: %i[index create update], path: "documentos-obispos/enlaces" do
     patch :revoke, on: :member, path: "revocar"
   end
+  resources :document_trackings, only: %i[index show], path: "documentos-obispos/avance", param: :stake
+  resources :stake_followers, only: %i[create destroy], path: "documentos-obispos/avance/seguimiento"
   resources :document_submissions, only: %i[index], path: "documentos-obispos" do
     member do
       patch :approve, path: "aprobar"
