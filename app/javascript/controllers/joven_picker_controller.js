@@ -53,7 +53,7 @@ export default class extends Controller {
     if (title) {
       const heading = document.createElement('h3');
       heading.className = 'mb-2 text-meta font-bold tracking-[.08em] uppercase text-ink-500';
-      heading.textContent = `${title} (${options.length})`;
+      heading.dataset.title = title;
       section.append(heading);
     }
     const list = document.createElement('ul');
@@ -102,6 +102,8 @@ export default class extends Controller {
         if (!row.hidden) shown += 1;
       });
       section.hidden = shown === 0;
+      const heading = section.querySelector('h3');
+      if (heading) heading.textContent = `${heading.dataset.title} (${shown})`;
       total += shown;
     });
     this.noMatchesTarget.hidden = total > 0;

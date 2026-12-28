@@ -19,6 +19,7 @@ class JovenPickerTest < ApplicationSystemTestCase
       assert_selector "li", count: 3
       find("input[type=search]").set("nunez sof")
       assert_selector "li", count: 1
+      assert_selector "h3", text: /faltan \(1\)/i
       find("li button", text: "Sofía Núñez").click
     end
 
