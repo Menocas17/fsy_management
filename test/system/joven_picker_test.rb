@@ -101,7 +101,7 @@ class JovenPickerTest < ApplicationSystemTestCase
     assert_equal "C123456", @ana.reload.identity_document
   end
 
-  test "on the phone the review's two selectors share a line, and choosing which submissions keeps the stake" do
+  test "on the phone the review's two selectors go one below the other, and choosing which submissions keeps the stake" do
     submission = @link.submissions.new(participant: @ana, document_type: :pasaporte, document_number: "C123456", status: :approved,
                                          reviewed_at: Time.current, reviewed_by_name: "Admin")
     submission.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
@@ -109,9 +109,10 @@ class JovenPickerTest < ApplicationSystemTestCase
     sign_in_as users(:one)
     visit document_submissions_path(stake: "bello_horizonte")
 
-    tops = evaluate_script("[...document.querySelector('[data-document-toggles]').children].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).map((r) => r.top + r.height / 2)")
-    assert_in_delta tops.first, tops.last, 1
-    select "Aprobados (1)", from: "Qué envíos ver"
+    tops = evaluate_script("[...document.querySelector('[data-document-toggles]').children].map((e) => e.getBoundingClientRect().top)")
+    assert_operator tops.last, :>, tops.first
+    assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
+    click_on "Aprobados (1)"
     assert_selector "[data-reviewed-submissions=aprobados]", text: "Ana López"
     assert_current_path document_submissions_path(stake: "bello_horizonte", vista: "aprobados")
   end
