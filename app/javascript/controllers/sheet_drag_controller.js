@@ -122,9 +122,10 @@ export default class extends Controller {
   }
 
   scrollerFor(target) {
-    for (let node = target; node && node !== this.element; node = node.parentElement) {
+    for (let node = target; node; node = node.parentElement) {
       const overflow = getComputedStyle(node).overflowY;
       if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) return node;
+      if (node === this.element) break;
     }
     return null;
   }
