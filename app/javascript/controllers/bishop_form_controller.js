@@ -40,7 +40,7 @@ export default class extends Controller {
     this.hintTarget.classList.toggle('hidden', !hint);
     this.attendanceTarget.classList.toggle('hidden', !option?.value);
     this.answerTargets.forEach((button) => button.setAttribute('aria-pressed', button.value === attendance));
-    this.#show(this.restTarget, nothing !== '1' && attendance !== 'no_asistira');
+    if (this.hasRestTarget) this.#show(this.restTarget, nothing !== '1' && attendance !== 'no_asistira');
 
     const permits = (option?.value ? option.dataset.permits : this.linkPermitsValue) || '';
     this.permitTargets.forEach((fieldset) => this.#show(fieldset, permits.split(',').includes(fieldset.dataset.kind)));
@@ -176,7 +176,7 @@ export default class extends Controller {
   }
 
   progressChanged() {
-    if (!this.hasConflictTarget) return;
+    if (!this.hasConflictTarget || !this.hasRestTarget) return;
 
     const id = this.selectedOption?.value;
     const now = id && this.statusesNow()[id];

@@ -53,6 +53,8 @@ class BishopFormsController < ApplicationController
   end
 
   def create
+    return redirect_to bishop_form_path(@link.token), alert: "Este enlace es solo para confirmar la asistencia." if @link.asks_solo_asistencia?
+
     @submission = @link.submissions.new(submission_params)
     @submission.participant = @link.jovenes.find_by(id: params.dig(:submission, :participant_id)) if params.dig(:submission, :participant_id).present?
     @submission.typed_name = @submission.typed_birth_date = nil if @submission.participant
@@ -135,7 +137,8 @@ class BishopFormsController < ApplicationController
     end
 
     def progress_locals
-      { jovenes: @jovenes, missing: @missing, attendances: @attendances, typed_count: @typed_count, version: progress_version }
+      { jovenes: @jovenes, missing: @missing, attendances: @attendances, typed_count: @typed_count, version: progress_version,
+        only_attendance: @link.asks_solo_asistencia? }
     end
 
     def load_form
@@ -145,7 +148,7 @@ class BishopFormsController < ApplicationController
       jovenes = @link.jovenes.select(:id, :first_name, :last_name, :identity_document, :event_attendance)
       jovenes = jovenes.with_attached_signed_registration_form.with_attached_signed_authorization if @link.asks_permits?
       @jovenes = jovenes.to_a
-      found = @link.joven_statuses
+      found = @link.asks_solo_asistencia? ? {} : @link.joven_statuses
       identity_approved = @link.identity_approved_ids
       @missing_parts = @jovenes.to_h { |joven| [ joven.id, @link.missing_parts_for(joven, identity_approved) ] }
       @attendances = @jovenes.to_h { |joven| [ joven.id, joven.event_attendance ] }
@@ -153,6 +156,7 @@ class BishopFormsController < ApplicationController
         status = if joven.event_attendance_no_asistira? then :no_asistira
         elsif found[joven.id] == :revision then :revision
         elsif @missing_parts[joven.id].empty? && @attendances[joven.id].nil? then :asistencia
+        elsif @link.asks_solo_asistencia? then :asistira
         elsif @missing_parts[joven.id].empty? then found[joven.id] == :listo ? :listo : :completo
         elsif found[joven.id] == :reenviar then :reenviar
         else :falta

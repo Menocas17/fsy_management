@@ -6,21 +6,16 @@ class BishopLink < ApplicationRecord
   enum :stake, Participant.stakes, prefix: true, validate: true
   enum :ward, Participant.wards, prefix: true, validate: true
 
-  enum :requests, { ambos: 0, solo_foto: 1, solo_documento: 2, ninguno: 3 }, prefix: :asks, validate: true
-  REQUEST_LABELS = { "ambos" => "Documento y foto del joven", "solo_foto" => "Solo la foto del joven",
-                     "solo_documento" => "Solo el documento", "ninguno" => "Nada de identidad" }.freeze
-  REQUEST_HINTS = { "ambos" => "Número, foto del documento y, si la tiene, foto del joven. A quien ya tiene número en su ficha se le pide solo la foto.",
-                    "solo_foto" => "Para los barrios de los que ya tenemos el documento: solo la foto de cada joven para su ficha.",
-                    "solo_documento" => "Número y foto del documento, sin la foto del joven.",
-                    "ninguno" => "Para pedir solo los permisos firmados." }.freeze
-  PERMITS_LABEL = "Permisos firmados".freeze
-  PERMITS_HINT = "El formulario de inscripción y la autorización, firmados: foto o PDF. A quien ya los tiene en su ficha no se le piden.".freeze
+  enum :requests, { ambos: 0, solo_foto: 1, solo_documento: 2, ninguno: 3, solo_asistencia: 4 }, prefix: :asks, validate: true
+  REQUEST_LABELS = { "ambos" => "Documento y foto del joven", "solo_documento" => "Solo el documento", "solo_foto" => "Solo la foto del joven",
+                     "ninguno" => "Solo los permisos firmados", "solo_asistencia" => "Solo la asistencia" }.freeze
 
   before_validation -> { self.stake = Participant::WARDS_BY_STAKE.find { |_, wards| wards.include?(ward) }&.first if ward.present? && Participant.wards.key?(ward.to_s) }
 
+  before_validation -> { self.asks_permits = asks_ninguno? unless permits_optional? }
+
   validates :stake, :ward, :expires_on, :created_by_name, presence: true
   validate :ward_in_stake
-  validate -> { errors.add(:base, "Elige qué pide el enlace: algo de identidad o los permisos firmados.") }, if: -> { asks_ninguno? && !asks_permits? }
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
@@ -46,9 +41,14 @@ class BishopLink < ApplicationRecord
   end
 
   def requests_label
-    return PERMITS_LABEL if asks_ninguno?
+    label = REQUEST_LABELS.fetch(requests.to_s)
+    return label unless permits_optional? && asks_permits?
 
-    [ REQUEST_LABELS.fetch(requests.to_s), (PERMITS_LABEL.downcase if asks_permits?) ].compact.join(" y ")
+    asks_ambos? ? "Documento, foto del joven y permisos firmados" : "#{label.delete_prefix("Solo ").upcase_first} y los permisos firmados"
+  end
+
+  def permits_optional?
+    !asks_ninguno? && !asks_solo_asistencia?
   end
 
   def asks_document?
@@ -64,7 +64,7 @@ class BishopLink < ApplicationRecord
   end
 
   def identity_needed_for?(participant)
-    asks_solo_documento? ? document_needed_for?(participant) : !asks_ninguno?
+    asks_portrait? || document_needed_for?(participant)
   end
 
   def permits_needed_for(participant)
@@ -99,7 +99,7 @@ class BishopLink < ApplicationRecord
     parts + permits_needed_for(participant).map { |kind| SignedPermits::KINDS.fetch(kind)[:short] }
   end
 
-  JOVEN_STATUS_LABELS = { listo: "Listo", revision: "En revisión", reenviar: "Volver a enviar", falta: "Falta", completo: "Ya está", asistencia: "Falta asistencia", no_asistira: "No asistirá" }.freeze
+  JOVEN_STATUS_LABELS = { listo: "Listo", revision: "En revisión", reenviar: "Volver a enviar", falta: "Falta", completo: "Ya está", asistencia: "Falta asistencia", asistira: "Asistirá", no_asistira: "No asistirá" }.freeze
 
   def joven_statuses
     found = submissions.where.not(participant_id: nil).distinct.pluck(:participant_id, :status).group_by(&:first)
