@@ -14,7 +14,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     get bishop_form_path(@link.token)
 
     assert_response :success
-    assert_select "select[data-joven-select] option", text: "Juan Pérez"
+    assert_select "select[data-joven-select] option[value='#{@juan.id}']", text: /Juan Pérez/
     assert_select "select[data-joven-select] option", text: /María García/, count: 0
     assert_select "input[type=file][name='submission[document_photo]'][required]"
     assert_select "input[type=file][name='submission[portrait]']"
@@ -35,7 +35,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select "#notice", text: /Recibido: Juan Pérez. ¡Ya mandaste a todos.*Falta confirmar la asistencia de 1/
-    assert_select "select[data-joven-select] optgroup[label='Ya enviados'] option", text: "Juan Pérez · en revisión"
+    assert_select "select[data-joven-select] optgroup[label='Falta confirmar asistencia'] option", text: "Juan Pérez · en revisión · falta asistencia"
   end
 
   test "the bishop sees who is missing, and after each one the next is already chosen" do
@@ -45,8 +45,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     get bishop_form_path(@link.token)
     assert_select "[data-bishop-progress] [data-sent-count]", text: "0"
     assert_select "[data-missing-count='2']"
-    assert_select "[data-joven-status='falta'] a[data-send-joven='#{ana.id}']"
-    assert_select "[data-progress-details]:not([open])"
+    assert_select "select[data-joven-select] option[data-status='falta'][value='#{ana.id}']"
 
     get bishop_form_path(@link.token, joven: ana.id)
     assert_select "select[data-joven-select] option[selected][value='#{ana.id}']"
@@ -58,7 +57,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#notice", text: "Recibido: Ana López. Sigue Juan Pérez, ya está elegido."
     assert_select "select[data-joven-select] option[selected][value='#{@juan.id}']"
     assert_select "[data-sent-count]", text: "1"
-    assert_select "[data-joven-status='revision']", text: /Ana López/
+    assert_select "select[data-joven-select] option[data-status='revision']", text: /Ana López/
   end
 
   test "an approved joven shows as done, a discarded one asks to be sent again" do
@@ -68,13 +67,13 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
 
     sent.discard!(by_name: "Admin")
     get bishop_form_path(@link.token)
-    assert_select "[data-joven-status='reenviar']", text: /Juan Pérez.*Volver a enviar/m
+    assert_select "select[data-joven-select] option[data-status='reenviar']", text: /Juan Pérez.*volver a enviar/m
     assert_select "[data-missing-count='1']"
 
     sent.update!(status: :approved)
     @juan.answer_event_attendance!("confirmada", by: "Admin")
     get bishop_form_path(@link.token)
-    assert_select "[data-joven-status='listo']", text: /Listo/
+    assert_select "select[data-joven-select] option[data-status='listo']", text: /listo/
     assert_select "[data-missing-count='0']", text: "No falta nadie"
   end
 
@@ -125,9 +124,9 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     first.save!
 
     get bishop_form_path(@link.token)
-    assert_select "[data-joven-status='revision'] a[data-send-joven='#{@juan.id}']", text: "Cambiar"
+    assert_select "select[data-joven-select] option[data-status='revision'][value='#{@juan.id}']"
     get bishop_form_path(@link.token, joven: @juan.id)
-    assert_select "[data-resending]", text: /reemplaza al anterior/
+    assert_select "[data-joven-hint]", text: /reemplaza al anterior/
 
     post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "pasaporte",
                                                                 document_number: "C222222", document_photo: photo } }
@@ -168,8 +167,8 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
                               shirt_number: "s", gender: "M", age: 15)
 
     get bishop_form_path(@link.token, joven: @juan.id)
-    assert_select "option[value='#{@juan.id}'][data-document='0']", text: "Juan Pérez · solo la foto"
-    assert_select "option[value='#{ana.id}'][data-document='1']", text: "Ana López"
+    assert_select "option[value='#{@juan.id}'][data-document='0']", text: /Juan Pérez · falta foto/
+    assert_select "option[value='#{ana.id}'][data-document='1']", text: "Ana López · falta documento y asistencia"
     assert_select "fieldset[data-document-part][disabled]"
     assert_not_includes response.body, "0011403101000A"
 
@@ -186,9 +185,9 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     @juan.update_columns(identity_document: "0011403101000A")
 
     get bishop_form_path(@link.token)
-    assert_select "[data-joven-status='completo']", text: /Juan Pérez/
+    assert_select "select[data-joven-select] option[data-status='asistencia'][data-nothing='1']", text: /Juan Pérez/
     assert_select "[data-missing-count='0']"
-    assert_select "select[data-joven-select] option[value='#{@juan.id}']", 0
+    assert_select "select[data-joven-select] option[value='#{@juan.id}']", { count: 1 }, "the bishop still has to say whether they come"
     assert_select "input[name='submission[portrait]']", 0
 
     assert_no_difference -> { DocumentSubmission.count } do
@@ -211,7 +210,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
                                                                 document_number: "001-140310-1000A", document_photo: photo } }
     get bishop_form_progress_path(@link.token, v: version)
     assert_response :success
-    assert_select "[data-joven-id='#{@juan.id}'][data-joven-status='revision']"
+    assert_select "option[value='#{@juan.id}'][data-status='revision']"
   end
 
   test "before sending, the form learns whether someone else sent that joven since the page opened" do
@@ -250,7 +249,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
 
     get bishop_form_path(@link.token, joven: @juan.id)
     assert_select "[data-bishop-form-target='permit'][data-kind='registration_form'] input[type=file][accept='image/*,application/pdf']"
-    assert_select "select[data-joven-select] option[data-permits='registration_form,authorization']", text: /falta documento, formulario y autorización/
+    assert_select "select[data-joven-select] option[data-permits='registration_form,authorization']", text: /falta documento, formulario, autorización y asistencia/
 
     assert_difference -> { DocumentSubmission.pending.count }, 1 do
       post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, registration_form: pdf } }
@@ -280,20 +279,20 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     @juan.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
     @juan.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
     get bishop_form_path(link.token)
-    assert_select "[data-joven-status='completo']", text: /Juan Pérez/
+    assert_select "select[data-joven-select] option[data-status='asistencia'][data-nothing='1']", text: /Juan Pérez/
   end
 
   test "the bishop says who comes: it is saved on the ficha, logged, and a joven isn't ready without it" do
     get bishop_form_path(@link.token)
     assert_select "[data-unanswered-count='1']"
-    assert_select "[data-joven-id='#{@juan.id}'][data-attendance='pendiente'] button[value='confirmada'][aria-pressed='false']"
+    assert_select "select[data-joven-select] option[value='#{@juan.id}']:not([data-attendance])"
     version = css_select("[data-bishop-progress]").first["data-version"]
 
     assert_difference -> { AuditLog.where(category: :participantes, target_id: @juan.id).count }, 1 do
-      2.times { patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "confirmada" }, xhr: true }
+      2.times { patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "confirmada" } }
     end
     assert_response :success
-    assert_select "[data-attendance='confirmada'] button[value='confirmada'][aria-pressed='true']"
+    assert_select "option[value='#{@juan.id}'][data-attendance='confirmada']"
     assert_select "[data-unanswered-count='0']"
     assert @juan.reload.event_attendance_confirmada?
     assert_equal "Enlace de Barrio La Rotonda", @juan.event_attendance_by
@@ -306,16 +305,17 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     sent.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
     sent.save!
     get bishop_form_path(@link.token)
-    assert_select "[data-joven-status='listo']", text: /Falta asistencia/
+    assert_select "select[data-joven-select] option[data-status='asistencia']", text: /falta asistencia/
   end
 
   test "a joven who isn't coming is no longer missing, and can still be changed" do
     patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "no_asistira" }
-    assert_redirected_to bishop_form_path(@link.token)
-    follow_redirect!
+    assert_response :success
+    get bishop_form_path(@link.token, joven: @juan.id)
     assert_select "[data-missing-count='0']"
-    assert_select "[data-joven-status='no_asistira']", text: /No asistirá/
-    assert_select "select[data-joven-select] optgroup[label='No asistirán'] option", text: "Juan Pérez"
+    assert_select "fieldset[data-documents-part][disabled]"
+    assert_select "select[data-joven-select] option[data-status='no_asistira']", text: /no asistirá/
+    assert_select "select[data-joven-select] optgroup[label='No asistirán'] option", text: /Juan Pérez/
 
     patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "confirmada" }
     assert @juan.reload.event_attendance_confirmada?

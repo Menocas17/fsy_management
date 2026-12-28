@@ -34,7 +34,6 @@ class BishopFormsController < ApplicationController
       AuditLog.create!(actor_name: source, action: "updated", category: :participantes, summary: joven.event_attendance_summary,
                        target_type: "Participant", target_id: joven.id, target_name: joven.full_name)
     end
-    return redirect_to(bishop_form_path(@link.token), notice: "Asistencia guardada.") unless request.xhr?
 
     load_form
     render partial: "bishop_forms/progress", locals: progress_locals
@@ -50,7 +49,6 @@ class BishopFormsController < ApplicationController
     @submission = DocumentSubmission.new(document_type: :cedula)
     load_form
     @submission.participant_id = @jovenes.find { |joven| joven.id == params[:joven] }&.id
-    @resending = @statuses[@submission.participant_id] if @submission.participant_id && @statuses[@submission.participant_id].in?(%i[revision listo])
     @submission.includes_document = document_needed?(@submission.participant_id)
   end
 
@@ -137,9 +135,7 @@ class BishopFormsController < ApplicationController
     end
 
     def progress_locals
-      { jovenes: @jovenes, missing: @missing, statuses: @statuses, attendances: @attendances,
-        typed_count: @typed_count, token: @link.token,
-        version: progress_version, missing_parts: @missing_parts }
+      { jovenes: @jovenes, missing: @missing, attendances: @attendances, typed_count: @typed_count, version: progress_version }
     end
 
     def load_form
@@ -156,6 +152,7 @@ class BishopFormsController < ApplicationController
       @statuses = @jovenes.to_h do |joven|
         status = if joven.event_attendance_no_asistira? then :no_asistira
         elsif found[joven.id] == :revision then :revision
+        elsif @missing_parts[joven.id].empty? && @attendances[joven.id].nil? then :asistencia
         elsif @missing_parts[joven.id].empty? then found[joven.id] == :listo ? :listo : :completo
         elsif found[joven.id] == :reenviar then :reenviar
         else :falta
@@ -163,7 +160,7 @@ class BishopFormsController < ApplicationController
         [ joven.id, status ]
       end
       @needs_document = @jovenes.to_h { |joven| [ joven.id, @link.document_needed_for?(joven) ] }
-      @needs_identity = @jovenes.to_h { |joven| [ joven.id, @link.identity_needed_for?(joven) ] }
+      @needs_nothing = @jovenes.to_h { |joven| [ joven.id, @link.nothing_needed_for?(joven) ] }
       @needs_permits = @jovenes.to_h { |joven| [ joven.id, @link.permits_needed_for(joven) ] }
       @missing = @jovenes.select { |joven| @statuses[joven.id].in?(%i[falta reenviar]) }
       @not_coming = @jovenes.select { |joven| @statuses[joven.id] == :no_asistira }

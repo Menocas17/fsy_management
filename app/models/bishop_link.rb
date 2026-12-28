@@ -99,7 +99,7 @@ class BishopLink < ApplicationRecord
     parts + permits_needed_for(participant).map { |kind| SignedPermits::KINDS.fetch(kind)[:short] }
   end
 
-  JOVEN_STATUS_LABELS = { listo: "Listo", revision: "En revisión", reenviar: "Volver a enviar", falta: "Falta", completo: "Ya está", no_asistira: "No asistirá" }.freeze
+  JOVEN_STATUS_LABELS = { listo: "Listo", revision: "En revisión", reenviar: "Volver a enviar", falta: "Falta", completo: "Ya está", asistencia: "Falta asistencia", no_asistira: "No asistirá" }.freeze
 
   def joven_statuses
     found = submissions.where.not(participant_id: nil).distinct.pluck(:participant_id, :status).group_by(&:first)

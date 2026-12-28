@@ -29,9 +29,9 @@
   <% end %>
 
   <% if @jovenes.any? %>
-    <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>">
-      <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, statuses: @statuses, attendances: @attendances,
-                 typed_count: @typed_count, token: @link.token, version: @progress_version, missing_parts: @missing_parts %>
+    <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>"
+         data-action="bishop-form:answered@window->bishop-progress#show">
+      <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, attendances: @attendances, typed_count: @typed_count, version: @progress_version %>
     </div>
   <% end %>
 
@@ -41,37 +41,23 @@
         id: "formulario", class: "mt-6 space-y-5 scroll-mt-4", html: { multipart: true },
         data: { turbo: false, controller: "bishop-form", bishop_form_link_document_value: @link.asks_document?,
                 bishop_form_link_portrait_value: @link.asks_portrait?, bishop_form_status_url_value: bishop_form_status_path(@link.token),
+                bishop_form_attendance_url_value: bishop_form_attendance_path(@link.token),
                 bishop_form_link_permits_value: @link.permits_needed_for(nil).join(","),
-                action: "submit->bishop-form#check joven-picker:absent->bishop-form#typeName change->bishop-form#filesChanged bishop-progress:updated@window->bishop-form#progressChanged" } do |form| %>
+                action: "submit->bishop-form#check joven-picker:absent->bishop-form#typeName change->bishop-form#filesChanged bishop-progress:updated@window->bishop-form#refresh pageshow@window->bishop-form#update" } do |form| %>
     <%= hidden_field_tag :visto_en, @seen_at.to_f, data: { bishop_form_target: "seenAt" } %>
     <%= hidden_field_tag :reemplazar, "0", data: { bishop_form_target: "replace" } %>
     <div>
       <%= form.label :participant_id, "Joven", class: field_label_classes %>
-      <% option = ->(joven, text, note = nil) { [ text, joven.id, { data: { status: @statuses[joven.id], note: note, document: @needs_document[joven.id] ? "1" : "0", identity: @needs_identity[joven.id] ? "1" : "0",
-                                                                    permits: @needs_permits[joven.id].join(",") } } ] } %>
-      <% missing_note = lambda do |joven|
-           parts = @missing_parts[joven.id]
-           if @link.asks_permits? && parts.any? then " · falta #{parts.to_sentence}"
-           elsif @link.asks_ambos? && !@needs_document[joven.id] then " · solo la foto"
-           end
-         end %>
-      <% groups = { "Faltan" => @missing.map { |joven| option.(joven, "#{joven.full_name}#{" · volver a enviar" if @statuses[joven.id] == :reenviar}#{missing_note.(joven)}", missing_note.(joven)&.delete_prefix(" · ")&.upcase_first) },
-                    "Ya enviados" => @sent.reject { |joven| @statuses[joven.id] == :completo }
-                                          .map { |joven| option.(joven, "#{joven.full_name} · #{BishopLink::JOVEN_STATUS_LABELS.fetch(@statuses[joven.id]).downcase}") },
-                    "No asistirán" => @not_coming.map { |joven| option.(joven, joven.full_name) } }.reject { |_, options| options.empty? } %>
-      <% joven_select = form.select :participant_id, grouped_options_for_select(groups, submission.participant_id),
+      <% joven_select = form.select :participant_id, bishop_joven_options(submission.participant_id),
            { include_blank: @jovenes.any? ? "Elige al joven" : "No hay jóvenes registrados en este barrio" },
            class: field_select_classes, data: { joven_select: true, bishop_form_target: "joven", joven_picker_target: "select",
-                                                action: "bishop-form#update joven-picker#render" } %>
-      <%= render "shared/joven_picker", id: "submission-joven", select: joven_select, any: groups.any?, absent: true,
-                 chips: { reenviar: [ "Volver a enviar", :amber ], revision: [ "En revisión", :blue ], listo: [ "Listo", :green ], no_asistira: [ "No asistirá", :rose ] } %>
+                                                action: "bishop-form#update joven-picker#render bishop-form:refreshed->joven-picker#render" } %>
+      <%= render "shared/joven_picker", id: "submission-joven", select: joven_select, any: @jovenes.any?, absent: true,
+                 chips: { reenviar: [ "Volver a enviar", :amber ], revision: [ "En revisión", :blue ], listo: [ "Listo", :green ], completo: [ "Ya está", :green ],
+                          asistencia: [ "Falta asistencia", :neutral ], no_asistira: [ "No asistirá", :rose ] } %>
       <p class="hidden mt-1.5 text-label font-semibold text-cat-amber-ink" role="status" data-bishop-form-target="conflict" data-conflict-note></p>
-      <% if @resending %>
-        <p class="mt-1.5 text-label font-semibold text-cat-blue-ink" data-resending>
-          <%= @resending == :listo ? "Ya está listo en su ficha. Si lo mandas de nuevo, el equipo lo vuelve a revisar y reemplaza lo anterior." :
-                                     "Ya lo mandaste. Si lo mandas de nuevo, este envío reemplaza al anterior." %>
-        </p>
-      <% end %>
+      <% hint = bishop_joven_hint(submission.participant_id) %>
+      <p class="<%= "hidden" unless hint %> mt-1.5 text-label font-semibold text-ink-700" data-bishop-form-target="hint" data-joven-hint><%= hint %></p>
       <% base_errors.each do |message| %>
         <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
       <% end %>
@@ -92,7 +78,23 @@
       </details>
     </div>
 
+    <div class="hidden" role="group" aria-labelledby="asistencia-pregunta" data-bishop-form-target="attendance" data-attendance-question>
+      <p id="asistencia-pregunta" class="<%= field_label_classes %>">¿Asistirá al FSY?</p>
+      <div class="grid grid-cols-2 gap-2">
+        <% { "confirmada" => [ "Asistirá", "aria-pressed:border-cat-green-ink aria-pressed:bg-cat-green/15 aria-pressed:text-cat-green-ink" ],
+             "no_asistira" => [ "No asistirá", "aria-pressed:border-cat-rose-ink aria-pressed:bg-cat-rose/15 aria-pressed:text-cat-rose-ink" ] }.each do |value, (text, pressed)| %>
+          <button type="button" value="<%= value %>" aria-pressed="false" data-action="bishop-form#answer" data-bishop-form-target="answer"
+                  class="<%= button_classes(:secondary, size: :lg, extra: "whitespace-nowrap #{pressed}") %>"><%= text %></button>
+        <% end %>
+      </div>
+      <p class="mt-1.5 text-label text-ink-500" role="status" data-bishop-form-target="answerStatus">Se guarda al tocar y puedes cambiarlo.</p>
+      <button type="button" class="hidden mt-1.5 text-left text-label font-bold text-primary-700 cursor-pointer hover:underline"
+              data-action="bishop-form#next" data-bishop-form-target="next" data-next-joven></button>
+    </div>
+
     <% needs_document = submission.includes_document? %>
+    <% nothing_to_send = @needs_nothing[submission.participant_id] || @attendances[submission.participant_id] == "no_asistira" %>
+    <fieldset class="space-y-5 <%= "hidden" if nothing_to_send %>" <%= "disabled" if nothing_to_send %> data-bishop-form-target="rest" data-documents-part>
     <% chosen_permits = submission.participant_id ? @needs_permits.fetch(submission.participant_id, []) : @link.permits_needed_for(nil) %>
     <% unless @link.asks_ninguno? %>
     <fieldset class="space-y-5 <%= "hidden" unless needs_document %>" <%= "disabled" unless needs_document %> data-bishop-form-target="document" data-document-part>
@@ -145,6 +147,7 @@
       <%= icon "send", class: "w-4 h-4" %>
       Enviar
     <% end %>
+    </fieldset>
 
     <dialog class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-tile border border-line bg-surface p-5 shadow-lg backdrop:bg-ink-900/40"
             data-bishop-form-target="dialog" data-conflict-dialog>

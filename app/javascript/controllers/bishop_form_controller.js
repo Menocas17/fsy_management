@@ -1,22 +1,100 @@
 import { Controller } from '@hotwired/stimulus';
 
-const SENT = ['revision', 'listo'];
+const SENT = ['revision', 'listo', 'asistencia'];
+const SAVED_ON_TAP = 'Se guarda al tocar y puedes cambiarlo.';
 
 export default class extends Controller {
-  static targets = ['joven', 'typed', 'typedName', 'document', 'permit', 'seenAt', 'replace', 'dialog', 'dialogText', 'conflict', 'submit'];
-  static values = { linkDocument: Boolean, linkPortrait: Boolean, linkPermits: String, statusUrl: String };
+  static targets = ['joven', 'typed', 'typedName', 'document', 'permit', 'seenAt', 'replace', 'dialog', 'dialogText', 'conflict', 'submit', 'rest', 'hint',
+    'attendance', 'answer', 'answerStatus', 'next'];
+  static values = { linkDocument: Boolean, linkPortrait: Boolean, linkPermits: String, statusUrl: String, attendanceUrl: String };
 
   connect() {
     this.statusAtLoad = this.statusesNow();
+    this.#showJoven();
   }
 
   update(event) {
     if (event?.target === this.jovenTarget) window.dispatchEvent(new CustomEvent('bishop-form:joven-changed'));
+    this.answerStatusTarget.textContent = SAVED_ON_TAP;
+    this.nextTarget.classList.add('hidden');
+    this.#showJoven();
+  }
+
+  refresh() {
+    const fresh = document.querySelector('template[data-joven-options]');
+    if (fresh) {
+      const chosen = this.jovenTarget.value;
+      const [blank] = this.jovenTarget.options;
+      this.jovenTarget.replaceChildren(blank, fresh.content.cloneNode(true));
+      this.jovenTarget.value = chosen;
+      if (this.jovenTarget.selectedIndex < 0) this.jovenTarget.value = '';
+      this.jovenTarget.dispatchEvent(new CustomEvent('bishop-form:refreshed'));
+    }
+    this.#showJoven();
+  }
+
+  #showJoven() {
     const option = this.selectedOption;
+    const { hint = '', attendance, nothing } = option?.value ? option.dataset : {};
+    this.hintTarget.textContent = hint;
+    this.hintTarget.classList.toggle('hidden', !hint);
+    this.attendanceTarget.classList.toggle('hidden', !option?.value);
+    this.answerTargets.forEach((button) => button.setAttribute('aria-pressed', button.value === attendance));
+    this.#show(this.restTarget, nothing !== '1' && attendance !== 'no_asistira');
+
     const permits = (option?.value ? option.dataset.permits : this.linkPermitsValue) || '';
     this.permitTargets.forEach((fieldset) => this.#show(fieldset, permits.split(',').includes(fieldset.dataset.kind)));
     this.#applyRequired();
     this.progressChanged();
+  }
+
+  async answer({ currentTarget: button }) {
+    const id = this.selectedOption?.value;
+    if (!id) return;
+
+    const name = this.jovenName;
+    const body = new FormData();
+    body.set('joven', id);
+    body.set('asistencia', button.value);
+    this.answerTargets.forEach((answer) => { answer.disabled = true; });
+    this.answerStatusTarget.textContent = 'Guardando…';
+    this.nextTarget.classList.add('hidden');
+    try {
+      const response = await fetch(this.attendanceUrlValue, {
+        method: 'PATCH',
+        body,
+        headers: { Accept: 'text/html', 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
+      });
+      if (!response.ok) throw new Error(response.status);
+
+      window.dispatchEvent(new CustomEvent('bishop-form:answered', { detail: await response.text() }));
+      this.answerStatusTarget.textContent = `Guardado: ${name} ${button.value === 'confirmada' ? 'asistirá' : 'no asistirá'}.`;
+      this.#offerNext();
+    } catch {
+      this.answerStatusTarget.textContent = `No se pudo guardar la asistencia de ${name}. Revisa tu conexión y toca otra vez.`;
+    } finally {
+      this.answerTargets.forEach((answer) => { answer.disabled = false; });
+      if (document.activeElement === document.body) button.focus({ preventScroll: true });
+    }
+  }
+
+  #offerNext() {
+    const next = this.nextUnanswered;
+    this.nextTarget.classList.toggle('hidden', !next);
+    if (next) this.nextTarget.textContent = `Seguir con la asistencia de ${this.#nameOf(next)}`;
+  }
+
+  next() {
+    const next = this.nextUnanswered;
+    if (!next) return;
+
+    this.jovenTarget.value = next.value;
+    this.jovenTarget.dispatchEvent(new Event('change', { bubbles: true }));
+    this.answerTargets[0].focus({ preventScroll: true });
+  }
+
+  get nextUnanswered() {
+    return [...this.jovenTarget.options].find((option) => option.value && !option.selected && !option.dataset.attendance);
   }
 
   filesChanged(event) {
@@ -111,9 +189,7 @@ export default class extends Controller {
 
   statusesNow() {
     const statuses = {};
-    document.querySelectorAll('[data-joven-status][data-joven-id]').forEach((row) => {
-      statuses[row.dataset.jovenId] = row.dataset.jovenStatus;
-    });
+    [...this.jovenTarget.options].forEach((option) => { statuses[option.value] = option.dataset.status; });
     return statuses;
   }
 
@@ -122,6 +198,10 @@ export default class extends Controller {
   }
 
   get jovenName() {
-    return (this.selectedOption?.textContent || '').split(' · ')[0];
+    return this.#nameOf(this.selectedOption);
+  }
+
+  #nameOf(option) {
+    return (option?.textContent || '').trim().split(' · ')[0];
   }
 }

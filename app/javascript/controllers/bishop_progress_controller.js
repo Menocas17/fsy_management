@@ -7,7 +7,7 @@ const ACTIVE_FOR_MS = 60000;
 const ACTIVITY = ['pointerdown', 'keydown', 'input', 'change', 'scroll'];
 
 export default class extends Controller {
-  static targets = ['section', 'error'];
+  static targets = ['section'];
   static values = { url: String };
 
   connect() {
@@ -63,34 +63,9 @@ export default class extends Controller {
     }
   }
 
-  async answer(event) {
-    event.preventDefault();
-    if (this.answering) return;
-
-    const form = event.target;
-    const button = event.submitter;
-    this.answering = true;
+  show({ detail: html }) {
     this.answers += 1;
-    this.errorTarget.classList.add('hidden');
-    button.setAttribute('aria-busy', 'true');
-    try {
-      const response = await fetch(form.action, {
-        method: 'POST',
-        body: new FormData(form, button),
-        headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
-      });
-      if (!response.ok) throw new Error(response.status);
-
-      this.replace(await response.text());
-      this.sectionTarget.querySelector(`[data-joven-id="${CSS.escape(form.elements.joven.value)}"] button[value="${button.value}"]`)
-        ?.focus({ preventScroll: true });
-    } catch {
-      button.removeAttribute('aria-busy');
-      this.errorTarget.classList.remove('hidden');
-      this.errorTarget.scrollIntoView({ block: 'nearest' });
-    } finally {
-      this.answering = false;
-    }
+    this.replace(html);
   }
 
   replace(html) {
@@ -99,8 +74,6 @@ export default class extends Controller {
     const fresh = template.content.querySelector('[data-bishop-progress]');
     if (!fresh) return;
 
-    const wasOpen = this.sectionTarget.querySelector('[data-progress-details]')?.open;
-    fresh.querySelector('[data-progress-details]')?.toggleAttribute('open', !!wasOpen);
     this.sectionTarget.replaceWith(fresh);
     window.dispatchEvent(new CustomEvent('bishop-progress:updated'));
   }

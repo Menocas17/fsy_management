@@ -48,15 +48,23 @@ class JovenPickerTest < ApplicationSystemTestCase
   test "a bishop confirms who comes with a tap, without losing what the form has" do
     visit bishop_form_path(@link.token, joven: @ana.id)
     fill_in "Número del documento", with: "C123456"
-    assert_no_selector "[data-joven-list]"
-    find("[data-progress-details] summary").click
-    click_on "Ana López: asistirá"
-
-    assert_selector "[data-joven-id='#{@ana.id}'][data-attendance=confirmada]"
+    within("[data-attendance-question]") { click_on "Asistirá", exact: true }
+    assert_text "Guardado: Ana López asistirá."
     assert_selector "[data-unanswered-count='2']"
-    click_on "Sofía Núñez: no asistirá"
-    assert_selector "[data-joven-id='#{@sofia.id}'][data-attendance=no_asistira]", text: "No asistirá"
+    assert_selector "[data-attendance-question] button[value=confirmada][aria-pressed=true]"
     assert_field "Número del documento", with: "C123456"
+
+    find("[data-joven-picker-open]").click
+    within("dialog[open]") { find("li button", text: "Sofía Núñez").click }
+    assert_selector "[data-attendance-question] button[value=confirmada][aria-pressed=false]"
+    within("[data-attendance-question]") { click_on "No asistirá" }
+    assert_text "no hace falta mandar nada suyo"
+    assert_no_button "Enviar"
+    assert_selector "[data-joven-picker-open]", text: "No asistirá"
+    find("[data-next-joven]", text: "Juan Pérez").click
+    assert_selector "[data-joven-picker-open]", text: "Juan Pérez"
+    assert_button "Enviar"
+    assert @sofia.reload.event_attendance_no_asistira?
     assert @ana.reload.event_attendance_confirmada?
     assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
   end
