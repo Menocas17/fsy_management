@@ -2,7 +2,7 @@
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% content_for :eyebrow, "Cuartos" %>
 <% back_to_origin "Cuartos", rooms_path %>
-<% tone = @tile.count.zero? ? :neutral : (RoomsHelper::GENDER_TONES[@tile.gender] || :teal) %>
+<% tone = @tile.taken.zero? ? :neutral : (RoomsHelper::GENDER_TONES[@tile.gender] || :teal) %>
 <%= render PageComponent.new(width: :form) do |page| %>
   <% page.with_intro { "Pasillo #{@room.hallway.name} · #{pluralize(@room.capacity, "cama")}" } %>
   <% page.with_actions do %>
@@ -23,7 +23,7 @@
         <span class="text-title font-extrabold leading-none tabular-nums"><%= @room.number %></span>
       </span>
       <div class="min-w-0 flex-1">
-        <p class="text-title font-bold text-ink-900"><%= @tile.count %> de <%= pluralize(@room.capacity, "cama") %></p>
+        <p class="text-title font-bold text-ink-900"><%= @tile.taken %> de <%= pluralize(@room.capacity, "cama") %></p>
         <div class="mt-1.5 flex flex-wrap gap-1.5">
           <% if @tile.count.positive? %>
             <%= render ChipComponent.new(label: @tile.gender ? Hallway::GENDER_LABELS[@tile.gender] : "Hombres y mujeres", tone: tone) %>
@@ -69,8 +69,8 @@
         <% end %>
       </ul>
     <% else %>
-      <%= render EmptyStateComponent.new(title: "Cuarto libre", icon: "bed-double", tone: :neutral, name: "room",
-            text: @room.purpose_fuera_de_uso? ? "Está fuera de uso: el ordenamiento no lo toma." : "Nadie tiene este cuarto en su ficha.") %>
+      <%= render EmptyStateComponent.new(title: @tile.held? ? "Cuarto apartado" : "Cuarto libre", icon: "bed-double", tone: :neutral, name: "room",
+            text: empty_room_text(@room)) %>
     <% end %>
   </section>
 

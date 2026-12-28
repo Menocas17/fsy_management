@@ -41,6 +41,17 @@ class HotelAssignmentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-assignment-pending]", 0
   end
 
+  test "the hotel's list leaves the area couples' rooms as they are, and counts them" do
+    Room.where(number: %w[048 191]).update_all(purpose: Room.purposes[:matrimonio_area])
+    assignment = HotelAssignment.new
+
+    assert_empty assignment.changes.map { |change| change.room.number } & %w[048 191]
+    assignment.apply!
+    assert_equal [ [ 4, "matrimonio_area" ] ] * 2, Room.where(number: %w[048 191]).pluck(:capacity, :purpose)
+    assert_equal [ 165, 736 ], [ HotelAssignment.new.rooms_after, HotelAssignment.new.beds_after ]
+    assert_equal 736, HotelAssignment.new.beds_before
+  end
+
   test "only whoever orders the rooms applies it" do
     participant = participants(:maria)
     sign_in_as User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: participant)

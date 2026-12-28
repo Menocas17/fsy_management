@@ -1,7 +1,7 @@
 <%# locals: () -%>
 <% if @detail_room %>
   <% room, tile = @detail_room, @detail_tile %>
-  <% tone = tile.count.zero? ? :neutral : (RoomsHelper::GENDER_TONES[tile.gender] || :indigo) %>
+  <% tone = tile.taken.zero? ? :neutral : (RoomsHelper::GENDER_TONES[tile.gender] || :indigo) %>
   <div data-map-detail="<%= room.number %>" class="flex min-h-0 flex-col">
     <div class="shrink-0 flex items-center gap-3.5">
       <span class="shrink-0 h-14 min-w-14 px-2.5 rounded-tile flex items-center justify-center text-title font-extrabold leading-none tabular-nums <%= Tones.tint(tone) %>" aria-hidden="true">
@@ -9,7 +9,7 @@
       </span>
       <div class="min-w-0">
         <h2 class="text-title font-bold text-ink-900">Cuarto <%= room.number %></h2>
-        <p class="text-label font-semibold text-ink-500">Pasillo <%= room.hallway.name %> · <%= plan_only? ? pluralize(room.capacity, "cama") : "#{tile.count} de #{pluralize(room.capacity, "cama")}" %></p>
+        <p class="text-label font-semibold text-ink-500">Pasillo <%= room.hallway.name %> · <%= plan_only? ? pluralize(room.capacity, "cama") : "#{tile.taken} de #{pluralize(room.capacity, "cama")}" %></p>
       </div>
     </div>
 
@@ -31,8 +31,8 @@
       <% end %>
 
       <% if plan_only? %>
-        <% if room.purpose_fuera_de_uso? %>
-          <p class="mt-4 text-body text-ink-500">Está fuera de uso: el ordenamiento no lo toma.</p>
+        <% if room.purpose_fuera_de_uso? || tile.held? %>
+          <p class="mt-4 text-body text-ink-500"><%= empty_room_text(room) %></p>
         <% else %>
           <div class="mt-4 flex items-start gap-2.5 rounded-tile bg-cat-amber/15 px-3 py-2.5" data-map-plan-only-note>
             <%= icon "lock", class: "mt-0.5 size-4 shrink-0 text-cat-amber-ink" %>
@@ -59,9 +59,7 @@
           <% end %>
         </ul>
       <% else %>
-        <p class="mt-4 text-body text-ink-500">
-          <%= room.purpose_fuera_de_uso? ? "Está fuera de uso: el ordenamiento no lo toma." : "Nadie tiene este cuarto en su ficha." %>
-        </p>
+        <p class="mt-4 text-body text-ink-500"><%= empty_room_text(room) %></p>
       <% end %>
     </div>
 

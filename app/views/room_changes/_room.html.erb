@@ -1,4 +1,4 @@
-<%# locals: (person:, option:, query:, open:) -%>
+<%# locals: (person:, option:, query:, swap:, open:) -%>
 <% room, occupants = option.room, option.occupants %>
 <% genders = occupants.map(&:gender).uniq %>
 <% tone = occupants.empty? ? :neutral : (genders.one? ? RoomsHelper::GENDER_TONES.fetch(genders.first) : :teal) %>
@@ -8,7 +8,7 @@
     <span class="min-w-0 flex-1">
       <span class="block text-body font-bold text-ink-900">Pasillo <%= room.hallway.name %></span>
       <span class="block text-label font-semibold <%= option.full? ? "text-cat-amber-ink" : "text-ink-500" %>">
-        <%= option.full? ? "Lleno · elige con quién" : "#{option.free} de #{room.capacity} libres" %><%= " · #{room.purpose_label}" unless room.purpose_auto? %>
+        <%= option.held? ? "Lleno · no se toca" : option.full? ? (swap ? "Lleno · elige con quién" : "Lleno") : "#{option.free} de #{room.capacity} libres" %><%= " · #{room.purpose_label}" unless room.purpose_auto? %>
       </span>
     </span>
     <%= room_change_button(person, "Mover", room: room, icon_name: "arrow-right", query: query) unless option.full? %>
@@ -27,7 +27,7 @@
               <span class="block truncate text-body font-bold text-ink-900"><%= occupant.full_name %></span>
               <span class="block truncate text-label font-semibold text-ink-500"><%= room_person_detail(occupant) %></span>
             </span>
-            <%= room_change_button(person, "Intercambiar", room: room, partner: occupant, icon_name: "arrow-left-right", query: query) %>
+            <%= room_change_button(person, "Intercambiar", room: room, partner: occupant, icon_name: "arrow-left-right", query: query) if swap && !option.held? %>
           </li>
         <% end %>
       </ul>

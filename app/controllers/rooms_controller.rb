@@ -12,7 +12,7 @@ class RoomsController < ApplicationController
     hotel_numbers = rooms.map(&:number).to_set
     @other_rooms = @occupants.reject { |number, _| hotel_numbers.include?(number) }.sort_by { |number, _| [ number.to_i, number ] }
     @beds = rooms.reject(&:purpose_fuera_de_uso?).sum(&:capacity)
-    @sleeping = rooms.sum { |room| @occupants.fetch(room.number, []).size }
+    @sleeping = @tiles.values.sum(&:taken)
     @without_room = Participant.where(room: [ nil, "" ]).order(:first_name, :last_name).select(WITHOUT_ROOM_COLUMNS).to_a
     @issues = @tiles.values.select(&:issue).sort_by { |tile| [ tile.room.hallway.position, tile.room.position ] }
   end

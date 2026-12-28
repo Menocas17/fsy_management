@@ -29,6 +29,30 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-room-occupants] li", 3
   end
 
+  test "an area couple's room counts as full everywhere and is flagged if someone from the app has it" do
+    Room.find_by!(number: "020").update!(purpose: :matrimonio_area)
+    sign_in_as account(@logistics_director)
+
+    get rooms_path
+    assert_select "[data-room-tile='020']", text: %r{4/4}
+    assert_select "[data-hallway='A1']", text: %r{7/16 camas}
+    assert_select "[data-figure=ocupadas]", text: "8/32"
+    assert_select "[data-room-issues]", text: /020/, count: 0
+    get room_path("020")
+    assert_select "[data-room='020']", text: /4 de 4 camas.*Apartado: Matrimonio área/m
+    get room_map_path(cuarto: "020")
+    assert_select "polygon[data-room='020'][data-state=staff]"
+    assert_select "[data-map-detail='020']", text: /4 de 4 camas.*no está en la app/m
+    get edit_hallway_path(Hallway.find_by!(name: "A1"))
+    assert_select "[data-room-row='020'] option[selected]", text: "Matrimonio área"
+    get room_plan_path
+    assert_select "[data-room-tile='020']", text: %r{4/4}
+
+    Room.find_by!(number: "018").update!(purpose: :matrimonio_area)
+    get rooms_path
+    assert_select "[data-room-issues]", text: /018.*Apartado para el área, con gente/m
+  end
+
   test "jovenes don't open the rooms board" do
     sign_in_as account(@girls.first)
 

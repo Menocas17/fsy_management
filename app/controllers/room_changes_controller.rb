@@ -18,6 +18,7 @@ class RoomChangesController < ApplicationController
     case result.status
     when :done then finish
     when :needs_permission then render_in_dialog("review")
+    when :held then render_options("El cuarto #{@change.held_room.number} es de «Matrimonio área»: no se toca.")
     when :full then render_options("El cuarto #{@change.to} se acaba de llenar: elige con quién intercambiar.", query: @change.to)
     else render_options("Los cuartos cambiaron mientras elegías: revisa de nuevo.")
     end

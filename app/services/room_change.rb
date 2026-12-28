@@ -18,6 +18,7 @@ class RoomChange
       change = new(person: person, room: room, partner: partner, special_rules: special_rules) if person && room
 
       next Result.new(:stale, change) if change.nil? || change.stale?(from: from, partner_expected: ids.size > 1)
+      next Result.new(:held, change) if change.held_room
       next Result.new(:full, change) if change.full?
       next Result.new(:needs_permission, change) if change.warnings? && permission != change.digest
 
@@ -37,6 +38,8 @@ class RoomChange
   def swap? = partner.present?
   def to = room.number
   def full? = !swap? && before.fetch(to, []).size >= room.capacity
+
+  def held_room = [ room, (from_room if swap?) ].compact.find(&:purpose_matrimonio_area?)
 
   def stale?(from:, partner_expected:)
     self.from != from.presence || self.from == to || (partner_expected && partner&.room != to)

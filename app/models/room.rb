@@ -1,11 +1,12 @@
 class Room < ApplicationRecord
   belongs_to :hallway, touch: true
 
-  enum :purpose, { auto: 0, direccion: 1, logistica: 2, coordinacion: 3, fuera_de_uso: 4, comite_logistica: 5 }, prefix: true
+  enum :purpose, { auto: 0, direccion: 1, logistica: 2, coordinacion: 3, fuera_de_uso: 4, comite_logistica: 5, matrimonio_area: 6 }, prefix: true
 
   PURPOSE_LABELS = {
     "auto" => "Jóvenes o consejeros", "direccion" => "Matrimonio director", "logistica" => "Matrimonio de logística",
-    "coordinacion" => "Coordinación y coord. auxiliares", "comite_logistica" => "Comité de logística", "fuera_de_uso" => "Fuera de uso"
+    "coordinacion" => "Coordinación y coord. auxiliares", "comite_logistica" => "Comité de logística",
+    "matrimonio_area" => "Matrimonio área", "fuera_de_uso" => "Fuera de uso"
   }.freeze
   DEFAULT_CAPACITY = 4
   MAX_CAPACITY = 12
@@ -26,6 +27,7 @@ class Room < ApplicationRecord
     issues << "Hombres y mujeres" if jovenes.map(&:gender).uniq.size > 1
     issues << "Más personas que camas" if room && people.size > room.capacity
     issues << "Fuera de uso, con gente" if room&.purpose_fuera_de_uso? && people.any?
+    issues << "Apartado para el área, con gente" if room&.purpose_matrimonio_area? && people.any?
     issues
   end
 

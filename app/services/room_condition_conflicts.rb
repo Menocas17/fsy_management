@@ -21,7 +21,7 @@ class RoomConditionConflicts
     def matched(rule = condition) = (@matched ||= {})[rule.object_id] ||= @people.select { |person| @evaluator.matches?(rule, person) }
 
     def usable_rooms
-      @usable_rooms ||= @hallways.flat_map { |hall| hall.rooms.reject(&:purpose_fuera_de_uso?).map { |room| [ room, hall ] } }
+      @usable_rooms ||= @hallways.flat_map { |hall| hall.rooms.reject { |room| room.purpose_fuera_de_uso? || room.purpose_matrimonio_area? }.map { |room| [ room, hall ] } }
     end
 
     def static?(rule) = rule.lugar? && rule.place_lines.none? { |line| DYNAMIC_FIELDS.include?(line["field"]) }

@@ -36,6 +36,7 @@
 
 <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] md:px-6 pt-3 pb-[max(env(safe-area-inset-bottom),20px)]">
   <%= turbo_frame_tag "room_change_results" do %>
+    <% swap = !@current_room&.purpose_matrimonio_area? %>
     <% if @options.searching? %>
       <% people, rooms = @options.people, @options.rooms %>
       <% if people.empty? && rooms.empty? %>
@@ -43,10 +44,10 @@
       <% else %>
         <ul class="divide-y divide-line-soft" data-room-change-results>
           <% rooms.each do |option| %>
-            <%= render "room_changes/room", person: @person, option: option, query: @options.query, open: rooms.one? || option.room.number == @options.query %>
+            <%= render "room_changes/room", person: @person, option: option, query: @options.query, swap: swap, open: rooms.one? || option.room.number == @options.query %>
           <% end %>
           <% people.each do |found| %>
-            <%= render "room_changes/person", person: @person, found: found.person, option: found.option, query: @options.query %>
+            <%= render "room_changes/person", person: @person, found: found.person, option: found.option, query: @options.query, swap: swap %>
           <% end %>
         </ul>
       <% end %>
@@ -55,7 +56,7 @@
       <% if @options.suggestions.any? %>
         <ul class="divide-y divide-line-soft" data-room-change-suggestions>
           <% @options.suggestions.each do |option| %>
-            <%= render "room_changes/room", person: @person, option: option, query: nil, open: false %>
+            <%= render "room_changes/room", person: @person, option: option, query: nil, swap: swap, open: false %>
           <% end %>
         </ul>
       <% else %>

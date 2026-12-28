@@ -48,7 +48,7 @@
     <section class="grid grid-cols-3 gap-3 md:gap-4" aria-label="Resumen de la propuesta">
       <%= render StatTileComponent.new(value: @plan.placed_count, label: "Personas con cuarto", short_label: "Con cuarto",
             icon: "users", tone: :green, value_data: { figure: "ubicados" }) %>
-      <%= render StatTileComponent.new(value: "#{@plan.rooms_used}/#{@tiles.size}", label: "Cuartos usados", short_label: "Cuartos",
+      <%= render StatTileComponent.new(value: "#{@plan.rooms_used + @tiles.values.count(&:held?)}/#{@tiles.size}", label: "Cuartos usados", short_label: "Cuartos",
             icon: "door-open", tone: :blue, value_data: { figure: "cuartos" }) %>
       <%= render StatTileComponent.new(value: @plan.mixed_rooms, label: "Cuartos con dos compañías", short_label: "Mezclados",
             icon: "layers-2", tone: :amber, hint: "Solo cuando no sobran camas para separarlas.", value_data: { figure: "mezclados" }) %>

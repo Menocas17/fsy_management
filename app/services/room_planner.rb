@@ -103,7 +103,7 @@ class RoomPlanner
     @kept_ids = []
     if keep_staff
       rooms = @hallways.flat_map(&:rooms).index_by(&:number)
-      kept = @people.select { |person| !person.joven? && person.room.present? }
+      kept = @people.select { |person| !person.joven? && person.room.present? && !rooms[person.room]&.purpose_matrimonio_area? }
       @kept_ids = kept.map(&:id)
       @fixed = kept.select { |person| rooms[person.room] }.group_by { |person| rooms[person.room].id }
       @people -= kept

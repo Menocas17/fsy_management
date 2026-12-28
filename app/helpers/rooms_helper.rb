@@ -1,5 +1,8 @@
 module RoomsHelper
-  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :spill, :issue, keyword_init: true)
+  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :spill, :issue, keyword_init: true) do
+    def held? = room.purpose_matrimonio_area?
+    def taken = held? ? [ count, room.capacity ].max : count
+  end
 
   KIND_LABELS = {
     jovenes: "Jóvenes", consejeros: "Consejeros", coordinacion: "Coordinación y coord. auxiliares",
@@ -39,7 +42,7 @@ module RoomsHelper
   end
 
   def room_tile_classes(tile)
-    tone = if tile.count.zero? then tile.room.purpose_fuera_de_uso? ? :off : :empty
+    tone = if tile.taken.zero? then tile.room.purpose_fuera_de_uso? ? :off : :empty
     else tile.gender || :mixed
     end
     ring = " ring-2 ring-cat-amber-solid" if tile.issue || tile.spill
@@ -49,12 +52,13 @@ module RoomsHelper
   def room_tile_icon(tile)
     return "triangle-alert" if tile.issue || tile.spill
     return "ban" if tile.room.purpose_fuera_de_uso? && tile.count.zero?
+    return "heart-handshake" if tile.held?
 
     KIND_ICONS[tile.kind]
   end
 
   def room_tile_title(tile)
-    parts = [ "Cuarto #{tile.room.number}", "#{tile.count} de #{tile.room.capacity} camas" ]
+    parts = [ "Cuarto #{tile.room.number}", "#{tile.taken} de #{tile.room.capacity} camas" ]
     parts << (tile.gender ? Hallway::GENDER_LABELS[tile.gender] : "Hombres y mujeres") if tile.count.positive?
     parts << KIND_LABELS[tile.kind] if tile.kind && tile.kind != :jovenes
     parts << "Compañía #{tile.companies.join(" y ")}" if tile.companies.present?
@@ -79,6 +83,7 @@ module RoomsHelper
   # y «unused» si el plano lo tiene pero el hotel configurado no.
   def map_room_state(tile)
     return "unused" unless tile
+    return "staff" if tile.held? && tile.count.zero?
     return (tile.room.purpose_fuera_de_uso? ? "off" : "empty") if tile.count.zero?
     return "staff" unless %i[jovenes mixto].include?(tile.kind)
 
@@ -102,6 +107,13 @@ module RoomsHelper
     when "M", "H" then render(ChipComponent.new(label: Hallway::GENDER_LABELS[gender], tone: GENDER_TONES[gender]))
     when :mixed then render(ChipComponent.new(label: "Mixto", tone: :amber, icon: "triangle-alert"))
     else render(ChipComponent.new(label: "Libre"))
+    end
+  end
+
+  def empty_room_text(room)
+    if room.purpose_fuera_de_uso? then "Está fuera de uso: el ordenamiento no lo toma."
+    elsif room.purpose_matrimonio_area? then "Es para un matrimonio del área que no está en la app: cuenta como lleno y no se toca."
+    else "Nadie tiene este cuarto en su ficha."
     end
   end
 

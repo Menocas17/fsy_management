@@ -242,6 +242,21 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert youth.map { |person| person.reload.room }.all? { |room| %w[02 03 04].include?(room) }
   end
 
+  test "nobody is put in an area couple's room, and staff left there moves even with «Staff en sus cuartos»" do
+    hallways("A" => "01-06")
+    Room.where(number: %w[01 02]).update_all(purpose: Room.purposes[:matrimonio_area], capacity: 2)
+    staff = adult("consejero", "M").tap { |person| person.update!(room: "01") }
+    couple = [ adult("director", "M"), adult("director", "H") ]
+    people = jovenes(@companies, "M", 5) + [ staff, *couple ]
+
+    [ false, true ].each do |keep_staff|
+      plan = RoomPlanner.new(seed: 2, keep_staff: keep_staff, people: people).call
+      assert_empty plan.assignments.values & %w[01 02]
+      assert_not_nil plan.assignments[staff.id]
+      assert_not_includes plan.kept_ids, staff.id
+    end
+  end
+
   private
     def hallways(layout)
       layout.each_with_index do |(name, numbers), index|

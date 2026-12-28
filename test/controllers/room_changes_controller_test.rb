@@ -107,6 +107,23 @@ class RoomChangesControllerTest < ActionDispatch::IntegrationTest
     assert_nil @eva.reload.room
   end
 
+  test "a room held for an area couple shows full, without buttons" do
+    Room.find_by!(number: "020").update!(purpose: :matrimonio_area)
+    sign_in_as account(@logistics)
+
+    get room_change_path(@ana, q: "020"), headers: FRAME
+    assert_select "[data-room-option='020']", text: /Lleno · no se toca · Matrimonio área/
+    assert_select "[data-room-option='020'] button", 0
+    post room_change_path(@ana), params: { cuarto: "020", desde: "018" }, headers: STREAM.merge(FRAME)
+    assert_response :unprocessable_entity
+    assert_select "[data-room-change-message]", text: /020 es de «Matrimonio área»/
+    assert_equal "018", @ana.reload.room
+
+    Room.find_by!(number: "018").update!(purpose: :matrimonio_area)
+    get room_change_path(@ana, q: "Carla"), headers: FRAME
+    assert_select "[data-person-option='#{@carla.id}'] button", 0
+  end
+
   test "only the superadmin learns of a special rule, by its number" do
     rule = RoomRule.create!(participant: @ana, other: @diana, kind: :separados)
     params = { cuarto: "019", desde: "018", con: @carla.id }

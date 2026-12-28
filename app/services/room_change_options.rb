@@ -2,7 +2,8 @@ class RoomChangeOptions
   LIMIT = 8
 
   RoomOption = Data.define(:room, :occupants) do
-    def free = [ room.capacity - occupants.size, 0 ].max
+    def held? = room.purpose_matrimonio_area?
+    def free = held? ? 0 : [ room.capacity - occupants.size, 0 ].max
     def full? = free.zero?
   end
   PersonOption = Data.define(:person, :option)

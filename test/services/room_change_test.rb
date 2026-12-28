@@ -99,6 +99,22 @@ class RoomChangeTest < ActiveSupport::TestCase
     assert_equal :stale, apply(@ana, "101").status
   end
 
+  test "a room held for an area couple takes nobody, neither by moving nor by swapping" do
+    Room.find_by!(number: "104").update!(purpose: :matrimonio_area)
+    assert_equal :held, apply(@eva, "104").status
+
+    Room.find_by!(number: "101").update!(purpose: :matrimonio_area)
+    assert_equal :held, apply(@carla, "101", partner: @ana).status
+    result = apply(@ana, "102", partner: @carla)
+    assert_equal [ :held, "101" ], [ result.status, result.change.held_room.number ], "Carla entraría al 101"
+    assert_equal %w[101 102], [ @ana.reload.room, @carla.reload.room ]
+
+    leaving = apply(@ana, "103")
+    assert_equal [ "Un joven solo" ], leaving.change.alerts.map(&:text)
+    assert_equal :done, apply(@ana, "103", permission: leaving.change.digest).status, "quien quedó ahí sí puede salir"
+    assert_not_includes RoomChangeOptions.new(person: @berta).suggestions.map { |option| option.room.number }, "104"
+  end
+
   test "suggestions are rooms with a free bed for that person" do
     person("Pedro", "joven", "H", room: "201")
     fabi = person("Fabi", "joven", "M")

@@ -18,6 +18,8 @@ class HotelAssignment
 
   def changes
     @changes ||= @rooms.filter_map do |room|
+      next if room.purpose_matrimonio_area?
+
       capacity = listed_capacity(room)
       if capacity.nil?
         Change.new(room: room, capacity: room.capacity, off: true) unless room.purpose_fuera_de_uso?
@@ -44,7 +46,7 @@ class HotelAssignment
   end
 
   def beds_after
-    in_use_after.sum { |room| listed_capacity(room) }
+    in_use_after.sum { |room| room.purpose_matrimonio_area? ? room.capacity : listed_capacity(room) }
   end
 
   def rooms_after
@@ -78,6 +80,6 @@ class HotelAssignment
     end
 
     def in_use_after
-      @rooms.select { |room| listed_capacity(room) && !still_off.include?(room) }
+      @rooms.select { |room| (room.purpose_matrimonio_area? || listed_capacity(room)) && !still_off.include?(room) }
     end
 end
