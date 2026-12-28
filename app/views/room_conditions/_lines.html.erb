@@ -1,0 +1,18 @@
+<%# locals: (section:, legend:, hint:, lines:, fields:) -%>
+<fieldset data-controller="condition-lines" data-condition-lines-max-value="<%= RoomCondition::MAX_LINES %>" data-condition-section="<%= section %>">
+  <legend class="<%= field_label_classes %>"><%= legend %></legend>
+  <p class="-mt-1 mb-2 text-label text-ink-500"><%= hint %></p>
+  <div class="space-y-2" data-condition-lines-target="list">
+    <% lines.each_with_index do |line, index| %>
+      <%= render "room_conditions/line", section: section, index: index, line: line, fields: fields %>
+    <% end %>
+  </div>
+  <button type="button" data-action="condition-lines#add" data-condition-lines-target="add"
+          class="<%= button_classes(:ghost, size: :sm, extra: "mt-1.5 -ml-2 text-primary-700") %>">
+    <%= icon "plus", class: "size-4" %>
+    Agregar filtro
+  </button>
+  <template data-condition-lines-target="template">
+    <%= render "room_conditions/line", section: section, index: "__INDEX__", line: {}, fields: fields %>
+  </template>
+</fieldset>

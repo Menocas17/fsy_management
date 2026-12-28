@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -532,6 +532,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.datetime "updated_at", null: false
     t.index ["logistics_area_id"], name: "index_registration_links_on_logistics_area_id"
     t.index ["token"], name: "index_registration_links_on_token", unique: true
+  end
+
+  create_table "room_conditions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.integer "number", null: false
+    t.integer "kind", default: 0, null: false
+    t.integer "strength", default: 0, null: false
+    t.boolean "negated", default: false, null: false
+    t.boolean "active", default: true, null: false
+    t.jsonb "who", default: [], null: false
+    t.jsonb "place", default: [], null: false
+    t.jsonb "settings", default: {}, null: false
+    t.string "created_by_name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["number"], name: "index_room_conditions_on_number", unique: true
   end
 
   create_table "room_rules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

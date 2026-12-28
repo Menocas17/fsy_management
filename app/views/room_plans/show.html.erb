@@ -13,6 +13,10 @@
     <% page.with_intro { "Propuesta sin guardar: nada cambia hasta que la apliques." } %>
     <% page.with_actions do %>
       <div class="flex flex-wrap gap-2.5 w-full sm:w-auto">
+        <%= link_to room_conditions_path, class: button_classes(:secondary, extra: "grow sm:grow-0"), data: { rooms_action: "reglas" } do %>
+          <%= icon "list-checks", class: "size-4" %>
+          Reglas
+        <% end %>
         <%= link_to room_plan_path(plan_options(semilla: rand(1..999_999))),
               class: button_classes(:secondary, extra: "grow sm:grow-0"), data: { turbo_action: "replace", rooms_action: "reordenar" } do %>
           <%= icon "shuffle", class: "size-4" %>
@@ -49,6 +53,10 @@
       <%= render StatTileComponent.new(value: @plan.mixed_rooms, label: "Cuartos con dos compañías", short_label: "Mezclados",
             icon: "layers-2", tone: :amber, hint: "Solo cuando no sobran camas para separarlas.", value_data: { figure: "mezclados" }) %>
     </section>
+
+    <% if @plan.condition_results.any? %>
+      <%= render "room_plans/condition_results", results: @plan.condition_results, keep_staff: @keep_staff %>
+    <% end %>
 
     <% if Current.user.superadmin? && @plan.broken_rules.any? %>
       <section class="<%= card_classes("p-5 md:p-6") %>" data-broken-rules>
