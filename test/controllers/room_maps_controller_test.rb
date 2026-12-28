@@ -7,6 +7,7 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     @company = Company.create!(number: 7)
     Hallway.create!(name: "A1", position: 1, new_rooms: "017-020", new_rooms_capacity: 4)
     Hallway.create!(name: "C3", position: 2, new_rooms: "164-165", new_rooms_capacity: 4)
+    Hallway.create!(name: "Anexo", position: 3, new_rooms: "300", new_rooms_capacity: 2)
     @girls = %w[Ana Berta].map { |name| person(name, "joven", "M", company: @company, room: "018") }
     @boy = person("Pedro", "joven", "H", company: @company, room: "020")
     @counselor = person("Carla", "consejero", "M")
@@ -23,7 +24,8 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "polygon[data-room='107'][data-state=unused]", 1, "en el plano pero no en el hotel configurado"
     assert_select "polygon[data-state=pending]", HotelMap.current.blocks.size
     assert_select "[data-hotel-map-target=pin][hidden]"
-    assert_select "[data-hotel-unmapped]", text: /165/
+    assert_select "polygon[data-room='165'][data-hallway=C3]"
+    assert_select "[data-hotel-unmapped]", text: /300/
     assert_select "[data-hotel-places] button", HotelMap.current.places.size
     assert_select "[data-rooms-view=mapa][aria-current=page]"
   end
