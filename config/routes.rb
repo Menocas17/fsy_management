@@ -138,6 +138,7 @@ Rails.application.routes.draw do
   get "formulario/:token", to: "bishop_forms#show", as: :bishop_form
   post "formulario/:token", to: "bishop_forms#create"
   get "formulario/:token/avance", to: "bishop_forms#progress", as: :bishop_form_progress
+  patch "formulario/:token/asistencia", to: "bishop_forms#attendance", as: :bishop_form_attendance
   get "formulario/:token/estado", to: "bishop_forms#status", as: :bishop_form_status
   resources :bishop_links, only: %i[index create update], path: "documentos-obispos/enlaces" do
     patch :revoke, on: :member, path: "revocar"
@@ -280,6 +281,7 @@ Rails.application.routes.draw do
       # Crear la cuenta de la ficha (POST) o restablecerla (PATCH); en los dos casos le llega un enlace por correo.
       resource :account, only: %i[create update], controller: "participant_accounts", path: "cuenta"
       resource :document_photo, only: %i[show update destroy], controller: "participant_document_photos", path: "foto-documento"
+      resource :event_attendance, only: %i[update], controller: "participant_event_attendances", path: "asistencia"
       get "permisos/:kind", to: "participant_permits#show", as: :permit, constraints: { kind: /formulario|autorizacion/ }
       patch "permisos/:kind", to: "participant_permits#update", constraints: { kind: /formulario|autorizacion/ }
       delete "permisos/:kind", to: "participant_permits#destroy", constraints: { kind: /formulario|autorizacion/ }

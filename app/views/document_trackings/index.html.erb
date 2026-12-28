@@ -4,7 +4,7 @@
 <% complete = @summaries.sum(&:complete) %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
-    <%= complete %> de <%= pluralize(total, "joven", plural: "jóvenes") %> con identificación, formulario y autorización · por estaca y barrio
+    <%= complete %> de <%= pluralize(total, "joven", plural: "jóvenes") %> con identificación, formulario, autorización y asistencia confirmada · por estaca y barrio
   <% end %>
 
   <%= render "document_submissions/module_tabs", current: :tracking %>

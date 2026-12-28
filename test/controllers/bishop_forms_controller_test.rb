@@ -34,7 +34,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @juan.reload.identity_document
 
     follow_redirect!
-    assert_select "#notice", text: /Recibido: Juan Pérez. ¡Ya mandaste a todos/
+    assert_select "#notice", text: /Recibido: Juan Pérez. ¡Ya mandaste a todos.*Falta confirmar la asistencia de 1/
     assert_select "select[data-joven-select] optgroup[label='Ya enviados'] option", text: "Juan Pérez · en revisión"
   end
 
@@ -72,6 +72,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-missing-count='1']"
 
     sent.update!(status: :approved)
+    @juan.answer_event_attendance!("confirmada", by: "Admin")
     get bishop_form_path(@link.token)
     assert_select "[data-joven-status='listo']", text: /Listo/
     assert_select "[data-missing-count='0']", text: "No falta nadie"
@@ -280,5 +281,54 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     @juan.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
     get bishop_form_path(link.token)
     assert_select "[data-joven-status='completo']", text: /Juan Pérez/
+  end
+
+  test "the bishop says who comes: it is saved on the ficha, logged, and a joven isn't ready without it" do
+    get bishop_form_path(@link.token)
+    assert_select "[data-unanswered-count='1']"
+    assert_select "[data-joven-id='#{@juan.id}'][data-attendance='pendiente'] button[value='confirmada'][aria-pressed='false']"
+    version = css_select("[data-bishop-progress]").first["data-version"]
+
+    assert_difference -> { AuditLog.where(category: :participantes, target_id: @juan.id).count }, 1 do
+      2.times { patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "confirmada" }, xhr: true }
+    end
+    assert_response :success
+    assert_select "[data-attendance='confirmada'] button[value='confirmada'][aria-pressed='true']"
+    assert_select "[data-unanswered-count='0']"
+    assert @juan.reload.event_attendance_confirmada?
+    assert_equal "Enlace de Barrio La Rotonda", @juan.event_attendance_by
+
+    get bishop_form_progress_path(@link.token, v: version)
+    assert_response :success, "whoever else has the link open sees the answer"
+
+    @juan.answer_event_attendance!(nil, by: nil)
+    sent = @link.submissions.new(participant: @juan, document_type: :pasaporte, document_number: "C123456", status: :approved)
+    sent.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
+    sent.save!
+    get bishop_form_path(@link.token)
+    assert_select "[data-joven-status='listo']", text: /Falta asistencia/
+  end
+
+  test "a joven who isn't coming is no longer missing, and can still be changed" do
+    patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "no_asistira" }
+    assert_redirected_to bishop_form_path(@link.token)
+    follow_redirect!
+    assert_select "[data-missing-count='0']"
+    assert_select "[data-joven-status='no_asistira']", text: /No asistirá/
+    assert_select "select[data-joven-select] optgroup[label='No asistirán'] option", text: "Juan Pérez"
+
+    patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "confirmada" }
+    assert @juan.reload.event_attendance_confirmada?
+  end
+
+  test "attendance is only answered for the link's ward, with a valid answer and an active link" do
+    patch bishop_form_attendance_path(@link.token), params: { joven: participants(:maria).id, asistencia: "confirmada" }
+    assert_response :not_found
+    patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "otra" }
+    assert_response :unprocessable_entity
+    @link.revoke!
+    patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "confirmada" }
+    assert_response :not_found
+    assert_nil @juan.reload.event_attendance
   end
 end

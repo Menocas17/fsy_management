@@ -45,6 +45,22 @@ class JovenPickerTest < ApplicationSystemTestCase
     assert_equal "submission_typed_name", evaluate_script("document.activeElement.id")
   end
 
+  test "a bishop confirms who comes with a tap, without losing what the form has" do
+    visit bishop_form_path(@link.token, joven: @ana.id)
+    fill_in "Número del documento", with: "C123456"
+    assert_no_selector "[data-joven-list]"
+    find("[data-progress-details] summary").click
+    click_on "Ana López: asistirá"
+
+    assert_selector "[data-joven-id='#{@ana.id}'][data-attendance=confirmada]"
+    assert_selector "[data-unanswered-count='2']"
+    click_on "Sofía Núñez: no asistirá"
+    assert_selector "[data-joven-id='#{@sofia.id}'][data-attendance=no_asistira]", text: "No asistirá"
+    assert_field "Número del documento", with: "C123456"
+    assert @ana.reload.event_attendance_confirmada?
+    assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
+  end
+
   test "the reviewer gives a typed joven their ficha with the same picker" do
     submission = @link.submissions.new(typed_name: "Anita Lopez", document_type: :pasaporte, document_number: "C123456")
     submission.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")

@@ -70,6 +70,8 @@ class Participant < ApplicationRecord
   OTHER_STAKE = "otra".freeze
   enum :shirt_number, { xs: 0, s: 1, m: 2, l: 3, xl: 4 }
   enum :gender, { M: 0, H: 1 }
+  enum :event_attendance, { confirmada: 0, no_asistira: 1 }, prefix: true
+  EVENT_ATTENDANCE_LABELS = { "confirmada" => "Asistencia confirmada", "no_asistira" => "No asistirá" }.freeze
 
   GENDER_LABELS = { "H" => "Hombre", "M" => "Mujer" }.freeze
 
@@ -193,6 +195,24 @@ class Participant < ApplicationRecord
     Participant.where(rol: rol, gender: gender).where.not(id: id).first
   end
 
+  # Sin validaciones: una ficha importada con otro dato pendiente también debe poder confirmarse.
+  def answer_event_attendance!(answer, by:)
+    with_lock do
+      next false if event_attendance == answer
+
+      update_columns(event_attendance: answer, event_attendance_at: (Time.current if answer), event_attendance_by: (by if answer),
+                     updated_at: Time.current)
+    end
+  end
+
+  def event_attendance_summary
+    case event_attendance
+    when "confirmada" then "Confirmó que #{full_name} asistirá al FSY"
+    when "no_asistira" then "Marcó que #{full_name} no asistirá al FSY"
+    else "Quitó la confirmación de asistencia de #{full_name}"
+    end
+  end
+
   def missing_permits
     SignedPermits::KINDS.reject { |_, info| public_send(info[:ficha]).attached? }.keys
   end
@@ -253,7 +273,8 @@ class Participant < ApplicationRecord
   JOVEN_PENDING_FILTERS = {
     "sin_compania" => "Sin compañía", "sin_cuarto" => "Sin cuarto", "sin_emergencia" => "Sin contacto de emergencia",
     "sin_nacimiento" => "Sin fecha de nacimiento", "sin_talla" => "Sin talla de camisa",
-    "sin_documentos" => "Sin documentos o permisos completos"
+    "sin_documentos" => "Sin documentos o permisos completos",
+    "sin_asistencia" => "Sin asistencia confirmada"
   }.freeze
   STAFF_PENDING_FILTERS = { "sin_cuenta" => "Sin cuenta", "sin_entrar" => "Con cuenta, sin entrar" }.freeze
 
@@ -270,6 +291,7 @@ class Participant < ApplicationRecord
       where("btrim(coalesce(participants.identity_document, '')) = ''")
         .or(where.not(id: DocumentTracking.attached("signed_registration_form")))
         .or(where.not(id: DocumentTracking.attached("signed_authorization")))
+    when "sin_asistencia" then where("participants.event_attendance IS DISTINCT FROM ?", event_attendances[:confirmada])
     when "sin_cuenta" then where.missing(:user)
     when "sin_entrar" then joins(:user).where(users: { first_signed_in_at: nil })
     end

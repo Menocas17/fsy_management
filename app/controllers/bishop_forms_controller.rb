@@ -11,6 +11,8 @@ class BishopFormsController < ApplicationController
              with: -> { redirect_to bishop_form_path(params[:token]), alert: "Son muchos envíos seguidos: espera unos minutos y sigue." }
 
   before_action :set_link
+  rate_limit to: 300, within: 10.minutes, only: :attendance, name: "attendance",
+             with: -> { head :too_many_requests }
   rate_limit to: 400, within: 10.minutes, only: %i[progress status], name: "poll",
              with: -> { head :too_many_requests }
 
@@ -20,6 +22,21 @@ class BishopFormsController < ApplicationController
 
     load_form
     response.set_header("X-Progress-Version", version)
+    render partial: "bishop_forms/progress", locals: progress_locals
+  end
+
+  def attendance
+    joven = @link.jovenes.find(params[:joven])
+    return head :unprocessable_entity unless Participant.event_attendances.key?(params[:asistencia])
+
+    source = "Enlace de #{@link.ward_label}"
+    if joven.answer_event_attendance!(params[:asistencia], by: source)
+      AuditLog.create!(actor_name: source, action: "updated", category: :participantes, summary: joven.event_attendance_summary,
+                       target_type: "Participant", target_id: joven.id, target_name: joven.full_name)
+    end
+    return redirect_to(bishop_form_path(@link.token), notice: "Asistencia guardada.") unless request.xhr?
+
+    load_form
     render partial: "bishop_forms/progress", locals: progress_locals
   end
 
@@ -64,7 +81,7 @@ class BishopFormsController < ApplicationController
       elsif following
         "Recibido: #{@submission.name}. Sigue #{following.full_name}, ya está elegido."
       elsif @jovenes.any?
-        "Recibido: #{@submission.name}. ¡Ya mandaste a todos los jóvenes de la lista!"
+        "Recibido: #{@submission.name}. ¡Ya mandaste a todos los jóvenes de la lista!#{attendance_reminder}"
       else
         "Recibido: #{@submission.name}."
       end
@@ -99,6 +116,11 @@ class BishopFormsController < ApplicationController
       kept.any?
     end
 
+    def attendance_reminder
+      unanswered = @attendances.values.count(nil)
+      " Falta confirmar la asistencia de #{unanswered}." if unanswered.positive?
+    end
+
     def seen_at
       value = Float(params[:visto_en], exception: false)
       value ? Time.zone.at(value).clamp(1.day.ago, Time.current) : Time.current
@@ -110,11 +132,13 @@ class BishopFormsController < ApplicationController
 
     def progress_version
       sent = @link.submissions.pick(Arel.sql("count(*)"), Arel.sql("max(updated_at)"))
-      [ sent[0], sent[1]&.to_f, @link.jovenes.count, @link.requests, @link.asks_permits ].join("-")
+      attendance = @link.jovenes.reorder(nil).pick(Arel.sql("count(*)"), Arel.sql("count(event_attendance)"), Arel.sql("max(event_attendance_at)"))
+      [ sent[0], sent[1]&.to_f, attendance[0], attendance[1], attendance[2]&.to_f, @link.requests, @link.asks_permits ].join("-")
     end
 
     def progress_locals
-      { jovenes: @jovenes, missing: @missing, sent: @sent, statuses: @statuses, typed_count: @typed_count, token: @link.token,
+      { jovenes: @jovenes, missing: @missing, statuses: @statuses, attendances: @attendances,
+        typed_count: @typed_count, token: @link.token,
         version: progress_version, missing_parts: @missing_parts }
     end
 
@@ -122,14 +146,16 @@ class BishopFormsController < ApplicationController
       @seen_at = seen_at
       @progress_version = progress_version
       # identity_document solo decide qué pedir: el número nunca se pinta en la página pública.
-      jovenes = @link.jovenes.select(:id, :first_name, :last_name, :identity_document)
+      jovenes = @link.jovenes.select(:id, :first_name, :last_name, :identity_document, :event_attendance)
       jovenes = jovenes.with_attached_signed_registration_form.with_attached_signed_authorization if @link.asks_permits?
       @jovenes = jovenes.to_a
       found = @link.joven_statuses
       identity_approved = @link.identity_approved_ids
       @missing_parts = @jovenes.to_h { |joven| [ joven.id, @link.missing_parts_for(joven, identity_approved) ] }
+      @attendances = @jovenes.to_h { |joven| [ joven.id, joven.event_attendance ] }
       @statuses = @jovenes.to_h do |joven|
-        status = if found[joven.id] == :revision then :revision
+        status = if joven.event_attendance_no_asistira? then :no_asistira
+        elsif found[joven.id] == :revision then :revision
         elsif @missing_parts[joven.id].empty? then found[joven.id] == :listo ? :listo : :completo
         elsif found[joven.id] == :reenviar then :reenviar
         else :falta
@@ -140,7 +166,8 @@ class BishopFormsController < ApplicationController
       @needs_identity = @jovenes.to_h { |joven| [ joven.id, @link.identity_needed_for?(joven) ] }
       @needs_permits = @jovenes.to_h { |joven| [ joven.id, @link.permits_needed_for(joven) ] }
       @missing = @jovenes.select { |joven| @statuses[joven.id].in?(%i[falta reenviar]) }
-      @sent = @jovenes - @missing
+      @not_coming = @jovenes.select { |joven| @statuses[joven.id] == :no_asistira }
+      @sent = @jovenes - @missing - @not_coming
       @typed_count = @link.typed_submissions_count
     end
 
