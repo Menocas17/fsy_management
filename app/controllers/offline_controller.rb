@@ -1,6 +1,7 @@
 class OfflineController < ApplicationController
   allow_jovenes
   allow_unauthenticated_access only: :show
+  before_action :leave_session_untouched, only: :pages
 
   def show
     render layout: "offline"
