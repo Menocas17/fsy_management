@@ -167,6 +167,7 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as account(person("Dora", "director", "M"))
     get room_map_room_path("018"), headers: FRAME
     back = room_map_path(cuarto: "018")
+    assert_select "[data-map-detail='018'] a[href^=?]", room_path("018"), count: 0
     hallway = Hallway.find_by!(name: "A1")
     assert_select "a[data-map-room-settings][href=?]", edit_hallway_path(hallway, volver: back, cuarto: "018", anchor: "cuarto-018")
 
