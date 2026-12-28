@@ -2,18 +2,13 @@
 <% content_for :eyebrow, "Finanzas" %>
 <% back_to "Finanzas", finances_path %>
 <%
-  tab_base = "inline-flex items-center h-9 px-3.5 rounded-inner text-label whitespace-nowrap transition"
   tabs = [ [ "Todos", nil ], [ "Esperan aprobación", "espera" ], [ "Sin factura", "sin-factura" ], [ "Consolidados", "consolidados" ], [ "Cerrados", "cerrados" ] ]
 %>
 <%= render PageComponent.new(width: :page) do %>
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <nav class="flex gap-0.5 p-1 rounded-control bg-canvas border border-line overflow-x-auto max-w-full" aria-label="Etapa">
-      <% tabs.each do |label, value| %>
-        <% current = params[:etapa] == value %>
-        <%= link_to label, expenses_path(etapa: value), aria: { current: (current ? "page" : nil) },
-              class: "#{tab_base} #{current ? "bg-surface shadow-sm font-bold text-ink-900" : "font-semibold text-ink-500 hover:text-ink-900"}" %>
-      <% end %>
-    </nav>
+    <%= render SegmentedToggleComponent.new(label: "Etapa", items: tabs.map { |label, value|
+          { text: label, href: expenses_path(etapa: value), active: params[:etapa] == value }
+        }) %>
     <% if can_operate_finances? %>
       <%= link_to new_expense_path, class: button_classes do %>
         <%= icon "plus", class: "w-4 h-4" %>

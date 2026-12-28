@@ -2,7 +2,6 @@
 <% content_for :eyebrow, "Carga de participantes" %>
 <% back_to "Cargas", new_participant_import_path %>
 <%
-  tab_base = "inline-flex items-center gap-1.5 h-9 px-3.5 rounded-inner text-label whitespace-nowrap transition"
   tabs = [ [ "Por resolver", "pendientes", @import.pending_count ], [ "Entraron", "entraron", @import.entered_count ],
            ([ "Ya estaban", "ya-estaban", @import.assigned_count ] if @import.assigned_count.positive?),
            [ "Descartadas", "descartadas", @import.count_of(:discarded) ] ].compact
@@ -32,15 +31,9 @@
     <% end %>
   </section>
 
-  <nav class="flex gap-0.5 p-1 rounded-control bg-canvas border border-line overflow-x-auto w-fit max-w-full" aria-label="Vista del informe">
-    <% tabs.each do |label, key, count| %>
-      <% current = @tab == key %>
-      <%= link_to participant_import_path(@import, vista: key), aria: { current: (current ? "page" : nil) },
-            class: "#{tab_base} #{current ? "bg-surface shadow-sm font-bold text-ink-900" : "font-semibold text-ink-500 hover:text-ink-900"}" do %>
-        <%= label %> <span class="tabular-nums text-ink-500">(<%= count %>)</span>
-      <% end %>
-    <% end %>
-  </nav>
+  <%= render SegmentedToggleComponent.new(label: "Vista del informe", items: tabs.map { |label, key, count|
+        { text: "#{label} (#{count})", href: participant_import_path(@import, vista: key), active: @tab == key }
+      }) %>
 
   <% if @rows.empty? %>
     <p class="<%= card_classes("p-6 text-body text-ink-500") %>">

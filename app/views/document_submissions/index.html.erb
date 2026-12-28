@@ -1,11 +1,8 @@
 <% content_for :title, "Documentos de los obispos" %>
 <% content_for :eyebrow, "Participantes" %>
 <%= render PageComponent.new(width: :page) do |page| %>
-  <% page.with_intro do %>
-    <%= pluralize(@counts["pending"].to_i, "envío por revisar", plural: "envíos por revisar") %> · nada pasa a la ficha hasta aprobarlo
-  <% end %>
   <% page.with_actions do %>
-    <%= link_to bishop_links_path, class: button_classes(:secondary) do %>
+    <%= link_to bishop_links_path, class: button_classes do %>
       <%= icon "link", class: "w-4 h-4" %>
       Enlaces de los obispos
     <% end %>
