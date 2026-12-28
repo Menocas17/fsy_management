@@ -136,6 +136,7 @@ module NavigationHelper
     if area&.checkin? && !skip_checkin then { text: "Registro", url: checkins_path, icon: "scan-line", active_paths: [ checkins_path ] }
     elsif area&.nursing? then { text: "Enfermería", url: infirmary_visits_path, icon: "heart-pulse", active_paths: [ infirmary_visits_path ] }
     elsif area&.finance? then { text: "Finanzas", url: finances_path, icon: "wallet", active_paths: [ finances_path ] }
+    elsif skip_checkin && area&.checkin? then { text: "Documentos", url: document_submissions_path, icon: "file-user", active_paths: [ document_submissions_path ] }
     else { text: "Inventario", url: inventories_path, icon: "boxes", active_paths: [ inventories_path, "/articulos" ] }
     end
   end
@@ -147,9 +148,9 @@ module NavigationHelper
     end
   end
 
-  FULL_ACCESS_MORE_ITEMS = [ "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama",
+  FULL_ACCESS_MORE_ITEMS = [ "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos",
                              "Alertas", "Manuales", "Videos", "Cuartos" ].freeze
-  COUNSELOR_MORE_ITEMS = [ "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff",
+  COUNSELOR_MORE_ITEMS = [ "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Documentos",
                           "Manuales", "Videos", "Cuartos" ].freeze
 
   def simple_more_items

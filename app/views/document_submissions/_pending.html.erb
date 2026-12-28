@@ -6,7 +6,7 @@
   <div class="flex flex-wrap items-baseline justify-between gap-2">
     <p class="text-title font-bold text-ink-900">
       <% if submission.participant %>
-        <%= link_to submission.participant.full_name, participant_path(submission.participant), target: "_blank", rel: "noopener", class: "hover:underline" %>
+        <%= link_to submission.participant.full_name, participant_path(submission.participant, volver: return_here), class: "hover:underline" %>
       <% else %>
         <%= submission.name %><%= tag.span(" · nació el #{submission.typed_birth_date.strftime("%d/%m/%Y")}", class: "text-ink-500") if submission.typed_birth_date %>
       <% end %>
@@ -54,7 +54,7 @@
               </span>
               <span class="font-semibold"><%= issue[:text] %></span>
               <% if issue[:match] %>
-                <%= link_to "Ver la ficha", participant_path(issue[:match]), target: "_blank", rel: "noopener",
+                <%= link_to "Ver la ficha", participant_path(issue[:match], volver: return_here),
                       class: "text-label font-bold text-primary-700 dark:text-primary-300 underline" %>
               <% end %>
             </li>

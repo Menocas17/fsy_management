@@ -73,24 +73,26 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     assert_select "a[data-bottom-nav-item='Compañías'][href='#{companies_path}']"
     assert_select "[data-bottom-nav-item='Mi QR']", false
     assert_select "dialog[data-dialog-name='mas'] button[data-dialog-name='qr']", text: /Mi QR/
-    assert_equal [ "Mi QR", "Escanear gafete", "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Alertas", "Manuales", "Videos", "Cuartos", "Mapa del hotel" ],
+    assert_equal [ "Mi QR", "Escanear gafete", "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos", "Alertas", "Manuales", "Videos", "Cuartos", "Mapa del hotel" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_select "[data-simple-kpi='Jóvenes']"
     assert_select "[data-simple-kpi='Staff']"
   end
 
-  test "Registro's committee gets Registro in the center, Inventario beside it and its QR inside Más" do
+  test "Registro's committee gets Registro in the center, Documentos beside it, and Inventario and its QR inside Más" do
     registrar = participants(:maria).dup
     registrar.update!(rol: :logistica, first_name: "Rita", logistics_area: LogisticsArea.create!(name: "Registro", checkin: true))
     sign_in_as(User.create!(email_address: "rita@fsy.com", password: "Registro1!", participant: registrar))
     get dashboard_path
 
     assert_select "a[data-bottom-nav-item='Registro'][href='#{checkins_path}'] [data-tour='center']"
-    assert_select "a[data-bottom-nav-item='Inventario'][href='#{inventories_path}']"
+    assert_select "a[data-bottom-nav-item='Documentos'][href='#{document_submissions_path}']"
     assert_select "[data-bottom-nav-item='Mi QR']", false
     more = css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_equal [ "Mi QR", "Escanear gafete" ], more.first(2)
     assert_not_includes more, "Registro", "ya está en el centro"
+    assert_not_includes more, "Documentos", "ya está en la barra"
+    assert_includes more, "Inventario"
   end
 
   test "switching it off in Configuración brings back the side menu" do

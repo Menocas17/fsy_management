@@ -55,6 +55,7 @@ class DocumentSubmissionsControllerTest < ActionDispatch::IntegrationTest
     get document_submissions_path
     assert_response :success
     assert_select "[data-pending-submission='#{record.id}']", text: /Juan Pérez/
+    assert_select "a[href='#{participant_path(@juan, volver: document_submissions_path)}']:not([target])", text: "Juan Pérez"
 
     assert_difference -> { AuditLog.where(category: :participantes, action: "updated").count }, 1 do
       patch approve_document_submission_path(record), params: { submission: { participant_id: @juan.id, document_type: "cedula", document_number: "001-140310-1000B" } }
@@ -126,6 +127,22 @@ class DocumentSubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert link.reload.asks_ambos?
     follow_redirect!
     assert_select "select[data-link-requests='#{link.id}'] option[selected][value='ambos']"
+  end
+
+  test "a link can ask only for the attendance, and then the permits aren't offered" do
+    post bishop_links_path, params: { bishop_link: { ward: "ducuali", expires_on: (Date.current + 5).strftime("%d/%m/%Y"),
+                                                     requests: "solo_asistencia", asks_permits: "1" } }
+    link = BishopLink.recent.first
+    assert link.asks_solo_asistencia?
+    refute link.asks_permits?
+
+    follow_redirect!
+    assert_select "[data-link-requests='#{link.id}'] option[selected]", text: "Solo la asistencia"
+    assert_select "[data-link-permits='#{link.id}']", 0
+
+    patch bishop_link_path(link), params: { bishop_link: { requests: "ninguno" } }
+    assert link.reload.asks_permits?
+    assert_match "ahora pide solo los permisos firmados", flash[:notice]
   end
 
   test "approving a photo-only submission puts the photo on the ficha and leaves the number alone" do
