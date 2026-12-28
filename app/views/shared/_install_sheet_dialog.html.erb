@@ -31,10 +31,10 @@
     <div class="w-10 h-1 mx-auto mb-4 rounded-full bg-line" aria-hidden="true"></div>
     <span id="install-sheet-title" class="sr-only">Instalar la app</span>
 
-    <div data-install-demo hidden class="mb-4 flex p-1 gap-0.5 rounded-control bg-surface border border-line" role="group" aria-label="Ver como en">
+    <div data-install-demo hidden class="mb-4 flex p-1 gap-0.5 rounded-control bg-line dark:bg-canvas border border-line" role="group" aria-label="Ver como en">
       <% { "ios" => "iPhone", "android" => "Android" }.each do |platform, label| %>
         <button type="button" data-action="install#preview" data-install-platform-param="<%= platform %>" aria-pressed="false"
-                class="flex-1 h-8 rounded-inner text-label font-semibold text-ink-700 cursor-pointer aria-pressed:bg-primary-700 aria-pressed:shadow-sm aria-pressed:font-bold aria-pressed:text-white"><%= label %></button>
+                class="flex-1 h-8 rounded-inner text-label font-semibold text-ink-700 cursor-pointer aria-pressed:bg-surface dark:aria-pressed:bg-line aria-pressed:shadow-sm aria-pressed:font-bold aria-pressed:text-ink-900"><%= label %></button>
       <% end %>
     </div>
 
