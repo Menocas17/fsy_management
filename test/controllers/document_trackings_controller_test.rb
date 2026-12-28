@@ -13,16 +13,20 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
     complete.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
     complete.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
 
+    half = person("Eva", "joven", "M", identity_document: "C654321")
+    half.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+
     get document_trackings_path
     assert_response :success
+    assert_select "[data-stake-summary='bello_horizonte'] [data-figure='pending']", text: "2"
     assert_select "[data-stake-summary]", Participant.stakes.size
-    assert_select "[data-stake-summary='bello_horizonte'] [data-figure='total']", text: "2"
+    assert_select "[data-stake-summary='bello_horizonte'] [data-figure='total']", text: "3"
 
     get document_tracking_path("bello_horizonte")
     assert_response :success
-    assert_select "[data-ward-row='la_rotonda'] [data-figure='total']", text: "2"
-    assert_select "[data-ward-row='la_rotonda'] [data-figure='identity']", text: "1"
-    assert_select "[data-ward-row='la_rotonda'] [data-figure='pending']", text: "1"
+    assert_select "[data-ward-row='la_rotonda'] [data-figure='total']", text: "3"
+    assert_select "[data-ward-row='la_rotonda'] [data-figure='identity']", text: "2"
+    assert_select "[data-ward-row='la_rotonda'] [data-figure='pending']", text: "2"
     assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 3
     assert_select "[data-pending-joven='#{complete.id}']", 0
     assert_select "[data-ward-row='ducuali']", text: /Todavía no hay jóvenes/
@@ -116,6 +120,18 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
 
     get participant_path(@auxiliar)
     assert_select "[data-document-status]", 0
+  end
+
+  test "whoever follows a stake sees how it goes on their home page" do
+    StakeFollower.create!(participant: @auxiliar, stake: "bello_horizonte")
+    sign_in_as(account(@auxiliar))
+    get dashboard_path
+    assert_select "[data-my-stakes] a[data-my-stake='bello_horizonte'][href=?]", document_tracking_path("bello_horizonte")
+    assert_select "[data-my-stake-pending='1']"
+
+    sign_in_as(account(person("Teo", "auxiliar", "H")))
+    get dashboard_path
+    assert_select "[data-my-stakes]", 0
   end
 
   private

@@ -27,12 +27,24 @@ class DocumentTracking
     identity = jovenes.where.not(identity_document: [ nil, "" ])
     form = jovenes.where(id: attached("signed_registration_form"))
     authorization = jovenes.where(id: attached("signed_authorization"))
-    complete = identity.merge(form).merge(authorization)
+    complete = complete_jovenes(jovenes)
     counts = { total: jovenes, identity: identity, registration_form: form, authorization: authorization, complete: complete }
                .transform_values { |scope| scope.group(:stake).count }
     stakes.map do |stake|
       Summary.new(stake: stake, **counts.transform_values { |by_stake| by_stake[stake].to_i })
     end
+  end
+
+  def self.complete_jovenes(jovenes)
+    jovenes.where.not(identity_document: [ nil, "" ])
+           .where(id: attached("signed_registration_form"))
+           .where(id: attached("signed_authorization"))
+  end
+
+  def self.ward_counts
+    jovenes = Participant.jovenes.where.not(ward: nil)
+    complete = complete_jovenes(jovenes).group(:stake, :ward).count
+    jovenes.group(:stake, :ward).count.to_h { |key, total| [ key, [ total, complete[key].to_i ] ] }
   end
 
   def self.attached(name)

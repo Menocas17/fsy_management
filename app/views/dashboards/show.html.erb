@@ -85,6 +85,9 @@
   <% if @show_readiness %>
     <%= render "event_readiness", readiness: @dashboard.event_readiness %>
   <% end %>
+  <% if (stakes = Current.user.followed_stakes).any? %>
+    <%= render "my_stakes", summaries: DocumentTracking.summaries(stakes) %>
+  <% end %>
   <% if @event_week %>
     <%= render "today", birthdays: @dashboard.birthdays_today, notices: @dashboard.recent_notices %>
   <% end %>
