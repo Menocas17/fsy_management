@@ -46,18 +46,24 @@ class DocumentTracking
   def wards
     jovenes = Participant.jovenes.where(stake: @stake).order(:first_name, :last_name)
                          .with_attached_signed_registration_form.with_attached_signed_authorization.to_a
-    in_review = parts_in_review(jovenes.map(&:id))
+    in_review = self.class.parts_in_review(jovenes.map(&:id))
     by_ward = jovenes.group_by(&:ward)
     leaders = self.class.leaders(@stake)
     wards = Participant::WARDS_BY_STAKE.fetch(@stake, []) | by_ward.keys.compact
     rows = wards.map do |ward|
       list = by_ward.fetch(ward, [])
       Ward.new(stake: @stake, ward: ward, leader: leaders[ward], jovenes: list,
-               missing: list.to_h { |joven| [ joven.id, missing_parts(joven) ] }, in_review: in_review)
+               missing: list.to_h { |joven| [ joven.id, self.class.missing_parts(joven) ] }, in_review: in_review)
     end
     rows << Ward.new(stake: @stake, ward: nil, leader: nil, jovenes: by_ward[nil], in_review: in_review,
-                     missing: by_ward[nil].to_h { |joven| [ joven.id, missing_parts(joven) ] }) if by_ward[nil]
+                     missing: by_ward[nil].to_h { |joven| [ joven.id, self.class.missing_parts(joven) ] }) if by_ward[nil]
     rows.sort_by { |row| [ row.ward.nil? ? 1 : 0, -row.pending, row.label.to_s ] }
+  end
+
+  def self.status_for(joven)
+    missing = missing_parts(joven)
+    in_review = parts_in_review([ joven.id ])[joven.id]
+    PARTS.keys.index_with { |part| missing.exclude?(part) ? :ok : (in_review.include?(part) ? :review : :missing) }
   end
 
   def self.leaders(stake)
@@ -69,21 +75,20 @@ class DocumentTracking
     from_fichas.merge(from_links)
   end
 
-  private
-    def missing_parts(joven)
-      parts = []
-      parts << "identity" if joven.identity_document.blank?
-      parts << "registration_form" unless joven.signed_registration_form.attached?
-      parts << "authorization" unless joven.signed_authorization.attached?
-      parts
-    end
+  def self.missing_parts(joven)
+    parts = []
+    parts << "identity" if joven.identity_document.blank?
+    parts << "registration_form" unless joven.signed_registration_form.attached?
+    parts << "authorization" unless joven.signed_authorization.attached?
+    parts
+  end
 
-    def parts_in_review(ids)
-      DocumentSubmission.pending.where(participant_id: ids)
-                        .with_attached_registration_form.with_attached_authorization
-                        .each_with_object(Hash.new { |hash, key| hash[key] = Set.new }) do |submission, parts|
-        parts[submission.participant_id] << "identity" if submission.includes_document?
-        submission.permit_attachments.each_key { |kind| parts[submission.participant_id] << kind }
-      end
+  def self.parts_in_review(ids)
+    DocumentSubmission.pending.where(participant_id: ids)
+                      .with_attached_registration_form.with_attached_authorization
+                      .each_with_object(Hash.new { |hash, key| hash[key] = Set.new }) do |submission, parts|
+      parts[submission.participant_id] << "identity" if submission.includes_document?
+      submission.permit_attachments.each_key { |kind| parts[submission.participant_id] << kind }
     end
+  end
 end

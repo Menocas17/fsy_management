@@ -91,6 +91,33 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "removed_staff", AuditLog.last.action
   end
 
+  test "a joven's ficha says in green or red how their documents and permits stand" do
+    sign_in_as(users(:one))
+    get participant_path(@juan)
+    assert_select "a[href='#permisos'] [data-document-status=pendiente]", text: /Faltan identificación, formulario y autorización/
+    assert_select "[data-document-part=identity][data-state=missing]"
+
+    link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", asks_permits: true)
+    submission = link.submissions.new(participant: @juan, includes_document: false)
+    submission.authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+    submission.save!
+    @juan.update_columns(identity_document: "C123456")
+    @juan.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
+    get participant_path(@juan)
+    assert_select "[data-document-status=pendiente]", text: "Falta autorización"
+    assert_select "[data-document-part=authorization][data-state=review]", text: /en revisión/
+
+    @juan.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
+    sign_in_as(account(@auxiliar))
+    get participant_path(@juan)
+    assert_select "[data-document-status=completo]", text: "Documentos y permisos completos"
+    assert_select "a[href='#permisos'] [data-document-status]", 0
+    assert_select "[data-document-parts]", 0
+
+    get participant_path(@auxiliar)
+    assert_select "[data-document-status]", 0
+  end
+
   private
     def person(name, rol, gender, **attrs)
       Participant.create!(first_name: name, last_name: "Prueba", age: rol == "joven" ? 15 : 30, stake: "bello_horizonte",
