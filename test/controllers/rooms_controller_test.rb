@@ -79,6 +79,20 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-unplaced-person]", minimum: 1
   end
 
+  test "the preview counts everybody: the total is those with a bed plus those without one" do
+    20.times { |index| person("Extra#{index}", "joven", "M", company: @company) }
+    3.times { |index| person("Log#{index}", "logistica", "H") }
+    sign_in_as account(@director)
+
+    get room_plan_path
+    rows = css_select("[data-headcount-row]").to_h { |row| [ row["data-headcount-row"], row.css("td").map { |cell| cell.text.to_i } ] }
+    rows.each { |label, (total, housed, missing)| assert_equal total, housed + missing, label }
+    assert_equal Participant.count, rows["Todos"].first
+    assert_equal rows["Todos"].first, rows.except("Todos").values.sum(&:first)
+    assert_equal css_select("[data-unplaced-person]").size, rows["Todos"].last
+    assert_select "[data-headcount-beds]", text: /32 camas/
+  end
+
   test "the director previews a plan, reorders and applies it" do
     sign_in_as account(@director)
 

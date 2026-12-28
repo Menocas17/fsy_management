@@ -41,6 +41,43 @@ module RoomsHelper
     end
   end
 
+  HEADCOUNT_GROUPS = {
+    "Jóvenes · mujeres" => ->(person) { person.joven? && person.gender == "M" },
+    "Jóvenes · hombres" => ->(person) { person.joven? && person.gender == "H" },
+    "Consejeros" => ->(person) { person.consejero? },
+    "Coordinación y auxiliares" => ->(person) { RoomPlanner::COORDINATION_ROLES.include?(person.rol) },
+    "Logística" => ->(person) { person.logistica? },
+    "Matrimonios" => ->(person) { RoomPlanner::COUPLES.value?(person.rol) },
+    "Otros" => ->(_) { true }
+  }.freeze
+
+  def plan_headcount(plan)
+    without_bed = plan.unplaced.to_set { |person, _| person.id }
+    plan.people.group_by { |person| HEADCOUNT_GROUPS.find { |_, belongs| belongs.(person) }.first }
+        .sort_by { |label, _| HEADCOUNT_GROUPS.keys.index(label) }
+        .map { |label, people| [ label, people.size, people.count { |person| without_bed.exclude?(person.id) } ] }
+  end
+
+  def plan_beds(plan, rooms)
+    usable = rooms.reject { |room| room.purpose_fuera_de_uso? || room.purpose_matrimonio_area? }
+    free = Hash.new(0)
+    usable.each do |room|
+      slot = plan.slot_for(room)
+      where = if slot.nil? then "en cuartos vacíos"
+      else { "M" => "en cuartos de mujeres", "H" => "en cuartos de hombres" }.fetch(slot.gender, "en cuartos de matrimonios")
+      end
+      free[where] += [ slot ? slot.free : room.capacity, 0 ].max
+    end
+    { total: usable.sum(&:capacity), free: free.select { |_, beds| beds.positive? }, held: rooms.select(&:purpose_matrimonio_area?).sum(&:capacity) }
+  end
+
+  def logistics_rooms(plan)
+    plan.slots.values.filter_map do |slot|
+      count = slot.occupants.count(&:logistica?)
+      [ slot.room.number, count, count < slot.occupants.size ] if count.positive?
+    end.sort_by(&:first)
+  end
+
   def room_tile_classes(tile)
     tone = if tile.taken.zero? then tile.room.purpose_fuera_de_uso? ? :off : :empty
     else tile.gender || :mixed
