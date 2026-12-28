@@ -234,6 +234,7 @@ Rails.application.routes.draw do
   # Cuartos: el tablero, la propuesta del ordenamiento (?semilla=, ?llegados=1) y aplicarla, y la configuración
   # del hotel (sus pasillos y cuartos). Van antes de cuartos/:id, que si no se las tragaría.
   resource :room_plan, only: %i[show create], path: "cuartos/ordenar"
+  resources :room_conditions, only: %i[index create update destroy], path: "cuartos/ordenar/reglas"
   resources :room_rules, only: %i[index create destroy], path: "cuartos/reglas"
   resource :hotel_assignment, only: %i[show create], path: "cuartos/pasillos/asignacion"
   resources :hallways, except: :show, path: "cuartos/pasillos", path_names: { new: "nuevo", edit: "editar" } do
