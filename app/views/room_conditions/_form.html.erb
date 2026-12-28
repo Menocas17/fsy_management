@@ -1,0 +1,92 @@
+<%# locals: (condition:, warnings:) -%>
+<%= form_with model: condition, url: room_conditions_path, class: "space-y-5", data: { new_room_condition: true } do |form| %>
+  <% if condition.errors.any? %>
+    <div class="px-3.5 py-2.5 rounded-control bg-cat-rose/15 text-body text-cat-rose-ink" role="alert" data-condition-errors>
+      <%= condition.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+  <%= form.hidden_field :kind %>
+
+  <div>
+    <span class="<%= field_label_classes %>">Tipo de regla</span>
+    <%= render SegmentedToggleComponent.new(label: "Tipo de regla", items: RoomCondition::KIND_LABELS.map { |kind, label|
+          { text: label, href: room_conditions_path(tipo: kind), active: condition.kind == kind, icon: RoomCondition::KIND_ICONS[kind],
+            data: { condition_kind: kind } } }) %>
+    <p class="mt-1.5 text-label text-ink-500"><%= RoomCondition::KIND_HINTS.fetch(condition.kind) %></p>
+  </div>
+
+  <fieldset>
+    <legend class="<%= field_label_classes %>">Fuerza</legend>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <% RoomCondition::STRENGTH_LABELS.each do |strength, label| %>
+        <label class="flex items-start gap-2.5 px-3.5 py-3 rounded-control border border-line cursor-pointer has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10">
+          <%= form.radio_button :strength, strength, class: "mt-0.5" %>
+          <span>
+            <span class="block text-body font-bold text-ink-900"><%= label %></span>
+            <span class="block text-label text-ink-500"><%= RoomCondition::STRENGTH_HINTS.fetch(strength) %></span>
+          </span>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <%= render "room_conditions/lines", section: "who", legend: "Quiénes", lines: condition.who_lines, fields: RoomCondition::PERSON_FIELDS,
+        hint: "Deben cumplir todos los filtros. Sin filtros, la regla es para todo el mundo." %>
+
+  <% case condition.kind %>
+  <% when "lugar" %>
+    <div>
+      <%= form.label :negated, "Qué deben hacer", class: field_label_classes %>
+      <%= form.select :negated, [ [ "Deben quedar en cuartos así", false ], [ "No deben quedar en cuartos así", true ] ], {}, class: field_input_classes %>
+    </div>
+    <%= render "room_conditions/lines", section: "place", legend: "Dónde", lines: condition.place_lines, fields: RoomCondition::PLACE_FIELDS,
+          hint: "El cuarto debe cumplir todos los filtros. La distancia al staff se cuenta en cuartos del mismo pasillo." %>
+  <% when "grupo" %>
+    <div class="grid grid-cols-[6rem_minmax(0,1fr)] gap-2 items-end">
+      <div>
+        <label for="room_condition_settings_max" class="<%= field_label_classes %>">Como máximo</label>
+        <input type="number" min="0" max="12" id="room_condition_settings_max" name="room_condition[settings][max]" value="<%= condition.settings["max"] %>" class="<%= field_input_classes %>">
+      </div>
+      <div>
+        <label for="room_condition_settings_field" class="sr-only">Qué se limita</label>
+        <select id="room_condition_settings_field" name="room_condition[settings][field]" class="<%= field_input_classes %>">
+          <%= options_for_select(RoomCondition::GROUP_FIELDS.invert, condition.group_field) %>
+        </select>
+      </div>
+    </div>
+    <p class="-mt-3 text-label text-ink-500">Por cuarto, entre quienes cumplen «Quiénes».</p>
+  <% when "roles" %>
+    <div>
+      <label for="room_condition_settings_scope" class="<%= field_label_classes %>">No deben compartir</label>
+      <select id="room_condition_settings_scope" name="room_condition[settings][scope]" class="<%= field_input_classes %>">
+        <%= options_for_select(RoomCondition::SCOPES.map { |key, label| [ "El mismo #{label}", key ] }, condition.scope) %>
+      </select>
+    </div>
+    <fieldset>
+      <legend class="<%= field_label_classes %>">Con</legend>
+      <div class="flex flex-wrap gap-1.5">
+        <% Participant::ROLE_LABELS.each do |rol, label| %>
+          <label class="inline-flex items-center h-8 px-3 rounded-full border border-line bg-surface text-label font-semibold text-ink-700 cursor-pointer transition-colors has-[:checked]:bg-primary-700 has-[:checked]:border-primary-700 has-[:checked]:text-white has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-primary-500/30">
+            <input type="checkbox" class="sr-only" name="room_condition[settings][roles][]" value="<%= rol %>" <%= "checked" if condition.other_roles.include?(rol) %>>
+            <%= label %>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+  <% end %>
+
+  <% if warnings.any? %>
+    <div class="p-4 rounded-control bg-cat-amber/20 space-y-2" role="alert" data-condition-warnings>
+      <p class="flex items-center gap-2 text-body font-bold text-cat-amber-ink"><%= icon "triangle-alert", class: "size-4" %>Antes de guardarla, revisa esto</p>
+      <ul class="space-y-1.5 text-body text-ink-900">
+        <% warnings.each do |warning| %><li class="flex gap-2"><span aria-hidden="true">·</span><span><%= warning %></span></li><% end %>
+      </ul>
+      <label class="flex items-center gap-2.5 pt-1 text-body font-semibold text-ink-900 cursor-pointer">
+        <input type="checkbox" name="confirmar" value="1" required class="size-4">
+        Entiendo, guardarla de todos modos
+      </label>
+    </div>
+  <% end %>
+
+  <%= form.submit "Agregar regla", class: button_classes(:primary, extra: "w-full"), data: { turbo_submits_with: "Revisando…" } %>
+<% end %>

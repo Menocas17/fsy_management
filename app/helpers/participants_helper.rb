@@ -21,18 +21,8 @@ module ParticipantsHelper
     value.to_s.strip.present? && !Participant::MEDICAL_NONE.include?(value.to_s.strip.downcase)
   end
 
-  CRITICAL_MEDICAL = {
-    "Alergia" => /alerg|anafila|epipen|epinefrina/,
-    "Asma" => /asma|inhalador|salbutamol/,
-    "Diabetes" => /diabet|insulina|glucosa|glucemia/,
-    "Epilepsia" => /epilep|convulsi/,
-    "Corazón" => /cardi|corazon|marcapaso|arritmia/,
-    "Sangrado" => /hemofil|anticoagul/
-  }.freeze
-
   def critical_medical_labels(*values)
-    text = I18n.transliterate(values.select { |value| medical_note?(value) }.join(" ").downcase)
-    CRITICAL_MEDICAL.select { |_, pattern| text.match?(pattern) }.keys
+    Participant.critical_medical_labels(*values)
   end
 
   def tel_href(number)

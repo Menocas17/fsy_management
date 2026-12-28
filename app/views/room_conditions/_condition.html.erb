@@ -1,0 +1,30 @@
+<%# locals: (condition:, result:, warnings:) -%>
+<li class="flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-2 py-4 <%= "opacity-60" unless condition.active? %>" data-room-condition="<%= condition.number %>">
+  <span class="shrink-0 w-11 text-title font-bold text-ink-900 tabular-nums">n.º <%= condition.number %></span>
+  <div class="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <%= render ChipComponent.new(label: condition.strength_label, tone: RoomCondition::STRENGTH_TONES.fetch(condition.strength)) %>
+      <%= render ChipComponent.new(label: condition.kind_label, icon: RoomCondition::KIND_ICONS.fetch(condition.kind)) %>
+      <%= room_condition_result_chip(condition.active? ? result : nil, current: true) %>
+    </div>
+    <p class="mt-1.5 text-body font-semibold text-ink-900"><%= condition.sentence %>.</p>
+    <% if condition.active? && warnings.any? %>
+      <ul class="mt-1.5 space-y-1" data-condition-list-warnings>
+        <% warnings.each do |warning| %>
+          <li class="flex gap-1.5 text-label font-semibold text-cat-amber-ink"><%= icon "triangle-alert", class: "size-3.5 mt-0.5 shrink-0" %><span><%= warning %></span></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+  <div class="shrink-0 flex items-center gap-1.5 max-sm:ml-14">
+    <%= button_to room_condition_path(condition), method: :patch, params: { activa: condition.active? ? "0" : "1" },
+          class: button_classes(:secondary, size: :sm), data: { condition_toggle: condition.number } do %>
+      <%= icon condition.active? ? "pause" : "play", class: "size-4" %>
+      <%= condition.active? ? "Pausar" : "Activar" %>
+    <% end %>
+    <%= button_to room_condition_path(condition), method: :delete, class: button_classes(:secondary, size: :sm),
+          form: { data: { turbo_confirm: "¿Borrar la regla n.º #{condition.number}?" } }, aria: { label: "Borrar la regla n.º #{condition.number}" } do %>
+      <%= icon "trash-2", class: "size-4" %>
+    <% end %>
+  </div>
+</li>

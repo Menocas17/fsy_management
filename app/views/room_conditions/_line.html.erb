@@ -1,0 +1,52 @@
+<%# locals: (section:, index:, line:, fields:) -%>
+<% field = fields[line["field"]] || fields.values.first %>
+<% op = RoomCondition::OPS.fetch(field.type).key?(line["op"]) ? line["op"] : RoomCondition::OPS.fetch(field.type).keys.first %>
+<% name = "room_condition[#{section}][#{index}]" %>
+<div class="relative p-3 rounded-tile border border-line-soft bg-canvas" data-condition-line>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-9">
+    <select name="<%= name %>[field]" aria-label="Filtro" class="<%= field_input_classes %>" data-role="field" data-action="condition-lines#refresh">
+      <%= room_condition_field_options(fields, field.key) %>
+    </select>
+    <select name="<%= name %>[op]" aria-label="Condición" class="<%= field_input_classes %>" data-role="op" data-action="condition-lines#refresh">
+      <%= room_condition_op_options(field, op) %>
+    </select>
+  </div>
+  <button type="button" data-action="condition-lines#remove" aria-label="Quitar este filtro"
+          class="absolute top-3 right-2 size-10 flex items-center justify-center rounded-control text-ink-500 hover:text-ink-900 hover:bg-muted cursor-pointer">
+    <%= icon "x", class: "size-4" %>
+  </button>
+
+  <div class="mt-2 flex items-center gap-2" data-widget="number" <%= "hidden" unless field.type == :number %>>
+    <input type="number" inputmode="numeric" min="0" max="999" name="<%= name %>[value]" value="<%= line["value"] if field.type == :number %>"
+           aria-label="Valor" class="<%= field_input_classes %> sm:max-w-32" <%= "disabled" unless field.type == :number %>>
+    <span class="text-label font-semibold text-ink-500" data-between <%= "hidden" unless field.type == :number && op == "entre" %>>y</span>
+    <input type="number" inputmode="numeric" min="0" max="999" name="<%= name %>[value2]" value="<%= line["value2"] %>" data-between
+           aria-label="Hasta" class="<%= field_input_classes %> sm:max-w-32" <%= "hidden" unless field.type == :number && op == "entre" %>
+           <%= "disabled" unless field.type == :number && op == "entre" %>>
+  </div>
+
+  <div class="mt-2" data-widget="list" <%= "hidden" unless field.type == :list %>>
+    <input type="text" name="<%= name %>[value]" value="<%= line["value"] if field.type == :list %>" aria-label="Cuartos"
+           placeholder="Por ejemplo 101, 105-110" class="<%= field_input_classes %>" <%= "disabled" unless field.type == :list %>>
+  </div>
+
+  <% fields.each_value.select { |choice| choice.type == :choice }.each do |choice| %>
+    <% active = field.key == choice.key %>
+    <% options = room_condition_choice_sets.fetch(choice.key) %>
+    <fieldset class="mt-2" data-widget="choice" data-for="<%= choice.key %>" <%= "hidden" unless active %> <%= "disabled" unless active %>>
+      <legend class="sr-only"><%= choice.label %></legend>
+      <% if options.empty? %>
+        <p class="text-label text-ink-500">Todavía no hay opciones para esto.</p>
+      <% else %>
+        <div class="flex flex-wrap gap-1.5 <%= "max-h-40 overflow-y-auto" if options.size > 12 %>">
+          <% options.each do |value, label| %>
+            <label class="inline-flex items-center h-8 px-3 rounded-full border border-line bg-surface text-label font-semibold text-ink-700 cursor-pointer transition-colors has-[:checked]:bg-primary-700 has-[:checked]:border-primary-700 has-[:checked]:text-white has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-primary-500/30">
+              <input type="checkbox" class="sr-only" name="<%= name %>[values][]" value="<%= value %>" <%= "checked" if active && Array(line["values"]).include?(value.to_s) %>>
+              <%= label %>
+            </label>
+          <% end %>
+        </div>
+      <% end %>
+    </fieldset>
+  <% end %>
+</div>

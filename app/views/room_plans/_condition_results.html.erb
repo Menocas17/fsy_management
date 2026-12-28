@@ -1,0 +1,37 @@
+<%# locals: (results:, keep_staff:) -%>
+<section class="<%= card_classes("p-5 md:p-6") %>" data-condition-results>
+  <%= section_heading "Reglas de ordenamiento", "list-checks", tone: :indigo do %>
+    <%= link_to "Editar reglas", room_conditions_path, class: "shrink-0 text-label font-bold text-primary-700 hover:underline" %>
+  <% end %>
+  <ul class="divide-y divide-line-soft">
+    <% results.each do |result| %>
+      <% condition = result.condition %>
+      <li class="py-3.5 first:pt-0" data-condition-result="<%= condition.number %>">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span class="w-11 text-title font-bold text-ink-900 tabular-nums">n.º <%= condition.number %></span>
+          <%= render ChipComponent.new(label: condition.strength_label, tone: RoomCondition::STRENGTH_TONES.fetch(condition.strength)) %>
+          <p class="flex-1 min-w-64 text-body font-semibold text-ink-900"><%= condition.sentence %>.</p>
+          <%= room_condition_result_chip(result) %>
+        </div>
+        <% if result.skipped? && keep_staff %>
+          <p class="mt-1 sm:ml-14 text-label text-ink-500">El staff conserva su cuarto, así que esta regla no mueve a nadie.</p>
+        <% end %>
+        <% if result.misses.any? %>
+          <details class="mt-2 sm:ml-14" data-condition-misses>
+            <summary class="cursor-pointer text-label font-bold text-primary-700 hover:underline">
+              Ver quiénes no la cumplen · <%= result.misses.size %>
+            </summary>
+            <ul class="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+              <% result.misses.sort_by { |miss| [ miss.room_number.to_s, miss.person.full_name ] }.each do |miss| %>
+                <li class="flex items-center justify-between gap-3 px-3 py-2 rounded-inner bg-canvas">
+                  <%= link_to miss.person.full_name, participant_path(miss.person), class: "min-w-0 truncate text-body font-semibold text-ink-900 hover:underline" %>
+                  <span class="shrink-0 text-label font-semibold text-ink-500"><%= miss.room_number ? "Cuarto #{miss.room_number}" : "Sin cuarto" %></span>
+                </li>
+              <% end %>
+            </ul>
+          </details>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
