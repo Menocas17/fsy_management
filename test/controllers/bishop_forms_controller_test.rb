@@ -46,6 +46,7 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-bishop-progress] [data-sent-count]", text: "0"
     assert_select "[data-missing-count='2']"
     assert_select "[data-joven-status='falta'] a[data-send-joven='#{ana.id}']"
+    assert_select "[data-progress-details]:not([open])"
 
     get bishop_form_path(@link.token, joven: ana.id)
     assert_select "select[data-joven-select] option[selected][value='#{ana.id}']"
