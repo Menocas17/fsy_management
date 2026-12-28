@@ -1,12 +1,12 @@
 <%# locals: (focus:) -%>
 <aside data-hotel-map-target="panel" aria-label="Detalle del mapa" <%= "data-open" if focus %>
        data-controller="sheet-drag" data-sheet-drag-media-value="(max-width: 63.99rem)" data-action="sheet-drag:dismiss->hotel-map#closePanel"
-       class="<%= card_classes("min-w-0 p-5
-              lg:absolute lg:left-3 lg:top-[4.25rem] lg:z-20 lg:w-[23rem] lg:max-h-[calc(100%-9.5rem)] lg:overflow-y-auto lg:shadow-lg
+       class="<%= card_classes("min-w-0 p-5 flex flex-col overflow-hidden
+              lg:absolute lg:left-3 lg:top-[4.25rem] lg:z-20 lg:w-[23rem] lg:max-h-[calc(100%-9.5rem)] lg:shadow-lg
               lg:invisible lg:opacity-0 lg:-translate-y-1 lg:data-open:visible lg:data-open:opacity-100 lg:data-open:translate-y-0 lg:transition-[opacity,translate,visibility] lg:duration-200
-              max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-200 max-lg:max-h-[62dvh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:rounded-t-panel max-lg:shadow-lg max-lg:pt-2 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))]
+              max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-200 max-lg:max-h-[62dvh] max-lg:landscape:max-h-[85dvh] max-lg:rounded-b-none max-lg:rounded-t-panel max-lg:shadow-lg max-lg:pt-2 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))]
               max-lg:translate-y-full max-lg:invisible max-lg:data-open:translate-y-0 max-lg:data-open:visible max-lg:transition-[translate,visibility] max-lg:duration-[360ms] max-lg:ease-[cubic-bezier(0.32,0.72,0,1)]") %>">
-  <div class="flex items-center justify-between mb-2 lg:absolute lg:top-2.5 lg:right-2.5 lg:mb-0 lg:z-10">
+  <div class="shrink-0 flex items-center justify-between mb-2 lg:absolute lg:top-2.5 lg:right-2.5 lg:mb-0 lg:z-10">
     <span class="w-10 lg:hidden" aria-hidden="true"></span>
     <span class="w-10 h-1.5 rounded-full bg-line lg:hidden" aria-hidden="true"></span>
     <button type="button" aria-label="Cerrar" data-action="hotel-map#closePanel" data-map-panel-close
@@ -25,7 +25,7 @@
     </div>
   </div>
 
-  <%= turbo_frame_tag "room_map_detail", target: "_top", data: { hotel_map_target: "frame" } do %>
+  <%= turbo_frame_tag "room_map_detail", target: "_top", class: "flex min-h-0 flex-col", data: { hotel_map_target: "frame" } do %>
     <%= render "room_maps/detail" %>
   <% end %>
 </aside>
