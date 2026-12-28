@@ -1,7 +1,7 @@
 <%# locals: (results:, keep_staff:) -%>
 <section class="<%= card_classes("p-5 md:p-6") %>" data-condition-results>
   <%= section_heading "Reglas de ordenamiento", "list-checks", tone: :indigo do %>
-    <%= link_to "Editar reglas", room_conditions_path, class: "shrink-0 text-label font-bold text-primary-700 hover:underline" %>
+    <%= link_to "Editar reglas", room_conditions_path, class: "shrink-0 text-label font-bold text-primary-700 dark:text-primary-300 hover:underline" %>
   <% end %>
   <ul class="divide-y divide-line-soft">
     <% results.each do |result| %>
@@ -18,7 +18,7 @@
         <% end %>
         <% if result.misses.any? %>
           <details class="mt-2 sm:ml-14" data-condition-misses>
-            <summary class="cursor-pointer text-label font-bold text-primary-700 hover:underline">
+            <summary class="cursor-pointer text-label font-bold text-primary-700 dark:text-primary-300 hover:underline">
               Ver quiénes no la cumplen · <%= result.misses.size %>
             </summary>
             <ul class="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
