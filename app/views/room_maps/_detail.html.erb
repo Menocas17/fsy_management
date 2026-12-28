@@ -70,6 +70,14 @@
       <% end %>
     <% end %>
 
+    <% if can_manage_rooms? %>
+      <%= link_to edit_hallway_path(room.hallway, volver: room_map_path(cuarto: room.number), cuarto: room.number, anchor: "cuarto-#{room.number}"),
+            class: button_classes(:secondary, extra: "mt-2.5 w-full"), data: { turbo_frame: "_top", map_room_settings: true } do %>
+        <%= icon "settings", class: "size-4" %>
+        Configurar el cuarto
+      <% end %>
+    <% end %>
+
     <% if can_manage_rooms? && (room.purpose_auto? || room.purpose_fuera_de_uso?) %>
       <% off = room.purpose_fuera_de_uso? %>
       <%= button_to room_map_room_use_path(room.number), method: :patch, form_class: "mt-2.5", class: button_classes(:secondary, extra: "w-full"),

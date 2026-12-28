@@ -1,5 +1,6 @@
-<%# locals: (hallway:) -%>
+<%# locals: (hallway:, return_to: nil, focus_room: nil) -%>
 <%= form_with model: hallway, id: "hallway-form", class: "space-y-5" do |form| %>
+  <%= hidden_field_tag :volver, return_to if return_to %>
   <% errors = hallway.errors.full_messages + hallway.rooms.flat_map { |room| room.errors.full_messages.map { |message| "Cuarto #{room.number}: #{message}" } } %>
   <% if errors.any? %>
     <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-5 py-3 text-sm font-semibold text-cat-rose-ink" role="alert">
@@ -42,7 +43,9 @@
       <div class="space-y-2">
         <%= form.fields_for :rooms do |room_form| %>
           <% room = room_form.object %>
-          <div class="grid grid-cols-[minmax(0,1fr)_72px] sm:grid-cols-[96px_80px_minmax(0,1fr)_auto] gap-2 items-center p-2 rounded-tile bg-sunken" data-room-row="<%= room.number %>">
+          <% focused = focus_room.present? && room.number == focus_room %>
+          <div id="cuarto-<%= room.number %>" class="grid grid-cols-[minmax(0,1fr)_72px] sm:grid-cols-[96px_80px_minmax(0,1fr)_auto] gap-2 items-center p-2 rounded-tile scroll-mt-24 <%= focused ? "bg-cat-green/15 ring-2 ring-cat-green" : "bg-sunken" %>"
+               data-room-row="<%= room.number %>" data-room-focused="<%= true if focused %>">
             <%= room_form.text_field :number, required: true, maxlength: Room::NUMBER_MAX, aria: { label: "Número del cuarto" }, class: field_input_classes %>
             <%= room_form.number_field :capacity, min: 1, max: Room::MAX_CAPACITY, required: true, aria: { label: "Camas del cuarto #{room.number}" },
                   class: field_input_classes %>
@@ -88,7 +91,7 @@
     <% end %>
   </div>
   <div class="flex gap-2.5 sm:justify-end">
-    <%= link_to "Cancelar", hallways_path, class: button_classes(:secondary, extra: "flex-1 sm:flex-none") %>
+    <%= link_to "Cancelar", return_to || hallways_path, class: button_classes(:secondary, extra: "flex-1 sm:flex-none") %>
     <%= tag.button hallway.persisted? ? "Guardar" : "Crear pasillo", type: "submit", form: "hallway-form",
           data: { turbo_submits_with: "Guardando…" }, class: button_classes(:primary, extra: "flex-1 sm:flex-none whitespace-nowrap") %>
   </div>

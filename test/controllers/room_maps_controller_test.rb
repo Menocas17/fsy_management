@@ -159,6 +159,28 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert Room.find_by!(number: "019").purpose_direccion?
   end
 
+  test "from a room's card the director opens its settings and comes back to the map on that room" do
+    sign_in_as account(@counselor)
+    get room_map_room_path("018"), headers: FRAME
+    assert_select "[data-map-room-settings]", 0
+
+    sign_in_as account(person("Dora", "director", "M"))
+    get room_map_room_path("018"), headers: FRAME
+    back = room_map_path(cuarto: "018")
+    hallway = Hallway.find_by!(name: "A1")
+    assert_select "a[data-map-room-settings][href=?]", edit_hallway_path(hallway, volver: back, cuarto: "018", anchor: "cuarto-018")
+
+    get edit_hallway_path(hallway, volver: back, cuarto: "018")
+    assert_select "a[href=?]", back, text: /Mapa del hotel/
+    assert_select "#cuarto-018[data-room-focused=true]"
+    assert_select "input[type=hidden][name=volver][value=?]", back
+
+    room = Room.find_by!(number: "018")
+    patch hallway_path(hallway), params: { volver: back, hallway: { name: "A1", rooms_attributes: { "0" => { id: room.id, number: "018", capacity: 3, purpose: "auto" } } } }
+    assert_redirected_to back
+    assert_equal 3, room.reload.capacity
+  end
+
   test "jovenes don't open the map" do
     sign_in_as account(@girls.first)
 
