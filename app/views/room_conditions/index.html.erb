@@ -1,0 +1,36 @@
+<% content_for :title, "Reglas de ordenamiento" %>
+<% content_for :eyebrow, "Cuartos" %>
+<% back_to "Ordenar cuartos", room_plan_path %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { "«Ordenar cuartos» las respeta en este orden: nadie solo en un cuarto, las obligatorias, las compañías juntas y al final las preferencias." } %>
+  <% page.with_actions do %>
+    <%= link_to room_plan_path, class: button_classes(:secondary, extra: "w-full sm:w-auto") do %>
+      <%= icon "shuffle", class: "size-4" %>
+      Ver la propuesta
+    <% end %>
+  <% end %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_28rem] gap-5 items-start">
+    <section class="<%= card_classes("p-5 md:p-6") %>" data-room-conditions>
+      <%= section_heading "Reglas", "list-checks", tone: :indigo do %>
+        <% if @conditions.any? %><%= render ChipComponent.new(label: pluralize(@conditions.size, "regla"), tone: :indigo) %><% end %>
+      <% end %>
+      <% if @conditions.empty? %>
+        <%= render EmptyStateComponent.new(title: "Sin reglas todavía", icon: "list-checks", tone: :indigo, name: "room-conditions",
+              text: "Arma la primera a la derecha: quiénes, qué deben cumplir y si es obligatoria o una preferencia.") %>
+      <% else %>
+        <ul class="divide-y divide-line-soft">
+          <% @conditions.each do |condition| %>
+            <%= render "room_conditions/condition", condition: condition, result: @current[condition.id],
+                  warnings: @list_warnings.fetch(condition.id, []) %>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+
+    <section class="<%= card_classes("p-5 md:p-6 lg:sticky lg:top-4") %>">
+      <%= section_heading "Nueva regla", "plus", tone: :green %>
+      <%= render "room_conditions/form", condition: @condition, warnings: @warnings || [] %>
+    </section>
+  </div>
+<% end %>

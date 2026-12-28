@@ -230,6 +230,14 @@ class Participant < ApplicationRecord
   }
   scope :by_role, ->(role) { where(rol: role) if role.present? }
 
+  CRITICAL_MEDICAL = {
+    "Alergia" => /alerg|anafila|epipen|epinefrina/,
+    "Asma" => /asma|inhalador|salbutamol/,
+    "Diabetes" => /diabet|insulina|glucosa|glucemia/,
+    "Epilepsia" => /epilep|convulsi/,
+    "Corazón" => /cardi|corazon|marcapaso|arritmia/,
+    "Sangrado" => /hemofil|anticoagul/
+  }.freeze
   MEDICAL_NONE = [ "ninguna", "ninguno", "ninguna.", "sin restricciones", "sin restriccion", "sin alergias",
                    "sin dieta", "n/a", "na", "no", "-", "--" ].freeze
 
@@ -347,6 +355,16 @@ class Participant < ApplicationRecord
 
   def arrived?
     checkin.present?
+  end
+
+  def self.critical_medical_labels(*values)
+    notes = values.select { |value| value.to_s.strip.present? && !MEDICAL_NONE.include?(value.to_s.strip.downcase) }
+    text = I18n.transliterate(notes.join(" ").downcase)
+    CRITICAL_MEDICAL.select { |_, pattern| text.match?(pattern) }.keys
+  end
+
+  def critical_medical_labels
+    self.class.critical_medical_labels(medical_information, diet)
   end
 
   def staff_member?
