@@ -53,14 +53,18 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
       assert_select "[data-readiness-row='sin_compania'] a[data-readiness-list][href=?]", participants_path(pendiente: "sin_compania"), text: /Ver quiénes/
       assert_select "[data-readiness-row='sin_compania'] a[data-readiness-action][href=?]", company_plan_path(modo: "pendientes"), text: /Repartir jóvenes/
       assert_select "[data-readiness-row='sin_cuarto'] a[data-readiness-action][href=?]", room_plan_path, text: /Ordenar cuartos/
+      assert_select "[data-readiness-row='sin_documentos'][data-readiness-count='1'] a[data-readiness-list][href=?]", participants_path(pendiente: "sin_documentos")
+      assert_select "[data-readiness-row='sin_documentos'] a[data-readiness-action][href=?]", document_trackings_path, text: /Avance por estaca/
     end
-    assert_select "[data-readiness-summary][data-readiness-total='6']", text: /6 revisiones pendientes/
+    assert_select "[data-readiness-summary][data-readiness-total='7']", text: /7 revisiones pendientes/
   end
 
   test "with nothing left the detail says everything is ready, and the home keeps one line" do
     company = Company.create!(number: 4)
     @juan.update_columns(company_id: company.id, room: "101", birth_date: Date.new(2010, 1, 1),
-                         contact_info: { "emergency_contact_number" => "8888 8888" })
+                         contact_info: { "emergency_contact_number" => "8888 8888" }, identity_document: "C123456")
+    @juan.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")
+    @juan.signed_authorization.attach(io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png")
     Membership.create!(associable: company, participant: @maria, role: :consejero)
     pedro = Participant.create!(first_name: "Pedro", last_name: "Solís", age: 30, stake: "las_americas", shirt_number: "m",
                                 gender: "H", rol: :consejero)
@@ -72,7 +76,7 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
 
     get event_readiness_path
     assert_select "[data-readiness-summary][data-readiness-total='0']", text: /Todo listo para el FSY/
-    assert_select "[data-readiness-summary]", text: /9 de 9/
+    assert_select "[data-readiness-summary]", text: /10 de 10/
     assert_select "[data-readiness-row] a", 0
     assert_select "[data-readiness-row='sin_cuarto']", text: /Todos los jóvenes tienen cuarto/
 

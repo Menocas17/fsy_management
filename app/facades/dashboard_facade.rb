@@ -78,7 +78,7 @@ class DashboardFacade
 
     {
       jovenes: %w[sin_compania sin_cuarto].map { |key| [ key, jovenes.by_pending(key).count ] },
-      fichas: %w[sin_emergencia sin_nacimiento sin_talla].map { |key| [ key, jovenes.by_pending(key).count ] },
+      fichas: %w[sin_emergencia sin_nacimiento sin_talla sin_documentos].map { |key| [ key, jovenes.by_pending(key).count ] },
       staff: %w[sin_cuenta sin_entrar].map { |key| [ key, staff.by_pending(key).count ] },
       companies: { "H" => missing.("H"), "M" => missing.("M") },
       companies_total: companies.size
