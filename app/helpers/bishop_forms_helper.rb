@@ -1,11 +1,13 @@
 module BishopFormsHelper
   def bishop_joven_options(selected = nil)
     unanswered = @sent.select { |joven| @attendances[joven.id].nil? }
-    groups = { "Faltan" => @missing, "Falta confirmar asistencia" => unanswered, "Ya enviados" => @sent - unanswered, "No asistirán" => @not_coming }
+    groups = { "Faltan" => @missing, "Falta confirmar asistencia" => unanswered, (@link.asks_solo_asistencia? ? "Confirmados" : "Ya enviados") => @sent - unanswered, "No asistirán" => @not_coming }
     grouped_options_for_select(groups.compact_blank.transform_values { |jovenes| jovenes.map { |joven| bishop_joven_option(joven) } }, selected)
   end
 
   def bishop_joven_hint(joven_id)
+    return if @link.asks_solo_asistencia?
+
     nothing = @needs_nothing[joven_id]
     case @statuses[joven_id]
     when :no_asistira then "Marcado como que no asistirá: no hace falta mandar nada suyo."

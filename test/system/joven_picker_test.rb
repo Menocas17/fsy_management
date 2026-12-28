@@ -69,6 +69,23 @@ class JovenPickerTest < ApplicationSystemTestCase
     assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
   end
 
+  test "on an attendance-only link the bishop answers one after another" do
+    @link.update!(requests: :solo_asistencia)
+    visit bishop_form_path(@link.token)
+    find("[data-joven-picker-open]").click
+    within("dialog[open]") do
+      assert_no_button "No aparece: escribir su nombre"
+      find("li button", text: "Ana López").click
+    end
+    within("[data-attendance-question]") { click_on "Asistirá", exact: true }
+    assert_text "Guardado: Ana López asistirá."
+    assert_selector "[data-answered-count]", text: "1"
+    find("[data-next-joven]").click
+    within("[data-attendance-question]") { click_on "No asistirá" }
+    assert_selector "[data-answered-count]", text: "2"
+    assert @ana.reload.event_attendance_confirmada?
+  end
+
   test "the reviewer gives a typed joven their ficha with the same picker" do
     submission = @link.submissions.new(typed_name: "Anita Lopez", document_type: :pasaporte, document_number: "C123456")
     submission.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")

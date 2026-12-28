@@ -266,8 +266,8 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a link for the permits only asks nothing of identity, and a joven with both on the ficha is done" do
-    link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", requests: :ninguno, asks_permits: true)
-    refute BishopLink.new(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", requests: :ninguno).valid?
+    link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", requests: :ninguno)
+    assert link.asks_permits?
 
     get bishop_form_path(link.token)
     assert_select "input[name='submission[document_photo]']", 0
@@ -306,6 +306,29 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     sent.save!
     get bishop_form_path(@link.token)
     assert_select "select[data-joven-select] option[data-status='asistencia']", text: /falta asistencia/
+  end
+
+  test "an attendance-only link shows nothing of documents, takes none and counts who was answered" do
+    @link.update!(requests: :solo_asistencia, asks_permits: true)
+    refute @link.asks_permits?
+
+    get bishop_form_path(@link.token)
+    assert_response :success
+    assert_select "h1", text: "Confirmar la asistencia"
+    assert_select "[data-attendance-question]"
+    assert_select "input[type=file], [data-documents-part], button[type=submit], [name='submission[typed_name]'], [data-sent-count]", 0
+    assert_select "[data-answered-count]", text: "0"
+    assert_select "select[data-joven-select] option[data-status='asistencia']", text: /Juan Pérez/
+
+    assert_no_difference -> { DocumentSubmission.count } do
+      post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "pasaporte",
+                                                                  document_number: "C123456", document_photo: photo } }
+    end
+    assert_redirected_to bishop_form_path(@link.token)
+
+    patch bishop_form_attendance_path(@link.token), params: { joven: @juan.id, asistencia: "confirmada" }
+    assert_select "[data-answered-count]", text: "1"
+    assert_select "optgroup[label='Confirmados'] option[data-status='asistira']", text: "Juan Pérez · asistirá"
   end
 
   test "a joven who isn't coming is no longer missing, and can still be changed" do

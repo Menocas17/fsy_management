@@ -1,8 +1,16 @@
-<% headline = @link.asks_ninguno? ? "Permisos firmados de los jóvenes" : (@link.asks_permits? ? "Documentos de los jóvenes" : "Documentos de identidad de los jóvenes") %>
+<% only_attendance = @link.asks_solo_asistencia? %>
+<% headline = if only_attendance then "Asistencia de los jóvenes"
+              elsif @link.asks_ninguno? then "Permisos firmados de los jóvenes"
+              elsif @link.asks_permits? then "Documentos de los jóvenes"
+              else "Documentos de identidad de los jóvenes"
+              end %>
 <% content_for :title, "#{headline.sub(" de los jóvenes", "")} · #{@link.ward_label}" %>
 <%= render layout: "shared/auth_screen",
            locals: { headline: headline, meta_icon: "map-pin", meta_text: @link.place_label, stacked: true } do %>
-  <% if @link.asks_ninguno? %>
+  <% if only_attendance %>
+    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Confirmar la asistencia</h1>
+    <p class="mt-1.5 text-body leading-snug text-ink-500">Elige a cada joven y marca si asistirá al FSY.</p>
+  <% elsif @link.asks_ninguno? %>
     <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar los permisos de un joven</h1>
     <p class="mt-1.5 text-body leading-snug text-ink-500">
       Un joven por envío: elige a quién corresponde y sube su formulario de inscripción y su autorización firmados, en foto o PDF.
@@ -31,7 +39,8 @@
   <% if @jovenes.any? %>
     <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>"
          data-action="bishop-form:answered@window->bishop-progress#show">
-      <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, attendances: @attendances, typed_count: @typed_count, version: @progress_version %>
+      <%= render "bishop_forms/progress", jovenes: @jovenes, missing: @missing, attendances: @attendances, typed_count: @typed_count, version: @progress_version,
+                 only_attendance: only_attendance %>
     </div>
   <% end %>
 
@@ -52,9 +61,9 @@
            { include_blank: @jovenes.any? ? "Elige al joven" : "No hay jóvenes registrados en este barrio" },
            class: field_select_classes, data: { joven_select: true, bishop_form_target: "joven", joven_picker_target: "select",
                                                 action: "bishop-form#update joven-picker#render bishop-form:refreshed->joven-picker#render" } %>
-      <%= render "shared/joven_picker", id: "submission-joven", select: joven_select, any: @jovenes.any?, absent: true,
+      <%= render "shared/joven_picker", id: "submission-joven", select: joven_select, any: @jovenes.any?, absent: !only_attendance,
                  chips: { reenviar: [ "Volver a enviar", :amber ], revision: [ "En revisión", :blue ], listo: [ "Listo", :green ], completo: [ "Ya está", :green ],
-                          asistencia: [ "Falta asistencia", :neutral ], no_asistira: [ "No asistirá", :rose ] } %>
+                          asistencia: [ "Falta asistencia", :neutral ], asistira: [ "Asistirá", :green ], no_asistira: [ "No asistirá", :rose ] } %>
       <p class="hidden mt-1.5 text-label font-semibold text-cat-amber-ink" role="status" data-bishop-form-target="conflict" data-conflict-note></p>
       <% hint = bishop_joven_hint(submission.participant_id) %>
       <p class="<%= "hidden" unless hint %> mt-1.5 text-label font-semibold text-ink-700" data-bishop-form-target="hint" data-joven-hint><%= hint %></p>
@@ -62,6 +71,7 @@
         <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
       <% end %>
 
+      <% unless only_attendance %>
       <details class="mt-2 group" data-bishop-form-target="typed" <%= "open" if submission.typed_name.present? || @jovenes.none? %>>
         <summary class="text-label font-bold text-primary-700 cursor-pointer hover:underline">¿No aparece en la lista?</summary>
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -76,6 +86,7 @@
           </div>
         </div>
       </details>
+      <% end %>
     </div>
 
     <div class="hidden" role="group" aria-labelledby="asistencia-pregunta" data-bishop-form-target="attendance" data-attendance-question>
@@ -92,6 +103,7 @@
               data-action="bishop-form#next" data-bishop-form-target="next" data-next-joven></button>
     </div>
 
+    <% unless only_attendance %>
     <% needs_document = submission.includes_document? %>
     <% nothing_to_send = @needs_nothing[submission.participant_id] || @attendances[submission.participant_id] == "no_asistira" %>
     <fieldset class="space-y-5 <%= "hidden" if nothing_to_send %>" <%= "disabled" if nothing_to_send %> data-bishop-form-target="rest" data-documents-part>
@@ -158,6 +170,7 @@
         <button type="button" class="<%= button_classes %>" data-action="bishop-form#confirmReplace" data-confirm-replace>Mandar y reemplazar</button>
       </div>
     </dialog>
+    <% end %>
   <% end %>
 
   <p class="mt-6 pt-4 border-t border-line-soft text-label leading-snug text-ink-500">
