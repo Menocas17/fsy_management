@@ -64,7 +64,8 @@ module Authentication
       # El service worker sigue guardando páginas tras cerrar sesión: sin esto, la próxima entrada aterrizaba en ellas.
       return head(:unauthorized) if request.headers["X-Fsy-Warm"].present?
 
-      session[:return_to_after_authenticating] = request.url
+      # Un fetch en segundo plano (p. ej. /sin-conexion/paginas) no debe ser a donde se llega al entrar.
+      session[:return_to_after_authenticating] = request.url if request.get? && request.format.html?
       redirect_to new_session_path
     end
 
