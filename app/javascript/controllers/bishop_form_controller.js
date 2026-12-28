@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 const SENT = ['revision', 'listo'];
 
 export default class extends Controller {
-  static targets = ['joven', 'typedName', 'document', 'permit', 'seenAt', 'replace', 'dialog', 'dialogText', 'conflict', 'submit'];
+  static targets = ['joven', 'typed', 'typedName', 'document', 'permit', 'seenAt', 'replace', 'dialog', 'dialogText', 'conflict', 'submit'];
   static values = { linkDocument: Boolean, linkPortrait: Boolean, linkPermits: String, statusUrl: String };
 
   connect() {
@@ -84,7 +84,12 @@ export default class extends Controller {
 
   keep() {
     this.dialogTarget.close();
-    this.jovenTarget.focus();
+    this.jovenTarget.dispatchEvent(new CustomEvent('joven-picker:request', { bubbles: true }));
+  }
+
+  typeName() {
+    this.typedTarget.open = true;
+    this.typedNameTarget.focus();
   }
 
   send() {

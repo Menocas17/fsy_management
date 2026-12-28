@@ -233,6 +233,9 @@ Firmes y tranquilos: responden al toque con una presión leve, no saltan ni bril
 - **Danger:** borde rosa y tinta rosa en reposo; relleno de peligro solo dentro de la confirmación.
 - **Hover / Focus:** hover cambia el fondo un paso; foco con anillo azul de 2 px. Al presionar se encoge a 0.97.
 
+### Conmutador
+Riel hundido en gris de línea y las opciones a 7 px de esquina. La opción activa es una pieza de superficie con sombra de reposo y tinta fuerte en negrita; las demás van en tinta media (`ink-700`), nunca en tinta suave. Nunca lleva el azul sólido: ese es del botón primario y los dos se confundirían. Sale siempre de `SegmentedToggleComponent`.
+
 ### Chips
 - **Style:** píldora de 24 px, letra label en negrita, fondo de tinte y texto en su tinta. Gris (lienzo y tinta media) para lo informativo como «Solo lectura».
 - **State:** no son botones; los filtros aplicados usan la misma forma con una X.

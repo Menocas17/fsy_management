@@ -66,15 +66,17 @@
         <div class="sm:col-span-2">
           <%= label_tag "#{form_id}-joven", "Joven", class: field_label_classes %>
           <% if submission.participant_id %>
-            <%= select_tag "submission[participant_id]", options_from_collection_for_select(link.jovenes.to_a | [ submission.participant ], :id, :full_name, submission.participant_id),
-                  id: "#{form_id}-joven", class: field_select_classes %>
+            <% joven_select = select_tag "submission[participant_id]", options_from_collection_for_select(link.jovenes.to_a | [ submission.participant ], :id, :full_name, submission.participant_id),
+                  id: "#{form_id}-joven", class: field_select_classes, data: { joven_picker_target: "select", action: "joven-picker#render" } %>
           <% else %>
             <% same_place = @all_jovenes.select { |joven| joven.ward == link.ward } %>
-            <%= select_tag "submission[participant_id]",
+            <% joven_select = select_tag "submission[participant_id]",
                   grouped_options_for_select({ "De #{link.ward_label}" => same_place.map { |joven| [ joven.full_name, joven.id ] },
                                                "Otros jóvenes" => (@all_jovenes - same_place).map { |joven| [ joven.full_name, joven.id ] } }),
-                  include_blank: "Elige a qué joven corresponde", id: "#{form_id}-joven", class: field_select_classes, data: { choose_joven: submission.id } %>
+                  include_blank: "Elige a qué joven corresponde", id: "#{form_id}-joven", class: field_select_classes,
+                  data: { choose_joven: submission.id, joven_picker_target: "select", action: "joven-picker#render" } %>
           <% end %>
+          <%= render "shared/joven_picker", id: "#{form_id}-joven", select: joven_select %>
         </div>
         <% if submission.includes_document? %>
         <div>

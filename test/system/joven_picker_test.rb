@@ -1,0 +1,68 @@
+require "application_system_test_case"
+
+class JovenPickerTest < ApplicationSystemTestCase
+  setup do
+    @link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", requests: :ambos)
+    @ana = joven("Ana", "López")
+    @sofia = joven("Sofía", "Núñez", identity_document: "C999999")
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 360, height: 800, deviceScaleFactor: 2, mobile: true)
+  end
+
+  teardown { page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride") }
+
+  test "a bishop searches a joven without accents and the form asks only what that one needs" do
+    visit bishop_form_path(@link.token)
+    assert_no_selector "select[data-joven-select]"
+    find("[data-joven-picker-open]").click
+
+    within "dialog[open]" do
+      assert_selector "li", count: 3
+      find("input[type=search]").set("nunez sof")
+      assert_selector "li", count: 1
+      assert_selector "h3", text: /faltan \(1\)/i
+      find("li button", text: "Sofía Núñez").click
+    end
+
+    assert_no_selector "dialog[open]"
+    assert_selector "[data-joven-picker-open][data-chosen]", text: "Sofía Núñez"
+    assert_equal @sofia.id, find("select[data-joven-select]", visible: :all).value
+    assert_no_field "Número del documento"
+    assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
+  end
+
+  test "whoever isn't on the list is typed by name, and the choice is cleared" do
+    visit bishop_form_path(@link.token, joven: @ana.id)
+    assert_selector "[data-joven-picker-open][data-chosen]", text: "Ana López"
+    find("[data-joven-picker-open]").click
+    within("dialog[open]") do
+      find("input[type=search]").set("zzz")
+      assert_text "Nadie con ese nombre en la lista"
+      click_on "No aparece: escribir su nombre"
+    end
+
+    assert_no_selector "[data-joven-picker-open][data-chosen]"
+    assert_equal "", find("select[data-joven-select]", visible: :all).value
+    assert_equal "submission_typed_name", evaluate_script("document.activeElement.id")
+  end
+
+  test "the reviewer gives a typed joven their ficha with the same picker" do
+    submission = @link.submissions.new(typed_name: "Anita Lopez", document_type: :pasaporte, document_number: "C123456")
+    submission.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
+    submission.save!
+    sign_in_as users(:one)
+    visit document_submissions_path
+
+    find("[data-joven-picker-open]").click
+    within("dialog[open]") { find("li button", text: "Ana López").click }
+    find("[data-approve-submission]").click
+
+    assert_text "pasó a la ficha de Ana López"
+    assert_equal "C123456", @ana.reload.identity_document
+  end
+
+  private
+    def joven(first_name, last_name, **attributes)
+      Participant.create!(first_name: first_name, last_name: last_name, rol: "joven", stake: "bello_horizonte", ward: "la_rotonda",
+                          shirt_number: "s", gender: "M", age: 15, **attributes)
+    end
+end

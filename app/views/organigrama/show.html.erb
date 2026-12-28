@@ -5,7 +5,7 @@
   <% if @view == "mi_compania" %>
     <%= render "organigrama/mine" %>
   <% else %>
-    <% cache [ "organigrama", @view, @organigrama_version, phone_hint?, Current.user.company_hidden?, Company.readable_params? ] do %>
+    <% cache [ "organigrama-2", @view, @organigrama_version, phone_hint?, Current.user.company_hidden?, Company.readable_params? ] do %>
       <% load_general_organigrama %>
       <%= render "organigrama/general" %>
     <% end %>
