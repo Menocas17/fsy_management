@@ -8,11 +8,20 @@
     <% end %>
   <% end %>
 
-  <%= render "document_submissions/module_tabs", current: :review %>
-
-  <%= render SegmentedToggleComponent.new(label: "Envíos", items: DocumentSubmissionsController::TABS.map { |key, status|
-        { text: "#{key.humanize.sub("-", " ")} (#{@counts[status.to_s].to_i})", href: document_submissions_path(vista: key, **stake_ward_params), active: @tab == key }
-      }) %>
+  <% tabs = DocumentSubmissionsController::TABS.to_h { |key, status| [ key, "#{key.humanize.sub("-", " ")} (#{@counts[status.to_s].to_i})" ] } %>
+  <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3" data-document-toggles>
+    <div class="max-lg:grow max-sm:basis-[9rem] min-w-0"><%= render "document_submissions/module_tabs", current: :review, compact: true %></div>
+    <div class="hidden lg:block">
+      <%= render SegmentedToggleComponent.new(label: "Envíos", items: tabs.map { |key, text|
+            { text: text, href: document_submissions_path(vista: key, **stake_ward_params), active: @tab == key }
+          }) %>
+    </div>
+    <%= form_with url: document_submissions_path, method: :get, class: "lg:hidden flex-1 min-w-[10.25rem] sm:flex-none sm:w-48", data: { controller: "auto-submit" } do %>
+      <% stake_ward_params.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+      <%= select_tag :vista, options_for_select(tabs.invert, @tab), id: "vista-envios", aria: { label: "Qué envíos ver" },
+            class: field_select_classes.sub("px-3.5", "pl-3").sub("pr-9", "pr-8 font-semibold"), data: { action: "change->auto-submit#changed" } %>
+    <% end %>
+  </div>
 
   <%= form_with url: document_submissions_path, method: :get, data: { controller: "auto-submit" } do |form| %>
     <%= hidden_field_tag :vista, @tab %>

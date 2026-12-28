@@ -1,7 +1,8 @@
-<%# locals: (current:) -%>
+<%# locals: (current:, compact: false) -%>
+<% text = ->(first, rest) { compact ? tag.span(safe_join([ first, tag.span(" #{rest}", class: "max-sm:sr-only") ])) : "#{first} #{rest}" } %>
 <% if Current.user.bishop_forms_manager? %>
   <%= render SegmentedToggleComponent.new(label: "Documentos", items: [
-        { text: "Revisión de envíos", href: document_submissions_path, active: current == :review },
-        { text: "Avance por estaca", href: document_trackings_path, active: current == :tracking }
+        { text: text.("Revisión", "de envíos"), href: document_submissions_path, active: current == :review },
+        { text: text.("Avance", "por estaca"), href: document_trackings_path, active: current == :tracking }
       ]) %>
 <% end %>
