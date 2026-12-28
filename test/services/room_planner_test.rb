@@ -118,6 +118,89 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert_empty plan.unplaced
   end
 
+  test "each couple sleeps in the smallest room that fits it, even with a bigger one reserved, which goes to the rest" do
+    hallways("A" => "01-03", "Z" => "90-93")
+    Room.find_by!(number: "90").update!(purpose: :direccion, capacity: 8)
+    Room.find_by!(number: "91").update!(capacity: 2)
+    Room.find_by!(number: "92").update!(purpose: :logistica, capacity: 2)
+    directors = [ adult("director", "H"), adult("director", "M") ]
+    logistics = [ adult("director_logistica", "H"), adult("director_logistica", "M") ]
+
+    plan = RoomPlanner.new(people: jovenes(@companies, "M", 6) + directors + logistics).call
+
+    assert_equal [ "91" ], directors.map { |person| plan.assignments[person.id] }.uniq
+    assert_equal [ "92" ], logistics.map { |person| plan.assignments[person.id] }.uniq
+    assert_empty plan.unplaced, "24 jóvenes solo caben usando el cuarto de 8"
+    assert plan.warnings.any? { |warning| warning.include?("El cuarto 90 está apartado para el matrimonio director") }
+  end
+
+  test "when beds run out logistics is left out first, of either gender and even with rooms reserved for it" do
+    hallways("A" => "01-05", "B" => "06-10")
+    Room.find_by!(number: "05").update!(purpose: :comite_logistica)
+    youth = jovenes(@companies, "M", 3) + jovenes(@companies, "H", 5)
+    staff = counselors("M", 2) + counselors("H", 2)
+    logistics = %w[M M M M H H H H].map { |gender| build("logistica#{gender}", "logistica", gender) }
+
+    plan = RoomPlanner.new(seed: 6, people: youth + staff + logistics).call
+
+    assert_equal [ "logistica" ], plan.unplaced.map { |person, _| person.rol }.uniq
+    assert plan.slots.values.none? { |slot| slot.occupants.any?(&:joven?) && !slot.occupants.all?(&:joven?) }
+    assert plan.warnings.any? { |warning| warning.match?(/Faltan \d+ camas para logística/) }
+  end
+
+  test "with the staff kept in their rooms, it says that logistics holds beds the jovenes need" do
+    hallways("A" => "01-03")
+    logistics = adult("logistica", "M").tap { |person| person.update!(room: "01") }
+
+    plan = RoomPlanner.new(keep_staff: true, people: jovenes(@companies, "M", 3) + [ logistics ]).call
+
+    assert_equal "01", plan.assignments[logistics.id]
+    assert_equal 4, plan.unplaced.size
+    assert plan.warnings.any? { |warning| warning.include?("«Reordenar al staff»") }
+  end
+
+  test "the small rooms go to staff by priority, in pairs of one gender, and never to jovenes while there are other beds" do
+    hallways("A" => "01-08", "B" => "09-16", "S" => "20-23")
+    Room.where(number: %w[20 21 22 23]).update_all(capacity: 2)
+    couple = [ adult("director", "H"), adult("director", "M") ]
+    staff = %w[coordinador auxiliar logistica].flat_map { |rol| %w[M H].map { |gender| build("#{rol}#{gender}", rol, gender) } }
+    staff += [ build("logistica2M", "logistica", "M"), build("logistica2H", "logistica", "H") ]
+    people = jovenes(@companies, "M", 5) + jovenes(@companies, "H", 5) + counselors("M", 2) + counselors("H", 2) + couple + staff
+
+    plan = RoomPlanner.new(seed: 3, people: people).call
+
+    small = plan.slots.values.select { |slot| slot.room.capacity == 2 }
+    assert_empty plan.unplaced
+    assert_equal [ %w[auxiliar coordinador], %w[auxiliar coordinador], %w[director director], %w[logistica logistica] ],
+                 small.map { |slot| slot.occupants.map(&:rol).sort }.sort
+    assert small.reject { |slot| slot.kind == :direccion }.all? { |slot| slot.occupants.map(&:gender).uniq.one? }
+  end
+
+  test "a small room set aside or out of use is not handed out" do
+    hallways("A" => "01-04", "S" => "20-21")
+    Room.find_by!(number: "20").update!(capacity: 2, purpose: :fuera_de_uso)
+    Room.find_by!(number: "21").update!(capacity: 2, purpose: :direccion)
+    staff = [ build("coordinadorM", "coordinador", "M"), build("auxiliarM", "auxiliar", "M") ]
+
+    plan = RoomPlanner.new(people: jovenes(@companies, "M", 2) + staff).call
+
+    assert_empty plan.unplaced
+    assert plan.assignments.values.none? { |number| %w[20 21].include?(number) }
+  end
+
+  test "a joven without a bed takes the one of logistics even when it shares a room with counselors of the other gender" do
+    hallways("A" => "01-02", "B" => "03-05")
+    Hallway.find_by!(name: "A").update!(gender: "M")
+    Hallway.find_by!(name: "B").update!(gender: "H")
+    women = counselors("M", 4) + Array.new(4) { build("logisticaM", "logistica", "M") }
+
+    plan = RoomPlanner.new(people: jovenes(@companies, "H", 4) + women).call
+
+    assert_equal 4, plan.unplaced.size
+    assert_equal [ "logistica" ], plan.unplaced.map { |person, _| person.rol }.uniq
+    assert plan.slots.values.all? { |slot| slot.occupants.size <= slot.room.capacity && slot.occupants.map(&:gender).uniq.one? }
+  end
+
   test "rooms out of use are never taken" do
     hallways("A" => "01-04")
     Room.find_by!(number: "02").update!(purpose: :fuera_de_uso)
