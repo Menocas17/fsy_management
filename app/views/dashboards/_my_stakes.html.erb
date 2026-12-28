@@ -1,6 +1,6 @@
 <%# locals: (summaries:) -%>
 <section class="<%= card_classes("p-5 md:p-6") %>" data-my-stakes>
-  <%= section_heading summaries.one? ? "Documentos de tu estaca" : "Documentos de tus estacas", "file-check", tone: :teal do %>
+  <%= section_heading "Documentos faltantes", "file-check", tone: :teal do %>
     <%= link_to "Ver avance", document_trackings_path(vista: ("mias" if Current.user.bishop_forms_manager?)),
           class: "whitespace-nowrap text-label font-bold text-primary-700 dark:text-primary-300 hover:underline" %>
   <% end %>
