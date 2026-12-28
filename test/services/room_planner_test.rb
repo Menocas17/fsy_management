@@ -204,6 +204,44 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert_equal "101", joven.reload.room
   end
 
+  test "with the staff kept in their rooms only the jovenes move, never into a staff room, near their counselors" do
+    hallways("A" => "01-06", "B" => "07-12")
+    first, last = @companies.first, @companies.last
+    counselor_last = counselor("M", company: last).tap { |person| person.room = "01" }
+    counselor_first = counselor("M", company: first).tap { |person| person.room = "07" }
+    coordinator = build("Coordinadora", "coordinador", "M", room: "06")
+    elsewhere = build("Logistica", "logistica", "M", room: "Casa")
+    youth = jovenes([ first ], "M", 8) + jovenes([ last ], "M", 8)
+
+    plan = RoomPlanner.new(seed: 5, keep_staff: true, people: youth + [ counselor_last, counselor_first, coordinator, elsewhere ]).call
+
+    assignments = plan.assignments
+    assert_equal "01", assignments[counselor_last.id]
+    assert_equal "07", assignments[counselor_first.id]
+    assert_equal "06", assignments[coordinator.id]
+    assert_nil assignments[elsewhere.id]
+    assert_includes plan.kept_ids, elsewhere.id
+    assert_empty plan.unplaced
+    plan.jovenes_slots.each { |slot| assert_not_includes %w[01 06 07], slot.room.number }
+    hall_of = ->(company) { plan.jovenes_slots.select { |slot| slot.occupants.any? { |person| person.company_id == company.id } }.map { |slot| slot.hallway.name }.uniq }
+    assert_equal [ "A" ], hall_of.(last)
+    assert_equal [ "B" ], hall_of.(first)
+  end
+
+  test "applying with the staff kept leaves every staff room as it was, hand-written ones included" do
+    hallways("A" => "01-04")
+    staff = adult("consejero", "M").tap { |person| person.update!(room: "01") }
+    outside = adult("logistica", "M").tap { |person| person.update!(room: "Casa") }
+    youth = Array.new(3) { |index| adult("joven", "M").tap { |person| person.update!(first_name: "J#{index}", age: 15) } }
+
+    plan = RoomPlanner.new(keep_staff: true, people: youth + [ staff, outside ]).call
+    plan.apply!
+
+    assert_equal "01", staff.reload.room
+    assert_equal "Casa", outside.reload.room
+    assert youth.map { |person| person.reload.room }.all? { |room| %w[02 03 04].include?(room) }
+  end
+
   private
     def hallways(layout)
       layout.each_with_index do |(name, numbers), index|

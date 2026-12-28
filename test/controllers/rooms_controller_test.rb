@@ -73,6 +73,22 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert @counselor.reload.room.present?
   end
 
+  test "with «Staff en sus cuartos» the plan moves only the jovenes and keeps every staff room" do
+    @counselor.update!(room: "Casa de huéspedes")
+    sign_in_as account(@director)
+
+    get room_plan_path(staff_fijo: "1")
+    assert_select "a[aria-current], a", text: /Staff en sus cuartos/
+    assert_select "input[name=staff_fijo][value='1']"
+    fingerprint = css_select("input[name=huella]").first["value"]
+
+    post room_plan_path, params: { staff_fijo: "1", huella: fingerprint }
+    assert_redirected_to rooms_path
+    assert_equal "Casa de huéspedes", @counselor.reload.room
+    assert @girls.map { |girl| girl.reload.room }.uniq.one?
+    assert_match(/el staff se quedó en sus cuartos/, AuditLog.where(category: "cuartos").last.summary)
+  end
+
   test "a plan that changed since the preview is shown again instead of applied" do
     sign_in_as account(@logistics_director)
 
