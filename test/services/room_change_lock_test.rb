@@ -14,6 +14,8 @@ class RoomChangeLockTest < ActiveSupport::TestCase
   teardown do
     Participant.where(id: @people.map(&:id)).destroy_all
     @hallway.destroy!
+    # Sin transacción, los ajustes que pone test_helper quedarían guardados para las demás pruebas.
+    AppSetting.destroy_all
   end
 
   test "several people going for the last beds at once never overfill the room" do
