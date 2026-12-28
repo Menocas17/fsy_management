@@ -55,7 +55,7 @@
                 <% { "confirmada" => [ "Asistirá", "aria-pressed:border-cat-green-ink aria-pressed:bg-cat-green/15 aria-pressed:text-cat-green-ink" ],
                      "no_asistira" => [ "No asistirá", "aria-pressed:border-cat-rose-ink aria-pressed:bg-cat-rose/15 aria-pressed:text-cat-rose-ink" ] }.each do |value, (text, pressed)| %>
                   <button type="submit" name="asistencia" value="<%= value %>" aria-pressed="<%= answer == value %>" aria-label="<%= "#{joven.full_name}: #{text.downcase}" %>"
-                          class="<%= button_classes(:secondary, size: :sm, extra: "whitespace-nowrap #{pressed}") %>"><%= text %></button>
+                          class="<%= button_classes(:secondary, size: :sm, extra: "max-sm:px-2.5 whitespace-nowrap #{pressed}") %>"><%= text %></button>
                 <% end %>
               <% end %>
               <% unless status.in?(%i[completo no_asistira]) %>
