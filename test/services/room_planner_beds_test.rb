@@ -117,6 +117,34 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
     assert plan.warnings.any? { |warning| warning.start_with?("El cuarto 101 estaba apartado") }
   end
 
+  test "nobody takes the end of the other gender's hallway while a whole room of their own is free" do
+    hotel([ 4 ] * 5, [ 4 ] * 5)
+    Hallway.find_by!(name: "P1").update!(gender: "M")
+    Room.find_by!(number: "205").bed_holds.create!(name: "Sin Ficha", gender: "M")
+    people = people_of("joven", "M", 12) + people_of("joven", "H", 8) + people_of("consejero", "M", 2) + people_of("consejero", "H", 2)
+
+    6.times do |seed|
+      plan = plan_for(people, seed: seed)
+      assert_empty plan.unplaced
+      girls = plan.slots.values.select { |slot| slot.gender == "M" && slot.occupants.any? { |person| !person.held_bed } }
+      assert_equal [ "P1" ], girls.map { |slot| slot.hallway.name }.uniq, "vuelta #{seed}"
+    end
+  end
+
+  test "with beds to spare companies stay in one hallway, nobody sleeps in twos nor alone among another company" do
+    load_hotel(:comite_logistica)
+    people = event(girls: 220, boys: 200, women: 50, men: 50, logistics_women: 8, logistics_men: 8)
+    plan = plan_for(people)
+
+    assert_empty plan.unplaced
+    assert_equal [ 0, 0, 0, 0 ], [ plan.lone_rooms, plan.split_companies, plan.pair_rooms, plan.lone_members ]
+    order = Hallway.ordered.includes(:rooms).flat_map(&:rooms)
+    rooms = plan.jovenes_slots.flat_map { |slot| slot.occupants.map { |person| [ [ person.company_id, slot.gender ], order.index(slot.room) ] } }
+    rooms.group_by(&:first).each_value do |pairs|
+      assert pairs.map(&:last).uniq.sort.each_cons(2).all? { |one, other| other == one + 1 }, "la compañía queda en cuartos seguidos"
+    end
+  end
+
   test "someone whose ficha has no gender is announced instead of vanishing" do
     hotel([ 4, 4 ])
     nobody = people_of("logistica", nil, 1).first

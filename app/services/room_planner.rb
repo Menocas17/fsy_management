@@ -9,13 +9,15 @@ class RoomPlanner
   STAFF_ORDER = [ COUNSELOR_ROLES, COORDINATION_ROLES, LOGISTICS_ROLES ].freeze
   COUPLES = { direccion: "director", logistica: "director_logistica" }.freeze
   PLANNED_ROLES = Participant.rols.keys.freeze
-  BROKEN_RULE_COST = 5_000
   UNPLACED_JOVEN_COST = 100_000_000
   UNPLACED_STAFF_COST = 1_000_000
   UNPLACED_LOGISTICS_COST = 10_000
   CONDITION_TARGETS = 40
   REPAIRED_TRIALS = 3
   MIXED_ROOM_COST = 10
+  LONE_MEMBER_COST = 20
+  PAIR_COST = 40
+  OTHER_HALLWAY_STEPS = 100
 
   Stretch = Struct.new(:hallway, :rooms, :whole, :guest) do
     def long? = whole && hallway.long?
@@ -34,6 +36,8 @@ class RoomPlanner
     def companies = occupants.map(&:company_id).uniq
     def mixed? = kind == :jovenes && companies.size > 1
     def lone? = kind == :jovenes && occupants.size == 1
+    def pair? = kind == :jovenes && occupants.size == 2
+    def lone_members = mixed? ? occupants.map(&:company_id).tally.values.count(1) : 0
   end
 
   class Plan
@@ -64,6 +68,8 @@ class RoomPlanner
     def rooms_used = slots.size
     def mixed_rooms = slots.values.count(&:mixed?)
     def lone_rooms = slots.values.count(&:lone?)
+    def pair_rooms = slots.values.count(&:pair?)
+    def lone_members = slots.values.sum(&:lone_members)
     def spill_rooms = slots.values.count(&:spill)
     def jovenes_slots = slots.values.select { |slot| slot.kind == :jovenes }
 
@@ -88,8 +94,8 @@ class RoomPlanner
     end
 
     def score
-      @score ||= unplaced.sum { |person, _| unplaced_cost(person) } + lone_rooms * 1_000 + spill_rooms * 100 + mixed_rooms * 10 +
-                 split_companies * 4 + rooms_used + broken_rules.size * BROKEN_RULE_COST + condition_cost
+      @score ||= [ unplaced.sum { |person, _| unplaced_cost(person) }, broken_rules.size, lone_rooms, condition_cost / RoomConditionEvaluator::OBLIGATORY_COST,
+                   spill_rooms, split_companies, pair_rooms, lone_members, mixed_rooms, condition_cost, rooms_used ]
     end
 
     private
@@ -198,7 +204,6 @@ class RoomPlanner
       @waiting_adults = Hash.new { |hash, key| hash[key] = [] }
       assign_zones
       seat_marked
-      @spare_rooms = spare_rooms
       GENDERS.each { |gender| plan_gender(gender) }
       GENDERS.each { |gender| seat_leftover_adults(gender) }
       self
@@ -211,6 +216,7 @@ class RoomPlanner
     def finish
       use_every_bed
       staff_borders
+      bring_counselors_near
       warn_hallways_without_staff
       warn_lone
       warn_missing_beds
@@ -254,7 +260,7 @@ class RoomPlanner
       def assign_zones
         needs = GENDERS.index_with do |gender|
           groups = { coordination: COORDINATION_ROLES, logistics: LOGISTICS_ROLES, counselors: COUNSELOR_ROLES }
-          groups.transform_values { |roles| @adults[gender].count { |person| roles.include?(person.rol) } }.merge(jovenes: jovenes(gender).size)
+          groups.transform_values { |roles| @adults[gender].count { |person| roles.include?(person.rol) } }.merge(jovenes: jovenes(gender).size, roomy: roomy_beds(gender))
         end
         fixed = @slots.values.select { |slot| slot.fixed && slot.gender }.to_h { |slot| [ slot.room.id, [ slot.gender, [ slot.free, 0 ].max ] ] }
         @zone = @zones[:found] ||= Zones.new(hallways: @hallways, taken: @slots.keys.to_set, fixed: fixed, needs: needs).call
@@ -265,6 +271,12 @@ class RoomPlanner
           own.each { |gender, rooms| @stretches[gender] << Stretch.new(hall, rooms, own.one?, gender == guest) }
         end
         @spill_rooms = @stretches.values.flatten(1).select(&:guest).flat_map(&:rooms).map(&:id).to_set
+      end
+
+      def roomy_beds(gender)
+        rooms = @hallways.flat_map(&:rooms).select(&:purpose_auto?)
+        size = rooms.any? ? rooms.sum(&:capacity).fdiv(rooms.size) : 1
+        jovenes(gender).group_by(&:company_id).values.sum { |group| group.size.fdiv(size).ceil * size }
       end
 
       def seat_fixed
@@ -282,32 +294,13 @@ class RoomPlanner
         end
       end
 
-      def spare_rooms
-        free = @hallways.flat_map { |hall| general_rooms(hall) }.reject { |room| taken?(room) }
-        return 0 if free.empty?
-
-        size = free.sum(&:capacity).fdiv(free.size)
-        needed = GENDERS.sum { |gender| jovenes(gender).size.fdiv(size).ceil + @adults[gender].size.fdiv(size).ceil }
-        free.size - needed
-      end
-
-      def youth_capacity(hall)
-        rooms = hall.rooms.reject { |room| taken?(room) }
-        staff = rooms.size >= STAFF_ROOM_FROM ? [ rooms.first, (rooms.last if hall.long?) ].uniq.compact : []
-        (rooms - staff).select { |room| room.capacity >= 2 }.sum(&:capacity)
-      end
-
       def plan_gender(gender)
         youth = jovenes(gender)
         staff = @adults[gender]
         return if youth.empty? && staff.empty?
 
-        halls = @stretches[gender]
-        if @fixed_anchor&.any?
-          with_staff = @slots.values.select { |slot| slot.fixed && slot.gender == gender }.map(&:hallway)
-          halls = halls.partition { |hall| with_staff.include?(hall.hallway) }.flatten(1)
-        end
-        active, staff_rooms, youth_rooms = choose_rooms(halls, youth.size, staff.size)
+        @stretches[gender] = without_guests(gender, youth.size)
+        staff_rooms, youth_rooms = choose_rooms(@stretches[gender].partition { |hall| !hall.guest }.flatten(1), youth, staff.size)
         missing = youth.size - youth_rooms.sum(&:capacity)
         while missing.positive? && staff_rooms.size > 1
           room = staff_rooms.pop
@@ -319,23 +312,44 @@ class RoomPlanner
 
         pour(youth, youth_rooms, gender)
         fix_lone(gender)
-        seat_adults(staff, staff_rooms, gender)
+        seat_adults(staff, beside_jovenes(staff_rooms, staff.size, gender), gender)
+      end
+
+      def beside_jovenes(staff_rooms, staff, gender)
+        halls = @slots.values.select { |slot| slot.kind == :jovenes && slot.gender == gender }.map(&:hallway).uniq
+        near, astray = staff_rooms.partition { |room| halls.include?(@hall_by_id[room.hallway_id]) }
+        return staff_rooms if halls.empty? || astray.empty?
+
+        idle = @stretches[gender].reject(&:guest).select { |hall| halls.include?(hall.hallway) }.flat_map(&:rooms).reject { |room| taken?(room) || near.include?(room) }
+        near << idle.shift while near.sum(&:capacity) < staff && idle.any?
+        near << astray.shift while near.sum(&:capacity) < staff && astray.any?
+        near
+      end
+
+      def without_guests(gender, youth)
+        halls = @stretches[gender]
+        own = halls.reject(&:guest)
+        return halls if own.size == halls.size
+
+        missing = [ halls, own ].map do |some|
+          BedSplit.new(jovenes: youth, adults: @adults[gender].size, logistics: @adults[gender].count { |person| LOGISTICS_ROLES.include?(person.rol) },
+                       locked: @slots.values.sum { |slot| adult_slot?(slot) && slot.gender == gender ? [ slot.free, 0 ].max : 0 },
+                       capacities: some.flat_map(&:rooms).reject { |room| taken?(room) }.map(&:capacity).tally).missing
+        end
+        missing.uniq.one? ? own : halls
       end
 
       def choose_rooms(halls, youth, staff)
-        active = []
-        capacity = 0
-        halls.each do |hall|
-          break if active.any? && capacity >= youth
-
-          active << hall
-          capacity += youth_capacity(hall)
-        end
+        size = halls.flat_map(&:rooms).then { |rooms| rooms.any? ? rooms.sum(&:capacity).fdiv(rooms.size) : 1 }
+        wanted = youth.group_by(&:company_id).values.sum { |group| group.size.fdiv(size).ceil }
+        own = halls.count { |hall| !hall.guest }
+        active = @fixed_anchor.any? ? own : 1
         loop do
-          staff_rooms, youth_rooms = split_rooms(active, staff)
-          return [ active, staff_rooms, youth_rooms ] if youth_rooms.sum(&:capacity) >= youth || active.size >= halls.size
+          staff_rooms, youth_rooms = split_rooms(halls.first(active), staff)
+          fits = youth_rooms.sum(&:capacity) >= youth.size && (youth_rooms.size >= wanted || active >= own)
+          return [ staff_rooms, youth_rooms ] if fits || active >= halls.size
 
-          active << halls[active.size]
+          active += 1
         end
       end
 
@@ -345,65 +359,39 @@ class RoomPlanner
                      active.select { |hall| hall.long? && hall.rooms.size >= STAFF_ROOM_FROM }.filter_map { |hall| free[hall].last if free[hall].size > 2 }
         staff_rooms = candidates.first(staff)
         (@hall_staff_rooms ||= []).concat(staff_rooms)
-        extra = active.flat_map { |hall| free[hall] }.reject { |room| staff_rooms.include?(room) }
-        staff_rooms << extra.shift while staff_rooms.sum(&:capacity) < staff && extra.any?
+        while staff_rooms.sum(&:capacity) < staff && (room = next_staff_room(free, staff_rooms))
+          staff_rooms << room
+        end
         youth_rooms = active.flat_map { |hall| free[hall] }.reject { |room| staff_rooms.include?(room) || room.capacity < 2 }
         [ staff_rooms, youth_rooms ]
       end
 
+      def next_staff_room(free, staff_rooms)
+        open = free.reject { |_, rooms| (rooms - staff_rooms).empty? }
+        hall, rooms = open.min_by.with_index { |(hall, rooms), index| [ hall.guest ? 1 : 0, (rooms & staff_rooms).size.fdiv(rooms.size), index ] }
+        hall && (rooms - staff_rooms).then { |left| (rooms & staff_rooms).include?(rooms.last) ? left.first : left.last }
+      end
+
       def pour(youth, rooms, gender)
         groups = youth.group_by(&:company_id)
-        order = groups.keys.sort_by { |id| [ id ? 0 : 1, company_number(groups[id]) ] }
-        order = shuffled(order)
-        if @fixed_anchor&.any?
-          order = order.each_with_index.sort_by { |id, index| [ @fixed_anchor[[ id, gender ]]&.first || Float::INFINITY, index ] }.map(&:first)
-        end
-        slack = rooms.sum(&:capacity) - youth.size
-        unless rooms.empty?
-          size = rooms.sum(&:capacity).fdiv(rooms.size)
-          extra = [ @spare_rooms, 0 ].max
-          slack = [ slack, ((youth.size.fdiv(size).ceil + extra) * size).floor - youth.size ].min
-          @spare_rooms -= [ (rooms.size - youth.size.fdiv(size).ceil), extra ].min
-        end
-        index = 0
-        current = nil
+        order = shuffled(groups.keys.sort_by { |id| [ id ? 0 : 1, company_number(groups[id]) ] })
+        order = order.each_with_index.sort_by { |id, index| [ @fixed_anchor[[ id, gender ]]&.first || Float::INFINITY, index ] }.map(&:first)
+        list = order.flat_map { |id| shuffled(groups[id]) }
+        list.pop([ list.size - rooms.sum(&:capacity), 0 ].max).each { |person| leave_out(person) }
+        return if list.empty?
 
-        order.each do |company_id|
-          remaining = shuffled(groups[company_id])
-          anchor = @fixed_anchor && @fixed_anchor[[ company_id, gender ]]
-          if anchor && current.nil?
-            position, hallway_id = anchor
-            rooms = rooms.first(index) + rooms.drop(index).each_with_index
-                                              .sort_by { |room, at| [ room.hallway_id == hallway_id ? 0 : 1, (@room_order[room.id] - position).abs, at ] }.map(&:first)
-          end
-          while remaining.any?
-            if index >= rooms.size
-              remaining.each { |person| leave_out(person) }
-              remaining = []
-              break
-            end
-            room = rooms[index]
-            current ||= open_slot(room, :jovenes, gender)
-            take = [ current.free, remaining.size ].min
-            rooms_needed = remaining.size.fdiv(room.capacity).ceil
-            if current.occupants.empty? && rooms_needed > 1 && slack >= rooms_needed * room.capacity - remaining.size
-              take = remaining.size.fdiv(rooms_needed).ceil
-            elsif remaining.size - take == 1 && take >= 2 && slack >= 1 && current.occupants.size + take - 1 >= 2
-              take -= 1
-            end
-            current.occupants.concat(remaining.shift(take))
+        guests, own = rooms.partition { |room| @spill_rooms.include?(room.id) }
+        rooms = own.sort_by { |room| @room_order[room.id] } + guests.sort_by { |room| @room_order[room.id] }
+        homes = order.to_h { |id| [ id, @fixed_anchor[[ id, gender ]]&.last ] }.compact
+        seats = YouthSeating.new(groups: list.group_by(&:company_id).values, rooms: rooms, positions: @room_order, homes: homes, random: @random).call
+        idle = own - seats.map(&:first)
+        seats.each { |room, people| open_slot(idle_room(room, people, idle), :jovenes, gender).occupants.concat(people) }
+      end
 
-            if current.free.zero? || remaining.any?
-              slack -= current.free
-              index += 1
-              current = nil
-            elsif current.occupants.size >= 2 && slack >= current.free
-              slack -= current.free
-              index += 1
-              current = nil
-            end
-          end
-        end
+      def idle_room(room, people, idle)
+        return room unless @spill_rooms.include?(room.id)
+
+        idle.select { |candidate| candidate.capacity >= people.size }.min_by(&:capacity).tap { |found| idle.delete(found) } || room
       end
 
       def company_number(group)
@@ -682,6 +670,49 @@ class RoomPlanner
         source.occupants = source.occupants - best + leaving
       end
 
+      def bring_counselors_near
+        GENDERS.each do |gender|
+          slots = @slots.values.select { |slot| slot.gender == gender && adult_slot?(slot) && !slot.fixed && slot.room.purpose_auto? }
+          distances = counselor_distances(gender, slots)
+          next if distances.empty?
+
+          4.times do
+            moved = slots.permutation(2).count { |from, to| from.occupants.dup.count { |person| distances[person] && come_nearer(person, from, to, distances) }.positive? }
+            break if moved.zero?
+          end
+        end
+      end
+
+      def counselor_distances(gender, slots)
+        homes = @slots.values.select { |slot| slot.kind == :jovenes && slot.gender == gender }
+                      .flat_map { |slot| slot.occupants.map { |person| [ person.company_id, slot ] } }.group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+        @adults[gender].select { |person| COUNSELOR_ROLES.include?(person.rol) && homes.key?(person.company_id) }.to_h do |person|
+          home = homes[person.company_id]
+          [ person, slots.to_h do |slot|
+            steps = home.sum { |other| (@room_order[other.room.id] - @room_order[slot.room.id]).abs }.fdiv(home.size)
+            [ slot.room.id, steps + home.count { |other| other.hallway != slot.hallway }.fdiv(home.size) * OTHER_HALLWAY_STEPS ]
+          end ]
+        end
+      end
+
+      def come_nearer(person, from, to, distances)
+        steps = ->(someone, slot) { distances.dig(someone, slot.room.id) || 0 }
+        gain = steps.(person, from) - steps.(person, to)
+        if to.free.positive? && gain > 0.01 && from.occupants.many? { |other| COUNSELOR_ROLES.include?(other.rol) }
+          from.occupants.delete(person)
+          to.occupants << person
+          return true
+        end
+
+        partners = to.occupants.select { |other| COUNSELOR_ROLES.include?(other.rol) || (LOGISTICS_ROLES.include?(other.rol) && !@border_rooms.include?(from.room.id)) }
+        partner = partners.max_by { |other| steps.(other, to) - steps.(other, from) }
+        return false unless partner && gain + steps.(partner, to) - steps.(partner, from) > 0.01
+
+        from.occupants[from.occupants.index(person)] = partner
+        to.occupants[to.occupants.index(partner)] = person
+        true
+      end
+
       def warn_hallways_without_staff
         GENDERS.each do |gender|
           @stretches[gender].each do |stretch|
@@ -905,7 +936,8 @@ class RoomPlanner
 
       def local_cost(slots)
         groups = @evaluator.hallway_wide? ? slots.map(&:hallway).uniq.map { |hall| hallway_occupants(hall) } : []
-        @evaluator.cost(slots, hallway_groups: groups) + slots.count(&:mixed?) * MIXED_ROOM_COST
+        @evaluator.cost(slots, hallway_groups: groups) + slots.count(&:mixed?) * MIXED_ROOM_COST +
+          slots.sum(&:lone_members) * LONE_MEMBER_COST + slots.count(&:pair?) * PAIR_COST
       end
   end
 end

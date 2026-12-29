@@ -22,4 +22,10 @@ class HotelMapTest < ActiveSupport::TestCase
     assert map.block(map.blocks.first.code)
     assert_match(/\A\h{12}\z/, map.version)
   end
+
+  test "195 and 196 are next to each other" do
+    one, other = HotelMap.current.room("195"), HotelMap.current.room("196")
+    assert_operator Math.hypot(one.x - other.x, one.y - other.y), :<, 40
+    assert_in_delta one.y, other.y, 1
+  end
 end

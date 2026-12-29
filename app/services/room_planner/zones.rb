@@ -124,7 +124,7 @@ class RoomPlanner
         kept = []
         groups.sort_by(&:first).each do |_, group|
           group.group_by { |layout| neatness(layout) }.sort_by(&:first).each do |_, tied|
-            kept.concat(tied.sort_by.with_index { |layout, index| [ crowding(layout), index ] })
+            kept.concat(tied.sort_by.with_index { |layout, index| [ *crowding(layout), index ] })
             return kept.first(KEPT) if kept.size >= KEPT
           end
         end
@@ -157,10 +157,10 @@ class RoomPlanner
             beds[gender][1] += (own - staff).sum(&:capacity)
           end
         end
-        beds.sum do |gender, (for_staff, rest)|
-          waiting = [ adults(gender) - locked_beds(layout, gender) - for_staff, 0 ].max
-          [ @needs[gender][:jovenes] + waiting - rest, 0 ].max
+        rest = beds.to_h do |gender, (for_staff, others)|
+          [ gender, others - [ adults(gender) - locked_beds(layout, gender) - for_staff, 0 ].max ]
         end
+        [ rest.sum { |gender, count| [ @needs[gender][:jovenes] - count, 0 ].max }, rest.map { |gender, count| @needs[gender][:roomy].fdiv([ count, 1 ].max) }.max ]
       end
 
       def adults(gender) = @needs[gender].values_at(:coordination, :logistics, :counselors).sum
