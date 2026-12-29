@@ -1,0 +1,25 @@
+<%# locals: (activity:, presentation:) -%>
+<section class="deck-slide deck-activity" data-deck-slide="actividad-<%= activity.id %>" data-deck-day="<%= activity.day.iso8601 %>"
+         data-deck-groups="<%= presentation.groups_for(activity).join(" ") %>"
+         data-deck-label="<%= SpanishDates.clock(activity.starts_at) %> · <%= activity.title %>" hidden>
+  <header>
+    <p class="tv-eyebrow tv-quiet"><%= spanish_date(activity.day) %> · <span data-deck-position></span></p>
+    <h2><%= activity.title %></h2>
+    <div class="deck-facts">
+      <span class="tv-pill tv-cat-<%= activity.category %>"><%= activity.category_label %></span>
+      <span><%= icon "clock" %><%= activity.time_range %> (<%= minutes_label(activity.ends_at, activity.starts_at) %>)</span>
+      <% if activity.location.present? %><span><%= icon "map-pin" %><%= activity.location %></span><% end %>
+      <% if activity.responsible_names.present? %><span><%= icon "user-check" %><%= activity.responsible_names %></span><% end %>
+    </div>
+  </header>
+  <div class="deck-text">
+    <% if activity.description.present? %><p><%= activity.description %></p><% end %>
+    <% presentation.notes_for(activity).each do |note| %>
+      <div class="tv-card deck-note" data-deck-note="<%= note[:group] %>" hidden>
+        <p class="tv-eyebrow tv-quiet"><%= icon note[:icon] %><%= note[:label] %></p>
+        <p><%= note[:text] %></p>
+      </div>
+    <% end %>
+  </div>
+  <p class="deck-following" data-deck-following hidden>Sigue <b></b></p>
+</section>

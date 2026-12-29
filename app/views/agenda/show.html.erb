@@ -28,6 +28,12 @@
             { text: "Día", icon: "list", href: agenda_path(date: @selected_day, view: "dia"), active: @view == "dia", data: { agenda_view: "dia" } },
             ({ text: "Capacitaciones", icon: "graduation-cap", href: agenda_trainings_path, data: { agenda_view: "capacitaciones" } } unless Current.user.participant&.joven? || Current.user.counselor_company_hidden?)
           ].compact) %>
+      <% unless Current.user.participant&.joven? %>
+        <%= link_to agenda_presentation_path(fecha: (@selected_day if @view == "dia")), class: button_classes(:secondary), data: { turbo: false } do %>
+          <%= icon "presentation", class: "w-4 h-4" %>
+          Presentar
+        <% end %>
+      <% end %>
       <% if can_manage_agenda? %>
         <%= link_to new_activity_path(date: @selected_day), class: button_classes do %>
           <%= icon "plus", class: "w-4 h-4" %>

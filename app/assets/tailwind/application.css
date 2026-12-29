@@ -1149,6 +1149,80 @@ html.tv { font-size: calc(100vw / 120); background: var(--color-primary-950); co
 .tv-main--single .tv-meta { font-size: 2.2rem; }
 .tv-stakes--groups .tv-stake { grid-template-columns: 17rem 1fr 6.5rem; }
 
+html.deck { font-size: max(8px, min(calc(100vw / 120), calc(100vh / 67.5))); background: var(--color-primary-950); color-scheme: dark; }
+.deck-screen { display: flex; flex-direction: column; height: 100dvh; }
+.deck-screen[data-idle] { cursor: none; }
+.deck-stage { flex: 1; min-height: 0; position: relative; }
+.deck-slide { --fit: 1; position: absolute; inset: 0; display: flex; flex-direction: column; gap: 2.4em; padding: 4rem 5rem 1.6rem; box-sizing: border-box; overflow-y: auto; font-size: calc(1rem * var(--fit)); scrollbar-width: none; }
+.deck-slide h2 { margin: 0.2em 0 0; font-size: 4.4em; font-weight: 750; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; }
+.deck-slide .tv-eyebrow { font-size: 1.5em; }
+.deck-cover { align-items: flex-start; justify-content: center; gap: 1.4rem; }
+.deck-cover h1 { margin: 1rem 0 0; font-size: 7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.deck-cover .tv-meta { font-size: 2.2rem; }
+.deck-start { display: inline-flex; align-items: center; gap: 1rem; margin-top: 2rem; min-height: 44px; padding: 1.3rem 2.8rem; border-radius: 1.4rem; background: oklch(97% 0.01 250); color: var(--color-primary-950); font-size: 2rem; font-weight: 700; cursor: pointer; }
+.deck-start svg { width: 2rem; height: 2rem; }
+.deck-hint { margin: 1rem 0 0; font-size: 1.4rem; color: oklch(78% 0.03 250); }
+.deck-hint-touch { display: none; }
+.deck-list { --rows: 1; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 6em)); grid-auto-flow: column; gap: 0 4rem; margin: 0 -0.95em; padding: 0; list-style: none; font-size: min(1em, calc(9em / var(--rows))); }
+.deck-list li { min-height: 0; border-bottom: 1px solid oklch(100% 0 0 / 0.1); }
+.deck-row { display: grid; grid-template-columns: 5em auto minmax(0, 1fr); align-items: center; gap: 0.7em; width: 100%; height: 100%; padding: 0 0.5em; border-radius: 0.6em; font-size: 1.9em; font-weight: 600; line-height: 1.2; text-align: left; cursor: pointer; }
+.deck-row:hover { background: oklch(100% 0 0 / 0.07); }
+.deck-row time { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: oklch(84% 0.03 250); }
+.deck-row span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.deck-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2.4rem; margin-top: 1.6em; }
+.deck-facts > span { display: inline-flex; align-items: center; gap: 0.8rem; font-size: 1.9em; font-weight: 600; color: oklch(88% 0.02 250); }
+.deck-facts > .tv-pill { font-size: 1.5em; font-weight: 700; color: var(--tv-cat); }
+.deck-facts svg { width: 1.1em; height: 1.1em; flex-shrink: 0; color: oklch(78% 0.03 250); }
+.deck-text { display: flex; flex-direction: column; gap: 2.4em; max-width: 96rem; }
+.deck-text p { margin: 0; font-size: 2.4em; line-height: 1.4; color: oklch(92% 0.015 250); text-wrap: pretty; }
+.deck-note { flex-shrink: 0; }
+.deck-note .tv-eyebrow { margin-bottom: 0.8em; font-size: 1.4em; color: oklch(78% 0.03 250); }
+.deck-note .tv-eyebrow svg { width: 1.3em; height: 1.3em; }
+.deck-following { margin: auto 0 0; font-size: 1.6em; color: oklch(78% 0.03 250); }
+.deck-following b { margin-left: 0.4em; font-weight: 600; color: oklch(90% 0.02 250); }
+.deck-bar { display: flex; align-items: center; justify-content: space-between; gap: 1.6rem; padding: 1rem 5rem 1.8rem; transition: opacity 200ms ease-out; }
+.deck-controls { display: flex; align-items: center; gap: 0.8rem; }
+.deck-button, .deck-day, .deck-group select { display: inline-flex; align-items: center; justify-content: center; min-height: max(36px, 3.4rem); border-radius: 1rem; background: oklch(100% 0 0 / 0.08); color: oklch(92% 0.015 250); font-size: max(13px, 1.3rem); font-weight: 600; cursor: pointer; }
+.deck-button { min-width: max(36px, 3.4rem); }
+.deck-button svg { width: 1.3em; height: 1.3em; }
+.deck-button:hover, .deck-day:hover, .deck-group select:hover { background: oklch(100% 0 0 / 0.16); }
+.deck-bar :focus-visible, .deck-row:focus-visible, .deck-start:focus-visible { outline: 2px solid oklch(80% 0.08 250); outline-offset: 2px; }
+.deck-days { display: flex; gap: 0.6rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.deck-day { flex-shrink: 0; padding: 0 1.4rem; font-variant-numeric: tabular-nums; }
+.deck-day[aria-current] { background: oklch(97% 0.01 250); color: var(--color-primary-950); }
+.deck-group { display: inline-flex; align-items: center; gap: 0.8rem; font-size: max(13px, 1.3rem); color: oklch(80% 0.03 250); }
+.deck-group select { padding: 0 1.2rem; }
+.deck-group option { background: var(--color-primary-950); }
+@media (hover: hover) {
+  .deck-screen[data-idle] .deck-bar:not(:has(:focus-visible)) { opacity: 0; }
+}
+@media (pointer: coarse) {
+  .deck-hint { display: none; }
+  .deck-hint-touch { display: block; }
+}
+@media (max-height: 500px) {
+  .deck-list { flex: none; grid-template-rows: repeat(var(--rows), auto); font-size: 1em; }
+  .deck-row { min-height: 44px; }
+}
+@media (orientation: portrait) {
+  html.deck { font-size: min(calc(100vw / 44), 14px); }
+  .deck-slide { padding: 3rem 2.4rem 1.6rem; }
+  .deck-slide h2 { font-size: 3.2em; }
+  .deck-cover h1 { font-size: 5rem; }
+  .deck-list { display: block; flex: none; margin: 0; font-size: 1em; }
+  .deck-row { min-height: 5.4rem; padding: 0.6rem 0; }
+  .deck-text p { font-size: 2em; }
+  .deck-bar { flex-wrap: wrap; padding: 1rem 2.4rem max(1.8rem, env(safe-area-inset-bottom)); }
+  .deck-days { order: -1; width: 100%; }
+  .deck-button, .deck-day, .deck-group select { min-height: 44px; }
+  .deck-button { min-width: 44px; }
+  .deck-button[data-deck-fullscreen] { display: none; }
+}
+@media (max-width: 350px) {
+  .deck-bar { padding-inline: 1.6rem; }
+  .deck-group span { position: absolute; opacity: 0; }
+}
+
 /* Fuera de las capas para ganarle a sr-only: al cancelar el selector el navegador enfoca el input y desplazaba la página entera, dejando una franja abajo. */
 input[type="file"].sr-only {
   position: fixed;

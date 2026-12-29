@@ -1,0 +1,52 @@
+<% content_for :title, "Presentación de la agenda" %>
+<div class="deck-screen" data-deck>
+  <main class="deck-stage" data-deck-stage>
+    <section class="deck-slide deck-cover" data-deck-slide="portada">
+      <span class="tv-logo">FSY</span>
+      <h1>Agenda del FSY</h1>
+      <p class="tv-meta"><%= Rails.configuration.x.event_name %> · <%= Rails.configuration.x.event_region %></p>
+      <% if @start_day %>
+        <p class="tv-meta"><%= spanish_range(@presentation.days.keys.first, @presentation.days.keys.last) %></p>
+        <button type="button" class="deck-start" data-deck-start="<%= @start_day.iso8601 %>">
+          <%= icon "play" %>
+          Empezar
+        </button>
+        <p class="deck-hint">Avanza con las flechas, la barra espaciadora o un control remoto. Con ↑ y ↓ cambias de día.</p>
+        <p class="deck-hint deck-hint-touch">Desliza o toca la pantalla para avanzar.</p>
+      <% else %>
+        <p class="tv-lead">Todavía no hay actividades en la agenda.</p>
+      <% end %>
+    </section>
+
+    <% @presentation.days.each do |day, activities| %>
+      <%= render "agenda_presentations/day", day: day, activities: activities, presentation: @presentation %>
+      <% activities.each do |activity| %>
+        <%= render "agenda_presentations/activity", activity: activity, presentation: @presentation %>
+      <% end %>
+    <% end %>
+  </main>
+
+  <nav class="deck-bar" data-deck-bar aria-label="Controles de la presentación">
+    <div class="deck-controls">
+      <button type="button" class="deck-button" data-deck-previous aria-label="Anterior"><%= icon "chevron-left" %></button>
+      <button type="button" class="deck-button" data-deck-next aria-label="Siguiente"><%= icon "chevron-right" %></button>
+    </div>
+    <div class="deck-days">
+      <% @presentation.days.each_key do |day| %>
+        <button type="button" class="deck-day" data-deck-go="dia-<%= day.iso8601 %>" data-deck-day-tab="<%= day.iso8601 %>" aria-label="<%= spanish_date(day) %>"><%= spanish_day_abbr(day) %> <%= day.day %></button>
+      <% end %>
+    </div>
+    <div class="deck-controls">
+      <label class="deck-group">
+        <span>Para</span>
+        <select data-deck-group>
+          <% @presentation.groups.each do |value, label| %>
+            <option value="<%= value %>"><%= label %></option>
+          <% end %>
+        </select>
+      </label>
+      <button type="button" class="deck-button" data-deck-fullscreen aria-label="Pantalla completa"><%= icon "maximize" %></button>
+      <%= link_to agenda_path(date: params[:fecha].presence), class: "deck-button", aria: { label: "Salir de la presentación" } do %><%= icon "x" %><% end %>
+    </div>
+  </nav>
+</div>

@@ -14,9 +14,9 @@ class Activity < ApplicationRecord
   }.freeze
 
   ROLE_NOTES = {
-    logistics_notes: { label: "Logística", roles: %w[logistica director_logistica], icon: "truck" },
-    counselors_notes: { label: "Consejeros y coordinadores auxiliares", roles: %w[consejero auxiliar consejero_asistente], icon: "user-check" },
-    youth_notes: { label: "Jóvenes", roles: %w[joven], icon: "users" }
+    logistics_notes: { label: "Logística", group: "logistica", roles: %w[logistica director_logistica], icon: "truck" },
+    counselors_notes: { label: "Consejeros y coordinadores auxiliares", group: "consejeros", roles: %w[consejero auxiliar consejero_asistente], icon: "user-check" },
+    youth_notes: { label: "Jóvenes", group: "jovenes", roles: %w[joven], icon: "users" }
   }.freeze
 
   has_many :activity_responsibles, dependent: :destroy

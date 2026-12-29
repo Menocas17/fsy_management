@@ -1,0 +1,18 @@
+<%# locals: (day:, activities:, presentation:) -%>
+<section class="deck-slide deck-day-slide" data-deck-slide="dia-<%= day.iso8601 %>" data-deck-day="<%= day.iso8601 %>" hidden>
+  <header>
+    <p class="tv-eyebrow tv-quiet">Día <%= (day - Activity.event_days.first).to_i %></p>
+    <h2><%= spanish_date(day) %></h2>
+  </header>
+  <ol class="deck-list" data-deck-list>
+    <% activities.each do |activity| %>
+      <li data-deck-groups="<%= presentation.groups_for(activity).join(" ") %>">
+        <button type="button" class="deck-row" data-deck-go="actividad-<%= activity.id %>">
+          <time><%= SpanishDates.clock(activity.starts_at) %></time>
+          <i class="tv-cat-dot tv-cat-<%= activity.category %>"></i>
+          <span><%= activity.title %></span>
+        </button>
+      </li>
+    <% end %>
+  </ol>
+</section>
