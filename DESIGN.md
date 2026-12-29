@@ -259,6 +259,7 @@ Recuadro de borde punteado, mosaico teñido de 40 px, un título corto, una fras
 ### Inputs / Fields
 - **Style:** superficie, borde de línea, esquina de control, 40 px de alto (16 px de letra en el teléfono para que Safari no haga zoom).
 - **Focus:** borde azul y anillo azul al 30 %.
+- **Selectores:** se escribe un `<select>` normal; al tocarlo se abre la hoja común (`shared/_select_sheet`): desde abajo en el teléfono, pegada al campo en la computadora, con buscador desde nueve opciones. En un filtro, `data-blank="Cualquiera"` da nombre a la opción vacía.
 
 ### Navigation
 Menú lateral con grupos plegables, la opción activa en neblina azul con una barra de sol a la izquierda. En el teléfono, el mismo menú en un cajón. La barra superior lleva la ceja del grupo y el título de la página.
