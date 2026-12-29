@@ -33,6 +33,7 @@ export default class extends Controller {
     this.platform = this.detect();
     if (this.demoValue && !this.platform) this.setPlatform('ios');
     if (this.shouldAutoOpen) this.autoOpen();
+    document.dispatchEvent(new CustomEvent('install:ready'));
   }
 
   disconnect() {
