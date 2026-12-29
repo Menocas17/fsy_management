@@ -804,15 +804,46 @@ html .turbo-progress-bar {
     opacity 140ms ease-out,
     translate 220ms var(--ease-fluid);
 }
-html[data-page-loading] .page-loading {
+html[data-page-loading=""] .page-loading {
   opacity: 1;
   translate: -50% 0;
 }
-html[data-page-loading] .page-loading > span {
+html[data-page-loading=""] .page-loading > span {
   animation: page-loading-spin 700ms linear infinite;
 }
 @keyframes page-loading-spin {
   to { rotate: 1turn; }
+}
+
+.room-plan-loading {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+html:is([data-page-loading="plan"], [data-page-loading="apply"]) .room-plan-loading {
+  visibility: visible;
+  opacity: 1;
+}
+html:not([data-page-loading="plan"]) [data-room-plan-loading-when="plan"],
+html:not([data-page-loading="apply"]) [data-room-plan-loading-when="apply"] {
+  display: none;
+}
+html[data-page-loading="plan"] .room-plan-loading li {
+  animation: room-plan-loading-step 3.6s ease-in-out infinite;
+}
+.room-plan-loading li:nth-child(2) { animation-delay: 0.9s !important; }
+.room-plan-loading li:nth-child(3) { animation-delay: 1.8s !important; }
+.room-plan-loading li:nth-child(4) { animation-delay: 2.7s !important; }
+html:is([data-page-loading="plan"], [data-page-loading="apply"]) .room-plan-loading-bar > span {
+  animation: room-plan-loading-bar 1.4s ease-in-out infinite;
+}
+@keyframes room-plan-loading-step {
+  0%, 30%, 100% { background-color: transparent; color: var(--color-ink-700); }
+  6%, 24% { background-color: color-mix(in oklch, var(--color-cat-blue) 15%, transparent); color: var(--color-cat-blue-ink); }
+}
+@keyframes room-plan-loading-bar {
+  from { translate: -100% 0; }
+  to { translate: 250% 0; }
 }
 
 .skeleton {

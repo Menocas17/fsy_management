@@ -1,0 +1,32 @@
+<%# locals: () -%>
+<% steps = [
+     [ "venus-and-mars", "Mujeres y hombres en pasillos separados" ],
+     [ "building-2", "Cada compañía junta, en cuartos seguidos" ],
+     [ "users", "Nadie solo en su cuarto" ],
+     [ "bed-double", "Una cama para cada persona" ]
+   ] %>
+<div class="room-plan-loading absolute inset-0 z-30 grid place-items-center p-4 bg-canvas/80" role="status"
+     data-room-plan-loading data-url="<%= room_plan_path %>">
+  <div class="<%= card_classes("w-full max-w-sm p-5 md:p-6 shadow-lg") %>">
+    <div data-room-plan-loading-when="plan">
+      <p class="text-title font-bold text-ink-900">Buscando el mejor acomodo</p>
+      <p class="mt-1 text-body text-ink-500">Probamos <%= RoomPlanner::TRIALS %> formas de repartir los cuartos y nos quedamos con la mejor. Toma unos segundos.</p>
+      <p class="mt-4 text-label font-bold text-ink-700">En cada una cuidamos:</p>
+      <ul class="mt-2 space-y-1">
+        <% steps.each do |icon_name, text| %>
+          <li class="flex items-center gap-3 rounded-control px-2.5 py-2 text-body text-ink-700">
+            <%= icon icon_name, class: "size-4 shrink-0" %>
+            <span class="min-w-0"><%= text %></span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+    <div data-room-plan-loading-when="apply">
+      <p class="text-title font-bold text-ink-900">Aplicando la distribución</p>
+      <p class="mt-1 text-body text-ink-500">Estamos anotando el cuarto en la ficha de cada persona. Toma unos segundos.</p>
+    </div>
+    <div class="room-plan-loading-bar mt-4 h-1.5 rounded-full bg-line-soft overflow-hidden" aria-hidden="true">
+      <span class="block h-full w-2/5 rounded-full bg-primary-600 dark:bg-primary-300"></span>
+    </div>
+  </div>
+</div>
