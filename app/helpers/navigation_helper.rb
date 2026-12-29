@@ -133,11 +133,23 @@ module NavigationHelper
   end
 
   def simple_area_item(area, skip_checkin: false)
-    if area&.checkin? && !skip_checkin then { text: "Registro", url: checkins_path, icon: "scan-line", active_paths: [ checkins_path ] }
+    if area&.menu_button then area_menu_button(area.menu_button)
+    elsif area&.checkin? && !skip_checkin then { text: "Registro", url: checkins_path, icon: "scan-line", active_paths: [ checkins_path ] }
     elsif area&.nursing? then { text: "Enfermería", url: infirmary_visits_path, icon: "heart-pulse", active_paths: [ infirmary_visits_path ] }
     elsif area&.finance? then { text: "Finanzas", url: finances_path, icon: "wallet", active_paths: [ finances_path ] }
     elsif skip_checkin && area&.checkin? then { text: "Documentos", url: document_submissions_path, icon: "file-user", active_paths: [ document_submissions_path ] }
-    else { text: "Inventario", url: inventories_path, icon: "boxes", active_paths: [ inventories_path, "/articulos" ] }
+    else area_menu_button("inventario")
+    end
+  end
+
+  def area_menu_button(key)
+    case key
+    when "inventario" then { text: "Inventario", url: inventories_path, icon: "boxes", active_paths: [ inventories_path, "/articulos" ] }
+    when "companias" then { text: "Compañías", url: companies_path, icon: "building-2", active_paths: [ companies_path, auxiliar_companies_path ], locked: nav_lock_for("Compañías") }
+    when "jovenes" then { text: "Jóvenes", url: participants_path, icon: "users", locked: nav_lock_for("Jóvenes") }
+    when "dietas" then { text: "Dietas", url: participants_path(care: "diet"), icon: "utensils", locked: nav_lock_for("Jóvenes") }
+    when "videos" then { text: "Videos", url: videos_path, icon: "clapperboard", active_paths: [ videos_path ] }
+    when "mapa" then { text: "Mapa", url: room_map_path, icon: "map", active_paths: [ room_map_path ] }
     end
   end
 
@@ -156,17 +168,17 @@ module NavigationHelper
   def simple_more_items
     return joven_more_items if Current.user.participant&.joven?
 
-    in_bar = simple_bar_items.map { |item| URI.parse(item[:url]).path }
+    in_bar = simple_bar_items.pluck(:url)
     in_bar << checkins_path if simple_center == :checkin
     section_of = nav_sections.flat_map { |section| section[:items].map { |item| [ item[:text], section[:id] ] } }.to_h
-    items = nav_items.reject { |item| in_bar.include?(URI.parse(item[:url]).path) }
+    items = nav_items.reject { |item| in_bar.include?(item[:url]) }
                      .map { |item| { text: item[:text], url: item[:url], icon: item[:lucide_icon], locked: item[:locked], group: section_of[item[:text]] } }
     only = if Current.user.full_access? then FULL_ACCESS_MORE_ITEMS
     elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
     end
     items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
     items.reject! { |item| item[:text] == "Mapa del hotel" }
-    if (rooms = items.index { |item| item[:text] == "Cuartos" })
+    if in_bar.exclude?(room_map_path) && (rooms = items.index { |item| item[:text] == "Cuartos" })
       items.insert(rooms + 1, items[rooms].merge(text: "Mapa del hotel", url: room_map_path, icon: "map", locked: nil))
     end
     [ { text: "Escanear gafete", url: scan_path, icon: "scan-qr-code", locked: nav_lock_for("Escanear gafete"), group: "atajos" }, *items ]

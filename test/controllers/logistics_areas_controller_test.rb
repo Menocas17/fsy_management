@@ -49,6 +49,21 @@ class LogisticsAreasControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-flag-switch='food'][aria-checked='false']"
   end
 
+  test "the area's phone button is chosen when editing it, and automatic clears it" do
+    get edit_logistics_area_path(@decoracion)
+    assert_select "select[name='logistics_area[menu_button]'] option", LogisticsArea::MENU_BUTTONS.size + 1
+
+    patch logistics_area_path(@decoracion), params: { logistics_area: { menu_button: "videos" } }
+    assert_equal "videos", @decoracion.reload.menu_button
+    assert_match(/Actualizó botón del teléfono del área de logística Decoración/, AuditLog.order(:created_at).last.summary)
+
+    patch logistics_area_path(@decoracion), params: { logistics_area: { menu_button: "otro" } }
+    assert_response :unprocessable_entity
+
+    patch logistics_area_path(@decoracion), params: { logistics_area: { menu_button: "" } }
+    assert_nil @decoracion.reload.menu_button
+  end
+
   test "adding someone from another area moves them, and gives them the area's permissions" do
     assert_not account_for(@luis).checkin_registrar?
 

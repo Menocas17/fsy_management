@@ -19,6 +19,11 @@
         <%= form.label :description, "Descripción", class: field_label_classes %>
         <%= form.text_field :description, maxlength: 120, placeholder: "Ej. Recibe a los jóvenes y lleva la asistencia", class: field_input_classes %>
       </div>
+      <div class="sm:col-span-2">
+        <%= form.label :menu_button, "Botón principal en el teléfono", class: field_label_classes %>
+        <%= form.select :menu_button, LogisticsArea::MENU_BUTTONS.invert.to_a, { include_blank: "Automático, según sus permisos" }, class: field_select_classes %>
+        <p class="mt-1.5 text-label font-medium text-ink-500">Es el que va junto a Inicio en la barra de abajo. Todo lo demás a lo que tienen acceso sigue en «Más».</p>
+      </div>
     </div>
   </section>
 

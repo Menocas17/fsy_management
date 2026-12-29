@@ -9,9 +9,14 @@ class LogisticsArea < ApplicationRecord
     nursing: [ "Enfermería", "Ingresa y da de alta jóvenes en enfermería y escribe su ficha clínica." ]
   }.freeze
 
+  MENU_BUTTONS = { "inventario" => "Inventario", "companias" => "Compañías", "jovenes" => "Jóvenes", "dietas" => "Dietas",
+                   "videos" => "Videos", "mapa" => "Mapa del hotel" }.freeze
+
   validates :name, presence: true, uniqueness: { case_sensitive: false }
+  validates :menu_button, inclusion: { in: MENU_BUTTONS.keys }, allow_nil: true
 
   normalizes :name, with: ->(name) { name.squish }
+  normalizes :menu_button, with: ->(button) { button.presence }
 
   scope :alphabetical, -> { order(:name) }
 
