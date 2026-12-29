@@ -52,14 +52,18 @@ class SelectSheetTest < ApplicationSystemTestCase
     assert_selector "#participant-filters[data-open]"
   end
 
-  test "on the phone a long list opens the sheet with its search, and a short one stays by its field" do
+  test "inside the filters a long list opens centered instead of a second sheet, and a short one stays by its field" do
     sign_in_as users(:one)
     on_phone
     visit participants_path
     find("[data-filter-sheet-trigger]").click
     wait_until_still "#participant-filters"
     tap find_field("Filtrar por barrio o rama")
-    within "dialog[open][data-sheet]" do
+    wait_until_still "dialog[open]"
+    above, below = evaluate_script("(({ top, bottom }) => [top, innerHeight - bottom])(document.querySelector('dialog[open]').getBoundingClientRect())")
+    assert_operator below, :>, 16
+    assert_in_delta above, below, 2
+    within "dialog[open][data-nested]" do
       assert_selector "h2", text: "Barrio / Rama"
       find("input[type=search]").set("rotonda")
       assert_selector "h3", text: /\(1\)/
@@ -88,7 +92,7 @@ class SelectSheetTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
     assert_equal "bello_horizonte", find_field("participant[stake]").value
     tap find_field("participant[ward]")
-    assert_selector "dialog[open] li button", text: Participant.ward_label("la_rotonda")
+    assert_selector "dialog[open]:not([data-nested]) li button", text: Participant.ward_label("la_rotonda")
     assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
   end
 

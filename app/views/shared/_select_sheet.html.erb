@@ -1,7 +1,8 @@
 <%# locals: () -%>
 <dialog data-controller="select-sheet dialog" data-no-pull-refresh aria-labelledby="select-sheet-title"
         data-action="click->dialog#clickOutside close->select-sheet#closed keydown->select-sheet#navigate turbo:before-morph-element->select-sheet#hold"
-        class="group/select app-dialog p-0 w-full max-w-none mt-auto mb-0 mx-0 bg-transparent text-ink-900 overflow-visible backdrop:bg-transparent data-[sheet]:backdrop:bg-black/50 data-[sheet]:backdrop:backdrop-blur-[2px]">
+        class="group/select app-dialog p-0 w-full max-w-none mt-auto mb-0 mx-0 bg-transparent text-ink-900 overflow-visible backdrop:bg-transparent data-[sheet]:backdrop:bg-black/50 data-[sheet]:backdrop:backdrop-blur-[2px]
+               data-[nested]:m-auto data-[nested]:w-[calc(100%-2rem)]">
   <template data-select-sheet-target="row">
     <li class="group-data-[short]/list:[&[data-blank]]:col-span-full">
       <button type="button" data-action="select-sheet#pick"
@@ -20,9 +21,10 @@
 
   <div data-select-sheet-target="panel" tabindex="-1" autofocus
        data-controller="sheet-drag" data-action="sheet-drag:dismiss->dialog#close"
-       class="flex flex-col max-h-[85dvh] overflow-hidden outline-none bg-surface shadow-lg rounded-tile border border-line group-data-[sheet]/select:rounded-t-panel group-data-[sheet]/select:rounded-b-none group-data-[sheet]/select:border-0">
+       class="flex flex-col max-h-[85dvh] overflow-hidden outline-none bg-surface shadow-lg rounded-tile border border-line group-data-[sheet]/select:rounded-t-panel group-data-[sheet]/select:rounded-b-none group-data-[sheet]/select:border-0
+              group-data-[nested]/select:max-h-[75dvh] group-data-[nested]/select:rounded-card!">
     <div class="hidden group-data-[sheet]/select:block shrink-0 px-[18px] pt-2.5 pb-3">
-      <div class="w-10 h-1 mx-auto mb-3.5 rounded-full bg-line" aria-hidden="true"></div>
+      <div class="w-10 h-1 mx-auto mb-3.5 rounded-full bg-line group-data-[nested]/select:invisible group-data-[nested]/select:mb-0" aria-hidden="true"></div>
       <div class="flex items-center justify-between gap-3">
         <h2 id="select-sheet-title" data-select-sheet-target="title" class="min-w-0 text-title font-bold text-ink-900"></h2>
         <button type="button" data-action="dialog#close" aria-label="Cerrar"
@@ -37,7 +39,7 @@
       <input type="search" placeholder="Buscar…" autocomplete="off" data-select-sheet-target="search" data-action="input->select-sheet#filter"
              class="<%= field_input_classes %> pl-9">
     </label>
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 group-data-[sheet]/select:border-t group-data-[sheet]/select:border-line-soft group-data-[sheet]/select:px-[18px] group-data-[sheet]/select:pt-4 group-data-[sheet]/select:pb-[max(env(safe-area-inset-bottom),20px)]">
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 group-data-[sheet]/select:border-t group-data-[sheet]/select:border-line-soft group-data-[sheet]/select:px-[18px] group-data-[sheet]/select:pt-4 group-data-[sheet]/select:pb-[max(env(safe-area-inset-bottom),20px)] group-data-[nested]/select:pb-4!">
       <div class="flex flex-col gap-2 group-data-[sheet]/select:gap-5" data-select-sheet-target="list"></div>
       <p hidden data-select-sheet-target="noMatches" class="py-6 text-center text-body font-semibold text-ink-500">Nada con ese nombre en la lista</p>
     </div>

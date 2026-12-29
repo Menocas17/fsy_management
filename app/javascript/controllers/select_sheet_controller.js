@@ -86,7 +86,9 @@ export default class extends Controller {
     this.panelTarget.style.minHeight = '';
     this.element.removeAttribute('style');
     this.element.toggleAttribute('data-sheet', !this.searchBoxTarget.hidden && window.matchMedia('(max-width: 47.99rem)').matches);
-    this.panelTarget.dataset.sheetDragMediaValue = this.anchored ? 'not all' : 'all';
+    const nested = !this.anchored && !!select.closest('dialog, [data-controller~="sheet-drag"]');
+    this.element.toggleAttribute('data-nested', nested);
+    this.panelTarget.dataset.sheetDragMediaValue = this.anchored || nested ? 'not all' : 'all';
     select.toggleAttribute('data-sheet-open', true);
     this.element.showModal();
     if (this.anchored) this.anchor();
