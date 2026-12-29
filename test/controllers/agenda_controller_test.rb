@@ -19,13 +19,12 @@ class AgendaControllerTest < ActionDispatch::IntegrationTest
                     "la leyenda se lee antes de recorrer la agenda"
   end
 
-  test "shows the days of the event with the detail of the selected activity" do
+  test "shows the days of the event, and each activity asks for its detail when opened" do
     get agenda_path(date: @day)
 
     assert_response :success
-    assert_select "a[data-activity-id='#{@activity.id}']"
-    assert_select "[data-activity-title]", "Servicio comunitario"
-    assert_select "[data-role-note='logistica']", text: /30 galones/
+    assert_select "a[data-activity-id='#{@activity.id}'][data-src='#{agenda_activity_path(@activity)}']"
+    assert_select "[data-role-note]", false
     assert_includes response.body, "10 – 16 de enero, 2027"
   end
 
@@ -105,11 +104,12 @@ class AgendaControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(User.create!(email_address: "juan@fsy.com", password: "Joven1234!", participant: participants(:juan)))
 
     get agenda_path(date: @day)
+    assert_select "a[href='#{new_activity_path}']", 0
 
+    get agenda_activity_path(@activity)
     assert_response :success
     assert_select "[data-role-note='jovenes']", text: /Llevar gorra/
     assert_select "[data-role-note='logistica']", 0
-    assert_select "a[href='#{new_activity_path}']", 0
     assert_select "a[href='#{edit_activity_path(@activity)}']", 0
   end
 

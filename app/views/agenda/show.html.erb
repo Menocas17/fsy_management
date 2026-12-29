@@ -2,49 +2,68 @@
 <% content_for :eyebrow, "Evento" %>
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <%= render PageComponent.new(width: :page) do %>
-  <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-    <div class="flex items-center gap-3 min-w-0">
-      <% if @view == "dia" %>
-        <%= render DayPagerComponent.new(previous_href: (agenda_path(date: @previous_day, view: "dia") if @previous_day),
-                                         next_href: (agenda_path(date: @next_day, view: "dia") if @next_day)) %>
-      <% end %>
-      <div class="min-w-0">
-        <p class="text-title md:text-base font-extrabold text-ink-900 truncate">
-          <%= @view == "dia" ? spanish_date(@selected_day) : spanish_range(@days.first, @days.last) %>
-        </p>
-        <p class="text-label font-semibold text-ink-500">
-          <% if @view == "dia" %>
-            <%= pluralize(Activity.between(@selected_day, @selected_day).count, "actividad", plural: "actividades") %> este día
-          <% else %>
-            <%= pluralize(@agenda_version.first, "actividad", plural: "actividades") %> en los <%= @days.size %> días del evento
+  <div class="agenda-stage relative flex flex-col gap-5 xl:gap-3 xl:h-[calc(100dvh-9rem)] xl:min-h-[34rem]"
+       data-controller="agenda-now agenda-sheet" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>"
+       data-action="keydown.esc@window->agenda-sheet#escape click->agenda-sheet#clickAway">
+    <div class="shrink-0 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <% if @view == "dia" %>
+          <%= render DayPagerComponent.new(previous_href: (agenda_path(date: @previous_day, view: "dia") if @previous_day),
+                                           next_href: (agenda_path(date: @next_day, view: "dia") if @next_day)) %>
+        <% end %>
+        <div class="min-w-0">
+          <p class="text-title md:text-base font-extrabold text-ink-900 truncate" data-agenda-stage-title>
+            <%= @view == "dia" ? spanish_date(@selected_day) : spanish_range(@days.first, @days.last) %>
+          </p>
+          <p class="text-label font-semibold text-ink-500">
+            <% if @view == "dia" %>
+              <%= pluralize(Activity.between(@selected_day, @selected_day).count, "actividad", plural: "actividades") %> este día
+            <% else %>
+              <%= pluralize(@agenda_version.first, "actividad", plural: "actividades") %> en los <%= @days.size %> días del evento
+            <% end %>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <%= render SegmentedToggleComponent.new(label: "Vista de la agenda", items: [
+              { text: "Semana", icon: "calendar-days", href: agenda_path(date: @selected_day, view: "semana"), active: @view == "semana", data: { agenda_view: "semana" } },
+              { text: "Día", icon: "list", href: agenda_path(date: @selected_day, view: "dia"), active: @view == "dia", data: { agenda_view: "dia" } },
+              ({ text: "Capacitaciones", icon: "graduation-cap", href: agenda_trainings_path, data: { agenda_view: "capacitaciones" } } unless Current.user.participant&.joven? || Current.user.counselor_company_hidden?)
+            ].compact) %>
+        <% if can_manage_agenda? %>
+          <%= link_to agenda_manual_links_path, class: button_classes(:secondary), data: { agenda_manual_links: true } do %>
+            <%= icon "book-open", class: "w-4 h-4" %>
+            Enlazar al manual
           <% end %>
-        </p>
+          <%= link_to new_activity_path(date: @selected_day), class: button_classes do %>
+            <%= icon "plus", class: "w-4 h-4" %>
+            Nueva actividad
+          <% end %>
+        <% end %>
+        <button type="button" data-action="agenda-sheet#toggleFullscreen" data-agenda-expand aria-label="Pantalla completa" title="Pantalla completa"
+                class="<%= button_classes(:secondary, extra: "max-xl:hidden px-3!") %>">
+          <%= icon "maximize", class: "w-4 h-4" %>
+        </button>
+        <button type="button" data-action="agenda-sheet#toggleFullscreen" data-agenda-collapse
+                class="<%= button_classes(:secondary, extra: "max-xl:hidden") %>">
+          <%= icon "minimize", class: "w-4 h-4" %>
+          Salir
+        </button>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <%= render SegmentedToggleComponent.new(label: "Vista de la agenda", items: [
-            { text: "Semana", icon: "calendar-days", href: agenda_path(date: @selected_day, view: "semana"), active: @view == "semana", data: { agenda_view: "semana" } },
-            { text: "Día", icon: "list", href: agenda_path(date: @selected_day, view: "dia"), active: @view == "dia", data: { agenda_view: "dia" } },
-            ({ text: "Capacitaciones", icon: "graduation-cap", href: agenda_trainings_path, data: { agenda_view: "capacitaciones" } } unless Current.user.participant&.joven? || Current.user.counselor_company_hidden?)
-          ].compact) %>
-      <% if can_manage_agenda? %>
-        <%= link_to agenda_manual_links_path, class: button_classes(:secondary), data: { agenda_manual_links: true } do %>
-          <%= icon "book-open", class: "w-4 h-4" %>
-          Enlazar al manual
-        <% end %>
-        <%= link_to new_activity_path(date: @selected_day), class: button_classes do %>
-          <%= icon "plus", class: "w-4 h-4" %>
-          Nueva actividad
-        <% end %>
+    <% legend = capture do %>
+      <% Activity::CATEGORY_LABELS.each do |key, label| %>
+        <span class="inline-flex items-center gap-2 text-label font-semibold text-ink-700">
+          <span class="w-2.5 h-2.5 rounded-[3px] <%= Activity::CATEGORY_STYLES[key][:dot] %>"></span>
+          <%= label %>
+        </span>
       <% end %>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start"
-       data-controller="agenda-now agenda-sheet" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>">
-    <div class="min-w-0">
-      <details class="<%= card_classes("group mb-3") %>" data-agenda-legend>
+    <% end %>
+    <div class="max-xl:hidden shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Tipos de actividad"><%= legend %></div>
+    <div class="min-w-0 xl:min-h-0 xl:flex-1 xl:flex xl:flex-col">
+      <details class="<%= card_classes("group mb-3 xl:hidden") %>" data-agenda-legend>
         <summary class="flex items-center gap-3 px-4 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <span class="text-meta font-bold tracking-[.07em] uppercase text-ink-500">Tipos de actividad</span>
           <span class="flex items-center gap-1.5 group-open:hidden" aria-hidden="true">
@@ -55,22 +74,15 @@
           <%= icon "chevron-down", class: "ml-auto w-4 h-4 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
         </summary>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3">
-          <% Activity::CATEGORY_LABELS.each do |key, label| %>
-            <span class="inline-flex items-center gap-2 text-label font-semibold text-ink-700">
-              <span class="w-2.5 h-2.5 rounded-[3px] <%= Activity::CATEGORY_STYLES[key][:dot] %>"></span>
-              <%= label %>
-            </span>
-          <% end %>
+          <%= legend %>
         </div>
       </details>
 
-      <% cache [ "agenda", @agenda_version, @days.first, @view, @selected_day, @activity&.id, params[:activity_id].present?, can_manage_agenda? ] do %>
-        <div class="hidden xl:block"><%= render "agenda/week", days: @visible_days %></div>
+      <% cache [ "agenda", 2, @agenda_version, @days.first, @view, @selected_day, can_manage_agenda? ] do %>
+        <div class="hidden xl:flex min-h-0 flex-col"><%= render "agenda/week", days: @visible_days %></div>
         <div class="xl:hidden"><%= render "agenda/day_list", days: @visible_days %></div>
       <% end %>
     </div>
-
-    <div class="hidden xl:block xl:sticky xl:top-5 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto"><%= render "agenda/detail", activity: @activity %></div>
     <%= render "agenda/sheet" %>
   </div>
 <% end %>
