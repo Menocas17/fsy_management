@@ -1,5 +1,5 @@
 class StaffRoomListsController < ApplicationController
-  before_action :require_rooms_manager!
+  before_action :require_superadmin!
 
   def show
   end
@@ -43,6 +43,10 @@ class StaffRoomListsController < ApplicationController
   end
 
   private
+    def require_superadmin!
+      raise ActionController::RoutingError, "Not Found" unless Current.user&.superadmin?
+    end
+
     def build_list(rows, choices = {})
       StaffRoomList.new(rows, choices: choices, compare_companies: !Current.user.company_hidden?)
     end

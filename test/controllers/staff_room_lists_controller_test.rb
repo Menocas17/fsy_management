@@ -97,12 +97,20 @@ class StaffRoomListsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to staff_room_list_path
   end
 
-  test "only whoever orders the rooms uses it" do
-    sign_in_as User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: participants(:maria))
+  test "only the superadmin uses it, not even whoever orders the rooms" do
+    get rooms_path
+    assert_select "[data-rooms-action='lista-staff']"
+
+    sign_in_as User.create!(email_address: "tomas@fsy.com", password: "Director1!", participant: @father)
+    get rooms_path
+    assert_select "[data-rooms-action='ordenar']"
+    assert_select "[data-rooms-action='lista-staff']", 0
     get staff_room_list_path
-    assert_response :redirect
+    assert_response :not_found
     upload
-    assert_response :redirect
+    assert_response :not_found
+    patch staff_room_list_path, params: { filas: "[]" }
+    assert_response :not_found
   end
 
   private
