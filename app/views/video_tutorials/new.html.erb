@@ -1,0 +1,6 @@
+<% content_for :title, "Subir tutorial" %>
+<% content_for :eyebrow, "Tutoriales" %>
+<% back_to "Tutoriales", video_tutorials_path %>
+<%= render PageComponent.new(width: :form) do %>
+  <%= render "video_tutorials/form", tutorial: @tutorial %>
+<% end %>

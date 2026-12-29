@@ -1,0 +1,8 @@
+<%# locals: (video:) -%>
+<% if video.errors.any? %>
+  <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-4 py-3 text-body font-semibold text-cat-rose-ink" role="alert">
+    <% video.errors.each do |error| %>
+      <p><%= error.attribute == :roles ? error.message : error.full_message %></p>
+    <% end %>
+  </div>
+<% end %>

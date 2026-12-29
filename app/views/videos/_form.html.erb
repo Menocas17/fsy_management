@@ -1,41 +1,11 @@
 <%# locals: (video:) -%>
-<% hint = "mt-1.5 text-label font-medium text-ink-500" %>
 <% new_video = video.new_record? %>
 <%= form_with model: video, id: "video-form", class: "flex flex-col gap-5",
       data: { controller: "video-upload", video_upload_direct_upload_url_value: direct_uploads_path,
               video_upload_max_bytes_value: Video::MAX_BYTES, video_upload_required_value: new_video } do |form| %>
-  <% if video.errors.any? %>
-    <div class="rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-4 py-3 text-body font-semibold text-cat-rose-ink" role="alert">
-      <% video.errors.full_messages.each do |message| %>
-        <p><%= message %></p>
-      <% end %>
-    </div>
-  <% end %>
+  <%= render "videos/errors", video: video %>
 
-  <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
-    <%= section_heading "Archivo", "clapperboard" %>
-    <div class="flex flex-col gap-3">
-      <img hidden alt="Portada del video" class="w-full max-w-sm aspect-video object-cover rounded-tile bg-sunken" data-video-upload-target="preview">
-      <div class="flex flex-wrap items-center gap-3">
-        <label class="<%= button_classes(:secondary) %> cursor-pointer" data-video-upload-target="picker">
-          <%= icon "file-video-camera", class: "w-4 h-4" %>
-          <%= new_video ? "Elegir video" : "Reemplazar video" %>
-          <%= form.file_field :file, accept: "video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm", class: "sr-only",
-                aria: { label: "Archivo del video" }, data: { video_upload_target: "input", action: "change->video-upload#pick" } %>
-        </label>
-        <% unless new_video %>
-          <span class="text-label font-semibold text-ink-500">Actual: <%= video.file.filename %><%= " · #{video.duration_label}" if video.duration_label %></span>
-        <% end %>
-      </div>
-      <div hidden data-video-upload-target="status" class="flex flex-col gap-1.5" role="status" aria-live="polite">
-        <p data-video-upload-target="message" class="text-label font-semibold text-ink-700"></p>
-        <span data-video-upload-target="bar" class="group block h-1.5 rounded-full bg-sunken overflow-hidden">
-          <span data-video-upload-target="fill" class="block h-full rounded-full bg-primary-600 transition-[width] duration-200 group-data-[indeterminate=true]:animate-pulse" style="width: 0%"></span>
-        </span>
-      </div>
-      <p class="<%= hint %>">MP4, MOV o WebM, hasta <%= Video::MAX_BYTES / 1.gigabyte %> GB. El MP4 se ve en todos los teléfonos; no cierres la página mientras sube.</p>
-    </div>
-  </section>
+  <%= render "videos/file_section", form: form, video: video %>
 
   <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
     <%= section_heading "Datos", "file-text" %>
