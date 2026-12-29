@@ -10,7 +10,7 @@ class EventSnapshot
   ].freeze
 
   MATCHED = {
-    "logistics_areas" => [ LogisticsArea, :name, %w[name description checkin finance food nursing] ],
+    "logistics_areas" => [ LogisticsArea, :name, %w[name description checkin finance food nursing menu_button] ],
     "expense_categories" => [ ExpenseCategory, :name, %w[name budget_cents icon color] ],
     "trainings" => [ Training, :held_on, %w[name held_on location notes] ]
   }.freeze

@@ -95,6 +95,38 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     assert_includes more, "Inventario"
   end
 
+  test "a logistics area picks its button in the bar and Más keeps everything else" do
+    CompanyReveal.open!
+    CompanyReveal.open_jovenes!
+    area = LogisticsArea.create!(name: "Publicidad y redes")
+    member = participants(:maria).dup
+    member.update!(rol: :logistica, first_name: "Rita", logistics_area: area)
+    sign_in_as(User.create!(email_address: "rita@fsy.com", password: "Registro1!", participant: member))
+    everything = [ "Compañías", "Cuartos", "Enfermería", "Escanear gafete", "Inventario", "Jóvenes", "Manuales", "Mapa del hotel", "Organigrama", "Staff", "Videos" ]
+    more = -> { css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }.sort }
+
+    get dashboard_path
+    assert_select "a[data-bottom-nav-item='Inventario']"
+    assert_equal everything - [ "Inventario" ], more.call
+
+    { "companias" => [ "Compañías", companies_path, "Compañías" ], "videos" => [ "Videos", videos_path, "Videos" ],
+      "jovenes" => [ "Jóvenes", participants_path, "Jóvenes" ], "mapa" => [ "Mapa", room_map_path, "Mapa del hotel" ],
+      "dietas" => [ "Dietas", participants_path(care: "diet"), nil ] }.each do |button, (text, url, in_more)|
+      area.update!(menu_button: button)
+      get dashboard_path
+      assert_select "a[data-bottom-nav-item='#{text}'][href='#{url}']"
+      assert_equal everything - [ in_more ], more.call, button
+    end
+
+    get participants_path(care: "diet")
+    assert_response :success
+    assert_select "a[data-bottom-nav-item='Dietas'][aria-current='page']"
+
+    CompanyReveal.close!
+    get dashboard_path
+    assert_select "button[data-bottom-nav-item='Dietas'][data-controller='locked-access']"
+  end
+
   test "switching it off in Configuración brings back the side menu" do
     sign_in_as(@counselor)
     get settings_path

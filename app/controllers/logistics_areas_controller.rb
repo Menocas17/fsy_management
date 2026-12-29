@@ -2,7 +2,7 @@ class LogisticsAreasController < ApplicationController
   before_action :require_logistics_areas_access!
   before_action :set_area, only: %i[show edit update destroy]
 
-  FIELD_LABELS = { "name" => "nombre", "description" => "descripción" }.freeze
+  FIELD_LABELS = { "name" => "nombre", "description" => "descripción", "menu_button" => "botón del teléfono" }.freeze
 
   def index
     @areas = LogisticsArea.alphabetical.includes(:members)
@@ -65,7 +65,7 @@ class LogisticsAreasController < ApplicationController
     end
 
     def area_params
-      params.expect(logistics_area: [ :name, :description, *LogisticsArea::FLAGS.keys ])
+      params.expect(logistics_area: [ :name, :description, :menu_button, *LogisticsArea::FLAGS.keys ])
     end
 
     def audit_update
