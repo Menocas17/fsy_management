@@ -45,14 +45,37 @@ class SelectSheetTest < ApplicationSystemTestCase
     assert_selector "#participant-filters[data-open]"
     wait_until_still "#participant-filters"
     tap find_field("Filtrar por género")
-    assert_selector "dialog[open] h2", text: "Género"
+    assert_selector "dialog[open]:not([data-sheet]) li button", text: "Mujer"
     find("dialog[open] li button", match: :first).send_keys(:escape)
 
     assert_no_selector "dialog[open]"
     assert_selector "#participant-filters[data-open]"
   end
 
-  test "on the phone a tap opens the sheet in the public form and the change reaches the form" do
+  test "on the phone a long list opens the sheet with its search, and a short one stays by its field" do
+    sign_in_as users(:one)
+    on_phone
+    visit participants_path
+    find("[data-filter-sheet-trigger]").click
+    wait_until_still "#participant-filters"
+    tap find_field("Filtrar por barrio o rama")
+    within "dialog[open][data-sheet]" do
+      assert_selector "h2", text: "Barrio / Rama"
+      find("input[type=search]").set("rotonda")
+      assert_selector "h3", text: /\(1\)/
+      find("button[aria-label=Cerrar]").click
+    end
+    assert_no_selector "dialog[open]"
+
+    tap find_field("Filtrar por género")
+    wait_until_still "dialog[open]"
+    assert_no_selector "dialog[open] h2"
+    list, field = evaluate_script("['dialog[open]', '[aria-label=\"Filtrar por género\"]'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON())")
+    assert_in_delta field["left"], list["left"], 2
+    assert_operator [ (list["top"] - field["bottom"]).abs, (field["top"] - list["bottom"]).abs ].min, :<, 10
+  end
+
+  test "on the phone a tap opens the list in the public form and the change reaches the form" do
     link = RegistrationLink.create!(rol: :joven, expires_on: Date.current + 10, created_by_name: "Admin")
     on_phone
     visit self_registration_form_path(link.token)

@@ -85,6 +85,8 @@ export default class extends Controller {
     this.filter();
     this.panelTarget.style.minHeight = '';
     this.element.removeAttribute('style');
+    this.element.toggleAttribute('data-sheet', !this.searchBoxTarget.hidden && window.matchMedia('(max-width: 47.99rem)').matches);
+    this.panelTarget.dataset.sheetDragMediaValue = this.anchored ? 'not all' : 'all';
     select.toggleAttribute('data-sheet-open', true);
     this.element.showModal();
     if (this.anchored) this.anchor();
@@ -109,8 +111,7 @@ export default class extends Controller {
   }
 
   place() {
-    if (!this.element.open || !this.select?.isConnected) return;
-    if (!this.anchored) return this.element.removeAttribute('style');
+    if (!this.element.open || !this.anchored || !this.select?.isConnected) return;
 
     const box = this.select.getBoundingClientRect();
     const room = this.above ? box.top : window.innerHeight - box.bottom;
@@ -152,14 +153,14 @@ export default class extends Controller {
     const section = document.createElement('section');
     if (group) {
       const heading = document.createElement('h3');
-      heading.className = 'mb-2 md:mb-1 md:px-2.5 md:pt-1 text-meta font-bold tracking-[.08em] uppercase text-ink-500';
-      heading.textContent = group.label;
+      heading.className = 'mb-1 px-2.5 pt-1 group-data-[sheet]/select:mb-2 group-data-[sheet]/select:px-0 group-data-[sheet]/select:pt-0 text-meta font-bold tracking-[.08em] uppercase text-ink-500';
+      heading.dataset.title = group.label;
       section.append(heading);
     }
     const count = options.filter((option) => option.value).length;
     const list = document.createElement('ul');
     list.toggleAttribute('data-short', short);
-    list.className = `group/list ${short ? `grid ${count === 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-2 md:gap-1` : 'flex flex-col gap-2 md:gap-0.5'}`;
+    list.className = `group/list ${short ? `grid ${count === 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-1` : 'flex flex-col gap-0.5 group-data-[sheet]/select:gap-2'}`;
     list.append(...options.map((option) => this.rowFor(option)));
     section.append(list);
     return section;
@@ -200,7 +201,10 @@ export default class extends Controller {
       rows.forEach((row) => {
         row.hidden = words.length > 0 && (row.hasAttribute('data-blank') || !words.every((word) => row.dataset.search.includes(word)));
       });
-      section.hidden = rows.every((row) => row.hidden);
+      const shown = rows.filter((row) => !row.hidden).length;
+      section.hidden = shown === 0;
+      const heading = section.querySelector('h3');
+      if (heading) heading.textContent = `${heading.dataset.title} (${shown})`;
     });
     this.noMatchesTarget.hidden = this.rows.length > 0;
   }
@@ -234,7 +238,7 @@ export default class extends Controller {
   }
 
   get anchored() {
-    return window.matchMedia('(min-width: 48rem)').matches;
+    return !this.element.hasAttribute('data-sheet');
   }
 
   titleOf(select) {
