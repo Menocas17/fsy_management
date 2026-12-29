@@ -77,7 +77,7 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
 
     get event_readiness_path
     assert_select "[data-readiness-summary][data-readiness-total='0']", text: /Todo listo para el FSY/
-    assert_select "[data-readiness-summary]", text: /11 de 11/
+    assert_select "[data-readiness-summary]", text: /12 de 12/
     assert_select "[data-readiness-row] a", 0
     assert_select "[data-readiness-row='sin_cuarto']", text: /Todos los jóvenes tienen cuarto/
 

@@ -12,7 +12,7 @@ class RoomChange
     Participant.transaction do
       # Los cuartos se bloquean siempre en el mismo orden: dos cambios a la vez esperan en vez de ocupar la misma cama.
       Room.where(number: [ number, from ].compact_blank).order(:id).lock.load
-      people = Participant.where(id: ids).order(:id).lock.index_by(&:id)
+      people = Participant.coming.where(id: ids).order(:id).lock.index_by(&:id)
       room = Room.includes(:hallway).find_by(number: number)
       person, partner = people[person.id], people[partner&.id]
       change = new(person: person, room: room, partner: partner, special_rules: special_rules) if person && room

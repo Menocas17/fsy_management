@@ -6,7 +6,7 @@ class ReservesController < ApplicationController
     scope = Participant.in_reserve
     scope = scope.search_full_name(params[:query]) if params[:query].present?
     scope = scope.by_stake(params[:stake]).by_ward(params[:ward]).by_gender(params[:gender]).by_role(params[:rol])
-    @pagy, @participants = pagy(scope.includes(:user).order(reserved_at: :desc, id: :desc))
+    @pagy, @participants = pagy(scope.includes(:user, :left_company).order(reserved_at: :desc, id: :desc))
   end
 
   def create
@@ -35,7 +35,7 @@ class ReservesController < ApplicationController
     record_audit!(category: :participantes, action: "restored", target: @participant,
                   summary: "Devolvió a #{@participant.full_name} de la reserva")
     redirect_to participant_path(@participant), status: :see_other,
-                notice: "#{@participant.full_name} volvió a la app. Falta asignarle #{helpers.reserve_places(@participant).join(" y ")}."
+                notice: restored_notice
   end
 
   def destroy
@@ -49,6 +49,14 @@ class ReservesController < ApplicationController
   end
 
   private
+    def restored_notice
+      name = @participant.full_name
+      return "#{name} volvió a la app, y sigue marcado como que no asistirá." if @participant.not_coming?
+
+      missing = helpers.missing_places(@participant)
+      "#{name} volvió a la app#{missing.any? ? ". Falta asignarle #{missing.join(" y ")}." : " con su compañía y su cuarto."}"
+    end
+
     def set_reserved
       @participant = Participant.in_reserve.find(params[:id])
     end

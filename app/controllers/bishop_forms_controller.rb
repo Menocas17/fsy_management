@@ -29,6 +29,8 @@ class BishopFormsController < ApplicationController
     joven = @link.jovenes.find(params[:joven])
     return head :unprocessable_entity unless Participant.event_attendances.key?(params[:asistencia])
 
+    return head :conflict if params[:asistencia] == "no_asistira" && joven.arrived?
+
     source = "Enlace de #{@link.ward_label}"
     if joven.answer_event_attendance!(params[:asistencia], by: source)
       AuditLog.create!(actor_name: source, action: "updated", category: :participantes, summary: joven.event_attendance_summary,

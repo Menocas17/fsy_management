@@ -23,7 +23,7 @@ class RoomsReport < ApplicationReport
       table(pdf, [ "Cuarto", "Personas", "Ocupantes", "Compañía" ], rows,
             widths: { 0 => 70, 1 => 55, 3 => 120 }, align: { 1 => :center })
 
-      unassigned = Participant.where(room: [ nil, "" ]).order(:first_name, :last_name).to_a
+      unassigned = Participant.coming.where(room: [ nil, "" ]).order(:first_name, :last_name).to_a
       return if unassigned.empty?
 
       pdf.move_down 6

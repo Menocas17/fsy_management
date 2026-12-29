@@ -1,5 +1,6 @@
 <%# locals: (form:) -%>
 <% admin = can_edit_full_profile?(form.object) %>
+<% not_coming = form.object.not_coming? %>
 <section id="ficha-general" class="scroll-mt-16 <%= card_classes("p-6") %>">
   <%= section_heading "Información general", "layers" %>
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -7,7 +8,7 @@
       <div>
         <%= form.label :company_id, "Compañía", class: field_label_classes %>
         <%= form.select :company_id, Company.order(:name).map { |c| [ c.name, c.id ] },
-              { include_blank: "Sin compañía" }, class: field_select_classes, data: { company_suggest_target: "company" } %>
+              { include_blank: "Sin compañía" }, class: field_select_classes, disabled: not_coming, data: { company_suggest_target: "company" } %>
       </div>
       <% if form.object.new_record? && full_company_access? %>
         <% branch = form.object.branch_staff? %>
@@ -18,7 +19,7 @@
                 data: { company_suggest_target: "auxiliarCompany" } %>
         <% end %>
       <% end %>
-      <% if can_suggest_company? %>
+      <% if can_suggest_company? && !not_coming %>
         <%= turbo_frame_tag "company_suggestions", hidden: true, class: "sm:col-span-2",
               data: { company_suggest_target: "frame", participant_id: form.object.id } %>
       <% end %>
@@ -32,7 +33,10 @@
     <% unless form.object.joven? && Current.user.company_coming_soon? %>
     <div>
       <%= form.label :room, "Cuarto", class: field_label_classes %>
-      <%= form.text_field :room, class: field_input_classes, placeholder: "Ej. 204" %>
+      <%= form.text_field :room, class: field_input_classes, placeholder: "Ej. 204", disabled: not_coming %>
+      <% if not_coming && admin %>
+        <p class="mt-1.5 text-label font-medium text-ink-500">No asistirá: no ocupa compañía ni cuarto. Los recupera si cambias la respuesta en su ficha.</p>
+      <% end %>
     </div>
     <% end %>
     <% if admin %>

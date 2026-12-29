@@ -40,7 +40,7 @@ class RoomChangeOptions
       sleeping = Participant.where.not(room: [ nil, "" ]).where.not(id: @person.id).pluck(:room, :gender, :rol, :company_id).group_by(&:first)
       current = Room.find_by(number: @person.room) if @person.room.present?
       fits = Room.includes(:hallway).where(purpose: :auto).where.not(number: @person.room.to_s).select do |room|
-        fits?(room, sleeping.fetch(room.number, []))
+        room.bed_for?(@person, sleeping.fetch(room.number, []).map { |_, gender, rol, _| [ gender, rol ] })
       end
       best = fits.min_by(LIMIT) do |room|
         mates = sleeping.fetch(room.number, []).count { |row| @person.company_id && row.last == @person.company_id }
@@ -52,13 +52,6 @@ class RoomChangeOptions
   end
 
   private
-    def fits?(room, rows)
-      return false if rows.size >= room.capacity || (room.hallway.gender && room.hallway.gender != @person.gender)
-      return !@person.joven? if rows.empty?
-
-      rows.all? { |_, gender, rol, _| gender == @person.gender && (rol == "joven") == @person.joven? }
-    end
-
     def options(scope)
       list = scope.includes(:hallway).to_a
       occupants = Participant.where(room: list.map(&:number)).includes(:company, Participant::AVATAR_PRELOAD)

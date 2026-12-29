@@ -101,7 +101,7 @@ class RoomPlanner
   end
 
   def self.people(arrived_only: false)
-    jovenes = Participant.joven
+    jovenes = Participant.joven.coming
     jovenes = jovenes.where(id: Checkin.select(:participant_id)) if arrived_only
     staff = Participant.where(rol: PLANNED_ROLES - [ "joven" ])
     jovenes.or(staff).includes(:company).order(:first_name, :last_name, :id).to_a

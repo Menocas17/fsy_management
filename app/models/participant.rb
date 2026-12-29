@@ -1,6 +1,7 @@
 class Participant < ApplicationRecord
   has_one :user, dependent: :destroy
   belongs_to :company, optional: true
+  belongs_to :left_company, class_name: "Company", optional: true
   belongs_to :logistics_area, optional: true
 
   has_one :checkin, dependent: :destroy
@@ -92,6 +93,7 @@ class Participant < ApplicationRecord
 
   after_save :sync_membership_gender
 
+  before_save :set_place_aside, if: :not_coming?
   before_save -> { self.logistics_area_id = nil }, if: -> { will_save_change_to_rol? && !logistica? && !director_logistica? }
 
   validate :counselor_slot_free, if: -> { consejero? && company_id.present? &&
@@ -176,6 +178,7 @@ class Participant < ApplicationRecord
     transaction do
       memberships.destroy_all
       stake_followers.destroy_all
+      release_place! if joven?
       update_columns(reserved_at: Time.current, company_id: nil, room: nil, updated_at: Time.current)
       if user
         user.sessions.destroy_all
@@ -185,7 +188,22 @@ class Participant < ApplicationRecord
   end
 
   def restore_from_reserve!
-    update_columns(reserved_at: nil, updated_at: Time.current)
+    transaction do
+      update_columns(reserved_at: nil, updated_at: Time.current)
+      restore_place! if joven? && !not_coming?
+    end
+  end
+
+  def not_coming?
+    joven? && event_attendance_no_asistira?
+  end
+
+  def arrived?
+    checkin.present?
+  end
+
+  def left_place
+    [ left_company&.name, ("cuarto #{left_room}" if left_room.present?) ].compact.to_sentence(two_words_connector: " y ")
   end
 
   def leadership_occupant
@@ -196,20 +214,24 @@ class Participant < ApplicationRecord
 
   # Sin validaciones: una ficha importada con otro dato pendiente también debe poder confirmarse.
   def answer_event_attendance!(answer, by:)
+    @place_note = nil
     with_lock do
-      next false if event_attendance == answer
+      next false if event_attendance == answer || (answer.to_s == "no_asistira" && arrived?)
 
       update_columns(event_attendance: answer, event_attendance_at: (Time.current if answer), event_attendance_by: (by if answer),
                      updated_at: Time.current)
+      not_coming? ? release_place! : restore_place!
+      true
     end
   end
 
   def event_attendance_summary
-    case event_attendance
+    text = case event_attendance
     when "confirmada" then "Confirmó que #{full_name} asistirá al FSY"
     when "no_asistira" then "Marcó que #{full_name} no asistirá al FSY"
     else "Quitó la confirmación de asistencia de #{full_name}"
     end
+    @place_note ? "#{text} (#{@place_note})" : text
   end
 
   def missing_permits
@@ -228,6 +250,8 @@ class Participant < ApplicationRecord
 
   scope :jovenes, -> { where(rol: "joven") }
   scope :staff,   -> { where(rol: [ "logistica", "director_logistica", "coordinador", "director", "consejero", "auxiliar", "consejero_asistente" ]) }
+  scope :not_coming, -> { joven.event_attendance_no_asistira }
+  scope :coming, -> { where("participants.rol IS DISTINCT FROM ? OR participants.event_attendance IS DISTINCT FROM ?", rols[:joven], event_attendances[:no_asistira]) }
   scope :search_by_name, ->(query) { where("first_name ILIKE :q OR last_name ILIKE :q", q: "%#{query}%") if query.present? }
   scope :search_full_name, ->(query) {
     term = "%#{sanitize_sql_like(I18n.transliterate(query.to_s.strip).downcase)}%"
@@ -273,14 +297,14 @@ class Participant < ApplicationRecord
     "sin_compania" => "Sin compañía", "sin_cuarto" => "Sin cuarto", "sin_emergencia" => "Sin contacto de emergencia",
     "sin_nacimiento" => "Sin fecha de nacimiento", "sin_talla" => "Sin talla de camisa",
     "sin_documentos" => "Sin documentos o permisos completos",
-    "sin_asistencia" => "Sin asistencia confirmada"
+    "sin_asistencia" => "Sin asistencia confirmada", "no_asistira" => "No asistirán"
   }.freeze
   STAFF_PENDING_FILTERS = { "sin_cuenta" => "Sin cuenta", "sin_entrar" => "Con cuenta, sin entrar" }.freeze
 
   scope :by_pending, ->(key) {
     case key.to_s
-    when "sin_compania" then where(company_id: nil)
-    when "sin_cuarto" then where("btrim(coalesce(participants.room, '')) = ''")
+    when "sin_compania" then coming.where(company_id: nil)
+    when "sin_cuarto" then coming.where("btrim(coalesce(participants.room, '')) = ''")
     when "sin_emergencia"
       where("btrim(coalesce(participants.contact_info ->> 'emergency_contact_number', '')) = ''")
         .where("btrim(coalesce(participants.contact_info ->> 'emergency_contact_2_number', '')) = ''")
@@ -290,7 +314,8 @@ class Participant < ApplicationRecord
       where("btrim(coalesce(participants.identity_document, '')) = ''")
         .or(where.not(id: DocumentTracking.attached("signed_registration_form")))
         .or(where.not(id: DocumentTracking.attached("signed_authorization")))
-    when "sin_asistencia" then where("participants.event_attendance IS DISTINCT FROM ?", event_attendances[:confirmada])
+    when "sin_asistencia" then where(event_attendance: nil)
+    when "no_asistira" then not_coming
     when "sin_cuenta" then where.missing(:user)
     when "sin_entrar" then joins(:user).where(users: { first_signed_in_at: nil })
     end
@@ -463,6 +488,45 @@ class Participant < ApplicationRecord
   end
 
   private
+    def set_place_aside
+      self.left_company_id = company_id if company_id
+      self.left_room = room if room.present?
+      self.company_id = self.room = nil
+    end
+
+    def release_place!
+      left = { left_company_id: company_id || left_company_id, left_room: room.presence || left_room }
+      update_columns(left.merge(company_id: nil, room: nil))
+      reset_places
+      @place_note = "dejó: #{left_place}" if left_place.present?
+    end
+
+    def restore_place!
+      return if left_company_id.nil? && left_room.blank?
+
+      wanted = left_room.presence
+      back = room.presence || (wanted if wanted && left_bed_free?)
+      update_columns(company_id: company_id || left_company_id, room: back, left_company_id: nil, left_room: nil)
+      reset_places
+      returned = [ company&.name, ("cuarto #{room}" if room.present?) ].compact
+      @place_note = [ ("volvió a: #{returned.to_sentence(two_words_connector: " y ")}" if returned.any?),
+                      ("ya no hay cama en el cuarto #{wanted}" if wanted && back.nil?) ].compact.join("; ").presence
+    end
+
+    def reset_places
+      association(:company).reset
+      association(:left_company).reset
+    end
+
+    def left_bed_free?
+      # Dos que vuelven a la vez no deben ocupar la misma cama.
+      hotel_room = Room.lock.find_by(number: left_room)
+      sleeping = Participant.where(room: left_room).where.not(id: id).pluck(:gender, :rol)
+      return hotel_room.purpose_auto? && hotel_room.bed_for?(self, sleeping) if hotel_room
+
+      sleeping.all? { |other_gender, other_rol| other_gender == gender && other_rol == "joven" }
+    end
+
     def birth_date_or_age
       if birth_date.nil? && age.blank?
         errors.add(:birth_date, "no puede estar en blanco")

@@ -26,7 +26,7 @@ class RoomChangesController < ApplicationController
 
   private
     def set_person
-      @person = Participant.find(params[:participant_id])
+      @person = Participant.coming.find(params[:participant_id])
     end
 
     def load_options(query = params[:q])

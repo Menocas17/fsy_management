@@ -8,10 +8,15 @@ class ParticipantEventAttendancesController < ApplicationController
       return redirect_to(participant_path(@participant, anchor: "permisos"), alert: "Elige si asistirá o no.")
     end
 
+    if answer == "no_asistira" && @participant.arrived?
+      return redirect_to(participant_path(@participant, anchor: "permisos"),
+                         alert: "#{@participant.full_name} ya registró su llegada. Si fue un error, anúlala en Registro.")
+    end
+
     if @participant.answer_event_attendance!(answer, by: Current.real_user&.participant&.full_name || "Administrador del sistema")
       record_audit!(category: :participantes, action: "updated", target: @participant, summary: @participant.event_attendance_summary)
     end
-    redirect_to participant_path(@participant, anchor: "permisos"), notice: answer ? "Asistencia guardada." : "Asistencia sin confirmar."
+    redirect_to participant_path(@participant, anchor: @participant.not_coming? ? "no-asistira" : "permisos"), notice: answer ? "Asistencia guardada." : "Asistencia sin confirmar."
   end
 
   private

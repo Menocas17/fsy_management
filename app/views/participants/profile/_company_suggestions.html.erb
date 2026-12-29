@@ -1,5 +1,5 @@
 <%# locals: (participant:) -%>
-<% if participant.joven? && participant.company_id.nil? && !participant.practice? && can_suggest_company? && can_edit_participant?(participant) %>
+<% if participant.joven? && participant.company_id.nil? && !participant.not_coming? && !participant.practice? && can_suggest_company? && can_edit_participant?(participant) %>
   <section class="<%= card_classes("p-6") %>" data-profile-company-suggestions>
     <%= section_heading "Sin compañía todavía", "building-2", tone: :amber %>
     <p class="-mt-2 mb-3 text-label text-ink-500">Sugeridas por su edad, el balance de hombres y mujeres, cuántos de su barrio hay y el barrio de los consejeros.</p>

@@ -71,7 +71,10 @@ class ParticipantImportRow < ApplicationRecord
     transaction do
       previous = participant.company
       participant.update!(company: target)
-      note = previous && previous != target ? "Pasó de la #{previous.name} a la #{target.name}" : "Quedó en la #{target.name}"
+      note = if participant.not_coming? then "No asistirá: se guardó la #{target.name} por si al final viene"
+      elsif previous && previous != target then "Pasó de la #{previous.name} a la #{target.name}"
+      else "Quedó en la #{target.name}"
+      end
       update!(status: :assigned, participant: participant, resolved_by_name: by_name, resolved_at: Time.current,
               issues: [ { "text" => "#{note} (era la misma persona)", "blocking" => false, "match_id" => nil } ])
     end

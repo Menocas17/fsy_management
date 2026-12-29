@@ -75,7 +75,7 @@ class TvBoard
 
   private
     def jovenes_registro
-      expected = Participant.joven.group(:stake).count
+      expected = Participant.joven.coming.group(:stake).count
       arrived = Checkin.joins(:participant).merge(Participant.joven).group("participants.stake").count
       rows = expected.keys.sort_by { |stake| -expected[stake] }.map do |stake|
         { name: stake ? Participant.stake_short_name(stake) : "Sin estaca", arrived: arrived[stake].to_i, expected: expected[stake] }

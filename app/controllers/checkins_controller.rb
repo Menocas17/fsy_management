@@ -19,7 +19,7 @@ class CheckinsController < ApplicationController
       end
     end
 
-    @expected = expected_scope.count
+    @expected = expected_count
     @registered = registered_count
     @recent = registrations.limit(RECENT_LIMIT)
   end
@@ -48,7 +48,7 @@ class CheckinsController < ApplicationController
     results = scans.map { |scan| scan[:kind] == "void" ? void(scan) : register(scan) }
     broadcast_staff_progress if (@training || @staff) && results.any? { |result| %w[registered voided].include?(result[:status]) }
 
-    render json: { results: results, arrived: registered_count, total: expected_scope.count }
+    render json: { results: results, arrived: registered_count, total: expected_count }
   end
 
   def finish
@@ -89,6 +89,10 @@ class CheckinsController < ApplicationController
 
     def expected_scope
       @training ? Training.expected : (@staff ? Participant.staff : Participant.joven)
+    end
+
+    def expected_count
+      expected_scope.coming.count
     end
 
     def records_scope
@@ -141,10 +145,18 @@ class CheckinsController < ApplicationController
       return { client_token: scan[:client_token], status: "unknown" } if participant.nil?
 
       record, status = record_for(participant, scan)
+      confirm_attendance(participant) if status == :registered && @mode == "arrival" && participant.not_coming?
       broadcast_recent(record) if status == :registered
 
       { client_token: scan[:client_token], status: status.to_s, participant: card(participant),
         recorded_at: record&.recorded_at&.iso8601 }
+    end
+
+    def confirm_attendance(participant)
+      return unless participant.answer_event_attendance!("confirmada", by: "Registro de llegadas")
+
+      record_audit!(category: :participantes, action: "updated", target: participant,
+                    summary: "#{participant.event_attendance_summary}: llegó al evento")
     end
 
     def void(scan)

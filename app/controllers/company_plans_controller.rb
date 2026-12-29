@@ -5,7 +5,7 @@ class CompanyPlansController < ApplicationController
   def show
     @plan = CompanyPlanner.new(mode: @mode, seed: @seed, companies: @company_count, order: @order).call
     @fingerprint = CompanyPlanner.fingerprint
-    @pending_count = Participant.joven.where(company_id: nil).count
+    @pending_count = Participant.joven.coming.where(company_id: nil).count
   end
 
   def create

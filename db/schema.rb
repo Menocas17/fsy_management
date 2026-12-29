@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -502,8 +502,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.integer "event_attendance"
     t.datetime "event_attendance_at"
     t.string "event_attendance_by"
+    t.uuid "left_company_id"
+    t.string "left_room"
     t.index ["code"], name: "index_participants_on_code", unique: true
     t.index ["company_id"], name: "index_participants_on_company_id"
+    t.index ["left_company_id"], name: "index_participants_on_left_company_id"
     t.index ["logistics_area_id"], name: "index_participants_on_logistics_area_id"
     t.index ["practice"], name: "index_participants_on_practice", where: "practice"
     t.index ["reserved_at"], name: "index_participants_on_reserved_at", where: "(reserved_at IS NOT NULL)"
@@ -747,6 +750,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
   add_foreign_key "participant_import_rows", "participants", on_delete: :nullify
   add_foreign_key "participant_imports", "participants", column: "uploaded_by_id", on_delete: :nullify
   add_foreign_key "participants", "companies"
+  add_foreign_key "participants", "companies", column: "left_company_id", on_delete: :nullify
   add_foreign_key "participants", "logistics_areas", on_delete: :nullify
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "registration_links", "logistics_areas", on_delete: :nullify

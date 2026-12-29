@@ -16,8 +16,7 @@ class Room < ApplicationRecord
   validates :capacity, numericality: { only_integer: true, in: 1..MAX_CAPACITY }
   normalizes :number, with: ->(value) { value.to_s.strip }
 
-  after_update_commit -> { Participant.where(room: number_before_last_save).update_all(room: number, updated_at: Time.current) },
-                      if: :saved_change_to_number?
+  after_update_commit :rename_in_fichas, if: :saved_change_to_number?
 
   def self.issues_for(people, room = nil)
     jovenes = people.select(&:joven?)
@@ -35,6 +34,13 @@ class Room < ApplicationRecord
     PURPOSE_LABELS.fetch(purpose)
   end
 
+  def bed_for?(person, sleeping)
+    return false if sleeping.size >= capacity || (hallway.gender && hallway.gender != person.gender)
+    return !person.joven? if sleeping.empty?
+
+    sleeping.all? { |gender, rol| gender == person.gender && (rol == "joven") == person.joven? }
+  end
+
   def occupants
     Participant.where(room: number)
   end
@@ -42,4 +48,10 @@ class Room < ApplicationRecord
   def to_param
     number
   end
+
+  private
+    def rename_in_fichas
+      Participant.where(room: number_before_last_save).update_all(room: number, updated_at: Time.current)
+      Participant.unscoped.where(left_room: number_before_last_save).update_all(left_room: number)
+    end
 end
