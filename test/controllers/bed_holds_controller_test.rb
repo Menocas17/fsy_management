@@ -2,7 +2,7 @@ require "test_helper"
 
 class BedHoldsControllerTest < ActionDispatch::IntegrationTest
   setup do
-    hallway = Hallway.create!(name: "Z1", position: 1, new_rooms: "501-502", new_rooms_capacity: 2)
+    hallway = Hallway.create!(name: "Z1", position: 1, new_rooms: "017-018", new_rooms_capacity: 2)
     @room, @area = hallway.rooms.order(:number).to_a
     @area.purpose_matrimonio_area!
     @member = Participant.create!(first_name: "Nadia", last_name: "Simulada", rol: "logistica", gender: "M", age: 30, shirt_number: "m",
@@ -17,7 +17,7 @@ class BedHoldsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference(-> { BedHold.count }) { hold_bed("Uno Más") }
     get room_path(@room)
     assert_select "[data-bed-hold]", 2
-    get rooms_path
+    get room_map_path
     assert_match "Con cama apartada: Sin Ficha 0 · Invitada, Sin Ficha 1 · Invitada", response.body
 
     delete bed_hold_path(BedHold.first)
@@ -61,7 +61,7 @@ class BedHoldsControllerTest < ActionDispatch::IntegrationTest
     report = RoomsReport.new
     report.define_singleton_method(:table) { |pdf, headers, body, **options| rows ||= body; super(pdf, headers, body, **options) }
     report.render
-    assert_equal [ [ "501", "Sin Ficha (apartada)" ], [ "502", "Del Área" ] ], rows.map { |row| row.values_at(0, 2) }
+    assert_equal [ [ "017", "Sin Ficha (apartada)" ], [ "018", "Del Área" ] ], rows.map { |row| row.values_at(0, 2) }
   end
 
   test "only the superadmin manages them" do
