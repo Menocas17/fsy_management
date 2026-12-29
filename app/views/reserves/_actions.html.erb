@@ -3,7 +3,7 @@
 <div class="flex max-[359px]:flex-col justify-end gap-1 shrink-0">
   <%= button_to restore_reserve_path(participant), method: :patch, title: "Devolver a la app",
         form: { data: { turbo_frame: "_top", turbo_confirm: "¿Devolver a #{participant.full_name} a la app?",
-                        turbo_confirm_detail: "Vuelve sin #{reserve_places(participant).join(" ni ")}.", turbo_confirm_button: "Sí, devolver" } },
+                        turbo_confirm_detail: restore_detail(participant), turbo_confirm_button: "Sí, devolver" } },
         class: "#{button} text-primary-600 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-muted",
         aria: { label: "Devolver a #{participant.full_name}" }, data: { reserve_restore: participant.id } do %>
     <%= icon "archive-restore", class: "size-4.5" %>

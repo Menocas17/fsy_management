@@ -77,7 +77,7 @@ class DashboardFacade
     missing = ->(gender) { companies.reject { |id| counselors.fetch(id, []).include?(Participant.genders[gender]) } }
 
     {
-      jovenes: %w[sin_compania sin_cuarto].map { |key| [ key, jovenes.by_pending(key).count ] },
+      jovenes: %w[sin_compania sin_cuarto no_asistira].map { |key| [ key, jovenes.by_pending(key).count ] },
       fichas: %w[sin_emergencia sin_nacimiento sin_talla sin_documentos sin_asistencia].map { |key| [ key, jovenes.by_pending(key).count ] },
       staff: %w[sin_cuenta sin_entrar].map { |key| [ key, staff.by_pending(key).count ] },
       companies: { "H" => missing.("H"), "M" => missing.("M") },
@@ -226,7 +226,7 @@ class DashboardFacade
       team = kpi("Mi equipo", area ? area.members.count : 1, "users", :teal, sub: area&.name)
       if area&.checkin?
         arrived = arrived_jovenes
-        [ arrivals_kpi, kpi("Por llegar", total_jovenes - arrived, "clock", :amber, link: :checkins), team ]
+        [ arrivals_kpi, kpi("Por llegar", expected_jovenes - arrived, "clock", :amber, link: :checkins), team ]
       elsif area&.nursing?
         [
           kpi("Adentro", InfirmaryVisit.outside_reserve.adentro.count, "heart-pulse", :rose, badge: "Ahora", link: :infirmary),
@@ -245,7 +245,11 @@ class DashboardFacade
     end
 
     def arrivals_kpi
-      kpi("Llegaron", arrived_jovenes, "scan-line", :blue, sub: "de #{total_jovenes}", link: :checkins)
+      kpi("Llegaron", arrived_jovenes, "scan-line", :blue, sub: "de #{expected_jovenes}", link: :checkins)
+    end
+
+    def expected_jovenes
+      @expected_jovenes ||= global(:expected_jovenes) { Participant.jovenes.coming.count }
     end
 
     def arrived_jovenes

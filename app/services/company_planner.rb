@@ -77,6 +77,8 @@ class CompanyPlanner
       now = Time.current
       Participant.transaction do
         ids = buckets.to_h { |bucket| [ bucket, bucket.company&.id || Company.create!(number: bucket.number).id ] }
+        # Con las compañías rehechas, la que dejó quien no asistirá ya no es la suya.
+        Participant.unscoped.where.not(left_company_id: nil).update_all(left_company_id: nil) if mode == "todos"
         moves.group_by(&:last).sum do |bucket, pairs|
           Participant.joven.where(id: pairs.map { |member, _| member.id }).update_all(company_id: ids[bucket], updated_at: now)
         end
@@ -102,7 +104,7 @@ class CompanyPlanner
   end
 
   def self.jovenes
-    Participant.joven.order(:birth_date, :last_name, :first_name, :id)
+    Participant.joven.coming.order(:birth_date, :last_name, :first_name, :id)
                .select(:id, :first_name, :last_name, :birth_date, :age, :gender, :ward, :company_id).to_a
   end
 
@@ -115,7 +117,7 @@ class CompanyPlanner
   end
 
   def self.default_company_count
-    Company.any? ? Company.count : [ (Participant.joven.count / TARGET_SIZE.to_f).ceil, 1 ].max
+    Company.any? ? Company.count : [ (Participant.joven.coming.count / TARGET_SIZE.to_f).ceil, 1 ].max
   end
 
   def initialize(mode: "pendientes", seed: nil, companies: nil, order: "asc")

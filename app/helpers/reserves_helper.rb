@@ -12,4 +12,18 @@ module ReservesHelper
     else [ "cuarto" ]
     end
   end
+
+  def missing_places(participant)
+    return reserve_places(participant) unless participant.joven?
+
+    [ ("compañía" unless participant.company_id), ("cuarto" if participant.room.blank?) ].compact
+  end
+
+  def restore_detail(participant)
+    if participant.not_coming? then "Sigue marcado como que no asistirá: no recupera su lugar hasta que cambie esa respuesta."
+    elsif participant.joven? && participant.left_place.present?
+      "Vuelve a su lugar (#{participant.left_place}); el cuarto, solo si todavía hay cama."
+    else "Vuelve sin #{reserve_places(participant).join(" ni ")}."
+    end
+  end
 end

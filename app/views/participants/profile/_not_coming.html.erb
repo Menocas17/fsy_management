@@ -1,0 +1,25 @@
+<%# locals: (participant:) -%>
+<% if participant.not_coming? && (can_edit_identity_photo?(participant) || can_reserve_participant?(participant)) %>
+  <section id="no-asistira" class="<%= card_classes("p-6 scroll-mt-24 2xl:col-span-3") %>" data-not-coming>
+    <%= section_heading "No asistirá al FSY", "user-x", tone: :rose %>
+    <p class="-mt-2 text-body text-ink-700">
+      Ya no cuenta en las compañías ni en los cuartos.
+      <% if participant.left_place.present? && !company_number_hidden?(participant) %>
+        Dejó: <strong class="font-bold text-ink-900" data-left-place><%= participant.left_place %></strong>.
+      <% end %>
+    </p>
+    <p class="mt-1.5 text-label text-ink-500">Si cambia la respuesta, vuelve a su compañía, y a su cuarto si todavía hay cama.</p>
+    <% if can_reserve_participant?(participant) %>
+      <%= button_to reserves_path, params: { participant_id: participant.id },
+            form: { class: "mt-4", data: { turbo_confirm: "¿Pasar a #{participant.full_name} a la reserva?",
+                             turbo_confirm_detail: "No aparece en la app hasta que lo devuelvas. No se borra.",
+                             turbo_confirm_button: "Sí, archivar" } },
+            class: button_classes(:primary, extra: "w-full whitespace-nowrap"), data: { reserve_participant: participant.id } do %>
+        <%= icon "archive", class: "w-4 h-4" %>
+        Pasar a reserva
+      <% end %>
+    <% else %>
+      <p class="mt-3 text-label font-semibold text-ink-500">Coordinación decide si pasa a la reserva.</p>
+    <% end %>
+  </section>
+<% end %>

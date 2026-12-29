@@ -79,7 +79,8 @@ class CompanyRosterImporter
         return pending(number, values, [ issue("Ya está en el sistema como #{participant.role_label.downcase}, no como joven (#{reason})", match: participant) ])
       end
 
-      previous = participant.company
+      not_coming = participant.not_coming?
+      previous = not_coming ? participant.left_company : participant.company
       if previous == company
         @summary.unchanged += 1
         note = "Ya estaba en la #{company.name}"
@@ -90,7 +91,10 @@ class CompanyRosterImporter
         end
 
         @summary.moved += 1
-        note = previous ? "Pasó de la #{previous.name} a la #{company.name}" : "Ya estaba en el sistema: quedó en la #{company.name}"
+        note = if not_coming then "Está marcado como que no asistirá: se guardó la #{company.name} por si al final viene"
+        elsif previous then "Pasó de la #{previous.name} a la #{company.name}"
+        else "Ya estaba en el sistema: quedó en la #{company.name}"
+        end
       end
       @import.rows.create!(row_number: number, values: values, status: :assigned, participant: participant,
                            issues: [ issue("#{note} (lo encontró por #{reason})", blocking: false) ])

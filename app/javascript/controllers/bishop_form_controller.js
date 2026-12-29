@@ -65,6 +65,10 @@ export default class extends Controller {
         body,
         headers: { Accept: 'text/html', 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]')?.content ?? '' },
       });
+      if (response.status === 409) {
+        this.answerStatusTarget.textContent = `${name} ya llegó al FSY: no se puede marcar que no asistirá.`;
+        return;
+      }
       if (!response.ok) throw new Error(response.status);
 
       window.dispatchEvent(new CustomEvent('bishop-form:answered', { detail: await response.text() }));
