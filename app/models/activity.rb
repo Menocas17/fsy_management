@@ -56,8 +56,6 @@ class Activity < ApplicationRecord
 
   scope :visible_to, ->(participant) { participant&.joven? ? where(starts_at: Rails.configuration.x.event_start_on.beginning_of_day..) : all }
 
-  scope :for_hotel, -> { where("btrim(coalesce(hotel_notes, '')) <> ''").or(category_comida) }
-
   scope :chronological, -> { order(:starts_at, :id) }
   scope :for_day, ->(day) { where(starts_at: day.all_day).chronological }
   scope :between, ->(first_day, last_day) { where(starts_at: first_day.beginning_of_day..last_day.end_of_day).chronological }
@@ -68,6 +66,11 @@ class Activity < ApplicationRecord
 
   def duration_minutes
     ((ends_at - starts_at) / 60).round
+  end
+
+  def duration_label
+    hours, minutes = duration_minutes.divmod(60)
+    [ ("#{hours} h" if hours.positive?), ("#{minutes} min" if minutes.positive?) ].compact.join(" ").tr(" ", "\u00A0")
   end
 
   def time_range
@@ -96,8 +99,9 @@ class Activity < ApplicationRecord
     responsibles.map(&:full_name).to_sentence(two_words_connector: " y ", last_word_connector: " y ")
   end
 
-  def notes_for(participant)
-    ROLE_NOTES.filter_map do |field, meta|
+  def notes_for(participant, hotel: false)
+    notes = hotel ? ROLE_NOTES.slice(:hotel_notes) : ROLE_NOTES
+    notes.filter_map do |field, meta|
       text = public_send(field)
       next if text.blank?
       next unless participant.nil? || meta[:roles].include?(participant.rol.to_s) || manager_role?(participant)

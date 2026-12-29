@@ -16,14 +16,14 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     @class = activity("Clase", 14)
   end
 
-  test "a hotel account only opens its agenda and map" do
+  test "a hotel account only opens its own pages" do
     sign_in_as @hotel
 
-    [ dashboard_path, participants_path, participant_path(@joven), rooms_path, room_map_path, room_map_room_path("018"), agenda_path, companies_path,
+    [ dashboard_path, participants_path, participant_path(@joven), rooms_path, room_map_path, room_map_room_path("018"), companies_path,
       infirmary_visits_path, reports_path, document_submissions_path, audit_logs_path, settings_path, notifications_path, search_path(q: "Zoraida"),
       accesses_path, page_visits_path, hotel_accounts_path, participant_document_photo_path(@joven), offline_pages_path ].each do |path|
       get path
-      assert_redirected_to hotel_agenda_path, path
+      assert_redirected_to agenda_path, path
     end
     post direct_uploads_path, params: { blob: { content_type: "image/png", byte_size: 10, filename: "a.png", checksum: "x" } }, as: :json
     assert_response :forbidden
@@ -32,20 +32,61 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
   test "every controller stays closed to the hotel unless it is listed here" do
     Rails.application.eager_load!
     open = ApplicationController.descendants.select { |controller| controller.hotel_actions == :all || controller.hotel_actions.any? }
-    assert_equal %w[Hotel::AgendaController Hotel::BaseController Hotel::GuestsController Hotel::MapsController PageVisitsController SessionsController], open.map(&:name).sort
+    assert_equal %w[AgendaController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::SummariesController PageVisitsController SessionsController ViewAsController], open.map(&:name).sort
   end
 
-  test "the hotel agenda shows meals and needs, never the staff's notes" do
+  test "the hotel sees the whole agenda in the app's own menu, with only its notes" do
+    @party.responsibles << Participant.new(first_name: "Rosa", last_name: "Encargada", rol: "logistica", gender: "M").tap { |person| person.save!(validate: false) }
     sign_in_as @hotel
-    get hotel_agenda_path(dia: @day)
+    get agenda_path(date: @day, view: "dia", activity_id: @party.id)
 
     assert_response :success
-    assert_select "[data-activity-id]", 2
-    assert_select "[data-hotel-notes]", text: /200 sillas/
-    assert_no_match(/Nota interna|Solo jóvenes/, response.body)
+    [ @lunch, @party, @class ].each { |shown| assert_select "[data-activity-id='#{shown.id}']" }
+    assert_select "[data-role-note]", 1
+    assert_select "[data-role-note=hotel]", text: /200 sillas/
+    assert_select "[data-hotel-mark]"
+    assert_no_match(/Nota interna|Solo jóvenes|Rosa Encargada|Capacitaciones/, response.body)
+    assert_select "[data-bottom-nav] a", 4
+    assert_select "a[href='#{settings_path}'], a[href='#{notifications_path}'], meta[name=push-subscription-url], [data-controller=offline]", 0
 
-    get hotel_agenda_path(dia: @day, vista: "completa")
-    assert_select "[data-activity-id]", 3
+    get agenda_activity_path(@party), headers: { "Turbo-Frame" => "x" }
+    assert_match "200 sillas", response.body
+    assert_no_match(/Nota interna|Solo jóvenes|Rosa Encargada/, response.body)
+  end
+
+  test "the agenda says how long each activity lasts" do
+    @class.update!(ends_at: @class.starts_at + 75.minutes)
+    assert_equal [ "1\u00A0h", "1\u00A0h\u00A015\u00A0min" ], [ @lunch, @class ].map(&:duration_label)
+    assert_equal "45\u00A0min", Activity.new(starts_at: @class.starts_at, ends_at: @class.starts_at + 45.minutes).duration_label
+
+    sign_in_as users(:one)
+    %w[dia semana].each do |view|
+      get agenda_path(date: @day, view: view)
+      assert_select "[data-activity-id='#{@class.id}']", text: /1\u00A0h\u00A015\u00A0min/
+    end
+  end
+
+  test "the summary counts meals, diets and beds without naming anyone" do
+    @joven.update_columns(medical_info: { diet: "Celíaca" })
+    sign_in_as @hotel
+    get hotel_summary_path
+
+    assert_select "[data-meal='#{@lunch.id}']", text: /#{Participant.coming.count}\s+1 dieta especial/
+    assert_select "[data-hall=A1]", text: /2 de 3\s+2 de 12\s+10/
+    assert_no_match(/Zoraida|Celíaca|Visita Reservada/, response.body)
+  end
+
+  test "the superadmin looks at the app as the hotel, and only looks" do
+    sign_in_as users(:one)
+    post view_as_path, params: { hotel: 1 }
+    assert_redirected_to agenda_path
+    get hotel_guests_path
+    assert_select "[data-view-as-banner]", text: /Hotel/
+    get participants_path
+    assert_redirected_to agenda_path
+    delete view_as_path
+    get participants_path
+    assert_response :success
   end
 
   test "the hotel map counts beds without saying whose they are" do
@@ -79,7 +120,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
 
     get hotel_guests_path(q: "Zoraida")
     assert_select "[data-hotel-guest]", 1
-    assert_select "[data-hotel-guest]", text: /Zoraida Secreta\s+001-020310-1000A\s+Cuarto 018/
+    assert_select "[data-hotel-guest]", text: /Zoraida Secreta\s+001-020310-1000A\s+018/
     assert_no_match(/88887777|Asma|Ciudad Jard|Bello Horizonte|2010|#{@joven.id}/, css_select("main").to_html)
     assert_equal "no-store", response.headers["Cache-Control"]
 
@@ -93,14 +134,14 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "signing in lands on the hotel agenda and removing the account shuts it out" do
+  test "signing in lands on the agenda and removing the account shuts it out" do
     @hotel.update!(password: "Hotel-2027")
     post session_path, params: { email_address: @hotel.email_address, password: "Hotel-2027" }
     follow_redirect!
-    assert_redirected_to hotel_agenda_path
+    assert_redirected_to agenda_path
 
     @hotel.destroy!
-    get hotel_agenda_path
+    get agenda_path
     assert_redirected_to new_session_path
   end
 
@@ -127,7 +168,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     counselor = Participant.new(first_name: "Carla", last_name: "Ruiz", rol: "consejero", gender: "M")
     counselor.save!(validate: false)
     sign_in_as User.create!(participant: counselor, email_address: "carla@fsy.test", password: User.random_password)
-    [ hotel_agenda_path, hotel_map_path, hotel_guests_path, hotel_accounts_path ].each do |path|
+    [ hotel_summary_path, hotel_map_path, hotel_guests_path, hotel_accounts_path ].each do |path|
       get path
       assert_redirected_to dashboard_path
     end

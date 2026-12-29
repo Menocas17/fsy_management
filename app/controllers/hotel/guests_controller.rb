@@ -5,10 +5,12 @@ class Hotel::GuestsController < Hotel::BaseController
 
   def index
     @query = params[:q].to_s.strip.first(60)
-    guests = Participant.jovenes.coming.select(COLUMNS).order(Arel.sql("NULLIF(room, '') NULLS LAST"), :first_name, :last_name, :id)
-    @without_number = Participant.jovenes.coming.where("btrim(coalesce(identity_document, '')) = ''").count
+    jovenes = Participant.jovenes.coming
+    guests = jovenes.select(COLUMNS).order(Arel.sql("NULLIF(room, '') NULLS LAST"), :first_name, :last_name, :id)
+    @total = jovenes.count
+    @without_number = jovenes.where("btrim(coalesce(identity_document, '')) = ''").count
     guests = matching(guests) if @query.present?
-    @pagy, @guests = pagy(guests, limit: 50)
+    @pagy, @guests = pagy(guests, limit: 20)
   end
 
   private

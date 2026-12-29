@@ -42,10 +42,6 @@ class User < ApplicationRecord
     hotel_name.present?
   end
 
-  def hotel_viewer?
-    hotel? || account_manager?
-  end
-
   def self.create_for_participant(participant, email:, email_confirmation:)
     create(participant: participant, email_address: email, email_address_confirmation: email_confirmation.to_s.strip,
            password: random_password)
@@ -60,6 +56,10 @@ class User < ApplicationRecord
 
   def self.stand_in_for(participant)
     participant.user || new(participant: participant, email_address: "ver-como@fsy.invalid").tap(&:readonly!)
+  end
+
+  def self.hotel_stand_in
+    new(hotel_name: "Personal del hotel", email_address: "ver-como@fsy.invalid").tap(&:readonly!)
   end
 
   def signed_in!

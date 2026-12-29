@@ -29,7 +29,7 @@ class ApplicationController < ActionController::Base
     end
 
     def allow_offline_copy
-      response.set_header("X-Fsy-Offline", "1") if Current.user&.persisted? && !Current.viewing_as?
+      response.set_header("X-Fsy-Offline", "1") if Current.user&.persisted? && !Current.viewing_as? && !Current.user.hotel?
     end
 
     def redirect_to_canonical(record, key = :id)

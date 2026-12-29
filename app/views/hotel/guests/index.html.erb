@@ -1,38 +1,17 @@
 <% content_for :title, "Jóvenes" %>
+<% content_for :eyebrow, "Hotel" %>
 <% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
-<%= render PageComponent.new(width: :form) do %>
-  <%= form_with url: hotel_guests_path, method: :get, class: "flex gap-2" do |form| %>
-    <div class="relative min-w-0 flex-1">
-      <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { "#{pluralize(@total, "joven", plural: "jóvenes")}#{" · #{@without_number} sin número de documento todavía" if @without_number.positive?}" } %>
+  <%= form_with url: hotel_guests_path, method: :get, data: { controller: "auto-submit", turbo_frame: "hotel_guests", turbo_action: "advance" } do |form| %>
+    <div class="relative lg:max-w-80">
+      <%= icon "search", class: "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
       <%= form.search_field :q, value: @query, id: "hotel-guest-search", autocomplete: "off", placeholder: "Nombre, cuarto o documento",
-            aria: { label: "Buscar por nombre, cuarto o número de documento" }, class: "#{field_input_classes} pl-9" %>
+            aria: { label: "Buscar por nombre, cuarto o número de documento" }, class: "#{field_input_classes} pl-10",
+            data: { action: "input->auto-submit#typed" } %>
     </div>
-    <%= form.button "Buscar", type: "submit", name: nil, class: button_classes(:primary) %>
   <% end %>
-
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <p class="text-body font-semibold text-ink-700"><%= pluralize(@pagy.count, "joven", plural: "jóvenes") %><%= " · #{@without_number} sin número todavía" if @query.blank? && @without_number.positive? %></p>
-    <% if @query.present? %><%= link_to "Ver todos", hotel_guests_path, class: "text-body font-bold text-primary-700 dark:text-primary-300 hover:underline" %><% end %>
-  </div>
-
-  <% if @guests.any? %>
-    <section class="<%= card_classes("overflow-hidden") %>">
-      <ul class="divide-y divide-line-soft" data-hotel-guests>
-        <% @guests.each do |guest| %>
-          <li class="flex items-center gap-3 px-4 py-3 md:px-5" data-hotel-guest>
-            <div class="min-w-0 flex-1">
-              <p class="text-body font-bold text-ink-900 [overflow-wrap:anywhere]"><%= guest.full_name %></p>
-              <p class="text-body tabular-nums <%= guest.identity_document.present? ? "font-semibold text-ink-700" : "text-ink-500" %> [overflow-wrap:anywhere]"><%= guest.formatted_identity_document || "Sin número todavía" %></p>
-            </div>
-            <%= render ChipComponent.new(label: guest.room.present? ? "Cuarto #{guest.room}" : "Sin cuarto", tone: guest.room.present? ? :indigo : :neutral) %>
-          </li>
-        <% end %>
-      </ul>
-    </section>
-    <% if @pagy.last > 1 %><div class="overflow-x-auto"><%== @pagy.series_nav %></div><% end %>
-  <% else %>
-    <section class="<%= card_classes %>">
-      <%= render EmptyStateComponent.new(title: "Nadie coincide", icon: "search", name: "hotel-guests", text: "Prueba con otro nombre, cuarto o número.") %>
-    </section>
+  <%= turbo_frame_tag "hotel_guests" do %>
+    <%= render "hotel/guests/results", guests: @guests, pagy: @pagy %>
   <% end %>
 <% end %>

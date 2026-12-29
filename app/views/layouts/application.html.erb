@@ -8,7 +8,7 @@
     <meta name="application-name" content="Fsy Management">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
-    <% if Current.user && !Current.viewing_as %><meta name="push-subscription-url" content="<%= push_subscription_notifications_path %>"><% end %>
+    <% if Current.user && !Current.viewing_as && !Current.user.hotel? %><meta name="push-subscription-url" content="<%= push_subscription_notifications_path %>"><% end %>
     <% if Current.user && !Current.viewing_as && !Current.real_user.superadmin? %><meta name="page-visit-url" content="<%= page_visits_path %>"><% end %>
     <%= csp_meta_tag %>
     <%= yield :head %>
@@ -60,12 +60,12 @@
   </head>
   <%# overflow-clip, no hidden: con hidden el navegador corría el body al enfocar algo fuera de vista. El tema va en el <body>: Turbo lo reemplaza en cada visita. %>
   <body class="h-dvh overflow-clip bg-canvas text-ink-900<%= " theme-#{Current.user.theme}" if Current.user&.theme.present? %>">
-    <% if Current.user&.persisted? %>
+    <% if Current.user&.persisted? && !Current.user.hotel? %>
       <%= turbo_stream_from "alerts" %>
       <div id="alerts_signal" hidden></div>
     <% end %>
     <%= render "shared/toast"%>
-    <% if Current.user&.persisted? && !Current.viewing_as? %>
+    <% if Current.user&.persisted? && !Current.viewing_as? && !Current.user.hotel? %>
       <%= tag.div data: { controller: "offline", offline_pages_url_value: offline_pages_path, offline_owner_value: Current.user.participant_id || "u#{Current.user.id}" } do %>
         <div hidden data-offline-target="banner" role="status" data-offline-banner
              class="fixed top-2 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 flex items-center justify-center gap-2 rounded-full border border-cat-amber/55 bg-surface px-4 py-2 shadow-md text-label font-bold text-cat-amber-ink">
@@ -98,13 +98,13 @@
         <main data-controller="scroll-memory" data-pull-refresh-target="scroller" class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-canvas">
           <%= yield %>
         </main>
-        <%= render "shared/bottom_nav" if simple_mode? && !content_for?(:hide_bottom_nav) %>
+        <%= render(Current.user.hotel? ? "shared/hotel_bottom_nav" : "shared/bottom_nav") if simple_mode? && !content_for?(:hide_bottom_nav) %>
       </div>
     </div>
     <%= render "shared/confirmation_modal"%>
     <%= render "shared/locked_access_dialog" if Current.user&.jovenes_hidden? %>
     <%= render "shared/theme_greeting" if Current.user&.theme_greeting_pending? && !Current.viewing_as? %>
-    <%= render "shared/install_sheet" %>
+    <%= render "shared/install_sheet" unless Current.user&.hotel? %>
     <% if Tutorial.available_to?(Current.user) %>
       <%= tag.div hidden: true, data: { controller: "tour", tour_url_value: tutorial_path, tour_owner_value: Current.user.participant_id,
             tour_autostart_value: !Current.viewing_as? && Rails.configuration.x.tutorial_autostart && Current.user.tutorial_completed_at.nil?, tour_home_value: dashboard_path } %>

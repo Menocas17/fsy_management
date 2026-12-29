@@ -1,4 +1,5 @@
 <% content_for :title, "Mapa del hotel" %>
+<% content_for :eyebrow, "Hotel" %>
 <% states = @map.rooms.to_h { |shape| [ shape.number, @occupancy.state(shape.number) ] } %>
 <% focus = @focus && @map.room(@focus) %>
 <%= render PageComponent.new(width: :page) do %>
@@ -12,7 +13,7 @@
        data-action="keydown.esc@window->hotel-map#escape click@window->hotel-map#clickOutside">
     <section class="hotel-map-stage relative min-w-0 overflow-hidden bg-surface border-line-soft max-lg:-mx-4 max-lg:border-y md:max-lg:-mx-8 lg:rounded-card lg:border lg:shadow-sm"
              aria-label="Mapa del hotel" data-hotel-map data-hotel-map-target="stage" data-no-pull-refresh>
-      <div class="hotel-map relative h-[calc(100svh-15rem)] min-h-[26rem] lg:h-[calc(100dvh-9rem)] lg:min-h-[34rem] lg:max-h-[56rem] scroll-mt-20 touch-none select-none cursor-grab"
+      <div class="hotel-map relative h-[calc(100svh-15rem)] min-h-[26rem] lg:h-[calc(100dvh-10rem)] lg:min-h-[34rem] lg:max-h-[56rem] scroll-mt-20 touch-none select-none cursor-grab"
            data-hotel-map-target="viewport" data-zoom="far">
         <svg viewBox="<%= @map.rooms_box.join(" ") %>" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 size-full"
              role="group" aria-label="Plano del <%= @map.name %>" data-hotel-map-target="svg">

@@ -17,6 +17,6 @@ module HotelAccess
       return unless Current.user&.hotel?
       return if hotel_actions == :all || hotel_actions.include?(action_name)
 
-      redirect_to hotel_agenda_path
+      redirect_to agenda_path
     end
 end

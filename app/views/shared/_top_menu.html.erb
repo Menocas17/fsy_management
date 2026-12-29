@@ -28,7 +28,7 @@
     </div>
 
     <div class="flex items-center gap-2 md:gap-[18px] shrink-0">
-      <% unless Current.user.participant&.joven? || Current.user.jovenes_hidden? %>
+      <% unless Current.user.participant&.joven? || Current.user.hotel? || Current.user.jovenes_hidden? %>
       <%= form_with url: participants_path, method: :get, role: "search", class: "hidden lg:block relative",
             data: { controller: "desktop-search", desktop_search_url_value: search_suggestions_path,
                     action: "keydown.esc->desktop-search#close click@window->desktop-search#clickOutside turbo:frame-load->desktop-search#loaded turbo:before-cache@document->desktop-search#close" } do %>
@@ -44,7 +44,7 @@
       <% end %>
       <% end %>
 
-      <%= render "shared/notifications_bell" %>
+      <%= render "shared/notifications_bell" unless Current.user.hotel? %>
 
       <% if Current.user.participant&.joven? %>
         <%= link_to myprofile_participants_path, aria: { label: "Mi perfil" }, data: { profile_link: true },
@@ -80,6 +80,7 @@
               <span class="block text-label font-medium text-ink-500 truncate"><%= Current.user.role_label %></span>
             </span>
           </div>
+          <% unless Current.user.hotel? %>
           <%= link_to settings_path, data: { tour: "settings-link" }, class: "flex items-center gap-2.5 mx-1.5 px-3 py-2 rounded-inner text-body font-medium text-ink-700 hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-muted dark:hover:text-ink-900 transition" do %>
             <%= icon "settings", class: "w-4 h-4" %>
             Configuración
@@ -91,6 +92,7 @@
           <%= link_to changelog_path, data: { account_menu: "changelog" }, class: "flex items-center gap-2.5 mx-1.5 px-3 py-2 rounded-inner text-body font-medium text-ink-700 hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-muted dark:hover:text-ink-900 transition" do %>
             <%= icon "sparkles", class: "w-4 h-4" %>
             Novedades
+          <% end %>
           <% end %>
           <% if Current.user.superadmin? %>
             <%= link_to accesses_path, data: { account_menu: "accesses" },
