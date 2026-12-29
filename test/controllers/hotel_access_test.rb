@@ -32,7 +32,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
   test "every controller stays closed to the hotel unless it is listed here" do
     Rails.application.eager_load!
     open = ApplicationController.descendants.select { |controller| controller.hotel_actions == :all || controller.hotel_actions.any? }
-    assert_equal %w[Hotel::AgendaController Hotel::BaseController Hotel::MapsController PageVisitsController SessionsController], open.map(&:name).sort
+    assert_equal %w[Hotel::AgendaController Hotel::BaseController Hotel::GuestsController Hotel::MapsController PageVisitsController SessionsController], open.map(&:name).sort
   end
 
   test "the hotel agenda shows meals and needs, never the staff's notes" do
@@ -69,6 +69,30 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     pages.each { |body| assert_no_match(/Zoraida|Secreta|Visita Reservada|Mujeres|Hombres|#{@joven.id}/, body) }
   end
 
+  test "the hotel lists the jóvenes who come with name, document and room, and nothing else" do
+    @joven.update_columns(identity_document: "0010203101000A", ward: 1, stake: 0, birth_date: Date.new(2010, 3, 2),
+                          contact_info: { phone_number: "88887777" }, medical_info: { medical_information: "Asma" })
+    absent = Participant.new(first_name: "Ausente", last_name: "Ruiz", rol: "joven", gender: "H", event_attendance: :no_asistira)
+    adult = Participant.new(first_name: "Adulta", last_name: "Ruiz", rol: "consejero", gender: "M", room: "017")
+    [ absent, adult ].each { |person| person.save!(validate: false) }
+    sign_in_as @hotel
+
+    get hotel_guests_path(q: "Zoraida")
+    assert_select "[data-hotel-guest]", 1
+    assert_select "[data-hotel-guest]", text: /Zoraida Secreta\s+001-020310-1000A\s+Cuarto 018/
+    assert_no_match(/88887777|Asma|Ciudad Jard|Bello Horizonte|2010|#{@joven.id}/, css_select("main").to_html)
+    assert_equal "no-store", response.headers["Cache-Control"]
+
+    [ "018", "001-0203" ].each do |query|
+      get hotel_guests_path(q: query)
+      assert_select "[data-hotel-guest]", { text: /Zoraida/ }, query
+    end
+    %w[Ausente Adulta 017].each do |query|
+      get hotel_guests_path(q: query)
+      assert_select "[data-hotel-guest]", 0, query
+    end
+  end
+
   test "signing in lands on the hotel agenda and removing the account shuts it out" do
     @hotel.update!(password: "Hotel-2027")
     post session_path, params: { email_address: @hotel.email_address, password: "Hotel-2027" }
@@ -103,7 +127,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     counselor = Participant.new(first_name: "Carla", last_name: "Ruiz", rol: "consejero", gender: "M")
     counselor.save!(validate: false)
     sign_in_as User.create!(participant: counselor, email_address: "carla@fsy.test", password: User.random_password)
-    [ hotel_agenda_path, hotel_map_path, hotel_accounts_path ].each do |path|
+    [ hotel_agenda_path, hotel_map_path, hotel_guests_path, hotel_accounts_path ].each do |path|
       get path
       assert_redirected_to dashboard_path
     end

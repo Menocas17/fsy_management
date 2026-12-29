@@ -253,6 +253,7 @@ Rails.application.routes.draw do
     get "mapa" => "maps#show", as: :map
     get "mapa/buscar" => "maps#search", as: :map_search
     get "mapa/:id" => "maps#room", as: :map_room
+    resources :guests, only: :index, path: "jovenes"
     resources :accounts, only: %i[index create update destroy], path: "cuentas"
   end
   resources :bed_holds, only: %i[create destroy], path: "cuartos/camas-apartadas" do

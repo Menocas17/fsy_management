@@ -7,6 +7,7 @@
     <%= csrf_meta_tags %>
     <% if Current.user.hotel? %><meta name="page-visit-url" content="<%= page_visits_path %>"><% end %>
     <%= csp_meta_tag %>
+    <%= yield :head %>
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
     <link rel="preload" href="<%= asset_path("onest-latin.woff2") %>" as="font" type="font/woff2" crossorigin>
@@ -28,7 +29,8 @@
           <div class="order-last w-full sm:order-none sm:w-auto">
             <%= render SegmentedToggleComponent.new(label: "Secciones del hotel", items: [
                   { text: "Agenda", icon: "calendar-days", href: hotel_agenda_path, active: controller_name == "agenda" },
-                  { text: "Mapa", icon: "map", href: hotel_map_path, active: controller_name == "maps" }
+                  { text: "Mapa", icon: "map", href: hotel_map_path, active: controller_name == "maps" },
+                  { text: "Jóvenes", icon: "id-card", href: hotel_guests_path, active: controller_name == "guests" }
                 ]) %>
           </div>
           <div class="ml-auto shrink-0">
