@@ -1,0 +1,16 @@
+<%# locals: () -%>
+<dialog class="app-dialog m-auto p-0 w-[calc(100%-4rem)] max-w-[72rem] bg-transparent backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+        aria-labelledby="activity-form-title" data-activity-form-dialog data-turbo-confirm-detail="Se pierde lo que cambiaste en esta actividad." data-turbo-confirm-button="Sí, salir" data-no-pull-refresh data-activity-dialog-target="dialog"
+        data-action="cancel->activity-dialog#dismiss close->activity-dialog#closed turbo:submit-end->activity-dialog#saved input->activity-dialog#edited change->activity-dialog#edited click->activity-dialog#edited:capture">
+  <template data-activity-dialog-target="placeholder"><%= render SkeletonComponent.new(variant: :details, count: 3, label: "Cargando el formulario…") %></template>
+  <div class="flex flex-col max-h-[calc(100dvh-3rem)] rounded-card bg-canvas text-ink-900 shadow-lg overflow-hidden">
+    <div class="shrink-0 flex items-center justify-between gap-3 border-b border-line bg-surface px-6 py-3">
+      <h2 id="activity-form-title" data-activity-dialog-target="title" class="text-title font-extrabold text-ink-900"></h2>
+      <button type="button" data-action="activity-dialog#dismiss" aria-label="Cerrar"
+              class="size-9 -mr-2 shrink-0 rounded-control flex items-center justify-center text-ink-500 hover:bg-muted cursor-pointer">
+        <%= icon "x", class: "size-5" %>
+      </button>
+    </div>
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-5" data-activity-dialog-target="body"></div>
+  </div>
+</dialog>

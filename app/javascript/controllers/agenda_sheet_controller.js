@@ -26,6 +26,9 @@ export default class extends Controller {
     this.keepFullscreen = (event) => {
       if (event.target === this.element && event.detail.attributeName === 'data-fullscreen') event.preventDefault();
     };
+    // Al guardar desde el calendario la página se refresca con morph y el controlador no se reconecta.
+    this.refreshed = () => this.dialogTarget.open || this.reopen();
+    document.addEventListener('turbo:load', this.refreshed);
     this.calendar.addEventListener('change', this.layoutChanged);
     document.addEventListener('turbo:before-cache', this.beforeCache);
     this.element.addEventListener('turbo:before-morph-attribute', this.keepFullscreen);
@@ -34,6 +37,7 @@ export default class extends Controller {
 
   disconnect() {
     this.calendar.removeEventListener('change', this.layoutChanged);
+    document.removeEventListener('turbo:load', this.refreshed);
     document.removeEventListener('turbo:before-cache', this.beforeCache);
     this.element.removeEventListener('turbo:before-morph-attribute', this.keepFullscreen);
   }
@@ -106,7 +110,7 @@ export default class extends Controller {
   }
 
   clickAway({ target }) {
-    if (!this.calendar.matches || !this.dialogTarget.open) return;
+    if (!this.calendar.matches || !this.dialogTarget.open || target.closest('dialog:modal')) return;
     if (!this.dialogTarget.contains(target) && !target.closest('[data-agenda-sheet-target="activity"]')) this.close();
   }
 

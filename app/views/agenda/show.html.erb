@@ -3,7 +3,7 @@
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <%= render PageComponent.new(width: :page) do %>
   <div class="agenda-stage relative flex flex-col gap-5 xl:gap-3 xl:h-[calc(100dvh-9rem)] xl:min-h-[34rem]"
-       data-controller="agenda-now agenda-sheet" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>"
+       data-controller="agenda-now agenda-sheet activity-dialog" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>"
        data-action="keydown.esc@window->agenda-sheet#escape click->agenda-sheet#clickAway">
     <div class="shrink-0 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -36,7 +36,7 @@
             <%= icon "book-open", class: "w-4 h-4" %>
             Enlazar al manual
           <% end %>
-          <%= link_to new_activity_path(date: @selected_day), class: button_classes do %>
+          <%= link_to new_activity_path(date: @selected_day), class: button_classes, data: { action: "activity-dialog#open", dialog_title: "Nueva actividad" } do %>
             <%= icon "plus", class: "w-4 h-4" %>
             Nueva actividad
           <% end %>
@@ -84,5 +84,6 @@
       <% end %>
     </div>
     <%= render "agenda/sheet" %>
+    <%= render "activities/form_dialog" if can_manage_agenda? %>
   </div>
 <% end %>
