@@ -8,12 +8,14 @@ const FAR = 0.75; // por debajo solo se leen las referencias principales; las de
 const FOCUS_SCALE = 2.2;
 const PHONE_START = 0.5; // en un teléfono parado, la vista inicial toma este tanto del ancho de los cuartos
 const HEADER_GAP = 80; // lo que deja arriba scroll-mt-20 al subir el mapa bajo la barra superior
+const FILTER_MARGIN = { top: 124, bottom: 96, side: 36 }; // px que tapan el buscador y la leyenda al encuadrar un filtro
 const EASE = (t) => 1 - Math.pow(1 - t, 3);
 
 export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
-    'search', 'searchBox', 'results', 'stage'];
-  static values = { full: Array, rooms: Array, focus: String, persona: String, roomUrl: String, searchUrl: String };
+    'search', 'searchBox', 'results', 'stage', 'filterButton', 'filterScrim',
+    'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount'];
+  static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, roomUrl: String, searchUrl: String };
 
   connect() {
     this.pointers = new Map();
@@ -38,6 +40,8 @@ export default class extends Controller {
       this.reveal('auto');
       this.view = this.boxAround(focus, false);
     }
+    const matches = this.paintFilter();
+    if (matches.length && !focus) this.view = this.boxAroundAll(matches);
     this.render();
   }
 
@@ -45,6 +49,7 @@ export default class extends Controller {
     this.exitFullscreen();
     cancelAnimationFrame(this.frameRequest);
     clearTimeout(this.searchTimer);
+    clearTimeout(this.filterTimer);
     this.resizeObserver?.disconnect();
     this.viewportTarget.removeEventListener('wheel', this.onWheel);
     this.viewportTarget.removeEventListener('pointerdown', this.onDown);
@@ -218,7 +223,10 @@ export default class extends Controller {
     this.closeWatcher = new CloseWatcher();
     this.closeWatcher.addEventListener('close', () => {
       this.closeWatcher = null;
-      if (this.panelTarget.hasAttribute('data-open')) {
+      if (this.hasFilterScrimTarget && this.filterScrimTarget.hasAttribute('data-open')) {
+        this.filterScrimTarget.click();
+        if (this.fullscreen) this.watchClose();
+      } else if (this.panelTarget.hasAttribute('data-open')) {
         this.closePanel();
         if (this.fullscreen) this.watchClose();
       } else {
@@ -353,6 +361,89 @@ export default class extends Controller {
     const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
     const point = this.toMap(event.clientX, event.clientY);
     this.zoomAt(Math.exp(delta * speed), point.x, point.y);
+  }
+
+  openFilter() {
+    this.hideResults();
+    this.closePanel();
+  }
+
+  typeCompany() {
+    const number = parseInt(this.filterCompanyTarget.value.replace(/\D/g, ''), 10);
+    this.setFilter(number ? `compania-${number}` : '');
+    clearTimeout(this.filterTimer);
+    if (!this.sheetCovers) this.filterTimer = setTimeout(() => this.showFiltered(), 350);
+  }
+
+  pickRole() {
+    this.setFilter(this.filterRoleTarget.value);
+    if (!this.sheetCovers) this.showFiltered();
+  }
+
+  setFilter(key) {
+    this.filterValue = key;
+    this.paintFilter();
+    this.rememberFilter();
+  }
+
+  showFiltered() {
+    clearTimeout(this.filterTimer);
+    if (!this.matches.length) return;
+
+    this.closePanel();
+    this.animateTo(this.boxAroundAll(this.matches));
+  }
+
+  clearFilter() {
+    clearTimeout(this.filterTimer);
+    if (this.hasFilterCompanyTarget) this.filterCompanyTarget.value = '';
+    this.setFilter('');
+  }
+
+  get matches() {
+    return [...this.svgTarget.querySelectorAll('.hotel-map-room.is-match')];
+  }
+
+  paintFilter() {
+    if (!this.hasFilterRoleTarget) return [];
+
+    const key = this.filterValue;
+    const company = key.startsWith('compania-') ? key.replace('compania-', '') : '';
+    this.viewportTarget.toggleAttribute('data-filtered', Boolean(key));
+    this.svgTarget.querySelectorAll('[data-filters]').forEach((node) => {
+      node.classList.toggle('is-match', Boolean(key) && node.dataset.filters.split(' ').includes(key));
+    });
+    const matches = this.matches;
+    const count = matches.length === 1 ? '1 cuarto' : `${matches.length || 'Sin'} cuartos`;
+    this.filterRoleTarget.value = company ? '' : key;
+    if (this.hasFilterCompanyTarget && document.activeElement !== this.filterCompanyTarget) this.filterCompanyTarget.value = company;
+    this.filterButtonTarget.toggleAttribute('data-active', Boolean(key));
+    this.filterChipTarget.hidden = !key;
+    this.filterLabelTarget.textContent = company ? `Compañía ${company}` : this.filterRoleTarget.selectedOptions[0]?.text;
+    this.filterCountTarget.textContent = count;
+    this.filterSubmitTarget.disabled = Boolean(key) && !matches.length;
+    this.filterSubmitTarget.textContent = !key ? 'Ver en el mapa' : matches.length ? `Ver ${count}` : 'Sin cuartos en el mapa';
+    return matches;
+  }
+
+  boxAroundAll(rooms) {
+    const { top, bottom, side } = FILTER_MARGIN;
+    const boxes = rooms.map((room) => room.getBBox());
+    const x1 = Math.min(...boxes.map((box) => box.x));
+    const y1 = Math.min(...boxes.map((box) => box.y));
+    const x2 = Math.max(...boxes.map((box) => box.x + box.width));
+    const y2 = Math.max(...boxes.map((box) => box.y + box.height));
+    const scale = Math.min((this.width - side * 2) / (x2 - x1), (this.height - top - bottom) / (y2 - y1), FOCUS_SCALE);
+    const w = this.width / scale;
+    const h = this.height / scale;
+    return { x: (x1 + x2) / 2 - w / 2, y: (y1 + y2) / 2 - h / 2 - (top - bottom) / 2 / scale, w, h };
+  }
+
+  rememberFilter() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('filtro');
+    if (this.filterValue) url.searchParams.set('filtro', this.filterValue);
+    window.history.replaceState(window.history.state, '', url);
   }
 
   roomNode(number) {

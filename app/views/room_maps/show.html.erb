@@ -4,6 +4,10 @@
 <% states = @map.rooms.map { |shape| map_room_state(@tiles[shape.number]) }.tally %>
 <% legend = (plan_only? ? %w[staff empty].select { |state| state == "empty" || states[state].to_i.positive? } : %w[M H staff empty]) + %w[mixed off unused].select { |state| states[state].to_i.positive? } %>
 <% legend << "pending" if @map.blocks.any? %>
+<% mapped_tiles = @tiles.values_at(*mapped.map(&:number)) %>
+<% company_filters, role_filters = map_company_filters(mapped_tiles), map_role_filters(mapped_tiles) %>
+<% filters = company_filters + role_filters %>
+<% active_filter = filters.find { |filter| filter.key == params[:filtro] } %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro { tag.span("#{@map.name} · #{pluralize(mapped.size, "cuarto")} en el plano", class: "max-lg:hidden") } %>
   <% page.with_actions do %>
@@ -15,6 +19,7 @@
        data-hotel-map-full-value="<%= @map.view_box.to_json %>"
        data-hotel-map-rooms-value="<%= @map.rooms_box.to_json %>"
        data-hotel-map-focus-value="<%= @focus %>"
+       data-hotel-map-filter-value="<%= active_filter&.key %>"
        data-hotel-map-persona-value="<%= @person&.id %>"
        data-hotel-map-room-url-value="<%= room_map_room_path("__ID__") %>"
        data-hotel-map-search-url-value="<%= room_map_search_path %>"
@@ -34,7 +39,7 @@
               <%= tag.polygon(points: shape.points, tabindex: 0, role: "button", class: "hotel-map-room#{" is-selected" if @focus == shape.number}",
                     aria: { label: tile ? room_tile_title(tile) : "Cuarto #{shape.number} · no se usa" },
                     data: { room: shape.number, state: map_room_state(tile), issue: (tile&.issue ? true : nil),
-                            hallway: tile&.room&.hallway&.name, x: shape.x, y: shape.y,
+                            hallway: tile&.room&.hallway&.name, x: shape.x, y: shape.y, filters: map_filter_keys(tile),
                             action: "click->hotel-map#selectRoom keydown->hotel-map#roomKey" }) do %>
                 <title><%= tile ? room_tile_title(tile) : "Cuarto #{shape.number} · no se usa" %></title>
               <% end %>
@@ -51,7 +56,7 @@
           <g class="hotel-map-numbers" aria-hidden="true">
             <% @map.rooms.each do |shape| %>
               <% tile = @tiles[shape.number] %>
-              <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="<%= map_room_state(tile) %>"><%= shape.number %></text>
+              <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="<%= map_room_state(tile) %>" <%= tag.attributes(data: { filters: map_filter_keys(tile) }) %>><%= shape.number %></text>
             <% end %>
             <% @map.blocks.each do |block| %>
               <text x="<%= block.x %>" y="<%= block.y + 3.5 %>" data-state="pending"><%= block.label %></text>
@@ -70,12 +75,12 @@
         </svg>
       </div>
 
-      <div class="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-start gap-2" data-map-top>
+      <div class="pointer-events-none absolute inset-x-3 top-3 z-30 max-lg:has-[#map-filters[data-open]]:z-200 flex flex-wrap items-start gap-2" data-map-top>
         <button type="button" data-fullscreen-only data-action="hotel-map#collapse" aria-label="Salir de pantalla completa"
                 class="pointer-events-auto shrink-0 size-11 grid place-items-center rounded-full bg-surface border border-line-soft shadow-md text-ink-900 active:scale-[0.95] cursor-pointer transition">
           <%= icon "x", class: "size-5" %>
         </button>
-        <div class="pointer-events-auto relative grow basis-60 lg:grow-0 lg:w-[23rem]" data-hotel-map-target="searchBox">
+        <div class="pointer-events-auto relative min-w-0 grow basis-0 lg:grow-0 lg:basis-auto lg:w-[23rem]" data-hotel-map-target="searchBox">
           <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
           <input type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
                  placeholder="Buscar persona o cuarto" aria-label="Buscar el cuarto de una persona o un número de cuarto"
@@ -84,6 +89,9 @@
           <%= turbo_frame_tag "room_map_results", data: { hotel_map_target: "results" }, hidden: true,
                 class: "absolute inset-x-0 top-full mt-1.5 z-30 max-h-80 overflow-y-auto rounded-card bg-surface border border-line-soft shadow-lg p-1.5" %>
         </div>
+        <% if filters.any? %>
+          <%= render "room_maps/filter", company_filters: company_filters, role_filters: role_filters %>
+        <% end %>
       </div>
 
       <div class="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-4.5rem)] lg:max-w-[calc(100%-5.5rem)]" data-map-legend>

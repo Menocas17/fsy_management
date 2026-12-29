@@ -974,7 +974,7 @@ html:has(.hotel-map-stage[data-fullscreen]) #flash-messages { z-index: 60; }
   vector-effect: non-scaling-stroke;
   cursor: pointer;
   outline: none;
-  transition: fill 200ms var(--ease-fluid), stroke 200ms var(--ease-fluid);
+  transition: fill 200ms var(--ease-fluid), stroke 200ms var(--ease-fluid), opacity 200ms var(--ease-fluid);
 }
 .hotel-map-swatch { width: 14px; height: 14px; flex: none; }
 .hotel-map-swatch .hotel-map-room { cursor: default; }
@@ -989,6 +989,13 @@ html:has(.hotel-map-stage[data-fullscreen]) #flash-messages { z-index: 60; }
 .hotel-map-swatch .hotel-map-room[data-state="unused"] { stroke: var(--map-room-free-line); stroke-dasharray: 2 2; }
 .hotel-map-room[data-issue] { stroke: var(--color-cat-amber-solid); stroke-width: 2.5px; }
 .hotel-map-room:focus-visible { stroke: var(--color-primary-500); stroke-width: 3px; }
+.hotel-map[data-filtered] .hotel-map-room:not(.is-match, .is-selected) { opacity: .28; }
+.hotel-map[data-filtered] .hotel-map-room.is-match { stroke: var(--color-ink-900); stroke-width: 2.5px; }
+.hotel-map[data-filtered] .hotel-map-room.is-match[data-state="M"] { fill: var(--map-women-line); }
+.hotel-map[data-filtered] .hotel-map-room.is-match[data-state="H"] { fill: var(--map-men-line); }
+.hotel-map[data-filtered] .hotel-map-room.is-match[data-state="staff"] { fill: var(--map-staff-line); }
+.hotel-map[data-filtered] .hotel-map-room.is-match[data-state="mixed"] { fill: var(--map-mixed-line); }
+.hotel-map[data-filtered] :is(.hotel-map-place, .hotel-map-emergency):not(.is-selected) { opacity: .45; }
 .hotel-map-room.is-selected { stroke: var(--color-ink-900); stroke-width: 3.5px; }
 @media (hover: hover) and (pointer: fine) {
   .hotel-map-room:not(.is-selected):hover { stroke: var(--color-ink-700); stroke-width: 2px; }
@@ -1004,6 +1011,7 @@ html:has(.hotel-map-stage[data-fullscreen]) #flash-messages { z-index: 60; }
 }
 .hotel-map-numbers text:is([data-state="unused"], [data-state="off"], [data-state="pending"], [data-state="empty"]) { fill: var(--color-ink-500); }
 .hotel-map[data-zoom="near"] .hotel-map-numbers text { opacity: 1; }
+.hotel-map[data-zoom="near"][data-filtered] .hotel-map-numbers text:not(.is-match) { opacity: .4; }
 
 .hotel-map-hallway { cursor: pointer; outline: none; }
 .hotel-map-hallway rect, .hotel-map-place-chip rect {
@@ -1024,6 +1032,9 @@ html:has(.hotel-map-stage[data-fullscreen]) #flash-messages { z-index: 60; }
 .hotel-map-emergency circle { fill: var(--color-cat-green-solid); stroke: var(--map-chip); stroke-width: 2px; }
 .hotel-map-emergency text { font: 800 10px var(--font-sans); text-anchor: middle; fill: white; pointer-events: none; }
 .hotel-map[data-zoom="far"] .hotel-map-place:not([data-key]) { display: none; }
+.hotel-map[data-zoom="far"][data-filtered] :is(.hotel-map-place, .hotel-map-emergency):not(.is-selected) { display: none; }
+.hotel-map[data-zoom="far"][data-filtered] .hotel-map-hallway { opacity: .55; }
+.hotel-map[data-zoom="far"][data-filtered] .hotel-map-room.is-match { stroke-width: 1.5px; }
 .hotel-map[data-zoom="far"] .hotel-map-emergency { transform-box: fill-box; }
 .hotel-map[data-zoom="far"] .hotel-map-emergency text { display: none; }
 .hotel-map[data-zoom="far"] .hotel-map-emergency circle { r: 5; }
