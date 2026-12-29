@@ -18,6 +18,7 @@ window.addEventListener('appinstalled', () => {
 });
 
 const PAGE_LOADING_DELAY = 400;
+const ROOM_PLAN_LOADING_DELAY = 150;
 let pageLoadingTimer;
 
 const stopPageLoading = () => {
@@ -25,11 +26,27 @@ const stopPageLoading = () => {
   delete document.documentElement.dataset.pageLoading;
 };
 
+const startPageLoading = (kind) => {
+  clearTimeout(pageLoadingTimer);
+  pageLoadingTimer = setTimeout(() => (document.documentElement.dataset.pageLoading = kind), kind ? ROOM_PLAN_LOADING_DELAY : PAGE_LOADING_DELAY);
+};
+
+const isRoomPlan = (url) => {
+  const path = document.querySelector('[data-room-plan-loading]')?.dataset.url;
+  return Boolean(path) && new URL(url, location.href).pathname === path;
+};
+
 document.addEventListener('turbo:visit', (event) => {
   stopPageLoading();
   if (event.detail.action === 'restore') return;
 
-  pageLoadingTimer = setTimeout(() => (document.documentElement.dataset.pageLoading = ''), PAGE_LOADING_DELAY);
+  startPageLoading(isRoomPlan(event.detail.url) ? 'plan' : '');
+});
+document.addEventListener('turbo:submit-start', (event) => {
+  if (isRoomPlan(event.detail.formSubmission.location)) startPageLoading('apply');
+});
+document.addEventListener('turbo:submit-end', (event) => {
+  if (!event.detail.success) stopPageLoading();
 });
 document.addEventListener('turbo:before-render', stopPageLoading);
 document.addEventListener('turbo:load', stopPageLoading);
