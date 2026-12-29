@@ -1,9 +1,5 @@
-<%# locals: (is_staff:, pagy:) -%>
+<%# locals: (list_path:, active:, pagy:) -%>
 <%
-  list_path = is_staff ? staff_participants_path : participants_path
-
-  active = active_participant_filters(staff: is_staff)
-
   without = ->(key) do
     rest = request.query_parameters.except(key, "page")
     rest.any? ? "#{list_path}?#{rest.to_query}" : list_path

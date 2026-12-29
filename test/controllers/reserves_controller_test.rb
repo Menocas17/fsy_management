@@ -56,22 +56,25 @@ class ReservesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the reserve is grouped and filtered by role" do
+  test "the reserve filters like the jóvenes and staff lists, by role too" do
     joven = person(:joven, "Beto").tap(&:reserve!)
-    logistica = person(:logistica, "Carlos").tap(&:reserve!)
+    logistica = person(:logistica, "Carlos", stake: "las_americas", ward: "las_mercedes").tap(&:reserve!)
     sign_in_as(users(:one))
+    shown = ->(params) { get(reserves_path(params)) && css_select("[data-reserve-row]").map { |row| row["data-reserve-row"] } }
 
-    get reserves_path
-    assert_select "[data-reserve-role='joven'] [data-reserve-row='#{joven.id}']"
-    assert_select "[data-reserve-role='logistica'] [data-reserve-row='#{logistica.id}']"
-    assert_select "a[href='#{reserves_path(rol: "joven")}']", text: "Jóvenes · 1"
+    assert_equal [ joven.id, logistica.id ].sort, shown.({}).sort
+    assert_select "select[name=rol] option[value=joven]"
+    assert_select "input[name=company], select[name=pendiente]", false
+    assert_equal [ joven.id ], shown.({ rol: "joven" })
+    assert_select "[data-active-filter=rol]", text: "Joven"
+    assert_equal [ logistica.id ], shown.({ stake: "las_americas" })
+    assert_equal [ logistica.id ], shown.({ query: "cárlos" })
+    assert_empty shown.({ gender: "M" })
+    assert_select "a[href='#{reserves_path}']", text: "Limpiar filtros"
 
-    get reserves_path(rol: "logistica")
-    assert_select "[data-reserve-row]", 1
-    assert_select "[data-reserve-row='#{logistica.id}']"
-
-    get reserves_path(rol: "director")
-    assert_select "[data-reserve-row]", 2
+    get reserves_path, headers: { "Sec-CH-UA-Mobile" => "?1" }
+    assert_select "[data-reserve-card]", 2
+    assert_select "[data-reserve-row]", false
   end
 
   test "nobody sends their own ficha nor the superadmin's to the reserve" do

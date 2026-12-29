@@ -1,0 +1,18 @@
+<%# locals: (participant:) -%>
+<% button = "w-10 h-10 rounded-control inline-flex items-center justify-center transition cursor-pointer" %>
+<div class="flex max-[359px]:flex-col justify-end gap-1 shrink-0">
+  <%= button_to restore_reserve_path(participant), method: :patch, title: "Devolver a la app",
+        form: { data: { turbo_frame: "_top", turbo_confirm: "¿Devolver a #{participant.full_name} a la app?",
+                        turbo_confirm_detail: "Vuelve sin #{reserve_places(participant).join(" ni ")}.", turbo_confirm_button: "Sí, devolver" } },
+        class: "#{button} text-primary-600 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-muted",
+        aria: { label: "Devolver a #{participant.full_name}" }, data: { reserve_restore: participant.id } do %>
+    <%= icon "archive-restore", class: "size-4.5" %>
+  <% end %>
+  <%= button_to reserve_path(participant), method: :delete, title: "Borrar definitivamente",
+        form: { data: { turbo_frame: "_top", turbo_confirm: "¿Borrar definitivamente a #{participant.full_name}?",
+                        turbo_confirm_detail: "Se borran su ficha y su cuenta. Esta acción es irreversible.", turbo_confirm_button: "Sí, borrar" } },
+        class: "#{button} text-cat-rose-ink hover:bg-cat-rose/10",
+        aria: { label: "Borrar a #{participant.full_name}" }, data: { reserve_destroy: participant.id } do %>
+    <%= icon "trash-2", class: "size-4.5" %>
+  <% end %>
+</div>

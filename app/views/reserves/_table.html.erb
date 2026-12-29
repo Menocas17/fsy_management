@@ -1,0 +1,41 @@
+<%# locals: (participants:) -%>
+<% header = "pt-5 pb-3 pr-5 text-meta font-bold tracking-[.07em] uppercase text-ink-500" %>
+<% cell = "py-3.5 pr-5 text-body text-ink-700" %>
+<div class="bg-surface border border-line-soft rounded-card shadow-md overflow-hidden">
+  <div class="relative overflow-x-auto px-7">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-line-soft">
+          <th scope="col" class="<%= header %>">Nombre completo</th>
+          <th scope="col" class="<%= header %>">Estaca / Distrito</th>
+          <th scope="col" class="<%= header %> hidden xl:table-cell">Barrio / Rama</th>
+          <th scope="col" class="<%= header %>">Rol</th>
+          <th scope="col" class="<%= header %> hidden xl:table-cell">Edad</th>
+          <th scope="col" class="<%= header %> hidden lg:table-cell">En reserva desde</th>
+          <th scope="col" class="<%= header %>"><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-line-soft">
+        <% participants.each do |participant| %>
+          <tr class="hover:bg-primary-50/60 dark:hover:bg-muted/40 transition-colors" data-reserve-row="<%= participant.id %>">
+            <td class="<%= cell %>">
+              <div class="flex items-center gap-3">
+                <%= render AvatarComponent.new(participant: participant) %>
+                <span>
+                  <span class="block font-semibold text-ink-900"><%= participant.full_name %></span>
+                  <% if participant.user %><span class="block text-meta font-semibold text-ink-500">Tiene cuenta</span><% end %>
+                </span>
+              </div>
+            </td>
+            <td class="<%= cell %>"><%= render StakeSpanComponent.new(stake: participant.stake, name: participant.stake_name) %></td>
+            <td class="<%= cell %> hidden xl:table-cell"><%= participant.ward_name || "—" %></td>
+            <td class="<%= cell %>"><%= render RoleSpanComponent.new(role: participant.rol) %></td>
+            <td class="<%= cell %> hidden xl:table-cell"><%= participant.age %></td>
+            <td class="<%= cell %> hidden lg:table-cell"><%= SpanishDates.short_with_time(participant.reserved_at) %></td>
+            <td class="py-2"><%= render "reserves/actions", participant: participant %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

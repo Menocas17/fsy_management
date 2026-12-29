@@ -3,10 +3,10 @@ class ReservesController < ApplicationController
   before_action :set_reserved, only: %i[restore destroy]
 
   def index
-    @counts = Participant.in_reserve.group(:rol).count
-    @role = params[:rol].presence_in(@counts.keys)
-    @participants = Participant.in_reserve.includes(:user, Participant::AVATAR_PRELOAD).order(reserved_at: :desc, id: :desc)
-    @participants = @participants.where(rol: @role) if @role
+    scope = Participant.in_reserve
+    scope = scope.search_full_name(params[:query]) if params[:query].present?
+    scope = scope.by_stake(params[:stake]).by_ward(params[:ward]).by_gender(params[:gender]).by_role(params[:rol])
+    @pagy, @participants = pagy(scope.includes(:user).order(reserved_at: :desc, id: :desc))
   end
 
   def create

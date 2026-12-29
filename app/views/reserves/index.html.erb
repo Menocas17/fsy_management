@@ -2,26 +2,10 @@
 <% content_for :eyebrow, "Participantes" %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
-    <%= pluralize(@counts.values.sum, "persona en reserva", plural: "personas en reserva") %> · no aparecen en las listas, las cifras ni las compañías
+    <%= pluralize(@pagy.count, "persona en reserva", plural: "personas en reserva") %> · no aparecen en las listas, las cifras ni las compañías
   <% end %>
-
-  <% if @counts.empty? %>
-    <section class="<%= card_classes("p-5 md:p-6") %>">
-      <%= render EmptyStateComponent.new(title: "Nadie en reserva", icon: "archive", tone: :amber, name: "reserve",
-            text: "Un joven o alguien del staff pasa a la reserva desde su ficha, en Editar → «Pasar a reserva». Deja su compañía y su cuarto, y su cuenta no entra mientras esté aquí.") %>
-    </section>
-  <% else %>
-    <%= render SegmentedToggleComponent.new(label: "Rol", items: reserve_role_tabs(@counts, @role)) if @counts.many? %>
-
-    <% reserve_sections(@participants).each do |role, title, people| %>
-      <section class="<%= card_classes("p-5 md:p-6") %>" data-reserve-role="<%= role %>">
-        <%= section_heading title, "archive", tone: :amber do %>
-          <%= render ChipComponent.new(label: people.size.to_s, tone: :amber) %>
-        <% end %>
-        <ul class="divide-y divide-line-soft">
-          <%= render partial: "reserves/row", collection: people, as: :participant %>
-        </ul>
-      </section>
-    <% end %>
+  <%= render "participants/filters", form_url: reserves_path, show_role: true, reserve: true %>
+  <%= turbo_frame_tag "participants_table" do %>
+    <%= render "results", participants: @participants, pagy: @pagy %>
   <% end %>
 <% end %>
