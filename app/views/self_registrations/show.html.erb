@@ -37,12 +37,17 @@
             <ul class="mt-1 space-y-0.5">
               <% @registration.possible_matches.each do |candidate, reason| %>
                 <li>
-                  <%= link_to candidate.full_name, participant_path(candidate, volver: return_here), class: "font-bold underline" %>
-                  · coincide por <%= reason %>
+                  <% if candidate.reserved? %>
+                    <%= link_to_if can_manage_reserve?, candidate.full_name, reserves_path(rol: candidate.rol), class: "font-bold underline" %>
+                    · está en la reserva · coincide por <%= reason %>
+                  <% else %>
+                    <%= link_to candidate.full_name, participant_path(candidate, volver: return_here), class: "font-bold underline" %>
+                    · coincide por <%= reason %>
+                  <% end %>
                 </li>
               <% end %>
             </ul>
-            <p class="mt-1">Si es la misma persona, descarta este registro y completa su ficha.</p>
+            <p class="mt-1">Si es la misma persona, descarta este registro y completa su ficha<%= " (la de la reserva, después de devolverla a la app)" if @registration.possible_matches.any? { |candidate, _| candidate.reserved? } %>.</p>
           </div>
         <% end %>
       </div>

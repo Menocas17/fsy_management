@@ -46,6 +46,15 @@ class CompanyRosterImporterTest < ActiveSupport::TestCase
     assert_equal "57331032", juana.phone_number, "the rest of the ficha is not touched"
   end
 
+  test "who is in the reserve stays pending instead of entering twice" do
+    joven("Juana Isabel", "López Fonseca", Date.new(2009, 4, 6)).reserve!
+
+    importer = assert_no_difference(-> { Participant.unscoped.count }) do
+      import([ HEADER, "Lopez Fonseca,Juana isabel,2009-04-06,Mujer,5733 1032,Small,Participante,Managua Nicaragua Villa Flor Stake,Rene Polanco Ward,2" ])
+    end
+    assert_equal ImportRowEvaluator::IN_RESERVE, importer.import.rows.sole.issues.first["text"]
+  end
+
   test "someone already in their company is left as is" do
     juana = joven("Juana", "López", Date.new(2009, 4, 6), company: @company_one)
 

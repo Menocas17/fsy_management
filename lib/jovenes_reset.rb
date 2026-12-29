@@ -13,6 +13,7 @@ class JovenesReset
     "Staff" => -> { Participant.where.not(rol: :joven).count },
     "Compañías" => -> { Company.count },
     "Compañías auxiliares" => -> { AuxiliarCompany.count },
+    "Jóvenes en la reserva" => -> { Participant.in_reserve.joven.count },
     "Jóvenes de práctica (tutorial)" => -> { Participant.unscoped.where(practice: true).count }
   }.freeze
 

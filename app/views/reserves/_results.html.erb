@@ -1,0 +1,40 @@
+<%# locals: (participants:, pagy:) -%>
+<%= render "participants/active_filters", list_path: reserves_path, active: active_reserve_filters, pagy: pagy %>
+<% if preload_thumbs(participants.load).any? %>
+  <% if render_desktop_layout? %>
+    <div class="hidden md:block">
+      <%= render "table", participants: participants %>
+      <div class="flex items-center justify-between gap-4 mt-4 px-1">
+        <p class="text-label font-medium text-ink-500">Mostrando <%= pagy.from %>–<%= pagy.to %> de <%= pagy.count %></p>
+        <% if pagy.last > 1 %>
+          <%== pagy.series_nav(anchor_string: 'data-turbo-action="advance"') %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="<%= layout_split("md:hidden") %>">
+    <%= turbo_frame_tag "participants_page_#{pagy.page}" do %>
+      <%= render partial: "reserves/card", collection: participants, as: :participant %>
+      <% if pagy.next %>
+        <%= turbo_frame_tag "participants_page_#{pagy.next}", src: pagy.page_url(:next), loading: :lazy do %>
+          <div class="flex items-center justify-center gap-2.5 py-3">
+            <span class="w-4 h-4 rounded-full border-2 border-line border-t-primary-500 animate-spin"></span>
+            <span class="text-label font-semibold text-ink-500">Cargando más…</span>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+<% else %>
+  <% filtered = request.query_parameters.except("page", "volver").values.any?(&:present?) %>
+  <div class="<%= card_classes("p-5 md:p-6") %>">
+    <%= render EmptyStateComponent.new(title: filtered ? "Nadie en reserva coincide con la búsqueda" : "Nadie en reserva",
+          icon: filtered ? "search-x" : "archive", tone: :amber, name: "reserve",
+          text: (filtered ? "Prueba con otra búsqueda o quita los filtros." : "Un joven o alguien del staff pasa a la reserva desde su ficha, en Editar → «Pasar a reserva». Deja su compañía y su cuarto, y su cuenta no entra mientras esté aquí.")) do |empty| %>
+      <% if filtered %>
+        <% empty.with_action { link_to "Limpiar filtros", reserves_path, data: { turbo_frame: "_top" }, class: button_classes(:secondary) } %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

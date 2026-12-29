@@ -10,14 +10,14 @@ class InfirmaryVisitsController < ApplicationController
 
   def index
     preload = [ :company, Participant::AVATAR_PRELOAD ]
-    @inside = InfirmaryVisit.adentro.includes(participant: preload).order(:admitted_at).to_a
-    @arriving = InfirmaryVisit.en_camino.includes(participant: preload).order(:announced_at).to_a
+    @inside = InfirmaryVisit.outside_reserve.adentro.includes(participant: preload).order(:admitted_at).to_a
+    @arriving = InfirmaryVisit.outside_reserve.en_camino.includes(participant: preload).order(:announced_at).to_a
     @period = PERIODS.key?(params[:periodo]) ? params[:periodo] : "hoy"
-    @discharged = InfirmaryVisit.alta.includes(participant: preload).order(discharged_at: :desc)
+    @discharged = InfirmaryVisit.outside_reserve.alta.includes(participant: preload).order(discharged_at: :desc)
     @discharged = @discharged.where(discharged_at: Time.zone.today.all_day) if @period == "hoy"
     @discharged = @discharged.limit(DISCHARGED_LIMIT)
-    @attended_today = InfirmaryVisit.admitted_on(Time.zone.today).count
-    @attended_total = InfirmaryVisit.where.not(admitted_at: nil).count
+    @attended_today = InfirmaryVisit.outside_reserve.admitted_on(Time.zone.today).count
+    @attended_total = InfirmaryVisit.outside_reserve.where.not(admitted_at: nil).count
   end
 
   def new
@@ -102,7 +102,7 @@ class InfirmaryVisitsController < ApplicationController
 
   private
     def set_visit
-      @visit = InfirmaryVisit.find(params[:id])
+      @visit = InfirmaryVisit.outside_reserve.find(params[:id])
     end
 
     def visit_params

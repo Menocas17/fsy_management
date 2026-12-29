@@ -94,6 +94,10 @@ class SelfRegistrationsControllerTest < ActionDispatch::IntegrationTest
     get self_registration_path(registration)
     assert_select "[data-possible-match]", text: /Juan Pérez/
 
+    participants(:juan).reserve!
+    get self_registration_path(registration)
+    assert_select "[data-possible-match] a[href='#{reserves_path(rol: "joven")}']", text: /Juan Pérez/
+
     assert_select "[data-reject-dialog] input[name=motivo][value='Ya tenía ficha']"
     patch reject_self_registration_path(registration), params: { motivo: "Ya tenía ficha", motivo_otro: "" }
     assert registration.reload.rejected?

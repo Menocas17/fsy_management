@@ -24,6 +24,7 @@ class InfirmaryVisit < ApplicationRecord
 
   after_commit -> { broadcast_refresh_later_to "infirmary" }
 
+  scope :outside_reserve, -> { joins(:participant) }
   scope :ongoing, -> { where(discharged_at: nil) }
   scope :admitted_on, ->(date) { where(admitted_at: date.all_day) }
   scope :discharged_between, ->(range) { alta.where(discharged_at: range) }

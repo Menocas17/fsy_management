@@ -1,8 +1,8 @@
-<%# locals: (form_url: participants_path, show_role: false) -%>
+<%# locals: (form_url: participants_path, show_role: false, reserve: false) -%>
 <%
-  staff_roles = Participant.rols.keys.reject { |key| key == "joven" }
-  pending = pending_filters(staff: show_role)
-  active_count = [ :stake, :ward, :gender, (show_role ? :rol : :care), :company ].count { |key| params[key].present? } +
+  roles = reserve ? Participant.rols.keys : Participant.rols.keys - [ "joven" ]
+  pending = reserve ? {} : pending_filters(staff: show_role)
+  active_count = [ :stake, :ward, :gender, (show_role ? :rol : :care), (:company unless reserve) ].compact.count { |key| params[key].present? } +
                  (pending.key?(params[:pendiente]) ? 1 : 0)
   chip_classes = "max-lg:w-full h-10 pl-3 pr-8 rounded-control bg-surface border border-line text-body font-semibold text-ink-700 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 truncate lg:min-w-24 lg:shrink"
 %>
@@ -39,7 +39,7 @@
     <% if show_role %>
       <%= filter_field "Rol", "rol" do %>
         <%= f.select :rol,
-              options_for_select(staff_roles.map { |key| [ Participant.role_label(key), key ] }, params[:rol]),
+              options_for_select(roles.map { |key| [ Participant.role_label(key), key ] }, params[:rol]),
               { include_blank: "Rol" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por rol" }, data: { action: "change->auto-submit#changed" } %>
       <% end %>
     <% else %>
@@ -56,14 +56,16 @@
               { include_blank: "Pendientes" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por lo que falta" }, data: { action: "change->auto-submit#changed" } %>
       <% end %>
     <% end %>
-    <%= filter_field "Compañía", "company" do %>
-      <%= f.text_field :company,
-            value: params[:company],
-            placeholder: "Compañía o número",
-            aria: { label: "Filtrar por compañía" },
-            title: "Número o nombre de la compañía",
-            class: "w-full lg:w-40 lg:min-w-28 lg:shrink h-10 px-3 rounded-control bg-surface border border-line text-body font-semibold text-ink-700 placeholder:text-ink-300 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 text-ellipsis",
-            data: { action: "input->auto-submit#typed" } %>
+    <% unless reserve %>
+      <%= filter_field "Compañía", "company" do %>
+        <%= f.text_field :company,
+              value: params[:company],
+              placeholder: "Compañía o número",
+              aria: { label: "Filtrar por compañía" },
+              title: "Número o nombre de la compañía",
+              class: "w-full lg:w-40 lg:min-w-28 lg:shrink h-10 px-3 rounded-control bg-surface border border-line text-body font-semibold text-ink-700 placeholder:text-ink-300 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 text-ellipsis",
+              data: { action: "input->auto-submit#typed" } %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

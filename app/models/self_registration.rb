@@ -55,7 +55,8 @@ class SelfRegistration < ApplicationRecord
 
   def possible_matches
     @possible_matches ||= begin
-      match = JovenMatcher.new(Participant.where(rol: Participant.rols[registration_link.rol]))
+      same_role = { rol: Participant.rols[registration_link.rol] }
+      match = JovenMatcher.new(Participant.where(same_role).to_a + Participant.in_reserve.where(same_role).to_a)
                           .match(first_name: answers["first_name"], last_name: answers["last_name"],
                                  birth_date: answers["birth_date"].presence&.to_date, identity_document: answers["identity_document"])
       match.candidates.map { |candidate| [ candidate, match.reason ] }

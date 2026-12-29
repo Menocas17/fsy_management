@@ -3,7 +3,7 @@ class BishopLinksController < ApplicationController
 
   def index
     @links = BishopLink.recent.to_a
-    @counts = DocumentSubmission.group(:bishop_link_id, :status).count
+    @counts = DocumentSubmission.outside_reserve.group(:bishop_link_id, :status).count
     @link = BishopLink.new(expires_on: default_expiry)
   end
 
@@ -15,7 +15,7 @@ class BishopLinksController < ApplicationController
       redirect_to bishop_links_path(anchor: "enlace-#{@link.id}"), notice: "Enlace listo: cópialo y mándalo al obispo."
     else
       @links = BishopLink.recent.to_a
-      @counts = DocumentSubmission.group(:bishop_link_id, :status).count
+      @counts = DocumentSubmission.outside_reserve.group(:bishop_link_id, :status).count
       flash.now[:alert] = @link.errors.full_messages.to_sentence
       render :index, status: :unprocessable_entity
     end

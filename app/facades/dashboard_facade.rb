@@ -209,7 +209,7 @@ class DashboardFacade
       [
         kpi("Jóvenes", total_jovenes, "users", :green, link: :participants),
         kpi("Staff", total_staff, "user-star", :amber, link: :staff),
-        kpi("Enfermería", InfirmaryVisit.adentro.count, "heart-pulse", :rose, badge: "Ahora", link: :infirmary)
+        kpi("Enfermería", InfirmaryVisit.outside_reserve.adentro.count, "heart-pulse", :rose, badge: "Ahora", link: :infirmary)
       ]
     end
 
@@ -229,9 +229,9 @@ class DashboardFacade
         [ arrivals_kpi, kpi("Por llegar", total_jovenes - arrived, "clock", :amber, link: :checkins), team ]
       elsif area&.nursing?
         [
-          kpi("Adentro", InfirmaryVisit.adentro.count, "heart-pulse", :rose, badge: "Ahora", link: :infirmary),
-          kpi("En camino", InfirmaryVisit.en_camino.count, "footprints", :amber, link: :infirmary),
-          kpi("Atendidos", InfirmaryVisit.admitted_on(Date.current).count, "clipboard-check", :green, badge: "Hoy", link: :infirmary)
+          kpi("Adentro", InfirmaryVisit.outside_reserve.adentro.count, "heart-pulse", :rose, badge: "Ahora", link: :infirmary),
+          kpi("En camino", InfirmaryVisit.outside_reserve.en_camino.count, "footprints", :amber, link: :infirmary),
+          kpi("Atendidos", InfirmaryVisit.outside_reserve.admitted_on(Date.current).count, "clipboard-check", :green, badge: "Hoy", link: :infirmary)
         ]
       elsif area&.finance?
         [

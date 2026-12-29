@@ -18,6 +18,7 @@ class ImportRowEvaluator
               "m" => "M", "mujer" => "M", "femenino" => "M", "f" => "M" }.freeze
 
   SHARED_CONTACT = "shared_contact"
+  IN_RESERVE = "Está en la reserva: devuélvela a la app desde Reserva en vez de crear otra ficha"
 
   attr_reader :values, :participant, :issues
 
@@ -108,15 +109,20 @@ class ImportRowEvaluator
 
     def check_duplicate
       document = participant.identity_document
-      existing = if document
-        Participant.find_by(identity_document: document)
+      same_person = if document
+        { identity_document: document }
       elsif values[:first_name].present? && participant.birth_date
-        Participant.find_by(first_name: participant.first_name, last_name: participant.last_name, birth_date: participant.birth_date)
+        { first_name: participant.first_name, last_name: participant.last_name, birth_date: participant.birth_date }
       elsif values[:first_name].present?
-        Participant.find_by(first_name: participant.first_name, last_name: participant.last_name,
-                            age: participant.age, stake: participant.stake)
+        { first_name: participant.first_name, last_name: participant.last_name, age: participant.age, stake: participant.stake }
       end
-      add("Duplicado: esta persona ya existe", blocking: true, match: existing) if existing
+      return unless same_person
+
+      if (existing = Participant.find_by(same_person))
+        add("Duplicado: esta persona ya existe", blocking: true, match: existing)
+      elsif Participant.in_reserve.exists?(same_person)
+        add(IN_RESERVE, blocking: true)
+      end
     end
 
     def check_cancelled
