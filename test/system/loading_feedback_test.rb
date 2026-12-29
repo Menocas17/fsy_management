@@ -28,6 +28,29 @@ class LoadingFeedbackTest < ApplicationSystemTestCase
     assert_equal "none", evaluate_script("getComputedStyle(document.querySelector('.turbo-progress-bar')).display")
   end
 
+  test "ordering the rooms tells what it's doing instead of the loading circle, and so does applying it" do
+    Hallway.create!(name: "A", new_rooms: "01-06", new_rooms_capacity: 4)
+    sign_in_as(users(:one))
+    visit rooms_path
+
+    slow_room_planner do
+      find("[data-rooms-action='ordenar']").click
+      assert_room_plan_loading "Buscando el mejor acomodo"
+      assert_selector "[data-rooms-action='reordenar']"
+      assert_no_selector "html[data-page-loading]", visible: :all
+
+      find("[data-rooms-action='reordenar']").click
+      assert_room_plan_loading "Buscando el mejor acomodo"
+      assert_no_selector "html[data-page-loading]", visible: :all
+
+      find("[data-rooms-action='aplicar']").click
+      click_on "Sí, aplicar"
+      assert_room_plan_loading "Aplicando la distribución"
+      assert_current_path rooms_path
+      assert_no_selector "html[data-page-loading]", visible: :all
+    end
+  end
+
   test "touching a bottom bar option starts its visit before the finger lifts, except during the tutorial" do
     sign_in_as(users(:one))
     touch = <<~JS
@@ -45,4 +68,18 @@ class LoadingFeedbackTest < ApplicationSystemTestCase
     assert_current_path agenda_path
     assert_selector "a[data-bottom-nav-item='Agenda'][data-turbo-prefetch='false']", visible: :all
   end
+
+  private
+    def assert_room_plan_loading(title)
+      assert_selector "[data-room-plan-loading]", text: title
+      assert_equal "0", evaluate_script("getComputedStyle(document.querySelector('[data-page-loading-indicator]')).opacity")
+    end
+
+    def slow_room_planner
+      original = RoomPlanner.method(:new)
+      RoomPlanner.define_singleton_method(:new) { |**options| sleep 1.5; original.call(**options) }
+      yield
+    ensure
+      RoomPlanner.singleton_class.remove_method(:new)
+    end
 end
