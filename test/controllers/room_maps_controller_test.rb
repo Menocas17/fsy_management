@@ -46,7 +46,8 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as account(@counselor)
 
     get room_map_path(filtro: "compania-7")
-    assert_equal %w[compania-7 rol-consejero rol-joven], css_select("[data-hotel-map-target=filterOption]").map { |option| option["data-key"] }.sort
+    assert_select "[data-hotel-map-target=filterCompany]"
+    assert_equal [ "", "rol-consejero", "rol-joven" ], css_select("[data-hotel-map-target=filterRole] option").map { |option| option["value"] }.sort
     assert_select "polygon[data-room='018'][data-filters='compania-7 rol-joven']"
     assert_select "polygon[data-room='164'][data-filters='rol-consejero']"
     assert_select "polygon[data-room='017'][data-filters]", 0

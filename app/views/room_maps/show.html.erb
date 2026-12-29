@@ -75,7 +75,7 @@
         </svg>
       </div>
 
-      <div class="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-start gap-2" data-map-top>
+      <div class="pointer-events-none absolute inset-x-3 top-3 z-30 max-lg:has-[#map-filters[data-open]]:z-200 flex flex-wrap items-start gap-2" data-map-top>
         <button type="button" data-fullscreen-only data-action="hotel-map#collapse" aria-label="Salir de pantalla completa"
                 class="pointer-events-auto shrink-0 size-11 grid place-items-center rounded-full bg-surface border border-line-soft shadow-md text-ink-900 active:scale-[0.95] cursor-pointer transition">
           <%= icon "x", class: "size-5" %>

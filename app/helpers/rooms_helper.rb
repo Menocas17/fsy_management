@@ -137,18 +137,18 @@ module RoomsHelper
     "unused" => "No se usa", "mixed" => "Mixto", "pending" => "Por confirmar"
   }.freeze
 
-  MapFilter = Data.define(:key, :label, :short)
+  MapFilter = Data.define(:key, :label)
 
   def map_company_filters(tiles)
     tiles.flat_map(&:companies).uniq.sort.map do |number|
-      MapFilter.new(key: "compania-#{number}", label: "Compañía #{number}", short: number)
+      MapFilter.new(key: "compania-#{number}", label: "Compañía #{number}")
     end
   end
 
   def map_role_filters(tiles)
     present = tiles.flat_map(&:roles).uniq
     Participant::ROLE_LABELS.filter_map do |rol, label|
-      MapFilter.new(key: "rol-#{rol}", label: label, short: label) if present.include?(rol)
+      MapFilter.new(key: "rol-#{rol}", label: label) if present.include?(rol)
     end
   end
 

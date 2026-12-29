@@ -47,7 +47,11 @@ class HotelMapTest < ApplicationSystemTestCase
     visit room_map_path
 
     find("[data-map-filter-open]").click
-    click_on "Compañía 4"
+    fill_in "Número de compañía", with: "99"
+    assert_button "Sin cuartos en el mapa", disabled: true
+    fill_in "Número de compañía", with: "4"
+    click_on "Ver 2 cuartos"
+    assert_no_selector "#map-filters[data-open]", visible: :all
     assert_selector "[data-map-filter-chip]", text: /Compañía 4\s*2 cuartos/
     assert_equal %w[018 020], highlighted_rooms
     assert_includes current_url, "filtro=compania-4"
@@ -58,7 +62,9 @@ class HotelMapTest < ApplicationSystemTestCase
     assert_equal %w[018 020], highlighted_rooms
 
     find("[data-map-filter-open]").click
-    click_on "Joven"
+    select "Joven", from: "Filtrar por rol"
+    assert_equal "", find_field("Número de compañía").value
+    click_on "Ver 3 cuartos"
     assert_selector "[data-map-filter-chip]", text: /Joven\s*3 cuartos/
     assert_equal %w[018 020 164], highlighted_rooms
 

@@ -13,7 +13,8 @@ const EASE = (t) => 1 - Math.pow(1 - t, 3);
 
 export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
-    'search', 'searchBox', 'results', 'stage', 'filterDialog', 'filterOption', 'filterButton', 'filterChip', 'filterLabel', 'filterCount'];
+    'search', 'searchBox', 'results', 'stage', 'filterButton', 'filterScrim',
+    'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount'];
   static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, roomUrl: String, searchUrl: String };
 
   connect() {
@@ -48,6 +49,7 @@ export default class extends Controller {
     this.exitFullscreen();
     cancelAnimationFrame(this.frameRequest);
     clearTimeout(this.searchTimer);
+    clearTimeout(this.filterTimer);
     this.resizeObserver?.disconnect();
     this.viewportTarget.removeEventListener('wheel', this.onWheel);
     this.viewportTarget.removeEventListener('pointerdown', this.onDown);
@@ -221,7 +223,10 @@ export default class extends Controller {
     this.closeWatcher = new CloseWatcher();
     this.closeWatcher.addEventListener('close', () => {
       this.closeWatcher = null;
-      if (this.panelTarget.hasAttribute('data-open')) {
+      if (this.hasFilterScrimTarget && this.filterScrimTarget.hasAttribute('data-open')) {
+        this.filterScrimTarget.click();
+        if (this.fullscreen) this.watchClose();
+      } else if (this.panelTarget.hasAttribute('data-open')) {
         this.closePanel();
         if (this.fullscreen) this.watchClose();
       } else {
@@ -360,41 +365,64 @@ export default class extends Controller {
 
   openFilter() {
     this.hideResults();
-    this.filterDialogTarget.showModal();
-  }
-
-  pickFilter(event) {
-    const { key } = event.currentTarget.dataset;
-    this.filterDialogTarget.close();
-    if (key === this.filterValue) return this.clearFilter();
-
-    this.filterValue = key;
     this.closePanel();
-    this.rememberFilter();
-    this.animateTo(this.boxAroundAll(this.paintFilter()));
   }
 
-  clearFilter() {
-    if (this.filterDialogTarget.open) this.filterDialogTarget.close();
-    this.filterValue = '';
+  typeCompany() {
+    const number = parseInt(this.filterCompanyTarget.value.replace(/\D/g, ''), 10);
+    this.setFilter(number ? `compania-${number}` : '');
+    clearTimeout(this.filterTimer);
+    if (!this.sheetCovers) this.filterTimer = setTimeout(() => this.showFiltered(), 350);
+  }
+
+  pickRole() {
+    this.setFilter(this.filterRoleTarget.value);
+    if (!this.sheetCovers) this.showFiltered();
+  }
+
+  setFilter(key) {
+    this.filterValue = key;
     this.paintFilter();
     this.rememberFilter();
   }
 
+  showFiltered() {
+    clearTimeout(this.filterTimer);
+    if (!this.matches.length) return;
+
+    this.closePanel();
+    this.animateTo(this.boxAroundAll(this.matches));
+  }
+
+  clearFilter() {
+    clearTimeout(this.filterTimer);
+    if (this.hasFilterCompanyTarget) this.filterCompanyTarget.value = '';
+    this.setFilter('');
+  }
+
+  get matches() {
+    return [...this.svgTarget.querySelectorAll('.hotel-map-room.is-match')];
+  }
+
   paintFilter() {
-    if (!this.hasFilterDialogTarget) return [];
+    if (!this.hasFilterRoleTarget) return [];
 
     const key = this.filterValue;
+    const company = key.startsWith('compania-') ? key.replace('compania-', '') : '';
     this.viewportTarget.toggleAttribute('data-filtered', Boolean(key));
     this.svgTarget.querySelectorAll('[data-filters]').forEach((node) => {
       node.classList.toggle('is-match', Boolean(key) && node.dataset.filters.split(' ').includes(key));
     });
-    const matches = [...this.svgTarget.querySelectorAll('.hotel-map-room.is-match')];
-    this.filterOptionTargets.forEach((option) => option.setAttribute('aria-pressed', option.dataset.key === key));
+    const matches = this.matches;
+    const count = matches.length === 1 ? '1 cuarto' : `${matches.length || 'Sin'} cuartos`;
+    this.filterRoleTarget.value = company ? '' : key;
+    if (this.hasFilterCompanyTarget && document.activeElement !== this.filterCompanyTarget) this.filterCompanyTarget.value = company;
     this.filterButtonTarget.toggleAttribute('data-active', Boolean(key));
     this.filterChipTarget.hidden = !key;
-    this.filterLabelTarget.textContent = this.filterOptionTargets.find((option) => option.dataset.key === key)?.dataset.label || '';
-    this.filterCountTarget.textContent = matches.length === 1 ? '1 cuarto' : `${matches.length} cuartos`;
+    this.filterLabelTarget.textContent = company ? `Compañía ${company}` : this.filterRoleTarget.selectedOptions[0]?.text;
+    this.filterCountTarget.textContent = count;
+    this.filterSubmitTarget.disabled = Boolean(key) && !matches.length;
+    this.filterSubmitTarget.textContent = !key ? 'Ver en el mapa' : matches.length ? `Ver ${count}` : 'Sin cuartos en el mapa';
     return matches;
   }
 
@@ -551,7 +579,6 @@ export default class extends Controller {
   }
 
   escape() {
-    if (this.hasFilterDialogTarget && this.filterDialogTarget.open) return;
     if (!this.resultsTarget.hidden) return this.hideResults();
     if (this.panelTarget.hasAttribute('data-open')) this.closePanel();
   }
