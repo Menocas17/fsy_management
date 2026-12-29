@@ -83,7 +83,8 @@ module NavigationHelper
            active_paths: [ inventories_path, "/articulos" ] } if Current.user&.inventory_member?),
         ({ text: "Finanzas", url: finances_path, lucide_icon: "wallet", active_paths: [ finances_path ] } if Current.user&.finance_viewer?),
         ({ text: "Cuartos", url: rooms_path, lucide_icon: "bed-double", active_paths: [ rooms_path ], except_paths: [ room_map_path ] } if Current.user&.rooms_viewer?),
-        ({ text: "Mapa del hotel", url: room_map_path, lucide_icon: "map", active_paths: [ room_map_path ] } if Current.user&.rooms_viewer?)
+        ({ text: "Mapa del hotel", url: room_map_path, lucide_icon: "map", active_paths: [ room_map_path ] } if Current.user&.rooms_viewer?),
+        ({ text: "Acceso del hotel", url: hotel_accounts_path, lucide_icon: "concierge-bell", active_paths: [ hotel_accounts_path ] } if Current.user&.account_manager?)
       ] },
       { id: "seguimiento", label: "Seguimiento", items: [
         ({ text: "Reportes", url: reports_path, lucide_icon: "file-text",

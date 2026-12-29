@@ -3,6 +3,7 @@ class DirectUploadsController < ActiveStorage::DirectUploadsController
 
   MAX_BYTES = 15.megabytes
 
+  before_action -> { head :forbidden if Current.user&.hotel? }
   before_action :require_image
 
   private

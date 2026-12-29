@@ -14,6 +14,13 @@ class User < ApplicationRecord
     password_salt&.last(10)
   end
 
+  validates :hotel_name, length: { maximum: 80 }
+  validates :hotel_name, absence: true, if: -> { superadmin? || participant_id.present? }
+  normalizes :hotel_name, with: ->(name) { name.squish.presence }
+
+  scope :hotel, -> { where.not(hotel_name: nil) }
+  scope :of_the_event, -> { where(hotel_name: nil) }
+
   validates :password, length: { minimum: 8 }, allow_nil: true
   validate :password_complexity
   validates :email_address, presence: true, uniqueness: true,
@@ -28,7 +35,15 @@ class User < ApplicationRecord
   end
 
   def linked?
-    superadmin? || participant.present?
+    superadmin? || participant.present? || hotel?
+  end
+
+  def hotel?
+    hotel_name.present?
+  end
+
+  def hotel_viewer?
+    hotel? || account_manager?
   end
 
   def self.create_for_participant(participant, email:, email_confirmation:)
@@ -280,15 +295,17 @@ class User < ApplicationRecord
   end
 
   def full_name
-    participant&.full_name || "Super Administrador"
+    participant&.full_name || hotel_name || "Super Administrador"
   end
 
   def rol
-    participant&.rol || "superadmin"
+    participant&.rol || (hotel? ? "hotel" : "superadmin")
   end
 
   def role_label
-    participant ? participant.role_label : "Superadmin"
+    return participant.role_label if participant
+
+    hotel? ? "Hotel" : "Superadmin"
   end
 
   private

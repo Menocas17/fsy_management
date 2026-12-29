@@ -1,4 +1,4 @@
-Hola, <%= @user.participant&.first_name || @user.email_address %>:
+Hola, <%= @user.participant&.first_name || @user.hotel_name || @user.email_address %>:
 
 <% if @reason == :new -%>
 Te crearon una cuenta en la app de <%= Rails.configuration.x.event_name %> con este correo.

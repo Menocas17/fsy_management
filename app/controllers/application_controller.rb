@@ -6,6 +6,7 @@ class ApplicationController < ActionController::Base
   include ViewAsReadOnly
   include CompanyRevealGate
   include JovenAccess
+  include HotelAccess
   include Pagy::Method
   include PageVisitTracking
   # :modern pide Safari 17.2; los enlaces públicos los abren obispos y jóvenes con iPhones más viejos.

@@ -247,6 +247,14 @@ Rails.application.routes.draw do
   patch "cuartos/mapa/:id/uso" => "room_maps#toggle_use", as: :room_map_room_use
   get "cuartos/cambiar/:participant_id" => "room_changes#show", as: :room_change
   post "cuartos/cambiar/:participant_id" => "room_changes#create"
+  get "hotel" => redirect("/hotel/agenda"), as: :hotel
+  namespace :hotel do
+    resource :agenda, only: :show, controller: "agenda"
+    get "mapa" => "maps#show", as: :map
+    get "mapa/buscar" => "maps#search", as: :map_search
+    get "mapa/:id" => "maps#room", as: :map_room
+    resources :accounts, only: %i[index create update destroy], path: "cuentas"
+  end
   resources :bed_holds, only: %i[create destroy], path: "cuartos/camas-apartadas" do
     patch :assign, on: :member, path: "asignar"
   end

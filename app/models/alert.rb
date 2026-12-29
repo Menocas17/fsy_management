@@ -131,7 +131,7 @@ class Alert < ApplicationRecord
   end
 
   def push_recipients
-    return User.all if audience_todos?
+    return User.of_the_event if audience_todos?
     return everyone_addressed_and_the_superadmin if audience_por_roles?
 
     addressed_users
@@ -170,7 +170,7 @@ class Alert < ApplicationRecord
     end
 
     def everyone_addressed_and_the_superadmin
-      User.where(id: addressed_users.select(:id)).or(User.where(participant_id: nil))
+      User.where(id: addressed_users.select(:id)).or(User.of_the_event.where(participant_id: nil))
     end
 
     def roles_listed_for_role_alerts

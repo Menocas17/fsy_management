@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -57,6 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "reminder_sent_at"
+    t.text "hotel_notes"
     t.index ["starts_at"], name: "index_activities_on_starts_at"
   end
 
@@ -700,6 +701,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
     t.string "theme"
     t.datetime "theme_greeted_at"
     t.boolean "checkin_access_granted", default: false, null: false
+    t.string "hotel_name"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["participant_id"], name: "index_users_on_participant_id", unique: true
   end

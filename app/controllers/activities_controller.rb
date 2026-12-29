@@ -5,7 +5,8 @@ class ActivitiesController < ApplicationController
   FIELD_LABELS = {
     "title" => "título", "category" => "tipo", "starts_at" => "hora de inicio", "ends_at" => "hora de fin",
     "location" => "lugar", "description" => "descripción", "audience" => "destinatarios",
-    "logistics_notes" => "notas de logística", "counselors_notes" => "notas de consejeros", "youth_notes" => "notas de jóvenes"
+    "logistics_notes" => "notas de logística", "counselors_notes" => "notas de consejeros", "youth_notes" => "notas de jóvenes",
+    "hotel_notes" => "necesidades del hotel"
   }.freeze
 
   def new
@@ -36,11 +37,12 @@ class ActivitiesController < ApplicationController
     if @activity.update(activity_params)
       fields = changed_field_labels(@activity, FIELD_LABELS)
       if fields.any?
-        Alert.announce(@activity, action: :updated, user: Current.user, detail: "Cambió #{spanish_list(fields)}.")
+        announced = fields - [ FIELD_LABELS["hotel_notes"] ]
+        Alert.announce(@activity, action: :updated, user: Current.user, detail: "Cambió #{spanish_list(announced)}.") if announced.any?
         record_audit!(category: :agenda, action: "updated", target: @activity,
                       summary: "Actualizó #{spanish_list(fields)} de «#{@activity.title}»")
       end
-      redirect_to agenda_path(date: @activity.day, activity_id: @activity.id), notice: notice_for(fields)
+      redirect_to agenda_path(date: @activity.day, activity_id: @activity.id), notice: notice_for(fields, announced)
     else
       render :edit, status: :unprocessable_entity
     end
@@ -61,13 +63,15 @@ class ActivitiesController < ApplicationController
       @activity = Activity.find(params[:id])
     end
 
-    def notice_for(fields)
-      fields.any? ? "Actividad actualizada. Se envió la alerta del cambio." : "No hubo cambios que avisar."
+    def notice_for(fields, announced)
+      return "No hubo cambios que avisar." if fields.empty?
+
+      announced.any? ? "Actividad actualizada. Se envió la alerta del cambio." : "Se guardaron las necesidades del hotel."
     end
 
     def activity_params
       params.expect(activity: [ :title, :category, :date, :start_time, :end_time, :location, :description,
-                                :audience, :logistics_notes, :counselors_notes, :youth_notes,
+                                :audience, :logistics_notes, :counselors_notes, :youth_notes, :hotel_notes,
                                 { target_roles: [], responsible_ids: [] } ])
     end
 end

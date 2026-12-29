@@ -16,7 +16,8 @@ class Activity < ApplicationRecord
   ROLE_NOTES = {
     logistics_notes: { label: "Logística", roles: %w[logistica director_logistica], icon: "truck" },
     counselors_notes: { label: "Consejeros y coordinadores auxiliares", roles: %w[consejero auxiliar consejero_asistente], icon: "user-check" },
-    youth_notes: { label: "Jóvenes", roles: %w[joven], icon: "users" }
+    youth_notes: { label: "Jóvenes", roles: %w[joven], icon: "users" },
+    hotel_notes: { label: "Hotel", roles: Participant.rols.keys - %w[joven], icon: "concierge-bell" }
   }.freeze
 
   has_many :activity_responsibles, dependent: :destroy
@@ -54,6 +55,8 @@ class Activity < ApplicationRecord
   end
 
   scope :visible_to, ->(participant) { participant&.joven? ? where(starts_at: Rails.configuration.x.event_start_on.beginning_of_day..) : all }
+
+  scope :for_hotel, -> { where("btrim(coalesce(hotel_notes, '')) <> ''").or(category_comida) }
 
   scope :chronological, -> { order(:starts_at, :id) }
   scope :for_day, ->(day) { where(starts_at: day.all_day).chronological }
