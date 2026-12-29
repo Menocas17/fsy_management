@@ -9,7 +9,7 @@ class RoomMapsController < ApplicationController
     @map = HotelMap.current
     @rooms = Room.includes(:hallway).to_a
     occupants = plan_only? ? {} : Participant.where(room: @rooms.map(&:number)).includes(:company).group_by(&:room)
-    @tiles = helpers.room_tiles_from_occupants(@rooms, occupants).values.index_by { |tile| tile.room.number }
+    @tiles = helpers.room_tiles_from_occupants(@rooms, occupants, **hidden_holds).values.index_by { |tile| tile.room.number }
     @unmapped = @rooms.reject { |room| @map.include?(room.number) }.sort_by { |room| [ room.number.to_i, room.number ] }
     @focus = params[:cuarto].to_s.strip.presence
     @focus = nil unless @focus && (@map.include?(@focus) || @map.block(@focus))
@@ -51,6 +51,8 @@ class RoomMapsController < ApplicationController
       jovenes_hidden_here? && Current.user.room_occupants_hidden?
     end
 
+    def hidden_holds = plan_only? ? { holds: {} } : {}
+
     def load_detail(number)
       @map ||= HotelMap.current
       @detail_number = number.to_s
@@ -59,6 +61,6 @@ class RoomMapsController < ApplicationController
       return unless @detail_room
 
       @detail_occupants = plan_only? ? [] : @detail_room.occupants.includes(:company).with_attached_avatar.order(:rol, :first_name, :last_name).to_a
-      @detail_tile = helpers.room_tiles_from_occupants([ @detail_room ], { @detail_room.number => @detail_occupants })[@detail_room.id]
+      @detail_tile = helpers.room_tiles_from_occupants([ @detail_room ], { @detail_room.number => @detail_occupants }, **hidden_holds)[@detail_room.id]
     end
 end

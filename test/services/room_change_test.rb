@@ -21,6 +21,12 @@ class RoomChangeTest < ActiveSupport::TestCase
     assert_equal "103", lone.reload.room
   end
 
+  test "a bed held under a name is taken" do
+    hold(Room.find_by!(number: "103"), "M")
+    assert_equal :full, apply(person("Fabi", "joven", "M"), "103").status
+    assert_not RoomChangeOptions.new(person: person("Gina", "joven", "M")).suggestions.map { |option| option.room.number }.include?("103")
+  end
+
   test "a full room only takes a swap" do
     assert_equal :full, apply(@eva, "101").status
     assert_equal "103", @eva.reload.room
@@ -125,6 +131,8 @@ class RoomChangeTest < ActiveSupport::TestCase
   end
 
   private
+    def hold(room, gender) = room.bed_holds.create!(name: "Sin Ficha", gender: gender)
+
     def apply(who, number, from: who.room, **options)
       RoomChange.apply(person: who, number: number, from: from, **options)
     end

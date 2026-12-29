@@ -1,0 +1,14 @@
+<%# locals: (holds:) -%>
+<% if holds.any? %>
+  <ul class="divide-y divide-line-soft border-t border-line-soft" data-bed-holds>
+    <% holds.each do |hold| %>
+      <li class="flex items-center gap-3 py-2.5">
+        <span class="shrink-0 size-10 rounded-avatar flex items-center justify-center <%= Tones.tint(:amber) %>" aria-hidden="true"><%= icon "bookmark", class: "size-4" %></span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-body font-bold text-ink-900"><%= hold.name %></span>
+          <span class="block truncate text-label font-semibold text-ink-500"><%= [ hold.note, "No está en la app" ].compact.join(" · ") %></span>
+        </span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

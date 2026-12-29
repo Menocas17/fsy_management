@@ -89,6 +89,38 @@ class StaffRoomListsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ @azucena, twin ].to_set, list.doubts.find { |entry| entry.row.name == "Azucena Ejemplo" }.candidates.to_set
   end
 
+  test "whoever isn't in the app gets the bed held under their name, once however many times it's applied" do
+    @sheets["Mujeres"] << [ "Habitación 20" ] << [ "Zulema", "Inexistente", "Logística" ]
+    2.times do
+      upload
+      assert_equal "apartar", choice_for("Zulema Inexistente")
+      assert_nil choice_for("Asucena Ejemplar"), "con una ficha parecida hay que decidir"
+      apply(personas: { doubt_key("Asucena Ejemplar") => "" })
+      assert_redirected_to rooms_path
+    end
+    assert_equal [ [ "Zulema Inexistente", "Logística", "M" ] ], holds_in("020")
+    assert_equal [ "Por confirmar" ], holds_in("034").map(&:first)
+
+    upload
+    apply(personas: { doubt_key("Zulema") => "fuera" })
+    assert_equal 1, holds_in("020").size, "un cuarto que la lista no toca conserva lo suyo"
+  end
+
+  test "an area room keeps its couple's names, or goes to whoever is chosen from the app" do
+    Room.where(number: %w[054 055]).update_all(purpose: Room.purposes[:matrimonio_area])
+    upload
+    assert_select "[data-list-area] [data-doubt]", 4
+    assert_equal @father.id, choice_for("Matrimonio Modelo · él")
+    apply
+    assert_redirected_to rooms_path
+
+    assert_predicate Room.find_by!(number: "054"), :purpose_matrimonio_area?
+    assert_equal [ "Matrimonio Ficticio" ] * 2, holds_in("054").map(&:first)
+    assert_predicate Room.find_by!(number: "055"), :purpose_auto?
+    assert_equal %w[055 055], [ @father, @mother ].map { |member| member.reload.room }
+    assert_empty holds_in("055")
+  end
+
   test "a file without rooms or broken data says so" do
     @sheets = { "Hoja" => [ [ "Nombre" ], [ "Ana" ] ] }
     upload
@@ -138,6 +170,13 @@ class StaffRoomListsControllerTest < ActionDispatch::IntegrationTest
     def doubt_key(name)
       css_select("[data-doubt]").find { |row| row.text.include?(name == "x" ? "Sin nombre" : name) }["data-doubt"]
     end
+
+    def choice_for(name)
+      select = css_select("[data-doubt='#{doubt_key(name)}'] select").first
+      select.at_css("option[selected]")&.[]("value")
+    end
+
+    def holds_in(number) = BedHold.joins(:room).where(rooms: { number: number }).ordered.map { |hold| [ hold.name, hold.note, hold.gender ] }
 
     def apply(**choices)
       hidden = %w[filas archivo huella].to_h { |name| [ name, @form.at_css("input[name=#{name}]")["value"] ] }

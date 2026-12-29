@@ -1,7 +1,13 @@
 class StaffRoomList
-  Entry = Struct.new(:row, :room, :participant, :status, :candidates, :problem, keyword_init: true) do
+  HOLD = "apartar".freeze
+  SKIP = "fuera".freeze
+
+  Entry = Struct.new(:row, :room, :participant, :status, :candidates, :choice, :problem, keyword_init: true) do
     def placed? = participant.present? && problem.nil?
+    def held? = choice == HOLD && problem.nil?
     def doubt? = %i[doubt chosen].include?(status)
+    def area? = room.present? && room.purpose_matrimonio_area?
+    def hold_name = row.name || BedHold::UNNAMED
   end
 
   ROLES = [
@@ -35,9 +41,12 @@ class StaffRoomList
 
   def staff = @staff
   def placed = entries.select(&:placed?)
-  def doubts = entries.select(&:doubt?)
-  def problems = entries.select { |entry| entry.problem && !entry.doubt? }
-  def left_out(reserve: []) = entries.reject { |entry| entry.placed? || reserve.include?(entry.room&.number) }
+  def held = entries.select(&:held?)
+  def doubts = entries.select { |entry| entry.doubt? && !entry.area? }
+  def area = entries.select(&:area?)
+  def undecided = doubts.select { |entry| entry.choice.nil? }
+  def problems = entries.select { |entry| entry.problem && (entry.room.nil? || !entry.doubt?) }
+  def left_out(reserve: []) = entries.reject { |entry| entry.placed? || entry.held? || entry.choice == SKIP || reserve.include?(entry.room&.number) }
   def repeated_choice = entries.find { |entry| entry.status == :chosen && entry.problem }
 
   def crowded
@@ -47,12 +56,12 @@ class StaffRoomList
 
   def reservable
     entries.select(&:room).group_by(&:room).filter_map do |room, group|
-      room if group.all?(&:doubt?)
+      room if !room.purpose_matrimonio_area? && group.all?(&:doubt?)
     end
   end
 
   def displaced(reserve: [])
-    numbers = placed.map { |entry| entry.room.number } | reserve
+    numbers = (placed + held).map { |entry| entry.room.number } | reserve
     Participant.where(room: numbers).where.not(id: placed.map { |entry| entry.participant.id }).order(:first_name, :last_name).to_a
   end
 
@@ -63,9 +72,10 @@ class StaffRoomList
 
   def fingerprint
     listed = entries.filter_map { |entry| entry.room&.number }.uniq
+    holds = BedHold.order(:id).pluck(:id, :room_id)
     jovenes = Participant.joven.where(room: listed).order(:id).pluck(:id, :room)
     people = @staff.sort_by(&:id).map { |person| [ person.id, person.full_name, person.rol, person.gender, person.company_id, person.room ] }
-    Digest::SHA256.hexdigest([ people, jovenes, @rooms.sort_by(&:id).map { |room| [ room.id, room.number, room.capacity, room.purpose ] } ].to_json)[0, 16]
+    Digest::SHA256.hexdigest([ people, jovenes, holds, @rooms.sort_by(&:id).map { |room| [ room.id, room.number, room.capacity, room.purpose ] } ].to_json)[0, 16]
   end
 
   def apply!(reserve: [], clear_others: false)
@@ -76,26 +86,40 @@ class StaffRoomList
     placed.group_by { |entry| entry.room.number }.each do |number, group|
       Participant.where(id: group.map { |entry| entry.participant.id }).update_all(room: number, updated_at: now)
     end
+    placed.map(&:room).uniq.select(&:purpose_matrimonio_area?).each(&:purpose_auto!)
     @rooms.select { |room| reserve.include?(room.number) }.each(&:purpose_matrimonio_area!)
+    hold_beds!(reserve)
     leaving.size
   end
 
   private
+    def hold_beds!(reserve)
+      touched = (placed + held).map(&:room) | @rooms.select { |room| reserve.include?(room.number) }
+      BedHold.where(room: touched).destroy_all
+      entries.each do |entry|
+        next if entry.placed? || entry.choice == SKIP || !(entry.held? || reserve.include?(entry.room&.number))
+
+        entry.room.bed_holds.create!(name: entry.hold_name.first(BedHold::NAME_MAX), note: entry.row.position.to_s.first(BedHold::NAME_MAX), gender: entry.row.gender)
+      end
+    end
+
     def entry_for(row)
       entry = Entry.new(row: row, room: hotel_room(row.room), candidates: [])
       entry.problem = room_problem(entry.room, row.room)
       return entry if entry.problem
 
-      entry.participant = row.couple ? spouse(row) : same_person(row)
-      return entry.tap { entry.status = :found } if entry.participant
+      found = row.couple ? spouse(row) : same_person(row)
+      return entry.tap { entry.participant, entry.status = found, :found } if found && !entry.area?
 
       entry.status = :doubt
-      entry.candidates = candidates(row)
-      chosen = @choices[row.key].presence
-      if chosen && (person = @staff.find { |member| member.id.to_s == chosen })
-        entry.participant = person
-        entry.status = :chosen
-      end
+      entry.candidates = [ found, *candidates(row) ].compact.uniq
+      choose(entry, @choices.fetch(row.key) { found&.id || (HOLD if entry.area? || entry.candidates.empty?) }.presence)
+    end
+
+    def choose(entry, choice)
+      entry.choice = choice
+      entry.participant = @staff.find { |member| member.id == choice }
+      entry.status = :chosen if entry.participant
       entry
     end
 
@@ -107,7 +131,6 @@ class StaffRoomList
     def room_problem(room, number)
       if room.nil? then "El cuarto #{number} no está en el hotel"
       elsif room.purpose_fuera_de_uso? then "El cuarto #{room.number} está fuera de uso"
-      elsif room.purpose_matrimonio_area? then "El cuarto #{room.number} ya está apartado para el área"
       end
     end
 

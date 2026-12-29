@@ -1,0 +1,15 @@
+<%# locals: (entry:, everyone:) -%>
+<li class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 md:items-center py-3" data-doubt="<%= entry.row.key %>">
+  <label for="persona_<%= entry.row.key %>" class="min-w-0">
+    <span class="block text-body font-bold text-ink-900"><%= entry.row.name || "Sin nombre" %><%= { "H" => " · él", "M" => " · ella" }[entry.row.gender] if entry.row.couple %></span>
+    <span class="block text-label font-semibold text-ink-500"><%= [ "Cuarto #{entry.room.number}", entry.row.position.presence ].compact.join(" · ") %></span>
+  </label>
+  <%
+    likely = entry.candidates.map { |person| [ "#{person.full_name} · #{person.role_label}", person.id ] }
+    rest = (entry.row.gender ? everyone.fetch(entry.row.gender, []) : everyone.values.flatten(1)) - likely
+    without = [ [ entry.area? ? "Anotar su nombre" : "Apartar cama a su nombre", StaffRoomList::HOLD ], [ "Dejar fuera", StaffRoomList::SKIP ] ]
+  %>
+  <%= select_tag "personas[#{entry.row.key}]",
+        grouped_options_for_select({ "Sin ficha" => without, "Se parecen" => likely, "Todo el staff" => rest }.compact_blank, entry.choice),
+        include_blank: ("Elegir · hay #{pluralize(likely.size, "parecido")}" if entry.choice.nil?), id: "persona_#{entry.row.key}", class: field_select_classes %>
+</li>

@@ -13,6 +13,9 @@
     </span>
     <%= room_change_button(person, "Mover", room: room, icon_name: "arrow-right", query: query) unless option.full? %>
   </div>
+  <% if room.bed_holds.any? %>
+    <p class="mt-1.5 sm:ml-[3.75rem] text-label font-semibold text-ink-500">Apartado para <%= hold_names(room.bed_holds) %></p>
+  <% end %>
   <% if occupants.any? %>
     <details class="group mt-1.5 sm:ml-[3.75rem]" <%= "open" if open %> data-room-option-occupants>
       <summary class="flex items-center gap-1 min-h-9 cursor-pointer list-none text-label font-semibold text-ink-500 hover:text-ink-900 [&::-webkit-details-marker]:hidden">

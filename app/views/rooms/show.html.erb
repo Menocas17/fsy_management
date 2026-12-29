@@ -48,31 +48,41 @@
     <% end %>
   </section>
 
-  <section class="<%= card_classes("p-5 md:p-6") %>">
-    <%= section_heading "Quién duerme aquí", "bed-double" %>
-    <% if @occupants.any? %>
-      <ul class="divide-y divide-line-soft" data-room-occupants>
-        <% @occupants.each do |person| %>
-          <li class="flex items-center gap-3 py-2.5">
-            <%= room_ficha_link(person, volver: room_path(@room), class: "min-w-0 flex-1 flex items-center gap-3") do %>
-              <%= render AvatarComponent.new(participant: person) %>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-body font-bold text-ink-900"><%= person.full_name %></span>
-                <span class="block truncate text-label font-semibold text-ink-500">
-                  <%= room_person_detail(person) %>
+  <% manages_holds = can_manage_bed_holds? && !@room.purpose_fuera_de_uso? %>
+  <% unless manages_holds && @occupants.empty? && @tile.named.any? %>
+    <section class="<%= card_classes("p-5 md:p-6") %>">
+      <%= section_heading "Quién duerme aquí", "bed-double" %>
+      <% if @occupants.any? || @tile.named.any? %>
+        <% if @occupants.any? %>
+        <ul class="divide-y divide-line-soft" data-room-occupants>
+          <% @occupants.each do |person| %>
+            <li class="flex items-center gap-3 py-2.5">
+              <%= room_ficha_link(person, volver: room_path(@room), class: "min-w-0 flex-1 flex items-center gap-3") do %>
+                <%= render AvatarComponent.new(participant: person) %>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-body font-bold text-ink-900"><%= person.full_name %></span>
+                  <span class="block truncate text-label font-semibold text-ink-500">
+                    <%= room_person_detail(person) %>
+                  </span>
                 </span>
-              </span>
-              <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" unless can_manage_rooms? %>
-            <% end %>
-            <%= room_change_link(person) if can_manage_rooms? %>
-          </li>
+                <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" unless can_manage_rooms? %>
+              <% end %>
+              <%= room_change_link(person) if can_manage_rooms? %>
+            </li>
+          <% end %>
+        </ul>
         <% end %>
-      </ul>
-    <% else %>
-      <%= render EmptyStateComponent.new(title: @tile.held? ? "Cuarto apartado" : "Cuarto libre", icon: "bed-double", tone: :neutral, name: "room",
-            text: empty_room_text(@room)) %>
-    <% end %>
-  </section>
+        <%= render "bed_holds/names", holds: @tile.named unless manages_holds %>
+      <% else %>
+        <%= render EmptyStateComponent.new(title: @tile.held? ? "Cuarto apartado" : "Cuarto libre", icon: "bed-double", tone: :neutral, name: "room",
+              text: empty_room_text(@room)) %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if manages_holds %>
+    <%= render "bed_holds/manage", room: @room, tile: @tile, staff: @staff %>
+  <% end %>
 
   <%= render "room_changes/dialog" %>
 <% end %>

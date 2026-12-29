@@ -15,7 +15,7 @@ module Authorization
                   :can_take_night_attendance?, :own_night_attendance_lists,
                   :can_view_infirmary?, :can_operate_infirmary?, :can_announce_infirmary?, :can_read_infirmary_notes?,
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
-                  :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_suggest_company?,
+                  :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_manage_bed_holds?, :can_suggest_company?,
                   :can_manage_reserve?, :can_reserve_participant?, :pending_filters, :can_view_event_readiness?,
                   :can_manage_bishop_forms?, :can_view_identity_photo?, :can_edit_identity_photo?
   end
@@ -210,6 +210,10 @@ module Authorization
 
   def can_manage_rooms?
     Current.user&.rooms_manager? || false
+  end
+
+  def can_manage_bed_holds?
+    Current.user&.superadmin? || false
   end
 
   def can_view_infirmary?

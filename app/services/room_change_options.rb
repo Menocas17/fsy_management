@@ -3,7 +3,7 @@ class RoomChangeOptions
 
   RoomOption = Data.define(:room, :occupants) do
     def held? = room.purpose_matrimonio_area?
-    def free = held? ? 0 : [ room.capacity - occupants.size, 0 ].max
+    def free = held? ? 0 : [ room.capacity - occupants.size - room.held_beds, 0 ].max
     def full? = free.zero?
   end
   PersonOption = Data.define(:person, :option)
@@ -39,7 +39,7 @@ class RoomChangeOptions
     @suggestions ||= begin
       sleeping = Participant.where.not(room: [ nil, "" ]).where.not(id: @person.id).pluck(:room, :gender, :rol, :company_id).group_by(&:first)
       current = Room.find_by(number: @person.room) if @person.room.present?
-      fits = Room.includes(:hallway).where(purpose: :auto).where.not(number: @person.room.to_s).select do |room|
+      fits = Room.includes(:hallway, :bed_holds).where(purpose: :auto).where.not(number: @person.room.to_s).select do |room|
         room.bed_for?(@person, sleeping.fetch(room.number, []).map { |_, gender, rol, _| [ gender, rol ] })
       end
       best = fits.min_by(LIMIT) do |room|
@@ -53,7 +53,7 @@ class RoomChangeOptions
 
   private
     def options(scope)
-      list = scope.includes(:hallway).to_a
+      list = scope.includes(:hallway, :bed_holds).to_a
       occupants = Participant.where(room: list.map(&:number)).includes(:company, Participant::AVATAR_PRELOAD)
                              .order(:rol, :first_name, :last_name).group_by(&:room)
       list.map { |room| RoomOption.new(room, occupants.fetch(room.number, [])) }

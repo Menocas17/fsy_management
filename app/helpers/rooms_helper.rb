@@ -1,7 +1,8 @@
 module RoomsHelper
-  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :spill, :issue, keyword_init: true) do
+  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :spill, :issue, :holds, keyword_init: true) do
     def held? = room.purpose_matrimonio_area?
-    def taken = held? ? [ count, room.capacity ].max : count
+    def named = holds.to_a
+    def taken = held? ? [ count, room.capacity ].max : count + named.size
   end
 
   KIND_LABELS = {
@@ -20,11 +21,12 @@ module RoomsHelper
   }.freeze
   GENDER_TONES = { "M" => :indigo, "H" => :blue }.freeze
 
-  def room_tiles_from_occupants(rooms, occupants_by_room)
+  def room_tiles_from_occupants(rooms, occupants_by_room, holds: BedHold.by_room(rooms))
     rooms.to_h do |room|
       people = occupants_by_room.fetch(room.number, [])
-      [ room.id, RoomTile.new(room: room, count: people.size, gender: single_gender(people), kind: room_kind(people),
-                              companies: company_numbers(people), issue: room_issue(room, people)) ]
+      held = holds.fetch(room.id, [])
+      [ room.id, RoomTile.new(room: room, count: people.size, gender: single_gender(people + held.select(&:gender)), kind: room_kind(people),
+                              companies: company_numbers(people), issue: room_issue(room, people, held.size), holds: held) ]
     end
   end
 
@@ -68,7 +70,8 @@ module RoomsHelper
       end
       free[where] += [ slot ? slot.free : room.capacity, 0 ].max
     end
-    { total: usable.sum(&:capacity), free: free.select { |_, beds| beds.positive? }, held: rooms.select(&:purpose_matrimonio_area?).sum(&:capacity) }
+    { total: usable.sum(&:capacity), free: free.select { |_, beds| beds.positive? }, held: rooms.select(&:purpose_matrimonio_area?).sum(&:capacity),
+      named: plan.slots.values.sum { |slot| slot.occupants.count(&:held_bed) } }
   end
 
   def logistics_rooms(plan)
@@ -98,6 +101,7 @@ module RoomsHelper
     parts = [ "Cuarto #{tile.room.number}", "#{tile.taken} de #{tile.room.capacity} camas" ]
     parts << (tile.gender ? Hallway::GENDER_LABELS[tile.gender] : "Hombres y mujeres") if tile.count.positive?
     parts << KIND_LABELS[tile.kind] if tile.kind && tile.kind != :jovenes
+    parts << "Con cama apartada: #{hold_names(tile.named)}" if tile.named.any?
     parts << "Compañía #{tile.companies.join(" y ")}" if tile.companies.present?
     parts << tile.room.purpose_label unless tile.room.purpose_auto?
     parts << "En un pasillo del otro género" if tile.spill
@@ -120,7 +124,7 @@ module RoomsHelper
   # y «unused» si el plano lo tiene pero el hotel configurado no.
   def map_room_state(tile)
     return "unused" unless tile
-    return "staff" if tile.held? && tile.count.zero?
+    return "staff" if tile.count.zero? && (tile.held? || (tile.named.any? && !tile.room.purpose_fuera_de_uso?))
     return (tile.room.purpose_fuera_de_uso? ? "off" : "empty") if tile.count.zero?
     return "staff" unless %i[jovenes mixto].include?(tile.kind)
 
@@ -145,6 +149,10 @@ module RoomsHelper
     when :mixed then render(ChipComponent.new(label: "Mixto", tone: :amber, icon: "triangle-alert"))
     else render(ChipComponent.new(label: "Libre"))
     end
+  end
+
+  def hold_names(holds)
+    holds.group_by(&:label).map { |label, group| group.one? ? label : "#{label} (#{group.size})" }.join(", ")
   end
 
   def empty_room_text(room)
@@ -213,7 +221,7 @@ module RoomsHelper
       :staff
     end
 
-    def room_issue(room, people)
-      Room.issues_for(people, room).first
+    def room_issue(room, people, held)
+      Room.issues_for(people, room, held: held).first
     end
 end

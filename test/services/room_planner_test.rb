@@ -27,6 +27,33 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert_equal({ "A" => [ "M" ], "B" => [ "H" ] }, halls, "mujeres primero, en el primer pasillo")
   end
 
+  test "a bed held under a name stays with an adult room and is never given away, with or without fixed staff" do
+    hallways("A" => "01-08", "B" => "09-16")
+    held = Room.find_by!(number: "05")
+    held.bed_holds.create!(name: "Sin Ficha", gender: "M")
+    Room.find_by!(number: "12").tap { |room| room.capacity.times { room.bed_holds.create!(name: "Por confirmar") } }
+    Room.find_by!(number: "16").tap(&:purpose_matrimonio_area!).bed_holds.create!(name: "Del Área", gender: "H")
+    people = jovenes(@companies, "M", 5) + jovenes(@companies, "H", 5) + counselors("M", 4) + counselors("H", 4)
+
+    [ true, false ].each do |keep_staff|
+      plan = RoomPlanner.new(seed: 3, people: people, keep_staff: keep_staff).call
+      assert_empty plan.unplaced
+      assert_equal people.size, plan.placed_count
+      assert_equal people.map(&:id).to_set, plan.assignments.keys.to_set
+      assert_nil plan.slot_for(Room.find_by!(number: "16"))
+      assert plan.slots.values.all? { |slot| slot.occupants.size <= slot.room.capacity }
+      assert plan.slot_for(held).occupants.none? { |person| person.joven? || person.gender != "M" }
+      assert_equal 0, plan.assignments.values.count("12")
+    end
+  end
+
+  test "holding a bed makes an earlier preview stale" do
+    hallways("A" => "01-02")
+    before = RoomPlanner.fingerprint(arrived_only: false)
+    Room.find_by!(number: "01").bed_holds.create!(name: "Sin Ficha")
+    assert_not_equal before, RoomPlanner.fingerprint(arrived_only: false)
+  end
+
   test "every hallway with jovenes gets a counselors room at its start, and a long one also at its end" do
     hallways("A" => "01-12")
     Hallway.find_by!(name: "A").update!(long: true)
