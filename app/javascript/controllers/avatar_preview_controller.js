@@ -125,6 +125,7 @@ export default class extends Controller {
     event.preventDefault();
     event.stopImmediatePropagation();
     const submitter = event.submitter;
+    this.dispatch('hold');
     await this.pending;
     this.form.requestSubmit(submitter);
   }
