@@ -19,7 +19,7 @@
 
   <%= form_with url: staff_room_list_path, method: :patch, class: "flex flex-col gap-5",
         data: { staff_room_review: true, turbo_confirm: "¿Aplicar estos cuartos?", turbo_confirm_button: "Sí, aplicar",
-                turbo_confirm_detail: "Cambia el cuarto de las personas encontradas y de las que elegiste. Quien esté hoy en esos cuartos sin venir en la lista se queda sin cuarto." } do %>
+                turbo_confirm_detail: "Cambia el cuarto de las personas encontradas y de las que elegiste. Quien esté hoy en esos cuartos sin venir en la lista se queda sin cuarto, y los nombres apartados ahí se cambian por los de la lista." } do %>
     <%= hidden_field_tag :filas, StaffRoomList.dump(@list.rows), id: nil %>
     <%= hidden_field_tag :archivo, @filename, id: nil %>
     <%= hidden_field_tag :huella, @list.fingerprint, id: nil %>
@@ -41,22 +41,22 @@
     <% if doubts.any? %>
       <section class="<%= card_classes("p-5 md:p-6") %>" data-list-doubts>
         <%= section_heading "Por confirmar", "user-search", tone: :amber %>
-        <p class="-mt-2 mb-3 text-label text-ink-500">No hay una ficha segura para estas filas. Elige quién es; lo que dejes sin elegir no se aplica.</p>
+        <p class="-mt-2 mb-3 text-label text-ink-500">No hay una ficha segura para estas filas. Elige quién es o aparta la cama a su nombre hasta que tenga ficha; lo que dejes sin elegir no se aplica.</p>
         <ul class="divide-y divide-line-soft">
           <% doubts.each do |entry| %>
-            <li class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 md:items-center py-3" data-doubt="<%= entry.row.key %>">
-              <label for="persona_<%= entry.row.key %>" class="min-w-0">
-                <span class="block text-body font-bold text-ink-900"><%= entry.row.name || "Sin nombre" %><%= { "H" => " · él", "M" => " · ella" }[entry.row.gender] if entry.row.couple %></span>
-                <span class="block text-label font-semibold text-ink-500"><%= [ "Cuarto #{entry.room.number}", entry.row.position.presence ].compact.join(" · ") %></span>
-              </label>
-              <%
-                likely = entry.candidates.map { |person| [ "#{person.full_name} · #{person.role_label}", person.id ] }
-                rest = (entry.row.gender ? everyone.fetch(entry.row.gender, []) : everyone.values.flatten(1)) - likely
-              %>
-              <%= select_tag "personas[#{entry.row.key}]",
-                    grouped_options_for_select({ "Se parecen" => likely, "Todo el staff" => rest }.compact_blank, entry.participant&.id),
-                    include_blank: likely.any? ? "Elegir · hay #{pluralize(likely.size, "parecido")}" : "Elegir · ninguno se parece", id: "persona_#{entry.row.key}", class: field_select_classes %>
-            </li>
+            <%= render "staff_room_lists/row", entry: entry, everyone: everyone %>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <% if @list.area.any? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-list-area>
+        <%= section_heading "Cuartos apartados para el área", "heart-handshake", tone: :teal %>
+        <p class="-mt-2 mb-3 text-label text-ink-500">Si anotas los nombres, el cuarto sigue apartado y lleno. Si eliges a alguien de la app, el cuarto deja de ser del área y esa persona duerme ahí.</p>
+        <ul class="divide-y divide-line-soft">
+          <% @list.area.each do |entry| %>
+            <%= render "staff_room_lists/row", entry: entry, everyone: everyone %>
           <% end %>
         </ul>
       </section>
@@ -65,7 +65,7 @@
     <% if reservable.any? %>
       <section class="<%= card_classes("p-5 md:p-6") %>" data-list-reservable>
         <%= section_heading "Cuartos con gente que no está en la app", "heart-handshake", tone: :teal %>
-        <p class="-mt-2 mb-3 text-label text-ink-500">Márcalos si es gente del área: quedan como «Matrimonio área», cuentan como llenos y el ordenamiento no pone a nadie ahí.</p>
+        <p class="-mt-2 mb-3 text-label text-ink-500">Márcalos si es gente del área: quedan como «Matrimonio área» con sus nombres, cuentan como llenos y el ordenamiento no pone a nadie ahí.</p>
         <ul class="divide-y divide-line-soft">
           <% reservable.each do |room| %>
             <li>
@@ -117,7 +117,7 @@
   <% end %>
 
   <section aria-label="Cómo queda cada cuarto" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-    <% placed.group_by(&:room).sort_by { |room, _| [ room.hallway.position, room.position ] }.each do |room, entries| %>
+    <% (placed + @list.held).group_by(&:room).sort_by { |room, _| [ room.hallway.position, room.position ] }.each do |room, entries| %>
       <article class="<%= card_classes("p-4 md:p-5") %>" data-list-room="<%= room.number %>">
         <div class="flex items-center justify-between gap-3">
           <h2 class="text-title font-bold text-ink-900">Cuarto <%= room.number %></h2>
@@ -125,13 +125,13 @@
         </div>
         <ul class="mt-2 divide-y divide-line-soft">
           <% entries.each do |entry| %>
-            <% person = entry.participant %>
+            <% person = entry.participant if entry.placed? %>
             <li class="flex items-baseline justify-between gap-3 py-1.5">
               <span class="min-w-0">
-                <span class="block text-body font-semibold text-ink-900"><%= person.full_name %></span>
-                <span class="block text-label text-ink-500"><%= person.role_label %></span>
+                <span class="block text-body font-semibold text-ink-900"><%= person&.full_name || entry.hold_name %></span>
+                <span class="block text-label text-ink-500"><%= person&.role_label || entry.row.position %></span>
               </span>
-              <span class="shrink-0 text-label font-semibold text-ink-500"><%= person.room == room.number ? "Ya está" : person.room.present? ? "Hoy en el #{person.room}" : "Sin cuarto" %></span>
+              <span class="shrink-0 text-label font-semibold text-ink-500"><%= person.nil? ? "Sin ficha" : person.room == room.number ? "Ya está" : person.room.present? ? "Hoy en el #{person.room}" : "Sin cuarto" %></span>
             </li>
           <% end %>
         </ul>

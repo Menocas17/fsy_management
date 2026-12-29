@@ -11,11 +11,16 @@ class RoomsReport < ApplicationReport
     end
 
     def build(pdf)
-      rows = (rooms + held_rooms).sort_by { |room, _| [ room.to_i, room ] }.map do |room, people|
+      holds = BedHold.includes(:room).ordered.group_by { |hold| hold.room.number }
+      listed = rooms.to_h
+      area = Room.purpose_matrimonio_area.pluck(:number)
+      rows = (listed.keys | area | holds.keys).sort_by { |room| [ room.to_i, room ] }.map do |room|
+        people = listed.fetch(room, [])
+        names = people.map(&:full_name) + holds.fetch(room, []).map { |hold| "#{hold.label}#{" (apartada)" unless area.include?(room)}" }.uniq
         [
           room,
           people.any? ? people.size.to_s : "—",
-          people.map(&:full_name).join(", ").presence || Room::PURPOSE_LABELS["matrimonio_area"],
+          names.join(", ").presence || Room::PURPOSE_LABELS["matrimonio_area"],
           people.filter_map { |person| person.company&.name }.uniq.join(", ").presence || "—"
         ]
       end
@@ -31,10 +36,6 @@ class RoomsReport < ApplicationReport
       table(pdf, [ "Nombre", "Rol", "Compañía" ],
             unassigned.map { |person| [ person.full_name, person.role_label, blank(person.company&.name) ] },
             widths: { 1 => 110, 2 => 150 })
-    end
-
-    def held_rooms
-      Room.purpose_matrimonio_area.where.not(number: rooms.map(&:first)).pluck(:number).map { |number| [ number, [] ] }
     end
 
     def rooms

@@ -151,6 +151,7 @@ class Participant < ApplicationRecord
   end
 
   attr_writer :auxiliar_company_id
+  attr_accessor :held_bed
 
   def auxiliar_company_id
     return @auxiliar_company_id if defined?(@auxiliar_company_id)

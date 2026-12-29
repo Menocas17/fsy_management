@@ -55,7 +55,7 @@ class RoomPlanner
 
     def assignments
       @assignments ||= slots.values.each_with_object({}) do |slot, map|
-        slot.occupants.each { |person| map[person.id] = slot.room.number }
+        slot.occupants.each { |person| map[person.id] = slot.room.number unless person.held_bed }
       end
     end
 
@@ -113,9 +113,10 @@ class RoomPlanner
     end
     rooms = Room.order(:id).pluck(:id, :hallway_id, :capacity, :purpose, :position)
     halls = Hallway.order(:id).pluck(:id, :gender, :long, :position)
+    holds = BedHold.order(:id).pluck(:id, :room_id, :gender)
     rules = RoomRule.order(:number).pluck(:number, :kind, :participant_id, :other_id)
     conditions = RoomCondition.enabled.order(:number).pluck(:number, :updated_at)
-    Digest::SHA256.hexdigest([ people, rooms, halls, rules, conditions ].to_json)[0, 16]
+    Digest::SHA256.hexdigest([ people, rooms, halls, holds, rules, conditions ].to_json)[0, 16]
   end
 
   def initialize(seed: nil, arrived_only: false, keep_staff: false, hallways: nil, people: nil, rules: nil, conditions: nil)
@@ -133,6 +134,7 @@ class RoomPlanner
       @fixed = kept.select { |person| rooms[person.room] }.group_by { |person| rooms[person.room].id }
       @people -= kept
     end
+    @fixed = @fixed.merge(BedHold.stand_ins(@hallways.flat_map(&:rooms))) { |_, people, holds| people + holds }
     @rules = (rules || RoomRule.for_planning(@people.map(&:id))).map do |rule|
       rule.is_a?(Rule) ? rule : Rule.new(rule.number, rule.kind, rule.participant_id, rule.other_id)
     end
@@ -269,7 +271,7 @@ class RoomPlanner
         @fixed.each do |room_id, people|
           room = @hallways.flat_map(&:rooms).find { |candidate| candidate.id == room_id }
           kind = COUPLES.find { |_, rol| people.all? { |person| person.rol == rol } }&.first || :staff
-          gender = kind == :staff ? people.map(&:gender).tally.max_by(&:last).first : nil
+          gender = kind == :staff ? people.filter_map(&:gender).tally.max_by(&:last)&.first : nil
           open_slot(room, kind, gender).tap { |slot| slot.fixed = true }.occupants.concat(people)
         end
         @fixed_anchor = @fixed.values.flatten.select { |person| COUNSELOR_ROLES.include?(person.rol) && person.company_id }
@@ -720,8 +722,9 @@ class RoomPlanner
         @slots.each_value do |slot|
           next unless adult_slot?(slot)
 
-          roles = slot.occupants.map(&:rol).uniq
-          slot.kind = if roles == [ "consejero" ] then :consejeros
+          roles = slot.occupants.filter_map(&:rol).uniq
+          slot.kind = if roles.empty? then :staff
+          elsif roles == [ "consejero" ] then :consejeros
           elsif (roles - COORDINATION_ROLES).empty? then :coordinacion
           elsif (roles - LOGISTICS_ROLES).empty? then :comite_logistica
           else :staff

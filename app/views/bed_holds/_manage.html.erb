@@ -1,0 +1,56 @@
+<%# locals: (room:, tile:, staff:) -%>
+<% area = room.purpose_matrimonio_area? %>
+<section class="<%= card_classes("p-5 md:p-6") %>" data-manage-holds>
+  <%= section_heading area ? "Quiénes son" : "Apartado para alguien sin ficha", "bookmark", tone: :amber %>
+  <p class="-mt-2 mb-3 text-label text-ink-500">
+    <%= area ? "Los nombres de la gente del área. El cuarto cuenta como lleno aunque no escribas a todos." : "La cama cuenta como ocupada y el ordenamiento no se la da a nadie más." %>
+  </p>
+  <% if tile.named.any? %>
+    <ul class="divide-y divide-line-soft border-y border-line-soft">
+      <% tile.named.each do |hold| %>
+        <li class="py-3" data-bed-hold="<%= hold.id %>">
+          <div class="flex items-center gap-3">
+            <span class="min-w-0 flex-1">
+              <span class="block text-body font-bold text-ink-900 [overflow-wrap:anywhere]"><%= hold.name %></span>
+              <% if hold.note %><span class="block text-label font-semibold text-ink-500"><%= hold.note %></span><% end %>
+            </span>
+            <%= button_to "Quitar", bed_hold_path(hold), method: :delete, class: button_classes(:secondary, size: :sm, extra: "max-md:h-11"), aria: { label: "Quitar a #{hold.name}" },
+                  form: { data: { turbo_confirm: "¿Quitar a #{hold.name}?", turbo_confirm_detail: area ? "El cuarto sigue apartado para el área." : "La cama queda libre.", turbo_confirm_button: "Sí, quitar" } } %>
+          </div>
+          <details class="mt-1">
+            <summary class="inline-flex items-center min-h-9 text-label font-bold text-primary-700 dark:text-primary-300 cursor-pointer hover:underline">Ya tiene ficha</summary>
+            <%= form_with url: assign_bed_hold_path(hold), method: :patch, class: "mt-1 flex flex-col sm:flex-row gap-2" do %>
+              <%= select_tag :participant_id, options_for_select(staff.to_a.map { |person| [ "#{person.full_name} · #{person.role_label}", person.id ] }),
+                    include_blank: "Elegir quién es", required: true, id: "ficha_#{hold.id}", aria: { label: "Ficha de #{hold.name}" }, class: field_select_classes %>
+              <%= tag.button "Darle la cama", type: "submit", class: button_classes(:secondary, extra: "shrink-0 max-md:h-11") %>
+            <% end %>
+            <% if area %><p class="mt-1.5 text-label text-ink-500">El cuarto deja de ser «Matrimonio área» y pasa a usarse como los demás.</p><% end %>
+          </details>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if area || tile.taken < room.capacity %>
+    <%= form_with url: bed_holds_path, scope: :bed_hold, class: "mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3" do |form| %>
+      <%= hidden_field_tag :cuarto, room.number, id: nil %>
+      <div>
+        <%= form.label :name, "Nombre", class: field_label_classes %>
+        <%= form.text_field :name, required: true, maxlength: BedHold::NAME_MAX, autocomplete: "off", class: field_input_classes %>
+      </div>
+      <div>
+        <%= form.label :note, "Puesto o nota (opcional)", class: field_label_classes %>
+        <%= form.text_field :note, maxlength: BedHold::NAME_MAX, autocomplete: "off", class: field_input_classes %>
+      </div>
+      <div>
+        <%= form.label :gender, "Género", class: field_label_classes %>
+        <%= form.select :gender, [ [ "Mujer", "M" ], [ "Hombre", "H" ] ], { include_blank: "Elegir" }, required: !area, class: field_select_classes %>
+      </div>
+      <div class="flex items-end">
+        <%= tag.button type: "submit", class: button_classes(:secondary, extra: "w-full max-md:h-11") do %>
+          <%= icon "bookmark", class: "size-4" %>
+          <%= area ? "Anotar" : "Apartar la cama" %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</section>

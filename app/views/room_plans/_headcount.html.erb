@@ -30,6 +30,7 @@
       <strong class="font-bold text-ink-900"><%= pluralize(beds[:total], "cama", plural: "camas") %></strong> para repartir;
       <%= beds[:free].empty? ? "no sobra ninguna" : "sobran #{beds[:free].values.sum}: #{beds[:free].map { |where, count| "#{count} #{where}" }.to_sentence}" %>.
       <% if beds[:held].positive? %>Aparte hay <%= beds[:held] %> del matrimonio área, que no se tocan.<% end %>
+      <% if beds[:named].positive? %><%= pluralize(beds[:named], "cama está apartada", plural: "camas están apartadas") %> a nombre de alguien que no está en la app.<% end %>
     </li>
     <% if logistics.any? %>
       <li data-headcount-logistics>

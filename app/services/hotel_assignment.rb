@@ -56,8 +56,9 @@ class HotelAssignment
   def crowded
     @crowded ||= begin
       sleeping = Participant.where(room: changes.map { |change| change.room.number }).group(:room).count
+      held = BedHold.where(room_id: changes.map { |change| change.room.id }).group(:room_id).count
       changes.filter_map do |change|
-        people = sleeping.fetch(change.room.number, 0)
+        people = sleeping.fetch(change.room.number, 0) + held.fetch(change.room.id, 0)
         [ change, people ] if people > (change.off ? 0 : change.capacity)
       end
     end

@@ -6,6 +6,7 @@ class RoomConditionConflicts
     @others = (others || RoomCondition.enabled.ordered.to_a).reject { |other| other.equal?(condition) || (other.id && other.id == condition.id) }
     @show_special = show_special
     @hallways = hallways || Hallway.ordered.includes(:rooms).to_a
+    @held = BedHold.group(:room_id).count
     @people = people || RoomPlanner.people
     @evaluator = RoomConditionEvaluator.new(conditions: [ condition, *@others ], planned_ids: @people.map(&:id), hallways: @hallways)
     @evaluator.prepare([])
@@ -47,7 +48,7 @@ class RoomConditionConflicts
         next if people.empty?
 
         beds = allowed.select { |room, hall| hall.gender.nil? || hall.gender == gender }
-                      .select { |room, _| people.all?(&:joven?) ? room.purpose_auto? : true }.sum { |room, _| room.capacity }
+                      .select { |room, _| people.all?(&:joven?) ? room.purpose_auto? : true }.sum { |room, _| [ room.capacity - @held.fetch(room.id, 0), 0 ].max }
         word = gender == "M" ? "mujeres" : "hombres"
         if beds.zero?
           "Los cuartos que permite «Dónde» están en pasillos del otro género: las #{people.size} #{word} que cumplen «Quiénes» no caben ahí."

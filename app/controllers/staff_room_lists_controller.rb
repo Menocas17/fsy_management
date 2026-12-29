@@ -61,7 +61,7 @@ class StaffRoomListsController < ApplicationController
         "El cuarto #{occupied.first} no se puede apartar: elegiste a alguien para él."
       elsif (@reserve - list.reservable.map(&:number)).any?
         "Ese cuarto ya no se puede apartar. Revisa la lista otra vez."
-      elsif list.placed.empty? && @reserve.empty?
+      elsif list.placed.empty? && list.held.empty? && @reserve.empty?
         "No hay nadie a quien ponerle cuarto todavía."
       end
     end
@@ -80,6 +80,7 @@ class StaffRoomListsController < ApplicationController
     def results(leaving)
       placed = @list.placed
       [ "#{helpers.pluralize(placed.size, "persona")} en #{helpers.pluralize(placed.map(&:room).uniq.size, "cuarto")}",
+        ("#{helpers.pluralize(@list.held.size, "lugar apartado", plural: "lugares apartados")} a su nombre" if @list.held.any?),
         ("#{helpers.pluralize(leaving, "persona quedó", plural: "personas quedaron")} sin cuarto" if leaving.positive?),
         ("#{helpers.pluralize(@reserve.size, "cuarto apartado", plural: "cuartos apartados")} para el área" if @reserve.any?) ].compact
     end

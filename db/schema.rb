@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -149,6 +149,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "bed_holds", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "room_id", null: false
+    t.string "name", null: false
+    t.string "note"
+    t.integer "gender"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["room_id"], name: "index_bed_holds_on_room_id"
   end
 
   create_table "bishop_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -717,6 +727,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
   add_foreign_key "assignments", "participants"
   add_foreign_key "assignments", "participants", column: "assigned_by_id", on_delete: :nullify
   add_foreign_key "audit_logs", "participants", column: "actor_id", on_delete: :nullify
+  add_foreign_key "bed_holds", "rooms", on_delete: :cascade
   add_foreign_key "checkins", "participants"
   add_foreign_key "checkins", "participants", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "companies", "auxiliar_companies"

@@ -39,7 +39,8 @@
             <p class="text-body text-ink-700"><span class="font-bold text-ink-900">Todavía no tienes acceso a quién duerme aquí.</span> Dirección lo abrirá cuando abra a los jóvenes.</p>
           </div>
         <% end %>
-      <% elsif @detail_occupants.any? %>
+      <% elsif @detail_occupants.any? || tile.named.any? %>
+        <% if @detail_occupants.any? %>
         <ul class="mt-4 divide-y divide-line-soft border-t border-line-soft" data-map-occupants>
           <% @detail_occupants.each do |person| %>
             <% me = @person && person.id == @person.id %>
@@ -58,6 +59,8 @@
             </li>
           <% end %>
         </ul>
+        <% end %>
+        <% if tile.named.any? %><div class="<%= "mt-4" if @detail_occupants.empty? %>"><%= render "bed_holds/names", holds: tile.named %></div><% end %>
       <% else %>
         <p class="mt-4 text-body text-ink-500"><%= empty_room_text(room) %></p>
       <% end %>

@@ -37,7 +37,7 @@ class RoomChange
 
   def swap? = partner.present?
   def to = room.number
-  def full? = !swap? && before.fetch(to, []).size >= room.capacity
+  def full? = !swap? && before.fetch(to, []).size + room.held_beds >= room.capacity
 
   def held_room = [ room, (from_room if swap?) ].compact.find(&:purpose_matrimonio_area?)
 
