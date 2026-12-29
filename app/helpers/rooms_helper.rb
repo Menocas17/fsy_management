@@ -1,5 +1,5 @@
 module RoomsHelper
-  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :spill, :issue, :holds, keyword_init: true) do
+  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :roles, :spill, :issue, :holds, keyword_init: true) do
     def held? = room.purpose_matrimonio_area?
     def named = holds.to_a
     def taken = held? ? [ count, room.capacity ].max : count + named.size
@@ -26,7 +26,8 @@ module RoomsHelper
       people = occupants_by_room.fetch(room.number, [])
       held = holds.fetch(room.id, [])
       [ room.id, RoomTile.new(room: room, count: people.size, gender: single_gender(people + held.select(&:gender)), kind: room_kind(people),
-                              companies: company_numbers(people), issue: room_issue(room, people, held.size), holds: held) ]
+                              companies: company_numbers(people), roles: people.map(&:rol).uniq,
+                              issue: room_issue(room, people, held.size), holds: held) ]
     end
   end
 
@@ -135,6 +136,27 @@ module RoomsHelper
     "M" => "Mujeres", "H" => "Hombres", "staff" => "Staff", "empty" => "Libre", "off" => "Fuera de uso",
     "unused" => "No se usa", "mixed" => "Mixto", "pending" => "Por confirmar"
   }.freeze
+
+  MapFilter = Data.define(:key, :label)
+
+  def map_company_filters(tiles)
+    tiles.flat_map(&:companies).uniq.sort.map do |number|
+      MapFilter.new(key: "compania-#{number}", label: "Compañía #{number}")
+    end
+  end
+
+  def map_role_filters(tiles)
+    present = tiles.flat_map(&:roles).uniq
+    Participant::ROLE_LABELS.filter_map do |rol, label|
+      MapFilter.new(key: "rol-#{rol}", label: label) if present.include?(rol)
+    end
+  end
+
+  def map_filter_keys(tile)
+    return if tile.nil? || tile.count.zero?
+
+    (tile.companies.map { |number| "compania-#{number}" } + tile.roles.map { |rol| "rol-#{rol}" }).join(" ")
+  end
 
   MAP_KEY_PLACES = %w[01 02 04 10 S4 S5].freeze
 

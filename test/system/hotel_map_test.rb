@@ -39,6 +39,41 @@ class HotelMapTest < ApplicationSystemTestCase
     shot("escritorio-busqueda")
   end
 
+  test "on a phone, filtering by company or role highlights the rooms and the filter survives a reload" do
+    other = Company.create!(number: 9)
+    person("Nora", "M", company: other, room: "164")
+    sign_in_as(@admin)
+    emulate_phone(360)
+    visit room_map_path
+
+    find("[data-map-filter-open]").click
+    fill_in "Número de compañía", with: "99"
+    assert_button "Sin cuartos en el mapa", disabled: true
+    fill_in "Número de compañía", with: "4"
+    click_on "Ver 2 cuartos"
+    assert_no_selector "#map-filters[data-open]", visible: :all
+    assert_selector "[data-map-filter-chip]", text: /Compañía 4\s*2 cuartos/
+    assert_equal %w[018 020], highlighted_rooms
+    assert_includes current_url, "filtro=compania-4"
+    assert_equal evaluate_script("window.innerWidth"), evaluate_script("document.documentElement.scrollWidth")
+
+    visit current_url
+    assert_selector "[data-map-filter-chip]", text: "Compañía 4"
+    assert_equal %w[018 020], highlighted_rooms
+
+    find("[data-map-filter-open]").click
+    select "Joven", from: "Filtrar por rol"
+    assert_equal "", find_field("Número de compañía").value
+    click_on "Ver 3 cuartos"
+    assert_selector "[data-map-filter-chip]", text: /Joven\s*3 cuartos/
+    assert_equal %w[018 020 164], highlighted_rooms
+
+    click_on "Quitar filtro"
+    assert_no_selector "[data-map-filter-chip]"
+    assert_empty highlighted_rooms
+    assert_not_includes current_url, "filtro="
+  end
+
   test "the profile opens the map on the person's room, and on a phone the detail is a sheet" do
     sign_in_as(@admin)
     emulate_phone(390)
@@ -86,6 +121,10 @@ class HotelMapTest < ApplicationSystemTestCase
   end
 
   private
+    def highlighted_rooms
+      evaluate_script("[...document.querySelectorAll('.hotel-map-room.is-match')].map((room) => room.dataset.room).sort()")
+    end
+
     def drag_occupants_down(scrolled:)
       reached = evaluate_script(<<~JS)
         (() => {

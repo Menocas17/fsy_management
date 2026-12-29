@@ -1,0 +1,58 @@
+<%# locals: (company_filters:, role_filters:) -%>
+<% field_classes = "#{field_input_classes} font-semibold lg:shadow-md" %>
+<div class="contents" data-controller="filter-sheet" data-action="keydown.esc@window->filter-sheet#close">
+  <button type="button" data-action="hotel-map#openFilter filter-sheet#open" data-hotel-map-target="filterButton" data-filter-sheet-target="trigger" data-map-filter-open
+          aria-expanded="false" aria-controls="map-filters" aria-label="Filtrar cuartos por compañía o rol"
+          class="lg:hidden pointer-events-auto shrink-0 size-11 grid place-items-center rounded-control bg-surface border border-line-soft shadow-md text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition
+                 data-[active]:bg-primary-700 data-[active]:border-primary-700 data-[active]:text-white">
+    <%= icon "sliders-horizontal", class: "size-[18px]" %>
+  </button>
+
+  <div data-filter-sheet-target="scrim" data-hotel-map-target="filterScrim" data-action="click->filter-sheet#close" aria-hidden="true"
+       class="lg:hidden fixed inset-0 z-100 bg-black/50 opacity-0 pointer-events-none data-open:opacity-100 data-open:pointer-events-auto transition-opacity duration-200"></div>
+
+  <div id="map-filters" data-filter-sheet-target="sheet" role="group" aria-label="Filtrar cuartos"
+       data-controller="sheet-drag" data-sheet-drag-media-value="(max-width: 63.99rem)" data-action="sheet-drag:dismiss->filter-sheet#close"
+       class="pointer-events-auto lg:flex lg:gap-2
+              max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-200 max-lg:bg-surface max-lg:rounded-t-panel max-lg:shadow-lg max-lg:px-4 max-lg:pt-2 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]
+              max-lg:translate-y-full max-lg:invisible max-lg:data-open:translate-y-0 max-lg:data-open:visible max-lg:transition-[translate,visibility] max-lg:duration-[360ms] max-lg:ease-[cubic-bezier(0.32,0.72,0,1)]">
+    <div class="lg:hidden">
+      <div class="w-10 h-1.5 mx-auto mb-3 rounded-full bg-line" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <p class="text-title font-extrabold text-ink-900">Filtrar cuartos</p>
+        <button type="button" data-action="hotel-map#clearFilter" class="h-8 inline-flex items-center px-2 rounded-inner text-label font-semibold text-ink-500 hover:text-ink-900 cursor-pointer transition">Limpiar</button>
+      </div>
+    </div>
+    <div class="flex gap-3 lg:contents">
+      <% if company_filters.any? %>
+        <div class="w-28 shrink-0 lg:contents">
+          <label for="map-filter-company" class="lg:hidden mb-1 block text-label font-semibold text-ink-500">Compañía</label>
+          <input type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="search" id="map-filter-company" placeholder="Compañía" aria-label="Número de compañía"
+                 class="<%= field_classes %> lg:w-28" data-hotel-map-target="filterCompany"
+                 data-action="input->hotel-map#typeCompany keydown.enter->hotel-map#showFiltered keydown.enter->filter-sheet#close">
+        </div>
+      <% end %>
+      <div class="min-w-0 flex-1 lg:contents">
+        <label for="map-filter-role" class="lg:hidden mb-1 block text-label font-semibold text-ink-500">Rol</label>
+        <select id="map-filter-role" aria-label="Filtrar por rol" class="<%= field_classes %> pr-9 lg:w-44" data-hotel-map-target="filterRole" data-action="hotel-map#pickRole">
+          <option value="">Rol</option>
+          <%= options_for_select(role_filters.map { |filter| [ filter.label, filter.key ] }) %>
+        </select>
+      </div>
+    </div>
+    <button type="button" data-action="hotel-map#showFiltered filter-sheet#close" data-hotel-map-target="filterSubmit" data-map-filter-submit
+            class="<%= button_classes(extra: "lg:hidden mt-4 w-full") %>">Ver en el mapa</button>
+  </div>
+</div>
+
+<div class="basis-full lg:basis-auto lg:max-xl:hidden" role="status">
+  <div data-hotel-map-target="filterChip" data-map-filter-chip hidden
+       class="pointer-events-auto w-fit max-w-full h-10 pl-4 flex items-center gap-2 rounded-full bg-surface border border-line-soft shadow-md [&[hidden]]:hidden">
+    <span class="min-w-0 truncate text-body font-bold text-ink-900" data-hotel-map-target="filterLabel"></span>
+    <span class="shrink-0 text-label font-semibold text-ink-500 tabular-nums" data-hotel-map-target="filterCount"></span>
+    <button type="button" data-action="hotel-map#clearFilter" aria-label="Quitar filtro"
+            class="shrink-0 size-10 -ml-1 grid place-items-center rounded-full text-ink-500 hover:text-ink-900 cursor-pointer transition-colors">
+      <%= icon "x", class: "size-4" %>
+    </button>
+  </div>
+</div>
