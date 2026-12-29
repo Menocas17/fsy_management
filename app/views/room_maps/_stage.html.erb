@@ -104,27 +104,37 @@
       <% end %>
     </div>
 
-    <div class="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-4.5rem)] lg:max-w-[calc(100%-5.5rem)]" data-map-legend>
-      <div class="pointer-events-auto grid gap-y-1.5 rounded-tile bg-surface/95 border border-line-soft shadow-md px-3 py-2 text-label font-bold text-ink-900">
-        <div class="flex lg:flex-wrap items-center gap-x-3 gap-y-1 max-lg:overflow-x-auto overscroll-x-contain min-w-0 [scrollbar-width:none]">
+    <div class="group/legend pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-4.5rem)] lg:max-w-[calc(100%-5.5rem)]" data-map-legend data-hotel-map-target="legend">
+      <button type="button" data-action="hotel-map#toggleLegend" data-hotel-map-target="legendButton" data-map-legend-toggle
+              aria-expanded="false" aria-controls="map-legend"
+              class="lg:hidden pointer-events-auto h-11 inline-flex items-center gap-2 px-3.5 rounded-control bg-surface border border-line-soft shadow-md text-body font-bold text-ink-900 active:scale-[0.97] cursor-pointer transition">
+        <%= icon plan_only ? "lock" : "shapes", class: "size-4 text-ink-500" %>
+        <%= plan_only ? "Solo el plano" : "Leyenda" %>
+        <%= icon "chevron-down", class: "size-4 text-ink-500 rotate-180 group-data-open/legend:rotate-0 transition-transform" %>
+      </button>
+      <div id="map-legend" class="pointer-events-auto flex gap-x-5 lg:flex-col lg:gap-y-1.5 rounded-tile bg-surface lg:bg-surface/95 border border-line-soft shadow-md p-3.5 lg:px-3 lg:py-2 text-label font-bold text-ink-900
+                                  max-lg:absolute max-lg:left-0 max-lg:bottom-full max-lg:mb-2 max-lg:w-max max-lg:not-group-data-open/legend:hidden">
+        <div class="flex max-lg:flex-col lg:flex-wrap lg:items-center gap-x-3 gap-y-2.5 lg:gap-y-1">
+          <p class="lg:hidden text-label font-semibold text-ink-500">Color</p>
           <% legend.each do |state| %>
-            <span class="inline-flex items-center gap-1.5 whitespace-nowrap" data-map-legend-state="<%= state %>">
+            <span class="inline-flex items-center gap-2 lg:gap-1.5 whitespace-nowrap" data-map-legend-state="<%= state %>">
               <svg class="hotel-map-swatch" viewBox="0 0 14 14" aria-hidden="true"><rect class="hotel-map-room" data-state="<%= state %>" x="1" y="1" width="12" height="12" rx="3" /></svg>
               <%= plan_only && state == "empty" ? "Cuarto" : RoomsHelper::MAP_STATE_LABELS[state] %>
             </span>
           <% end %>
           <% if plan_only %>
-            <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-500" data-map-plan-only>
+            <span class="max-lg:hidden inline-flex items-center gap-1.5 whitespace-nowrap text-ink-500" data-map-plan-only>
               <%= icon "lock", class: "size-3.5" %>
               Solo el plano
             </span>
           <% end %>
         </div>
         <% if used_symbols.except("ban").any? %>
-          <div class="flex lg:flex-wrap items-center gap-x-3 gap-y-1 max-lg:overflow-x-auto overscroll-x-contain min-w-0 [scrollbar-width:none]" data-map-legend-symbols>
+          <div class="flex max-lg:flex-col lg:flex-wrap lg:items-center gap-x-3 gap-y-2.5 lg:gap-y-1" data-map-legend-symbols>
+            <p class="lg:hidden text-label font-semibold text-ink-500">Símbolo</p>
             <% used_symbols.except("ban").each do |glyph, label| %>
-              <span class="inline-flex items-center gap-1.5 whitespace-nowrap" data-map-legend-symbol="<%= glyph %>">
-                <%= icon glyph, class: "size-3.5" %>
+              <span class="inline-flex items-center gap-2 lg:gap-1.5 whitespace-nowrap" data-map-legend-symbol="<%= glyph %>">
+                <%= icon glyph, class: "size-4 lg:size-3.5" %>
                 <%= label %>
               </span>
             <% end %>
