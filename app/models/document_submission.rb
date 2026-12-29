@@ -32,6 +32,7 @@ class DocumentSubmission < ApplicationRecord
   validate :images_ok
   validate :permits_ok
 
+  scope :outside_reserve, -> { where(participant_id: nil).or(where(participant_id: Participant.select(:id))) }
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
   def document_type_label

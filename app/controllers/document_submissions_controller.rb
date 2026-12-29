@@ -9,7 +9,7 @@ class DocumentSubmissionsController < ApplicationController
 
   def index
     @tab = TABS.key?(params[:vista]) ? params[:vista] : "por-revisar"
-    filtered = DocumentSubmission.all
+    filtered = DocumentSubmission.outside_reserve
     filtered = filtered.joins(:bishop_link).where(bishop_links: stake_ward_params) if filter_stake
     @counts = filtered.group(:status).count
     scope = filtered.where(status: TABS.fetch(@tab))

@@ -35,6 +35,7 @@ class CompanyRosterImporter
     @import = ParticipantImport.create!(filename: filename, uploaded_by: @uploaded_by,
                                         uploaded_by_name: @uploaded_by&.full_name || "Administrador del sistema")
     @matcher = JovenMatcher.new
+    @reserve_matcher = JovenMatcher.new(Participant.in_reserve)
     @companies = Company.all.index_by(&:number)
     @seen = Set.new
 
@@ -54,8 +55,9 @@ class CompanyRosterImporter
       return pending(number, values, [ issue("Falta el número de compañía («#{values[:company_number]}»)") ]) unless company
 
       built = ImportRowEvaluator.new(values).build
-      match = @matcher.match(first_name: built.first_name, last_name: built.last_name, birth_date: built.birth_date,
-                             identity_document: built.identity_document)
+      identity = { first_name: built.first_name, last_name: built.last_name, birth_date: built.birth_date,
+                   identity_document: built.identity_document }
+      match = @matcher.match(**identity)
       match.candidates.each { |candidate| @seen << candidate.id }
 
       if repeat_issue
@@ -65,6 +67,8 @@ class CompanyRosterImporter
                                 match.candidates.map { |candidate| issue("Podría ser #{candidate.full_name}", match: candidate) })
       elsif match.found?
         assign_existing(number, values, match.participant, company, match.reason)
+      elsif @reserve_matcher.match(**identity).candidates.any?
+        pending(number, values, [ issue(ImportRowEvaluator::IN_RESERVE) ])
       else
         create_new(number, values)
       end

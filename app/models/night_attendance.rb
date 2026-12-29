@@ -4,7 +4,7 @@ class NightAttendance < ApplicationRecord
 
   belongs_to :company
   belongs_to :taken_by, class_name: "Participant", optional: true
-  has_many :marks, class_name: "NightAttendanceMark", dependent: :delete_all, autosave: true
+  has_many :marks, -> { where(participant_id: Participant.select(:id)) }, class_name: "NightAttendanceMark", dependent: :delete_all, autosave: true
 
   enum :gender, { M: 0, H: 1 }
 

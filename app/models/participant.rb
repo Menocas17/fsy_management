@@ -160,14 +160,12 @@ class Participant < ApplicationRecord
     auxiliar? || consejero_asistente?
   end
 
-  RESERVABLE_ROLES = %w[consejero].freeze
-
   def self.in_reserve
     unscoped.where(practice: false).where.not(reserved_at: nil)
   end
 
   def reservable?
-    persisted? && !practice? && !reserved? && RESERVABLE_ROLES.include?(rol.to_s)
+    persisted? && !practice? && !reserved? && !user&.superadmin?
   end
 
   def reserved?
@@ -177,6 +175,7 @@ class Participant < ApplicationRecord
   def reserve!
     transaction do
       memberships.destroy_all
+      stake_followers.destroy_all
       update_columns(reserved_at: Time.current, company_id: nil, room: nil, updated_at: Time.current)
       if user
         user.sessions.destroy_all

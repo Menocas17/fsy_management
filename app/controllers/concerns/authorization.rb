@@ -201,7 +201,7 @@ module Authorization
   end
 
   def can_reserve_participant?(participant)
-    can_manage_reserve? && participant&.reservable? || false
+    (can_manage_reserve? && participant&.reservable? && participant != Current.user.participant) || false
   end
 
   def can_view_rooms?

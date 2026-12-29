@@ -255,7 +255,7 @@ Rails.application.routes.draw do
     patch :confirm, on: :member, path: "confirmar"
   end
   # El QR de una ficha, para el diálogo «Mi QR» de la barra inferior (se pide al abrirlo).
-  # La reserva de consejeros: fichas guardadas fuera de la app, que solo acceso total ve, devuelve o borra.
+  # La reserva: fichas guardadas fuera de la app, que solo acceso total ve, devuelve o borra.
   resources :reserves, only: %i[index create destroy], path: "reserva" do
     patch :restore, on: :member, path: "devolver"
   end

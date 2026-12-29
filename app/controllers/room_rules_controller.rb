@@ -2,7 +2,7 @@ class RoomRulesController < ApplicationController
   before_action :require_superadmin!
 
   def index
-    @rules = RoomRule.ordered.includes(:participant, :other)
+    @rules = RoomRule.joins(:participant, :other).ordered.includes(:participant, :other)
     @rule = RoomRule.new
     load_people
   end
@@ -12,7 +12,7 @@ class RoomRulesController < ApplicationController
     if @rule.save
       redirect_to room_rules_path, notice: "Regla n.º #{@rule.number} agregada: se aplica la próxima vez que se ordenen los cuartos."
     else
-      @rules = RoomRule.ordered.includes(:participant, :other)
+      @rules = RoomRule.joins(:participant, :other).ordered.includes(:participant, :other)
       load_people
       render :index, status: :unprocessable_entity
     end
