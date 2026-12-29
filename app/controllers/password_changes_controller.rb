@@ -18,6 +18,8 @@ class PasswordChangesController < ApplicationController
       @user.errors.add(:password, :blank)
     elsif @user.update(attributes)
       @user.sessions.where.not(id: Current.session.id).destroy_all
+      record_audit!(category: :cuentas, action: "reset", target: @user.participant,
+                    summary: "Cambió su contraseña desde Configuración y se cerraron sus sesiones en otros dispositivos")
       return redirect_to settings_path, notice: "Tu contraseña se cambió. Se cerraron tus sesiones en otros dispositivos."
     end
 

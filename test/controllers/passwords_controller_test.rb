@@ -49,6 +49,21 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_notice "La contraseña ha sido restablecida."
   end
 
+  test "choosing a password from the link is logged under the account's own name" do
+    user = User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: participants(:maria))
+
+    assert_difference -> { AuditLog.cuentas.count }, 1 do
+      put password_path(user.password_reset_token), params: { password: "NuevaClave2!", password_confirmation: "NuevaClave2!" }
+    end
+    log = AuditLog.cuentas.recent.first
+    assert_equal participants(:maria), log.actor
+    assert_equal participants(:maria).full_name, log.target_name
+
+    assert_no_difference -> { AuditLog.count } do
+      put password_path(user.reload.password_reset_token), params: { password: "debil", password_confirmation: "debil" }
+    end
+  end
+
   test "update with non matching passwords stays on the form and says why" do
     token = @user.password_reset_token
     assert_no_changes -> { @user.reload.password_digest } do

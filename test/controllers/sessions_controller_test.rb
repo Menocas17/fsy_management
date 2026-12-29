@@ -101,4 +101,47 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: @user.email_address, password: "password" }
     assert_redirected_to dashboard_path
   end
+
+  test "an expired sign in form goes back to a fresh one that works, without touching the account" do
+    with_forgery_protection do
+      assert_no_difference -> { LoginAttempt.count } do
+        post session_path, params: { authenticity_token: "vencido", email_address: @user.email_address, password: "password" }
+      end
+      assert_redirected_to new_session_path(vencido: 1)
+
+      follow_redirect!
+      assert_select "[role=alert]", /había vencido/
+      token = css_select("form input[name=authenticity_token]").first["value"]
+      post session_path, params: { authenticity_token: token, email_address: @user.email_address, password: "password" }
+      assert_redirected_to dashboard_path
+    end
+  end
+
+  test "without cookies the explanation still shows" do
+    with_forgery_protection do
+      post session_path, params: { email_address: @user.email_address, password: "password" }
+      location = response.location
+      reset!
+
+      get location
+      assert_select "[role=alert]", /acepte cookies/
+    end
+  end
+
+  test "a sign out with an expired token is still rejected" do
+    sign_in_as(@user)
+    with_forgery_protection { delete session_path }
+
+    assert_response :unprocessable_entity
+    assert Session.exists?(user_id: @user.id)
+  end
+
+  private
+    def with_forgery_protection
+      previous = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      yield
+    ensure
+      ActionController::Base.allow_forgery_protection = previous
+    end
 end
