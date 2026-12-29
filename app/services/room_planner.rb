@@ -17,7 +17,6 @@ class RoomPlanner
   MIXED_ROOM_COST = 10
   LONE_MEMBER_COST = 20
   PAIR_COST = 40
-  OTHER_HALLWAY_STEPS = 100
 
   Stretch = Struct.new(:hallway, :rooms, :whole, :guest) do
     def long? = whole && hallway.long?
@@ -41,10 +40,11 @@ class RoomPlanner
   end
 
   class Plan
-    attr_reader :seed, :slots, :unplaced, :warnings, :arrived_only, :broken_rules, :kept_ids, :condition_cost
+    attr_reader :seed, :slots, :unplaced, :warnings, :arrived_only, :broken_rules, :kept_ids, :condition_cost, :counselor_distances
     attr_accessor :condition_results, :people
 
-    def initialize(seed:, slots:, unplaced:, warnings:, arrived_only:, broken_rules: [], kept_ids: [], condition_cost: 0)
+    def initialize(seed:, slots:, unplaced:, warnings:, arrived_only:, broken_rules: [], kept_ids: [], condition_cost: 0, counselor_distances: {})
+      @counselor_distances = counselor_distances
       @kept_ids = kept_ids
       @condition_cost = condition_cost
       @condition_results = []
@@ -71,6 +71,7 @@ class RoomPlanner
     def pair_rooms = slots.values.count(&:pair?)
     def lone_members = slots.values.sum(&:lone_members)
     def spill_rooms = slots.values.count(&:spill)
+    def far_counselors = counselor_distances.select { |_, distance| distance > CounselorCloseness::FAR }.keys
     def jovenes_slots = slots.values.select { |slot| slot.kind == :jovenes }
 
     def kept_outside = people.select { |person| kept_ids.include?(person.id) && !assignments.key?(person.id) }
@@ -95,7 +96,8 @@ class RoomPlanner
 
     def score
       @score ||= [ unplaced.sum { |person, _| unplaced_cost(person) }, broken_rules.size, lone_rooms, condition_cost / RoomConditionEvaluator::OBLIGATORY_COST,
-                   spill_rooms, split_companies, pair_rooms, lone_members, mixed_rooms, condition_cost, rooms_used ]
+                   spill_rooms, split_companies, pair_rooms, lone_members, far_counselors.size, mixed_rooms, condition_cost,
+                   counselor_distances.values.sum { |distance| distance**2 }.round, rooms_used ]
     end
 
     private
@@ -151,9 +153,10 @@ class RoomPlanner
   def call
     random = Random.new(@seed || 0)
     zones = {}
+    distances = Distances.new(@hallways)
     attempts = Array.new(TRIALS) do |index|
       Attempt.new(hallways: @hallways, people: @people, random: Random.new(random.rand(2**31)),
-                  shuffle: !(@seed.nil? && index.zero?), rules: @rules, fixed: @fixed, evaluator: @evaluator, zones: zones).run
+                  shuffle: !(@seed.nil? && index.zero?), rules: @rules, fixed: @fixed, evaluator: @evaluator, zones: zones, distances: distances).run
     end
     complete = attempts.select(&:complete?)
     attempts = complete.any? ? complete : attempts.min_by(REPAIRED_TRIALS, &:missing_cost)
@@ -164,10 +167,18 @@ class RoomPlanner
     end
     best = attempts.map(&:result).min_by { |attempt| attempt[:plan_score] }
     plan = Plan.new(seed: @seed, slots: best[:slots], unplaced: best[:unplaced], warnings: best[:warnings], arrived_only: @arrived_only,
-                    broken_rules: best[:broken_rules], kept_ids: @kept_ids, condition_cost: best[:condition_cost])
+                    broken_rules: best[:broken_rules], kept_ids: @kept_ids, condition_cost: best[:condition_cost],
+                    counselor_distances: best[:counselor_distances])
     plan.condition_results = @evaluator.results(best[:slots].values) if @evaluator
     account_for_everyone(plan)
+    warn_far_counselors(plan)
     plan
+  end
+
+  private def warn_far_counselors(plan)
+    plan.far_counselors.each do |person|
+      plan.warnings << "#{person.full_name} (cuarto #{plan.assignments[person.id] || person.room}) queda lejos de los jóvenes de su compañía: no hubo un lugar más cerca."
+    end
   end
 
   private def account_for_everyone(plan)
@@ -178,7 +189,8 @@ class RoomPlanner
   end
 
   class Attempt
-    def initialize(hallways:, people:, random:, shuffle:, rules: [], fixed: {}, evaluator: nil, zones: {})
+    def initialize(hallways:, people:, random:, shuffle:, rules: [], fixed: {}, evaluator: nil, zones: {}, distances: nil)
+      @distances = distances || Distances.new(hallways)
       @zones = zones
       @fixed = fixed
       @evaluator = evaluator
@@ -238,9 +250,9 @@ class RoomPlanner
       def score!
         condition_cost = conditions_cost
         plan = Plan.new(seed: nil, slots: @slots, unplaced: @unplaced, warnings: @warnings, arrived_only: false, broken_rules: @broken_rules,
-                        condition_cost: condition_cost)
+                        condition_cost: condition_cost, counselor_distances: closeness.distances)
         @result = { slots: @slots, unplaced: @unplaced, warnings: @warnings, plan_score: plan.score, broken_rules: @broken_rules,
-                    condition_cost: condition_cost }
+                    condition_cost: condition_cost, counselor_distances: plan.counselor_distances }
         self
       end
 
@@ -290,7 +302,7 @@ class RoomPlanner
                               .each_with_object({}) do |person, map|
           room = @slots.values.find { |slot| slot.occupants.include?(person) }.room
           key = [ person.company_id, person.gender ]
-          map[key] = [ map[key], [ @room_order[room.id], room.hallway_id ] ].compact.min
+          map[key] = [ map[key], room ].compact.min_by { |candidate| @room_order[candidate.id] }
         end
       end
 
@@ -375,15 +387,16 @@ class RoomPlanner
       def pour(youth, rooms, gender)
         groups = youth.group_by(&:company_id)
         order = shuffled(groups.keys.sort_by { |id| [ id ? 0 : 1, company_number(groups[id]) ] })
-        order = order.each_with_index.sort_by { |id, index| [ @fixed_anchor[[ id, gender ]]&.first || Float::INFINITY, index ] }.map(&:first)
+        homes = order.to_h { |id| [ id, @fixed_anchor[[ id, gender ]] ] }.compact
+        order = order.each_with_index.sort_by { |id, index| [ homes[id] ? @room_order[homes[id].id] : Float::INFINITY, index ] }.map(&:first)
         list = order.flat_map { |id| shuffled(groups[id]) }
         list.pop([ list.size - rooms.sum(&:capacity), 0 ].max).each { |person| leave_out(person) }
         return if list.empty?
 
         guests, own = rooms.partition { |room| @spill_rooms.include?(room.id) }
         rooms = own.sort_by { |room| @room_order[room.id] } + guests.sort_by { |room| @room_order[room.id] }
-        homes = order.to_h { |id| [ id, @fixed_anchor[[ id, gender ]]&.last ] }.compact
-        seats = YouthSeating.new(groups: list.group_by(&:company_id).values, rooms: rooms, positions: @room_order, homes: homes, random: @random).call
+        groups = CompanyOrder.new(groups: list.group_by(&:company_id).values, rooms: rooms, homes: homes, distances: @distances).call
+        seats = YouthSeating.new(groups: groups, rooms: rooms, positions: @room_order, homes: homes, distances: @distances, random: @random).call
         idle = own - seats.map(&:first)
         seats.each { |room, people| open_slot(idle_room(room, people, idle), :jovenes, gender).occupants.concat(people) }
       end
@@ -671,47 +684,10 @@ class RoomPlanner
       end
 
       def bring_counselors_near
-        GENDERS.each do |gender|
-          slots = @slots.values.select { |slot| slot.gender == gender && adult_slot?(slot) && !slot.fixed && slot.room.purpose_auto? }
-          distances = counselor_distances(gender, slots)
-          next if distances.empty?
-
-          4.times do
-            moved = slots.permutation(2).count { |from, to| from.occupants.dup.count { |person| distances[person] && come_nearer(person, from, to, distances) }.positive? }
-            break if moved.zero?
-          end
-        end
+        closeness.improve
       end
 
-      def counselor_distances(gender, slots)
-        homes = @slots.values.select { |slot| slot.kind == :jovenes && slot.gender == gender }
-                      .flat_map { |slot| slot.occupants.map { |person| [ person.company_id, slot ] } }.group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
-        @adults[gender].select { |person| COUNSELOR_ROLES.include?(person.rol) && homes.key?(person.company_id) }.to_h do |person|
-          home = homes[person.company_id]
-          [ person, slots.to_h do |slot|
-            steps = home.sum { |other| (@room_order[other.room.id] - @room_order[slot.room.id]).abs }.fdiv(home.size)
-            [ slot.room.id, steps + home.count { |other| other.hallway != slot.hallway }.fdiv(home.size) * OTHER_HALLWAY_STEPS ]
-          end ]
-        end
-      end
-
-      def come_nearer(person, from, to, distances)
-        steps = ->(someone, slot) { distances.dig(someone, slot.room.id) || 0 }
-        gain = steps.(person, from) - steps.(person, to)
-        if to.free.positive? && gain > 0.01 && from.occupants.many? { |other| COUNSELOR_ROLES.include?(other.rol) }
-          from.occupants.delete(person)
-          to.occupants << person
-          return true
-        end
-
-        partners = to.occupants.select { |other| COUNSELOR_ROLES.include?(other.rol) || (LOGISTICS_ROLES.include?(other.rol) && !@border_rooms.include?(from.room.id)) }
-        partner = partners.max_by { |other| steps.(other, to) - steps.(other, from) }
-        return false unless partner && gain + steps.(partner, to) - steps.(partner, from) > 0.01
-
-        from.occupants[from.occupants.index(person)] = partner
-        to.occupants[to.occupants.index(partner)] = person
-        true
-      end
+      def closeness = CounselorCloseness.new(slots: @slots.values, distances: @distances, border_rooms: @border_rooms || Set.new)
 
       def warn_hallways_without_staff
         GENDERS.each do |gender|

@@ -255,6 +255,37 @@ class RoomPlannerTest < ActiveSupport::TestCase
     assert_equal [ "B" ], hall_of.(first)
   end
 
+  test "in the whole hotel no counselor sleeps far from their company, with the staff reordered or kept" do
+    Hallway.load_layout!
+    Room.where(number: %w[195 196]).update_all(purpose: Room.purposes[:comite_logistica])
+    companies = @companies + (5..36).map { |number| Company.create!(number: number) }
+    people = %w[M H].flat_map { |gender| jovenes(companies, gender, 6) + companies.map { |company| counselor(gender, company: company) } }
+    reordered = RoomPlanner.new(seed: 2, people: people).call
+
+    assert_empty reordered.unplaced
+    assert_equal 72, reordered.counselor_distances.size
+    assert_empty reordered.far_counselors.map(&:full_name)
+
+    counselors = people.select(&:consejero?)
+    counselors.each { |person| person.room = reordered.assignments[person.id] }
+    kept = RoomPlanner.new(seed: 8, keep_staff: true, people: people).call
+    counselors.each { |person| assert_equal person.room, kept.assignments[person.id] }
+    assert_equal 0, kept.split_companies
+    assert_empty kept.far_counselors.map(&:full_name)
+  end
+
+  test "a counselor who can't be near their company is announced" do
+    Hallway.load_layout!
+    Hallway.where.not(name: %w[A1 D3]).find_each { |hall| hall.rooms.update_all(purpose: Room.purposes[:fuera_de_uso]) }
+    Room.where(number: Hallway.find_by!(name: "A1").rooms.map(&:number) - [ "017" ]).update_all(purpose: Room.purposes[:fuera_de_uso])
+    far = counselor("M", company: @companies.first).tap { |person| person.room = "017" }
+
+    plan = RoomPlanner.new(keep_staff: true, people: jovenes([ @companies.first ], "M", 6) + [ far ]).call
+
+    assert_equal [ far ], plan.far_counselors
+    assert plan.warnings.any? { |warning| warning.include?(far.full_name) && warning.include?("lejos de los jóvenes") }
+  end
+
   test "applying with the staff kept leaves every staff room as it was, hand-written ones included" do
     hallways("A" => "01-04")
     staff = adult("consejero", "M").tap { |person| person.update!(room: "01") }

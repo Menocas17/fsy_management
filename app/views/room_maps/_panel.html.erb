@@ -1,4 +1,4 @@
-<%# locals: (focus:) -%>
+<%# locals: (focus:, preview: false) -%>
 <aside data-hotel-map-target="panel" aria-label="Detalle del mapa" <%= "data-open" if focus %>
        data-controller="sheet-drag" data-sheet-drag-media-value="(max-width: 63.99rem)" data-action="sheet-drag:dismiss->hotel-map#closePanel"
        class="<%= card_classes("min-w-0 p-5 flex flex-col overflow-hidden
@@ -26,6 +26,6 @@
   </div>
 
   <%= turbo_frame_tag "room_map_detail", target: "_top", class: "flex min-h-0 flex-col", data: { hotel_map_target: "frame" } do %>
-    <%= render "room_maps/detail" %>
+    <%= render "room_maps/detail" unless preview %>
   <% end %>
 </aside>
