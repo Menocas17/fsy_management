@@ -2,8 +2,7 @@ module Auditable
   extend ActiveSupport::Concern
 
   private
-    def record_audit!(category:, action:, target:, summary:)
-      actor = Current.real_user&.participant
+    def record_audit!(category:, action:, target:, summary:, actor: Current.real_user&.participant)
       actor_name = actor&.full_name || "Administrador del sistema"
       actor_name += " (viendo como #{Current.user.full_name})" if Current.viewing_as?
 

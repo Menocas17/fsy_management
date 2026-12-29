@@ -52,4 +52,16 @@ class PasswordChangesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert] li", text: /al menos una letra mayúscula/
     assert @user.reload.authenticate("Consejera1!")
   end
+
+  test "only a change that went through is logged" do
+    sign_in_as(@user)
+
+    assert_no_difference -> { AuditLog.count } do
+      patch password_change_path, params: { password_challenge: "equivocada", password: "NuevaClave2!", password_confirmation: "NuevaClave2!" }
+    end
+    assert_difference -> { AuditLog.cuentas.count }, 1 do
+      patch password_change_path, params: { password_challenge: "Consejera1!", password: "NuevaClave2!", password_confirmation: "NuevaClave2!" }
+    end
+    assert_equal participants(:maria), AuditLog.cuentas.recent.first.actor
+  end
 end
