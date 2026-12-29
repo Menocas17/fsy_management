@@ -7,7 +7,7 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
     @companies = (1..50).map { |number| Company.create!(number: 1000 + number) }
   end
 
-  test "the hotel full to the last bed fits everyone, with the D5 rooms for logistics or for jovenes" do
+  test "the hotel full to the last bed fits the jovenes, with the D5 rooms for logistics or for jovenes" do
     people = event(girls: 298, boys: 299, women: 50, men: 39, logistics_women: 12, logistics_men: 8)
     { comite_logistica: 722, auto: 722 }.each do |purpose, beds|
       load_hotel(purpose)
@@ -15,7 +15,9 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
       assert_equal beds, people.size
 
       plan = plan_for(people)
-      assert_empty plan.unplaced.map { |person, _| person.rol }.tally, "D5 #{purpose}"
+      assert_operator plan.unplaced.size, :<=, 2, "sin una sola cama de margen, no mezclar géneros puede costar un par (D5 #{purpose})"
+      assert plan.unplaced.all? { |person, _| person.logistica? }
+      assert_genders_apart(plan)
       next if purpose == :auto
 
       reserved = plan.slots.values.select { |slot| %w[195 196].include?(slot.room.number) }
@@ -23,13 +25,37 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
     end
   end
 
-  test "with more people than beds exactly the extra ones are left out, all of them logistics, and it says so" do
+  test "with a few beds to spare nobody is left out and the hotel has a single change from women to men" do
+    load_hotel(:auto)
+    [ [ 290, 296 ], [ 325, 255 ], [ 250, 325 ] ].each do |girls, boys|
+      plan = plan_for(event(girls: girls, boys: boys, women: 50, men: 45, logistics_women: 10, logistics_men: 10))
+
+      assert_empty plan.unplaced
+      assert_equal 1, assert_genders_apart(plan)
+    end
+  end
+
+  test "a gender that overflows its hallway takes the end of the other's, never the middle" do
+    hotel([ 4 ] * 6, [ 4 ] * 4, [ 4 ] * 6)
+    Hallway.find_by!(name: "P1").update!(gender: "M")
+    Hallway.find_by!(name: "P2").update!(gender: "H")
+    Hallway.find_by!(name: "P3").update!(gender: "M")
+
+    plan = plan_for(people_of("joven", "M", 32) + people_of("joven", "H", 20) + people_of("consejero", "M", 4) + people_of("consejero", "H", 4))
+
+    assert_empty plan.unplaced
+    assert_genders_apart(plan)
+    assert plan.slots.values.select(&:spill).any?
+  end
+
+  test "with more people than beds only the extra ones are left out, all of them logistics, and it says so" do
     people = event(girls: 300, boys: 300, women: 50, men: 40, logistics_women: 12, logistics_men: 12)
     %i[comite_logistica auto].each do |purpose|
       load_hotel(purpose)
       plan = plan_for(people)
 
-      assert_equal people.size - 722, plan.unplaced.size
+      assert_includes (people.size - 722)..(people.size - 720), plan.unplaced.size
+      assert_genders_apart(plan)
       assert_equal [ "logistica" ], plan.unplaced.map { |person, _| person.rol }.uniq
       assert_equal plan.unplaced.size, plan.warnings.filter_map { |warning| warning[/\AFaltan? (\d+) camas? para logística/, 1]&.to_i }.sum
     end
@@ -86,13 +112,13 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
     assert_everyone_once(plan, people)
   end
 
-  test "whatever the hotel and the people, nobody is left out while another arrangement would fit them" do
+  test "whatever the hotel and the people, genders never mix mid-hallway and nobody is left out while another arrangement would fit them" do
     random = Random.new(20_270_110)
     80.times do |round|
       Hallway.destroy_all
       hotel(*Array.new(random.rand(1..3)) { Array.new(random.rand(1..2)) { [ 2, 4, 4, 5, 5, 8 ].sample(random: random) } })
-      Hallway.find_each { |hallway| hallway.update!(gender: [ nil, nil, "M", "H" ].sample(random: random)) }
-      Room.find_each { |room| room.update!(purpose: %w[auto auto auto auto comite_logistica coordinacion matrimonio_area].sample(random: random)) }
+      Hallway.ordered.each { |hallway| hallway.update!(gender: [ nil, nil, "M", "H" ].sample(random: random)) }
+      Room.order(:number).each { |room| room.update!(purpose: %w[auto auto auto auto comite_logistica coordinacion matrimonio_area].sample(random: random)) }
       people = Participant.genders.keys.flat_map do |gender|
         people_of("joven", gender, [ 0, *2..14 ].sample(random: random)) + people_of("logistica", gender, random.rand(0..5)) +
           STAFF.flat_map { |rol| people_of(rol, gender, random.rand(0..2)) }
@@ -102,6 +128,7 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
       plan = plan_for(people, seed: round)
       label = "vuelta #{round}: #{usable_rooms.map { |room| [ room.capacity, room.purpose ] }} #{people.map { |person| [ person.rol, person.gender ] }.tally}"
       assert_sound(plan, people, label)
+      assert_genders_apart(plan, label)
       assert_equal fewest_missing(people), missing(plan.unplaced.map(&:first)), label
     end
   end
@@ -117,15 +144,49 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
       groups = people.group_by { |person| [ person.joven?, person.gender ] }
       need = [ [ true, "M" ], [ true, "H" ], [ false, "M" ], [ false, "H" ] ].map { |key| groups.fetch(key, []) }
       logistics = need.map { |group| group.count(&:logistica?) }
-      options = usable_rooms.map(&:capacity).reduce([ [ 0, 0, 0, 0 ] ]) do |totals, capacity|
-        totals.flat_map { |beds| 4.times.map { |index| beds.dup.tap { |copy| copy[index] += capacity } } }.uniq
-      end
+      options = gender_layouts.flat_map do |genders, only_staff|
+        genders.reduce([ [ 0, 0, 0, 0 ] ]) do |totals, (room, gender)|
+          own = gender == "M" ? [ 0, 2 ] : [ 1, 3 ]
+          if only_staff.include?(room)
+            roles = room.purpose_coordinacion? ? RoomPlanner::COORDINATION_ROLES : RoomPlanner::LOGISTICS_ROLES
+            next totals if people.none? { |person| person.gender == gender && roles.include?(person.rol) }
+
+            own = own.last(1)
+          end
+          totals.flat_map { |beds| own.map { |index| beds.dup.tap { |copy| copy[index] += room.capacity } } }.uniq
+        end
+      end.uniq
       unstaffed = ->(beds) { [ 2, 3 ].count { |index| beds[index].zero? && need[index].size > logistics[index] } }
       options.group_by(&unstaffed).min.last.map do |beds|
         short = beds.each_with_index.map { |count, index| [ need[index].size - count, 0 ].max }
         left_logistics = [ 2, 3 ].sum { |index| [ short[index], logistics[index] ].min }
         [ short[0] + short[1], short[2] + short[3] - left_logistics, left_logistics ]
       end.min
+    end
+
+    def gender_layouts
+      halls = Hallway.ordered.includes(:rooms).map { |hall| [ hall, hall.rooms.select { |room| usable_rooms.include?(room) } ] }.reject { |_, rooms| rooms.empty? }
+      reserved = halls.select { |hall, rooms| hall.gender.nil? && rooms.none?(&:purpose_auto?) }
+      apart = (0..reserved.size).flat_map { |count| reserved.combination(count).to_a }
+      apart.flat_map do |free|
+        given = halls.select { |hall, _| hall.gender } + free
+        layouts = given.reduce(splits((halls - given).flat_map(&:last))) do |found, (_, rooms)|
+          found.product(splits(rooms)).map { |one, other| one.merge(other) }
+        end
+        layouts.map { |genders| [ genders, free.flat_map(&:last) ] }
+      end
+    end
+
+    def splits(rooms)
+      return [ {} ] if rooms.empty?
+
+      [ %w[M H], %w[H M] ].flat_map { |first, second| (1..rooms.size).map { |cut| rooms.each_with_index.to_h { |room, index| [ room, index < cut ? first : second ] } } }
+    end
+
+    def assert_genders_apart(plan, label = nil)
+      sequences = Hallway.ordered.includes(:rooms).map { |hall| hall.rooms.filter_map { |room| plan.slot_for(room)&.gender }.chunk_while { |one, other| one == other }.map(&:first) }
+      assert sequences.all? { |genders| genders.size <= 2 }, "un género en medio del otro: #{sequences} #{label}"
+      sequences.flatten.chunk_while { |one, other| one == other }.count - 1
     end
 
     def assert_sound(plan, people, label)
