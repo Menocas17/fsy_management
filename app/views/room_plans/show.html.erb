@@ -87,6 +87,8 @@
       </section>
     <% end %>
 
+    <%= render "room_plans/headcount", plan: @plan, rooms: @hallways.flat_map(&:rooms) %>
+
     <%= render "rooms/legend" %>
     <%= render "rooms/hallways", hallways: @hallways, tiles: @tiles, link_rooms: false %>
   <% end %>
