@@ -1,6 +1,9 @@
 <% content_for :title, "Ordenar cuartos" %>
 <% content_for :eyebrow, "Cuartos" %>
 <% back_to "Cuartos", rooms_path %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-preview">
+<% end %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% if @hallways.empty? %>
     <div class="<%= card_classes("p-5 md:p-6") %>">

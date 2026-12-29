@@ -98,6 +98,7 @@
         <main data-controller="scroll-memory" data-pull-refresh-target="scroller" class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-canvas">
           <%= yield %>
         </main>
+        <%= render "room_plans/loading" if can_manage_rooms? %>
         <%= render "shared/bottom_nav" if simple_mode? && !content_for?(:hide_bottom_nav) %>
       </div>
     </div>
