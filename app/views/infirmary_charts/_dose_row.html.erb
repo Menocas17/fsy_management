@@ -3,7 +3,7 @@
   <input type="hidden" name="infirmary_note[doses][][item_id]" value="<%= item_id %>" data-field="item">
   <%= icon "pill", class: "w-4 h-4 shrink-0 text-cat-teal-ink" %>
   <span class="min-w-0 flex-1">
-    <span class="block text-body font-bold text-ink-900 truncate" data-field="name"><%= name %></span>
+    <span class="block text-body font-bold text-ink-900" data-field="name"><%= name %></span>
     <span class="block text-meta font-semibold text-ink-500" data-field="stock">Quedan <%= stock %> <%= unit %></span>
   </span>
   <input type="number" name="infirmary_note[doses][][quantity]" value="<%= quantity %>" min="1" max="<%= stock %>" step="1" inputmode="numeric" required
