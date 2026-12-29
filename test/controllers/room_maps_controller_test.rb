@@ -69,7 +69,7 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "polygon[data-state=M], polygon[data-state=H], polygon[data-state=staff]", 0
     assert_select "[data-map-legend-state]", text: /Mujeres|Hombres|Staff/, count: 0
     assert_select "[data-map-plan-only]"
-    assert_select "[data-rooms-view]", 0, "Pasillos sigue cerrado: sin el selector"
+    assert_select "[data-rooms-view]", 0, "Resumen sigue cerrado: sin el selector"
     assert_select "[data-map-detail='018']", text: /4 camas/
     assert_select "[data-map-detail='018'] [data-map-plan-only-note]", text: /no tienes acceso/
     assert_select "[data-map-occupants], [data-map-occupant]", 0
