@@ -43,6 +43,14 @@ module UiHelper
     "block mb-1.5 text-label font-bold text-ink-700"
   end
 
+  def required_mark
+    tag.span("*", class: "text-cat-rose-ink", aria: { hidden: true })
+  end
+
+  def required_label(text, required = true)
+    required ? safe_join([ text, " ", required_mark ]) : text
+  end
+
   def field_input_classes
     INPUT_CLASSES
   end

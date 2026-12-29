@@ -172,7 +172,7 @@ export default class extends Controller {
 
   nameOf(field) {
     const label = field.dataset.errorName || (field.closest('[data-photo-field]')?.querySelector('p') || field.labels[0])?.textContent;
-    return (label || field.name).replace('(opcional)', '').trim();
+    return (label || field.name).replace('(opcional)', '').replace('*', '').trim();
   }
 
   boxOf(field) {
@@ -187,6 +187,6 @@ export default class extends Controller {
   }
 
   get invalidFields() {
-    return [...this.formTarget.elements].filter((field) => field.willValidate && !field.validity.valid);
+    return [...this.formTarget.elements].filter((field) => field.required && field.willValidate && !field.validity.valid);
   }
 }

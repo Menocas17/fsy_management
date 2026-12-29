@@ -36,17 +36,30 @@ class SelfRegistrationFeedbackTest < ApplicationSystemTestCase
     assert_selector "[data-field-error]", count: 9
     fill_in "Nombres", with: "Lucía"
     assert_text "No se envió: faltan 8 datos"
-    fill_in "Tu correo (opcional)", with: "lucia"
+    fill_in "Tu correo", with: "lucia"
     click_on "Enviar mis datos"
-    assert_text "No se envió: revisa 9 datos"
+    assert_text "No se envió: faltan 8 datos"
+    assert_no_selector "#participant_email_address[aria-invalid]"
+  end
+
+  test "every required field, and only those, carries an asterisk" do
+    assert_text "Los campos con * son obligatorios."
+    marked = all("#formulario label, [data-photo-field] > p").select { |label| label.text.include?("*") }.map { |label| label.text.delete("*").strip }
+    assert_equal [ "Tu foto", "Nombres", "Apellidos", "Género", "Fecha de nacimiento", "Talla de camisa", "Estaca o distrito", "Nombre", "Número" ], marked
+
+    staff = RegistrationLink.create!(rol: :consejero, expires_on: Date.current + 5, created_by_name: "Prueba")
+    visit self_registration_form_path(staff.token)
+    fill_in "Tu correo", with: "lucia"
+    click_on "Enviar mis datos"
     assert_text "Escribe un correo completo"
+    assert_text "Tu teléfono *"
     assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
   end
 
   test "what the server rejects is said without losing the photo" do
     fill_in_answers
     attach_photo
-    select "Cédula", from: "Documento de identidad (opcional)"
+    select "Cédula", from: "Documento de identidad"
     fill_in "participant_identity_document", with: "123"
     click_on "Enviar mis datos"
     within("[data-send-summary]") { assert_text "no parece una cédula" }
@@ -95,7 +108,7 @@ class SelfRegistrationFeedbackTest < ApplicationSystemTestCase
       fill_in "Apellidos", with: "Pérez"
       select Participant::GENDER_LABELS.values.last, from: "Género"
       fill_in "Fecha de nacimiento", with: "14/03/2010"
-      select "M", from: "Talla de camisa", exact: true
+      find("#participant_shirt_number option[value=m]").select_option
       find("#participant_stake option[value=bello_horizonte]").select_option
       fill_in "participant_emergency_contact_name", with: "María"
       fill_in "participant_emergency_contact_number", with: "8888 1234"
