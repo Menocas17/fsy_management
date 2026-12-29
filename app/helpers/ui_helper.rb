@@ -2,7 +2,7 @@ require "rqrcode"
 
 module UiHelper
   CARD_CLASSES = "bg-surface border border-line-soft rounded-card shadow-md".freeze
-  INPUT_CLASSES = "w-full h-10 px-3.5 rounded-control bg-surface dark:bg-canvas border border-line text-body text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-3 focus:ring-primary-500/15 focus:border-primary-500 disabled:cursor-not-allowed".freeze
+  INPUT_CLASSES = "w-full h-10 px-3.5 rounded-control bg-surface dark:bg-canvas border border-line text-body text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-3 focus:ring-primary-500/15 focus:border-primary-500 aria-invalid:border-cat-rose disabled:cursor-not-allowed".freeze
 
   BUTTON_BASE = "inline-flex items-center justify-center gap-2 rounded-control text-sm font-semibold transition cursor-pointer " \
                 "active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100".freeze
