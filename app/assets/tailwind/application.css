@@ -680,22 +680,6 @@ turbo-frame[aria-busy='true']:not(:has(> [data-skeleton])) {
     display 140ms allow-discrete;
 }
 
-@supports (interpolate-size: allow-keywords) {
-  .agenda-details {
-    interpolate-size: allow-keywords;
-  }
-  .agenda-details::details-content {
-    height: 0;
-    overflow: clip;
-    transition:
-      height 200ms var(--ease-fluid),
-      content-visibility 200ms allow-discrete;
-  }
-  .agenda-details[open]::details-content {
-    height: auto;
-  }
-}
-
 .tour { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
 .tour-blocker { position: fixed; inset: 0; z-index: 1000; pointer-events: auto; }
 .tour-blocker-dim { background: oklch(15% 0.03 262 / 0.66); }

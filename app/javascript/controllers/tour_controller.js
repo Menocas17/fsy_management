@@ -207,6 +207,8 @@ export default class extends Controller {
     const target = this.target;
     const result = this.state.result && step.result;
 
+    const modal = document.querySelector('dialog[open]:modal');
+    if (modal && target && !modal.contains(target)) modal.close();
     const host = document.querySelector('dialog[open]:modal') || document.body;
     this.overlay = document.createElement('div');
     this.overlay.className = 'tour';

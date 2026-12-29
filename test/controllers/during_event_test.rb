@@ -157,13 +157,13 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     get agenda_path(view: "dia", date: "2027-01-12")
 
     assert_select "details[data-agenda-legend]:not([open]) summary", text: /Tipos de actividad/
-    assert_select "[data-controller=agenda-now][data-agenda-now-scroll-value=true]"
-    assert_select "details[data-activity-id='#{activity.id}'][data-starts-at='#{activity.starts_at.iso8601}'][data-ends-at='#{activity.ends_at.iso8601}']" do
+    assert_select "[data-controller~=agenda-now][data-agenda-now-scroll-value=true]"
+    assert_select "button[data-activity-id='#{activity.id}'][data-starts-at='#{activity.starts_at.iso8601}'][data-ends-at='#{activity.ends_at.iso8601}']" do
       assert_select "[data-agenda-now-badge][hidden]", text: /Ahora/
     end
 
     get agenda_path(view: "dia", date: "2027-01-12", activity_id: activity.id)
-    assert_select "[data-controller=agenda-now][data-agenda-now-scroll-value=false]", 1, "si pidió una actividad, no se mueve"
+    assert_select "[data-controller~=agenda-now][data-agenda-now-scroll-value=false]", 1, "si pidió una actividad, no se mueve"
   end
 
   private

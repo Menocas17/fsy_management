@@ -42,7 +42,7 @@
   </div>
 
   <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start"
-       data-controller="agenda-now" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>">
+       data-controller="agenda-now agenda-sheet" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>">
     <div class="min-w-0">
       <details class="<%= card_classes("group mb-3") %>" data-agenda-legend>
         <summary class="flex items-center gap-3 px-4 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
@@ -71,5 +71,6 @@
     </div>
 
     <div class="hidden xl:block xl:sticky xl:top-5 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto"><%= render "agenda/detail", activity: @activity %></div>
+    <%= render "agenda/sheet" %>
   </div>
 <% end %>

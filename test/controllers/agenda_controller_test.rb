@@ -70,18 +70,18 @@ class AgendaControllerTest < ActionDispatch::IntegrationTest
 
     get agenda_path(date: @day, view: "dia")
     assert_select "a[data-activity-id]", 1
-    assert_select "details[data-activity-id]", 1
+    assert_select "button[data-activity-id]", 1
 
     get agenda_path(date: @day, view: "semana")
     assert_select "a[data-activity-id]", 2
-    assert_select "details[data-activity-id]", 2
+    assert_select "button[data-activity-id]", 2
   end
 
   test "on phones each activity opens in place and asks for its detail only when opened" do
     get agenda_path(date: @day, view: "dia")
 
-    assert_select "details[data-activity-id='#{@activity.id}'] turbo-frame[loading=lazy][src='#{agenda_activity_path(@activity)}']"
-    assert_select "details[data-activity-id='#{@activity.id}'] [data-role-note]", 0, "the notes come with the frame, not with the page"
+    assert_select "button[data-activity-id='#{@activity.id}'][data-src='#{agenda_activity_path(@activity)}']"
+    assert_select "[data-agenda-sheet-dialog] [data-role-note]", 0, "the notes come with the frame, not with the page"
 
     get agenda_activity_path(@activity)
 
@@ -136,9 +136,9 @@ class AgendaControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-agenda-view='dia'][aria-current], [data-agenda-view='dia'][aria-selected='true'], [data-agenda-view='dia'][data-active='true']"
 
     get agenda_path(view: "semana"), headers: { "Sec-CH-UA-Mobile" => "?1" }
-    assert_select "details.agenda-details[data-activity-id='#{@activity.id}']"
+    assert_select "button[data-activity-id='#{@activity.id}']"
 
     get agenda_path
-    assert_select "details.agenda-details[data-activity-id='#{@activity.id}']"
+    assert_select "button[data-activity-id='#{@activity.id}']"
   end
 end
