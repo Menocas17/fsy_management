@@ -1,0 +1,61 @@
+<%# locals: (company_filters:, role_filters:) -%>
+<% option_classes = "border border-line bg-surface text-ink-700 hover:border-primary-500 aria-pressed:bg-primary-700 aria-pressed:border-primary-700 aria-pressed:text-white focus-visible:ring-3 focus-visible:ring-primary-500/30 outline-none cursor-pointer transition-colors" %>
+<button type="button" data-action="hotel-map#openFilter" data-hotel-map-target="filterButton" data-map-filter-open aria-haspopup="dialog" aria-label="Filtrar cuartos por compañía o rol"
+        class="pointer-events-auto shrink-0 size-11 lg:w-auto lg:px-4 inline-flex items-center justify-center gap-2 rounded-control bg-surface border border-line-soft shadow-md text-body font-bold text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition
+               data-[active]:bg-primary-700 data-[active]:border-primary-700 data-[active]:text-white">
+  <%= icon "sliders-horizontal", class: "size-[18px]" %>
+  <span class="max-lg:hidden">Filtrar</span>
+</button>
+
+<div class="basis-full lg:basis-auto" role="status">
+  <div data-hotel-map-target="filterChip" data-map-filter-chip hidden
+       class="pointer-events-auto w-fit max-w-full h-11 pl-4 flex items-center gap-2 rounded-full bg-surface border border-line-soft shadow-md [&[hidden]]:hidden">
+    <span class="min-w-0 truncate text-body font-bold text-ink-900" data-hotel-map-target="filterLabel"></span>
+    <span class="shrink-0 text-label font-semibold text-ink-500 tabular-nums" data-hotel-map-target="filterCount"></span>
+    <button type="button" data-action="hotel-map#clearFilter" aria-label="Quitar filtro"
+            class="shrink-0 size-11 -ml-1 grid place-items-center rounded-full text-ink-500 hover:text-ink-900 cursor-pointer transition-colors">
+      <%= icon "x", class: "size-4" %>
+    </button>
+  </div>
+</div>
+
+<dialog data-hotel-map-target="filterDialog" data-controller="dialog" data-dialog-target="modal" data-action="click->dialog#clickOutside" aria-labelledby="map-filter-title"
+        class="app-dialog pointer-events-auto p-0 w-full max-w-none mt-auto mb-0 mx-0 bg-transparent md:m-auto md:max-w-xl md:w-[calc(100%-2rem)] backdrop:bg-black/50 backdrop:backdrop-blur-[2px]">
+  <div class="flex flex-col max-h-[75dvh] rounded-t-panel md:rounded-card overflow-hidden bg-surface shadow-lg"
+       data-controller="sheet-drag" data-sheet-drag-media-value="(max-width: 47.99rem)" data-action="sheet-drag:dismiss->dialog#close">
+    <div class="shrink-0 px-[18px] md:px-6 pt-2.5 md:pt-5 pb-3 border-b border-line-soft">
+      <div class="md:hidden w-10 h-1 mx-auto mb-3.5 rounded-full bg-line" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="map-filter-title" class="text-title font-bold text-ink-900">Filtrar cuartos</h2>
+        <button type="button" data-action="dialog#close" aria-label="Cerrar"
+                class="size-9 shrink-0 rounded-control flex items-center justify-center text-ink-500 hover:bg-muted cursor-pointer">
+          <%= icon "x", class: "size-5" %>
+        </button>
+      </div>
+      <p class="text-label font-medium text-ink-500">Resalta los cuartos donde duerme al menos un joven de la compañía, o alguien con ese rol.</p>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] md:px-6 py-4 pb-[max(env(safe-area-inset-bottom),20px)] flex flex-col gap-5">
+      <% if company_filters.any? %>
+        <section aria-labelledby="map-filter-companies">
+          <h3 id="map-filter-companies" class="mb-2 text-label font-bold text-ink-700">Compañía</h3>
+          <div class="grid grid-cols-5 md:grid-cols-8 gap-2">
+            <% company_filters.each do |filter| %>
+              <button type="button" aria-pressed="false" aria-label="<%= filter.label %>" data-action="hotel-map#pickFilter" data-hotel-map-target="filterOption"
+                      data-key="<%= filter.key %>" data-label="<%= filter.label %>" class="h-11 rounded-control text-body font-bold tabular-nums <%= option_classes %>"><%= filter.short %></button>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+      <section aria-labelledby="map-filter-roles">
+        <h3 id="map-filter-roles" class="mb-2 text-label font-bold text-ink-700">Rol</h3>
+        <div class="flex flex-wrap gap-2">
+          <% role_filters.each do |filter| %>
+            <button type="button" aria-pressed="false" data-action="hotel-map#pickFilter" data-hotel-map-target="filterOption"
+                    data-key="<%= filter.key %>" data-label="<%= filter.label %>" class="h-11 px-4 rounded-control text-body font-semibold <%= option_classes %>"><%= filter.label %></button>
+          <% end %>
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>

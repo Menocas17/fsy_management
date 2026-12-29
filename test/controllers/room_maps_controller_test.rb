@@ -40,6 +40,22 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-mode], [data-map-background], [data-hotel-map-summary], svg image", 0
   end
 
+  test "the filter offers the companies with a joven in a room and the roles that sleep in one" do
+    Company.create!(number: 8)
+    @counselor.update!(room: "164")
+    sign_in_as account(@counselor)
+
+    get room_map_path(filtro: "compania-7")
+    assert_equal %w[compania-7 rol-consejero rol-joven], css_select("[data-hotel-map-target=filterOption]").map { |option| option["data-key"] }.sort
+    assert_select "polygon[data-room='018'][data-filters='compania-7 rol-joven']"
+    assert_select "polygon[data-room='164'][data-filters='rol-consejero']"
+    assert_select "polygon[data-room='017'][data-filters]", 0
+    assert_select "[data-hotel-map-filter-value='compania-7']"
+
+    get room_map_path(filtro: "compania-8")
+    assert_select "[data-hotel-map-filter-value='']"
+  end
+
   test "with the jóvenes closed the counselor still opens the map, but only the plan: no colors, occupants nor people" do
     CompanyReveal.open!
     CompanyReveal.close_jovenes!
@@ -56,6 +72,7 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-map-detail='018']", text: /4 camas/
     assert_select "[data-map-detail='018'] [data-map-plan-only-note]", text: /no tienes acceso/
     assert_select "[data-map-occupants], [data-map-occupant]", 0
+    assert_select "[data-map-filter-open], [data-filters]", 0
     assert_no_match(/Ana Prueba|Berta Prueba|Compañía 7/, response.body)
 
     get room_map_room_path("020"), headers: FRAME

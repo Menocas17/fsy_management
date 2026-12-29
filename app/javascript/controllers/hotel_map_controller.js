@@ -8,12 +8,13 @@ const FAR = 0.75; // por debajo solo se leen las referencias principales; las de
 const FOCUS_SCALE = 2.2;
 const PHONE_START = 0.5; // en un teléfono parado, la vista inicial toma este tanto del ancho de los cuartos
 const HEADER_GAP = 80; // lo que deja arriba scroll-mt-20 al subir el mapa bajo la barra superior
+const FILTER_MARGIN = { top: 124, bottom: 96, side: 36 }; // px que tapan el buscador y la leyenda al encuadrar un filtro
 const EASE = (t) => 1 - Math.pow(1 - t, 3);
 
 export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
-    'search', 'searchBox', 'results', 'stage'];
-  static values = { full: Array, rooms: Array, focus: String, persona: String, roomUrl: String, searchUrl: String };
+    'search', 'searchBox', 'results', 'stage', 'filterDialog', 'filterOption', 'filterButton', 'filterChip', 'filterLabel', 'filterCount'];
+  static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, roomUrl: String, searchUrl: String };
 
   connect() {
     this.pointers = new Map();
@@ -38,6 +39,8 @@ export default class extends Controller {
       this.reveal('auto');
       this.view = this.boxAround(focus, false);
     }
+    const matches = this.paintFilter();
+    if (matches.length && !focus) this.view = this.boxAroundAll(matches);
     this.render();
   }
 
@@ -355,6 +358,66 @@ export default class extends Controller {
     this.zoomAt(Math.exp(delta * speed), point.x, point.y);
   }
 
+  openFilter() {
+    this.hideResults();
+    this.filterDialogTarget.showModal();
+  }
+
+  pickFilter(event) {
+    const { key } = event.currentTarget.dataset;
+    this.filterDialogTarget.close();
+    if (key === this.filterValue) return this.clearFilter();
+
+    this.filterValue = key;
+    this.closePanel();
+    this.rememberFilter();
+    this.animateTo(this.boxAroundAll(this.paintFilter()));
+  }
+
+  clearFilter() {
+    if (this.filterDialogTarget.open) this.filterDialogTarget.close();
+    this.filterValue = '';
+    this.paintFilter();
+    this.rememberFilter();
+  }
+
+  paintFilter() {
+    if (!this.hasFilterDialogTarget) return [];
+
+    const key = this.filterValue;
+    this.viewportTarget.toggleAttribute('data-filtered', Boolean(key));
+    this.svgTarget.querySelectorAll('[data-filters]').forEach((node) => {
+      node.classList.toggle('is-match', Boolean(key) && node.dataset.filters.split(' ').includes(key));
+    });
+    const matches = [...this.svgTarget.querySelectorAll('.hotel-map-room.is-match')];
+    this.filterOptionTargets.forEach((option) => option.setAttribute('aria-pressed', option.dataset.key === key));
+    this.filterButtonTarget.toggleAttribute('data-active', Boolean(key));
+    this.filterChipTarget.hidden = !key;
+    this.filterLabelTarget.textContent = this.filterOptionTargets.find((option) => option.dataset.key === key)?.dataset.label || '';
+    this.filterCountTarget.textContent = matches.length === 1 ? '1 cuarto' : `${matches.length} cuartos`;
+    return matches;
+  }
+
+  boxAroundAll(rooms) {
+    const { top, bottom, side } = FILTER_MARGIN;
+    const boxes = rooms.map((room) => room.getBBox());
+    const x1 = Math.min(...boxes.map((box) => box.x));
+    const y1 = Math.min(...boxes.map((box) => box.y));
+    const x2 = Math.max(...boxes.map((box) => box.x + box.width));
+    const y2 = Math.max(...boxes.map((box) => box.y + box.height));
+    const scale = Math.min((this.width - side * 2) / (x2 - x1), (this.height - top - bottom) / (y2 - y1), FOCUS_SCALE);
+    const w = this.width / scale;
+    const h = this.height / scale;
+    return { x: (x1 + x2) / 2 - w / 2, y: (y1 + y2) / 2 - h / 2 - (top - bottom) / 2 / scale, w, h };
+  }
+
+  rememberFilter() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('filtro');
+    if (this.filterValue) url.searchParams.set('filtro', this.filterValue);
+    window.history.replaceState(window.history.state, '', url);
+  }
+
   roomNode(number) {
     return this.svgTarget.querySelector(`[data-room="${CSS.escape(number)}"]`);
   }
@@ -488,6 +551,7 @@ export default class extends Controller {
   }
 
   escape() {
+    if (this.hasFilterDialogTarget && this.filterDialogTarget.open) return;
     if (!this.resultsTarget.hidden) return this.hideResults();
     if (this.panelTarget.hasAttribute('data-open')) this.closePanel();
   }
