@@ -6,6 +6,7 @@ class RoomPlanner
   COORDINATION_ROLES = %w[coordinador auxiliar consejero_asistente].freeze
   LOGISTICS_ROLES = %w[logistica].freeze
   ADULT_ROLES = (COUNSELOR_ROLES + COORDINATION_ROLES + LOGISTICS_ROLES).freeze
+  STAFF_ORDER = [ COUNSELOR_ROLES, COORDINATION_ROLES, LOGISTICS_ROLES ].freeze
   COUPLES = { direccion: "director", logistica: "director_logistica" }.freeze
   PLANNED_ROLES = Participant.rols.keys.freeze
   BROKEN_RULE_COST = 5_000
@@ -207,6 +208,7 @@ class RoomPlanner
 
     def finish
       use_every_bed
+      staff_borders
       warn_hallways_without_staff
       warn_lone
       warn_missing_beds
@@ -340,7 +342,7 @@ class RoomPlanner
         candidates = active.sort_by.with_index { |hall, index| [ hall.guest ? 0 : 1, index ] }.flat_map { |hall| hall.for_staff(free[hall]) } +
                      active.select { |hall| hall.long? && hall.rooms.size >= STAFF_ROOM_FROM }.filter_map { |hall| free[hall].last if free[hall].size > 2 }
         staff_rooms = candidates.first(staff)
-        @hall_staff_rooms = staff_rooms.dup
+        (@hall_staff_rooms ||= []).concat(staff_rooms)
         extra = active.flat_map { |hall| free[hall] }.reject { |room| staff_rooms.include?(room) }
         staff_rooms << extra.shift while staff_rooms.sum(&:capacity) < staff && extra.any?
         youth_rooms = active.flat_map { |hall| free[hall] }.reject { |room| staff_rooms.include?(room) || room.capacity < 2 }
@@ -611,6 +613,73 @@ class RoomPlanner
         others + logistics
       end
 
+      def staff_borders
+        @border_rooms = Set.new
+        borders.each do |hall, pair|
+          slot = pair.select { |side| adult_slot?(side) }.min_by { |side| staff_rank(side) } || bring_staff(pair)
+          if slot
+            @border_rooms << slot.room.id
+            bring_better_staff(slot)
+          else
+            @warnings << "El pasillo #{hall.name} es mixto y no quedó un cuarto de staff entre las mujeres y los hombres: acomódalo a mano."
+          end
+        end
+      end
+
+      def borders
+        @slots.values.select(&:gender).group_by(&:hallway).flat_map do |hall, slots|
+          slots.sort_by { |slot| @room_order[slot.room.id] }.each_cons(2).reject { |one, other| one.gender == other.gender }.map { |pair| [ hall, pair ] }
+        end
+      end
+
+      def staff_rank(slot) = slot.occupants.map { |person| staff_order(person) }.min || STAFF_ORDER.size
+
+      def staff_order(person) = STAFF_ORDER.index { |roles| roles.include?(person.rol) } || STAFF_ORDER.size
+
+      def movable_staff(gender)
+        @slots.values.select do |slot|
+          slot.gender == gender && adult_slot?(slot) && !slot.fixed && !@border_rooms.include?(slot.room.id) &&
+            (slot.room.purpose_auto? || @zone.released.include?(slot.room.id))
+        end
+      end
+
+      def bring_staff(pair)
+        sides = pair.reject(&:fixed)
+        swaps = sides.product(sides.flat_map { |side| movable_staff(side.gender) }.uniq).select { |side, staff| side.gender == staff.gender && swappable?(side, staff) }
+        side, staff = swaps.min_by do |one, other|
+          [ @hall_staff_rooms.to_a.include?(other.room) ? 1 : 0, one.hallway == other.hallway ? 0 : 1, (@room_order[one.room.id] - @room_order[other.room.id]).abs ]
+        end
+        return unless side
+
+        swap_rooms(side, staff)
+        side
+      end
+
+      def swappable?(one, other) = one.occupants.size <= other.room.capacity && other.occupants.size <= one.room.capacity
+
+      def swap_rooms(one, other)
+        one.occupants, other.occupants = other.occupants, one.occupants
+        one.kind, other.kind = other.kind, one.kind
+      end
+
+      def bring_better_staff(slot)
+        return if slot.fixed || !(slot.room.purpose_auto? || @zone.released.include?(slot.room.id))
+
+        better = movable_staff(slot.gender).select { |other| staff_rank(other) < staff_rank(slot) }
+        return if better.empty?
+
+        nearest = ->(other) { [ staff_rank(other), (@room_order[slot.room.id] - @room_order[other.room.id]).abs ] }
+        whole = better.select { |other| swappable?(slot, other) }.min_by(&nearest)
+        return swap_rooms(slot, whole) if whole
+
+        source = better.min_by(&nearest)
+        best = source.occupants.select { |person| staff_order(person) == staff_rank(source) }
+        leaving = slot.occupants.max_by(best.size) { |person| staff_order(person) }
+        best = best.first(leaving.size)
+        slot.occupants = slot.occupants - leaving + best
+        source.occupants = source.occupants - best + leaving
+      end
+
       def warn_hallways_without_staff
         GENDERS.each do |gender|
           @stretches[gender].each do |stretch|
@@ -747,7 +816,7 @@ class RoomPlanner
         place.(moves)
 
         broken = before.any? { |rule| !rule_met?(rule) }
-        unfit = affected.any? { |slot| slot.lone? || slot.free.negative? }
+        unfit = affected.any? { |slot| slot.lone? || slot.free.negative? || (slot.occupants.empty? && @border_rooms.include?(slot.room.id)) }
         worse = weigh && !broken && !unfit && local_cost(affected) >= cost_before
         return true unless broken || unfit || worse
 

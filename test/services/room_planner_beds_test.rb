@@ -18,6 +18,7 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
       assert_operator plan.unplaced.size, :<=, 2, "sin una sola cama de margen, no mezclar géneros puede costar un par (D5 #{purpose})"
       assert plan.unplaced.all? { |person, _| person.logistica? }
       assert_genders_apart(plan)
+      assert_empty unstaffed_borders(plan)
       next if purpose == :auto
 
       reserved = plan.slots.values.select { |slot| %w[195 196].include?(slot.room.number) }
@@ -32,6 +33,7 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
 
       assert_empty plan.unplaced
       assert_equal 1, assert_genders_apart(plan)
+      assert_empty unstaffed_borders(plan)
     end
   end
 
@@ -46,6 +48,32 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
     assert_empty plan.unplaced
     assert_genders_apart(plan)
     assert plan.slots.values.select(&:spill).any?
+  end
+
+  test "in a mixed hallway a staff room sits between the genders: counselors, else auxiliares, else logistics" do
+    hotel([ 4 ] * 9)
+    jovenes = people_of("joven", "M", 12) + people_of("joven", "H", 8)
+    staff = %w[consejero auxiliar logistica].index_with { |rol| people_of(rol, "M", 4) + people_of(rol, "H", 4) }
+
+    [ %w[consejero auxiliar], %w[consejero logistica], %w[auxiliar logistica], %w[logistica] ].each do |roles|
+      8.times do |seed|
+        plan = plan_for(jovenes + staff.values_at(*roles).flatten, seed: seed)
+
+        assert_empty plan.unplaced
+        assert_genders_apart(plan)
+        between = borders(plan).flatten.flat_map(&:occupants).reject(&:joven?).map(&:rol)
+        assert_includes between, roles.first, "#{roles} vuelta #{seed}"
+      end
+    end
+  end
+
+  test "a mixed hallway without anybody from the staff to put between the genders is announced" do
+    hotel([ 4 ] * 4)
+    plan = plan_for(people_of("joven", "M", 8) + people_of("joven", "H", 8))
+
+    assert_empty plan.unplaced
+    assert_equal [ "P1" ], unstaffed_borders(plan)
+    assert plan.warnings.any? { |warning| warning.start_with?("El pasillo P1 es mixto y no quedó un cuarto de staff") }
   end
 
   test "with more people than beds only the extra ones are left out, all of them logistics, and it says so" do
@@ -129,6 +157,7 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
       label = "vuelta #{round}: #{usable_rooms.map { |room| [ room.capacity, room.purpose ] }} #{people.map { |person| [ person.rol, person.gender ] }.tally}"
       assert_sound(plan, people, label)
       assert_genders_apart(plan, label)
+      assert_equal unstaffed_borders(plan).sort, plan.warnings.filter_map { |warning| warning[/\AEl pasillo (\S+) es mixto/, 1] }.sort, label
       assert_equal fewest_missing(people), missing(plan.unplaced.map(&:first)), label
     end
   end
@@ -187,6 +216,16 @@ class RoomPlannerBedsTest < ActiveSupport::TestCase
       sequences = Hallway.ordered.includes(:rooms).map { |hall| hall.rooms.filter_map { |room| plan.slot_for(room)&.gender }.chunk_while { |one, other| one == other }.map(&:first) }
       assert sequences.all? { |genders| genders.size <= 2 }, "un género en medio del otro: #{sequences} #{label}"
       sequences.flatten.chunk_while { |one, other| one == other }.count - 1
+    end
+
+    def borders(plan)
+      Hallway.ordered.includes(:rooms).flat_map do |hall|
+        hall.rooms.filter_map { |room| plan.slot_for(room) }.select(&:gender).each_cons(2).reject { |one, other| one.gender == other.gender }
+      end
+    end
+
+    def unstaffed_borders(plan)
+      borders(plan).select { |pair| pair.all? { |slot| slot.kind == :jovenes } }.map { |pair| pair.first.hallway.name }
     end
 
     def assert_sound(plan, people, label)
