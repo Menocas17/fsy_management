@@ -26,5 +26,6 @@ class HotelMapTest < ActiveSupport::TestCase
   test "195 and 196 are next to each other" do
     one, other = HotelMap.current.room("195"), HotelMap.current.room("196")
     assert_operator Math.hypot(one.x - other.x, one.y - other.y), :<, 40
+    assert_in_delta one.y, other.y, 1
   end
 end
