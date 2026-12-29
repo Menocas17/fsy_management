@@ -1,6 +1,7 @@
 class InfirmaryVisitsController < ApplicationController
   PERIODS = { "hoy" => "Hoy", "todas" => "Todas" }.freeze
   DISCHARGED_LIMIT = 100
+  SEARCH_LIMIT = 20
 
   before_action :require_infirmary_viewer!
   before_action :require_infirmary_revealed!
@@ -22,25 +23,26 @@ class InfirmaryVisitsController < ApplicationController
 
   def new
     if params[:code].present?
-      joven = reachable_jovenes.find_by_badge(params[:code])
-      return redirect_to new_infirmary_visit_path(participant_id: joven.id) if joven
+      person = reachable_people.find_by_badge(params[:code])
+      return redirect_to new_infirmary_visit_path(participant_id: person.id) if person
 
-      flash.now[:alert] = "Ese gafete no es de ningún joven que puedas llevar a enfermería."
+      flash.now[:alert] = can_operate_infirmary? ? "Ese gafete no es de nadie del evento." : "Ese gafete no es de ningún joven que puedas llevar a enfermería."
     end
 
-    @participant = practice_participant(params[:participant_id]) || (reachable_jovenes.find_by(id: params[:participant_id]) if params[:participant_id].present?)
+    @participant = practice_participant(params[:participant_id]) || (reachable_people.find_by(id: params[:participant_id]) if params[:participant_id].present?)
     if @participant
       @visit = InfirmaryVisit.new(participant: @participant)
       @ongoing = @participant.infirmary_visits.ongoing.first
     else
-      @query = params[:q].to_s.strip
-      @results = @query.present? ? reachable_jovenes.search_full_name(@query).includes(:company).order(:first_name, :last_name).limit(20) : []
+      @query = params[:q].to_s.squish
+      @searched = @query.length >= GlobalSearch::MIN_LENGTH
+      @results = @searched ? reachable_people.search_full_name(@query).includes(:company).order(:first_name, :last_name, :id).limit(SEARCH_LIMIT).to_a : []
     end
   end
 
   def create
-    @participant = reachable_jovenes.find_by(id: params[:participant_id])
-    return redirect_to new_infirmary_visit_path, alert: "No puedes llevar a ese joven a enfermería" if @participant.nil?
+    @participant = reachable_people.find_by(id: params[:participant_id])
+    return redirect_to new_infirmary_visit_path, alert: "No puedes llevar a esa persona a enfermería" if @participant.nil?
 
     actor = Current.user.participant
     reason, detail = visit_params.values_at(:reason, :reason_detail)
@@ -54,7 +56,7 @@ class InfirmaryVisitsController < ApplicationController
       name = @participant.full_name
       if @visit.adentro?
         record_audit!(category: :enfermeria, action: "created", target: @participant, summary: "Ingresó a #{name} a enfermería (#{@visit.reason_label.downcase})")
-        notice = @visit.care_team.any? ? "#{name} quedó en enfermería. Se avisó a sus consejeros y coordinadores auxiliares." : "#{name} quedó en enfermería."
+        notice = @visit.care_team.any? ? "#{name} quedó en enfermería. Se avisó a #{@visit.care_team_label}." : "#{name} quedó en enfermería."
       else
         record_audit!(category: :enfermeria, action: "created", target: @participant, summary: "Avisó que lleva a #{name} a enfermería (#{@visit.reason_label.downcase})")
         notice = "Enfermería ya sabe que llevas a #{name}. Le confirman la entrada al llegar."
@@ -75,7 +77,7 @@ class InfirmaryVisitsController < ApplicationController
 
     record_audit!(category: :enfermeria, action: "updated", target: @visit.participant,
                   summary: "Confirmó la entrada de #{@visit.participant.full_name} a enfermería")
-    redirect_back_or_to infirmary_chart_path(@visit.participant), notice: "Entrada confirmada. Se avisó a sus consejeros y coordinadores auxiliares."
+    redirect_back_or_to infirmary_chart_path(@visit.participant), notice: [ "Entrada confirmada.", ("Se avisó a #{@visit.care_team_label}." if @visit.care_team.any?) ].compact.join(" ")
   end
 
   def discharge
@@ -109,8 +111,8 @@ class InfirmaryVisitsController < ApplicationController
       params.fetch(:infirmary_visit, {}).permit(:reason, :reason_detail)
     end
 
-    def reachable_jovenes
-      return Participant.jovenes if can_operate_infirmary?
+    def reachable_people
+      return Participant.all if can_operate_infirmary?
 
       Participant.jovenes.where(company_id: Current.user.participant&.care_company_ids || [])
     end

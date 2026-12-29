@@ -12,13 +12,13 @@ class InfirmaryVisit < ApplicationRecord
   REASON_LABELS = { "fiebre" => "Fiebre", "malestar" => "Malestar", "lesion" => "Golpe o lesión", "alergia" => "Alergia",
                     "otro" => "Otro" }.freeze
   DISPOSITION_LABELS = { "regreso" => "Volvió a su compañía", "casa" => "Se fue a casa", "hospital" => "Lo llevaron al hospital" }.freeze
+  STAFF_DISPOSITION_LABELS = DISPOSITION_LABELS.merge("regreso" => "Volvió a sus actividades").freeze
 
   validates :reason, presence: { message: "elige el motivo" }
   validates :reason_detail, presence: { message: "escribe qué pasó" }, if: :reason_otro?
   validates :reason_detail, :discharge_notes, length: { maximum: 1000 }
   validates :disposition, presence: { message: "elige cómo salió" }, if: :alta?
-  validate :only_jovenes
-  validate :one_open_visit_per_joven, on: :create
+  validate :one_open_visit_per_person, on: :create
 
   normalizes :reason_detail, :discharge_notes, with: ->(text) { text.strip.presence }
 
@@ -89,23 +89,29 @@ class InfirmaryVisit < ApplicationRecord
   end
 
   def disposition_label
-    DISPOSITION_LABELS[disposition.to_s]
+    disposition_labels[disposition.to_s]
+  end
+
+  def disposition_labels
+    participant.joven? ? DISPOSITION_LABELS : STAFF_DISPOSITION_LABELS
   end
 
   def care_team
-    company = participant.company
+    company = participant.company if participant.joven? || participant.consejero?
     return [] if company.nil?
 
     branch = company.auxiliar_company
-    (company.counselors.to_a + branch&.auxiliars.to_a + branch&.assistant_counselors.to_a).uniq
+    (company.counselors.to_a + branch&.auxiliars.to_a + branch&.assistant_counselors.to_a).uniq - [ participant ]
+  end
+
+  def care_team_label
+    return "sus consejeros y coordinadores auxiliares" if participant.joven?
+
+    "el otro consejero de su compañía y sus coordinadores auxiliares" if participant.consejero? && participant.company
   end
 
   private
-    def only_jovenes
-      errors.add(:participant, "solo los jóvenes pasan por la enfermería del evento") if participant && !participant.joven?
-    end
-
-    def one_open_visit_per_joven
+    def one_open_visit_per_person
       return if participant.nil? || alta?
 
       errors.add(:base, "#{participant.full_name} ya está en enfermería") if self.class.ongoing.exists?(participant_id: participant.id)
