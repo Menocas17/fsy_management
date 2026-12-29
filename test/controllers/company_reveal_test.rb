@@ -329,6 +329,38 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     assert_includes nav, "Staff"
   end
 
+  test "with everything closed registro still sees every joven with their company, but not the companies" do
+    area = LogisticsArea.create!(name: "Registro", checkin: true)
+    member = Participant.create!(first_name: "Rita", last_name: "Prueba", age: 30, gender: "M", rol: "logistica",
+                                 stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m", logistics_area: area)
+    @counselor.update!(checkin_access_granted: true)
+
+    [ User.create!(email_address: "rita@fsy.com", password: "Registro1!", participant: member), @counselor ].each do |user|
+      sign_in_as(user)
+
+      get participants_path
+      assert_response :success
+      assert_includes response.body, "Juan"
+      get participant_path(participants(:juan))
+      assert_response :success
+      assert_includes response.body, "Compañía 12"
+      assert_select "a[href^='/companias/12']", 0
+      [ rooms_path, infirmary_visits_path ].each do |path|
+        get path
+        assert_response :success, path
+      end
+
+      get companies_path
+      assert_response :redirect
+      get participant_path(@partner)
+      assert_not_includes response.body, "Compañía 12"
+    end
+
+    sign_in_as(member.user)
+    get search_path(q: "Juan")
+    assert_includes response.body, "Juan Pérez"
+  end
+
   test "with everything closed the coordinador auxiliar still sees their branch, its companies and jóvenes" do
     auxiliar_company = AuxiliarCompany.create!(name: "Auxiliar Alfa")
     @company.update!(auxiliar_company: auxiliar_company)
