@@ -112,6 +112,20 @@ module RoomsHelper
     "unused" => "No se usa", "mixed" => "Mixto", "pending" => "Por confirmar"
   }.freeze
 
+  ROOM_SYMBOLS = {
+    "shield-user" => "Consejeros", "users-round" => "Coordinación", "heart-handshake" => "Matrimonio",
+    "boxes" => "Logística", "user-check" => "Staff combinado", "triangle-alert" => "Revisar", "ban" => "Fuera de uso"
+  }.freeze
+
+  def room_symbol(tile)
+    return unless tile
+    return "triangle-alert" if tile.issue || tile.spill
+    return "ban" if tile.room.purpose_fuera_de_uso? && tile.count.zero?
+    return "heart-handshake" if tile.held?
+
+    KIND_ICONS[tile.kind]
+  end
+
   MapFilter = Data.define(:key, :label)
 
   def map_company_filters(tiles)

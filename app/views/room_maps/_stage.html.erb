@@ -2,6 +2,8 @@
 <% states = map.rooms.map { |shape| map_room_state(tiles[shape.number]) }.tally %>
 <% legend = (plan_only ? %w[staff empty].select { |state| state == "empty" || states[state].to_i.positive? } : %w[M H staff empty]) + %w[mixed off unused].select { |state| states[state].to_i.positive? } %>
 <% legend << "pending" if map.blocks.any? %>
+<% symbols = map.rooms.to_h { |shape| [ shape.number, room_symbol(tiles[shape.number]) ] }.compact %>
+<% used_symbols = RoomsHelper::ROOM_SYMBOLS.select { |glyph, _| symbols.value?(glyph) } %>
 <% mapped_tiles = tiles.values_at(*map.rooms.map(&:number)).compact %>
 <% company_filters, role_filters = map_company_filters(mapped_tiles), map_role_filters(mapped_tiles) %>
 <% filters = company_filters + role_filters %>
@@ -46,10 +48,25 @@
             <% end %>
           <% end %>
         </g>
+        <defs>
+          <% used_symbols.each_key do |glyph| %>
+            <symbol id="room-symbol-<%= glyph %>" viewBox="0 0 24 24"><%= icon glyph %></symbol>
+          <% end %>
+        </defs>
+        <g class="hotel-map-symbols" aria-hidden="true">
+          <% map.rooms.each do |shape| %>
+            <% next unless (glyph = symbols[shape.number]) %>
+            <% tile = tiles[shape.number] %>
+            <g transform="translate(<%= shape.x %> <%= shape.y %>)">
+              <%= tag.use(href: "#room-symbol-#{glyph}", x: -9, y: -9, width: 18, height: 18,
+                    data: { room_symbol: glyph, symbol_room: shape.number, state: map_room_state(tile), filters: map_filter_keys(tile) }) %>
+            </g>
+          <% end %>
+        </g>
         <g class="hotel-map-numbers" aria-hidden="true">
           <% map.rooms.each do |shape| %>
             <% tile = tiles[shape.number] %>
-            <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="<%= map_room_state(tile) %>" <%= tag.attributes(data: { filters: map_filter_keys(tile) }) %>><%= shape.number %></text>
+            <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="<%= map_room_state(tile) %>" <%= tag.attributes(data: { filters: map_filter_keys(tile), with_symbol: symbols.key?(shape.number) || nil }) %>><%= shape.number %></text>
           <% end %>
           <% map.blocks.each do |block| %>
             <text x="<%= block.x %>" y="<%= block.y + 3.5 %>" data-state="pending"><%= block.label %></text>
@@ -88,18 +105,30 @@
     </div>
 
     <div class="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-4.5rem)] lg:max-w-[calc(100%-5.5rem)]" data-map-legend>
-      <div class="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-tile bg-surface/95 border border-line-soft shadow-md px-3 py-2 text-label font-bold text-ink-900">
-        <% legend.each do |state| %>
-          <span class="inline-flex items-center gap-1.5 whitespace-nowrap" data-map-legend-state="<%= state %>">
-            <svg class="hotel-map-swatch" viewBox="0 0 14 14" aria-hidden="true"><rect class="hotel-map-room" data-state="<%= state %>" x="1" y="1" width="12" height="12" rx="3" /></svg>
-            <%= plan_only && state == "empty" ? "Cuarto" : RoomsHelper::MAP_STATE_LABELS[state] %>
-          </span>
-        <% end %>
-        <% if plan_only %>
-          <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-500" data-map-plan-only>
-            <%= icon "lock", class: "size-3.5" %>
-            Solo el plano
-          </span>
+      <div class="pointer-events-auto grid gap-y-1.5 rounded-tile bg-surface/95 border border-line-soft shadow-md px-3 py-2 text-label font-bold text-ink-900">
+        <div class="flex lg:flex-wrap items-center gap-x-3 gap-y-1 max-lg:overflow-x-auto overscroll-x-contain min-w-0 [scrollbar-width:none]">
+          <% legend.each do |state| %>
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap" data-map-legend-state="<%= state %>">
+              <svg class="hotel-map-swatch" viewBox="0 0 14 14" aria-hidden="true"><rect class="hotel-map-room" data-state="<%= state %>" x="1" y="1" width="12" height="12" rx="3" /></svg>
+              <%= plan_only && state == "empty" ? "Cuarto" : RoomsHelper::MAP_STATE_LABELS[state] %>
+            </span>
+          <% end %>
+          <% if plan_only %>
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-500" data-map-plan-only>
+              <%= icon "lock", class: "size-3.5" %>
+              Solo el plano
+            </span>
+          <% end %>
+        </div>
+        <% if used_symbols.except("ban").any? %>
+          <div class="flex lg:flex-wrap items-center gap-x-3 gap-y-1 max-lg:overflow-x-auto overscroll-x-contain min-w-0 [scrollbar-width:none]" data-map-legend-symbols>
+            <% used_symbols.except("ban").each do |glyph, label| %>
+              <span class="inline-flex items-center gap-1.5 whitespace-nowrap" data-map-legend-symbol="<%= glyph %>">
+                <%= icon glyph, class: "size-3.5" %>
+                <%= label %>
+              </span>
+            <% end %>
+          </div>
         <% end %>
       </div>
     </div>

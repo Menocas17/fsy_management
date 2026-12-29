@@ -1032,6 +1032,16 @@ html:has(.hotel-map-stage[data-fullscreen]) #flash-messages { z-index: 60; }
   .hotel-map-room:not(.is-selected):hover { stroke: var(--color-ink-700); stroke-width: 2px; }
 }
 
+.hotel-map-symbols use {
+  color: var(--map-label);
+  pointer-events: none;
+  transition: transform 200ms var(--ease-fluid), opacity 200ms var(--ease-fluid);
+}
+.hotel-map-symbols use[data-state="off"] { color: var(--color-ink-500); }
+.hotel-map[data-zoom="near"] .hotel-map-symbols use { transform: translateY(-6px) scale(.7); }
+.hotel-map[data-zoom="near"] .hotel-map-numbers text[data-with-symbol] { transform: translateY(7px); }
+.hotel-map[data-filtered] .hotel-map-symbols use:not(.is-match) { opacity: .3; }
+
 .hotel-map-numbers text {
   font: 700 9px var(--font-sans);
   text-anchor: middle;
