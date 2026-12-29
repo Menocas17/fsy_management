@@ -33,10 +33,12 @@ module ParticipantsHelper
   def company_label_for(participant)
     return unless participant.company
 
-    company_number_hidden? ? "Ya asignada" : participant.company.name
+    company_number_hidden?(participant) ? "Ya asignada" : participant.company.name
   end
 
-  def company_number_hidden?
+  def company_number_hidden?(participant = nil)
+    return false if participant&.joven? && Current.user&.checkin_member?
+
     Current.user&.company_hidden? && !practice_mode?
   end
 end

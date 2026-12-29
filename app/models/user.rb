@@ -105,7 +105,7 @@ class User < ApplicationRecord
   def jovenes_hidden?
     return @jovenes_hidden if defined?(@jovenes_hidden)
 
-    @jovenes_hidden = staff_without_full_access? && !CompanyReveal.jovenes_open? || false
+    @jovenes_hidden = staff_without_full_access? && !checkin_member? && !CompanyReveal.jovenes_open? || false
   end
 
   def staff_without_full_access?

@@ -193,7 +193,7 @@ module RoomsHelper
     end
 
     def company_numbers(people)
-      return [] if company_number_hidden?
+      return [] if company_number_hidden?(people.find(&:joven?))
 
       people.select(&:joven?).filter_map { |person| person.company&.number }.uniq.sort
     end

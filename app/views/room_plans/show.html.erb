@@ -75,7 +75,7 @@
         <ul class="space-y-2 text-body text-ink-700">
           <% if @plan.spill_rooms.positive? %>
             <li class="flex gap-2"><%= icon "triangle-alert", class: "size-4 mt-0.5 shrink-0 text-cat-amber-ink" %>
-              <span><%= pluralize(@plan.spill_rooms, "cuarto queda", plural: "cuartos quedan") %> en un pasillo del otro género (marcados en la cuadrícula): no alcanzaron los suyos.</span></li>
+              <span><%= pluralize(@plan.spill_rooms, "cuarto queda", plural: "cuartos quedan") %> en el extremo de un pasillo del otro género (marcados en la cuadrícula): no alcanzaron los suyos.</span></li>
           <% end %>
           <% @plan.warnings.uniq.each do |warning| %>
             <li class="flex gap-2"><%= icon "triangle-alert", class: "size-4 mt-0.5 shrink-0 text-cat-amber-ink" %><span><%= warning %></span></li>

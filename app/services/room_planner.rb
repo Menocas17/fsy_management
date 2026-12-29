@@ -6,6 +6,7 @@ class RoomPlanner
   COORDINATION_ROLES = %w[coordinador auxiliar consejero_asistente].freeze
   LOGISTICS_ROLES = %w[logistica].freeze
   ADULT_ROLES = (COUNSELOR_ROLES + COORDINATION_ROLES + LOGISTICS_ROLES).freeze
+  STAFF_ORDER = [ COUNSELOR_ROLES, COORDINATION_ROLES, LOGISTICS_ROLES ].freeze
   COUPLES = { direccion: "director", logistica: "director_logistica" }.freeze
   PLANNED_ROLES = Participant.rols.keys.freeze
   BROKEN_RULE_COST = 5_000
@@ -15,6 +16,16 @@ class RoomPlanner
   CONDITION_TARGETS = 40
   REPAIRED_TRIALS = 3
   MIXED_ROOM_COST = 10
+
+  Stretch = Struct.new(:hallway, :rooms, :whole, :guest) do
+    def long? = whole && hallway.long?
+    def at_start? = rooms.first == hallway.rooms.find { |room| room.purpose_auto? }
+    def for_staff(free)
+      return [] if rooms.size < (guest ? 2 : STAFF_ROOM_FROM)
+
+      guest && at_start? ? free.last(1) : free.first(1)
+    end
+  end
 
   Rule = Struct.new(:number, :kind, :a, :b)
 
@@ -131,9 +142,10 @@ class RoomPlanner
 
   def call
     random = Random.new(@seed || 0)
+    zones = {}
     attempts = Array.new(TRIALS) do |index|
       Attempt.new(hallways: @hallways, people: @people, random: Random.new(random.rand(2**31)),
-                  shuffle: !(@seed.nil? && index.zero?), rules: @rules, fixed: @fixed, evaluator: @evaluator).run
+                  shuffle: !(@seed.nil? && index.zero?), rules: @rules, fixed: @fixed, evaluator: @evaluator, zones: zones).run
     end
     complete = attempts.select(&:complete?)
     attempts = complete.any? ? complete : attempts.min_by(REPAIRED_TRIALS, &:missing_cost)
@@ -158,7 +170,8 @@ class RoomPlanner
   end
 
   class Attempt
-    def initialize(hallways:, people:, random:, shuffle:, rules: [], fixed: {}, evaluator: nil)
+    def initialize(hallways:, people:, random:, shuffle:, rules: [], fixed: {}, evaluator: nil, zones: {})
+      @zones = zones
       @fixed = fixed
       @evaluator = evaluator
       @hallways = hallways
@@ -171,7 +184,6 @@ class RoomPlanner
       @random = random
       @shuffle = shuffle
       @slots = {}
-      @spill_staff = []
       @unplaced = []
       @warnings = []
       @rules = rules
@@ -181,11 +193,12 @@ class RoomPlanner
     def run
       seat_fixed
       plan_couples
+      @waiting_adults = Hash.new { |hash, key| hash[key] = [] }
+      assign_zones
       seat_marked
-      @halls_by_gender = allocate_hallways
       @spare_rooms = spare_rooms
-      GENDERS.each { |gender| plan_gender(gender, @halls_by_gender) }
-      GENDERS.each { |gender| seat_leftover_adults(gender, @halls_by_gender) }
+      GENDERS.each { |gender| plan_gender(gender) }
+      GENDERS.each { |gender| seat_leftover_adults(gender) }
       self
     end
 
@@ -195,9 +208,11 @@ class RoomPlanner
 
     def finish
       use_every_bed
+      staff_borders
       warn_hallways_without_staff
       warn_lone
       warn_missing_beds
+      warn_released_rooms
       label_adult_rooms
       enforce_rules
       score!
@@ -226,31 +241,28 @@ class RoomPlanner
       def adult_slot?(slot) = !%i[jovenes direccion logistica].include?(slot.kind)
       def gender_word(gender, staff: false) = staff ? (gender == "M" ? "el staff (mujeres)" : "el staff (hombres)") : (gender == "M" ? "mujeres" : "hombres")
 
-      def general_rooms(hall) = (@general_rooms ||= {})[hall.id] ||= hall.rooms.select(&:purpose_auto?)
+      def general_rooms(hall) = (@general_rooms ||= {})[hall.id] ||= hall.rooms.select { |room| room.purpose_auto? || @zone.released.include?(room.id) }
+
+      def stretch_rooms(gender) = @stretches[gender].flat_map(&:rooms)
 
       def shuffled(list)
         @shuffle ? list.shuffle(random: @random) : list
       end
 
-      def allocate_hallways
-        result = { "M" => [], "H" => [], spare: [] }
-        @hallways.each { |hall| result[hall.gender] << hall if hall.gender }
-        deficit = GENDERS.to_h { |gender| [ gender, jovenes(gender).size + @adults[gender].size - result[gender].sum { |hall| hall_beds(hall) } ] }
-        @hallways.reject(&:gender).each do |hall|
-          gender = fixed_gender(hall) || GENDERS.find { |candidate| deficit[candidate].positive? }
-          if gender
-            result[gender] << hall
-            deficit[gender] -= hall_beds(hall)
-          else
-            result[:spare] << hall
-          end
+      def assign_zones
+        needs = GENDERS.index_with do |gender|
+          groups = { coordination: COORDINATION_ROLES, logistics: LOGISTICS_ROLES, counselors: COUNSELOR_ROLES }
+          groups.transform_values { |roles| @adults[gender].count { |person| roles.include?(person.rol) } }.merge(jovenes: jovenes(gender).size)
         end
-        result
-      end
-
-      def fixed_gender(hall)
-        genders = @slots.values.select { |slot| slot.fixed && slot.hallway == hall && slot.gender }.map(&:gender).uniq
-        genders.first if genders.one?
+        fixed = @slots.values.select { |slot| slot.fixed && slot.gender }.to_h { |slot| [ slot.room.id, [ slot.gender, [ slot.free, 0 ].max ] ] }
+        @zone = @zones[:found] ||= Zones.new(hallways: @hallways, taken: @slots.keys.to_set, fixed: fixed, needs: needs).call
+        @stretches = GENDERS.index_with { [] }
+        @hallways.each do |hall|
+          own = general_rooms(hall).group_by { |room| @zone.genders[room.id] }.except(nil)
+          guest = if own.size > 1 then hall.gender ? own.keys.find { |gender| gender != hall.gender } : own.min_by { |_, rooms| rooms.size }.first end
+          own.each { |gender, rooms| @stretches[gender] << Stretch.new(hall, rooms, own.one?, gender == guest) }
+        end
+        @spill_rooms = @stretches.values.flatten(1).select(&:guest).flat_map(&:rooms).map(&:id).to_set
       end
 
       def seat_fixed
@@ -268,8 +280,6 @@ class RoomPlanner
         end
       end
 
-      def hall_beds(hall) = general_rooms(hall).reject { |room| taken?(room) }.sum(&:capacity)
-
       def spare_rooms
         free = @hallways.flat_map { |hall| general_rooms(hall) }.reject { |room| taken?(room) }
         return 0 if free.empty?
@@ -280,38 +290,23 @@ class RoomPlanner
       end
 
       def youth_capacity(hall)
-        rooms = general_rooms(hall).reject { |room| taken?(room) }
+        rooms = hall.rooms.reject { |room| taken?(room) }
         staff = rooms.size >= STAFF_ROOM_FROM ? [ rooms.first, (rooms.last if hall.long?) ].uniq.compact : []
         (rooms - staff).select { |room| room.capacity >= 2 }.sum(&:capacity)
       end
 
-      def plan_gender(gender, halls_by_gender)
+      def plan_gender(gender)
         youth = jovenes(gender)
         staff = @adults[gender]
         return if youth.empty? && staff.empty?
 
-        halls = halls_by_gender[gender]
-        halls = halls.partition { |hall| fixed_gender(hall) == gender }.flatten if @fixed_anchor&.any?
-        halls += halls_by_gender[:spare].shift(1) while short?(halls, youth.size, staff.size) && halls_by_gender[:spare].any?
-        halls_by_gender[gender] = halls
-        active, staff_rooms, youth_rooms = choose_rooms(halls, youth.size, staff.size)
-
-        spill = []
-        missing = youth.size - youth_rooms.sum(&:capacity)
-        if missing.positive?
-          convertible = (staff_rooms - @hall_staff_rooms).reverse + (staff_rooms & @hall_staff_rooms).reverse
-          spill, spill_staff = spill_rooms(gender, halls_by_gender, missing, staff.any? ? convertible : nil)
-          spill_staff.each do |room|
-            own = (staff_rooms - @hall_staff_rooms).last || staff_rooms.last
-            staff_rooms.delete(own)
-            youth_rooms << own if own && own.capacity >= 2
-            staff_rooms << room
-            @hall_staff_rooms << room
-            @spill_staff << room
-          end
-          youth_rooms += spill
-          missing = youth.size - youth_rooms.sum(&:capacity)
+        halls = @stretches[gender]
+        if @fixed_anchor&.any?
+          with_staff = @slots.values.select { |slot| slot.fixed && slot.gender == gender }.map(&:hallway)
+          halls = halls.partition { |hall| with_staff.include?(hall.hallway) }.flatten(1)
         end
+        active, staff_rooms, youth_rooms = choose_rooms(halls, youth.size, staff.size)
+        missing = youth.size - youth_rooms.sum(&:capacity)
         while missing.positive? && staff_rooms.size > 1
           room = staff_rooms.pop
           next if room.capacity < 2
@@ -320,14 +315,9 @@ class RoomPlanner
           missing -= room.capacity
         end
 
-        pour(youth, youth_rooms, gender, active, spill)
+        pour(youth, youth_rooms, gender)
         fix_lone(gender)
-        seat_adults(staff, staff_rooms, gender, active)
-      end
-
-      def short?(halls, youth, staff)
-        _, staff_rooms, youth_rooms = choose_rooms(halls, youth, staff)
-        youth_rooms.sum(&:capacity) < youth || (staff.positive? && staff_rooms.empty?)
+        seat_adults(staff, staff_rooms, gender)
       end
 
       def choose_rooms(halls, youth, staff)
@@ -348,81 +338,18 @@ class RoomPlanner
       end
 
       def split_rooms(active, staff)
-        free = active.to_h { |hall| [ hall, general_rooms(hall).reject { |room| taken?(room) } ] }
-        with_staff = active.select { |hall| general_rooms(hall).size >= STAFF_ROOM_FROM }
-        candidates = with_staff.filter_map { |hall| free[hall].first } +
-                     with_staff.select(&:long?).filter_map { |hall| free[hall].last if free[hall].size > 2 }
+        free = active.to_h { |hall| [ hall, hall.rooms.reject { |room| taken?(room) } ] }
+        candidates = active.sort_by.with_index { |hall, index| [ hall.guest ? 0 : 1, index ] }.flat_map { |hall| hall.for_staff(free[hall]) } +
+                     active.select { |hall| hall.long? && hall.rooms.size >= STAFF_ROOM_FROM }.filter_map { |hall| free[hall].last if free[hall].size > 2 }
         staff_rooms = candidates.first(staff)
-        @hall_staff_rooms = staff_rooms.dup
+        (@hall_staff_rooms ||= []).concat(staff_rooms)
         extra = active.flat_map { |hall| free[hall] }.reject { |room| staff_rooms.include?(room) }
         staff_rooms << extra.shift while staff_rooms.sum(&:capacity) < staff && extra.any?
         youth_rooms = active.flat_map { |hall| free[hall] }.reject { |room| staff_rooms.include?(room) || room.capacity < 2 }
         [ staff_rooms, youth_rooms ]
       end
 
-      def spill_rooms(gender, halls_by_gender, missing, with_staff)
-        youth = []
-        staff = []
-        convertible = with_staff&.dup
-        halls_by_gender[(GENDERS - [ gender ]).first].reverse_each do |hall|
-          break unless missing.positive?
-
-          rooms = general_rooms(hall)
-          first = rooms.size >= STAFF_ROOM_FROM ? rooms.first : nil
-          movable = ->(room) { (slot = @slots[room.id]).nil? || (adult_slot?(slot) && slot.gender != gender) }
-          block = rooms.reverse.take_while { |room| room != first && movable.(room) }
-          taken = []
-          credit = convertible&.first&.capacity.to_i
-          credit = 0 if credit < 2
-          need = missing - credit
-          block.each do |room|
-            break unless need.positive?
-            next if room.capacity < 2
-
-            taken << room
-            need -= room.capacity
-          end
-          next if taken.empty?
-
-          beside = nil
-          if convertible
-            beside = block[block.index(taken.last) + 1]
-            beside ||= taken.pop if taken.size >= 2
-            next if beside.nil?
-          end
-          used = taken + [ beside ].compact
-          next unless relocate_out(hall, used, block)
-
-          missing -= taken.sum(&:capacity)
-          if beside
-            missing -= credit
-            convertible.shift
-            staff << beside
-          end
-          youth.concat(taken)
-        end
-        [ youth, staff ]
-      end
-
-      def relocate_out(hall, used, block)
-        moving = used.filter_map { |room| @slots[room.id] }
-        return true if moving.empty?
-
-        inner = used.map { |room| @room_order[room.id] }.min
-        targets = general_rooms(hall).select { |room| @room_order[room.id] < inner && !taken?(room) && !used.include?(room) }
-                                     .sort_by { |room| -@room_order[room.id] }
-        pairs = moving.map { |slot| [ slot, targets.find { |room| room.capacity >= slot.occupants.size }.tap { |room| targets.delete(room) } ] }
-        return false if pairs.any? { |_, room| room.nil? }
-
-        pairs.each do |slot, room|
-          @slots.delete(slot.room.id)
-          slot.room = room
-          @slots[room.id] = slot
-        end
-        true
-      end
-
-      def pour(youth, rooms, gender, active, spill)
+      def pour(youth, rooms, gender)
         groups = youth.group_by(&:company_id)
         order = groups.keys.sort_by { |id| [ id ? 0 : 1, company_number(groups[id]) ] }
         order = shuffled(order)
@@ -454,7 +381,7 @@ class RoomPlanner
               break
             end
             room = rooms[index]
-            current ||= open_slot(room, :jovenes, gender, spill.include?(room))
+            current ||= open_slot(room, :jovenes, gender)
             take = [ current.free, remaining.size ].min
             rooms_needed = remaining.size.fdiv(room.capacity).ceil
             if current.occupants.empty? && rooms_needed > 1 && slack >= rooms_needed * room.capacity - remaining.size
@@ -481,10 +408,9 @@ class RoomPlanner
         group.first.company&.number || 0
       end
 
-      def open_slot(room, kind, gender, spill = false)
-        hall = @hall_by_id[room.hallway_id]
-        spill ||= @spill_staff.include?(room)
-        @slots[room.id] = Slot.new(room: room, hallway: hall, kind: kind, gender: gender, occupants: [], spill: spill)
+      def open_slot(room, kind, gender)
+        @slots[room.id] = Slot.new(room: room, hallway: @hall_by_id[room.hallway_id], kind: kind, gender: gender, occupants: [],
+                                   spill: @spill_rooms&.include?(room.id) || false)
       end
 
       def fix_lone(gender)
@@ -510,7 +436,7 @@ class RoomPlanner
         end
       end
 
-      def seat_adults(staff, staff_rooms, gender, active)
+      def seat_adults(staff, staff_rooms, gender)
         return if staff.empty?
 
         hall_counts = Hash.new { |hash, key| hash[key] = Hash.new(0) }
@@ -576,24 +502,22 @@ class RoomPlanner
       end
 
       def seat_marked
-        @waiting_adults = Hash.new { |hash, key| hash[key] = [] }
         { coordinacion: COORDINATION_ROLES, comite_logistica: LOGISTICS_ROLES }.each do |purpose, roles|
-          groups = GENDERS.index_with do |gender|
-            @adults[gender].select { |person| roles.include?(person.rol) }.sort_by { |person| person.coordinador? ? 0 : 1 }
-          end
-          @hallways.flat_map(&:rooms).select { |room| room.purpose == purpose.to_s && !taken?(room) }
-                   .sort_by { |room| @room_order[room.id] }.each do |room|
-            break if groups.values.all?(&:empty?)
+          GENDERS.each do |gender|
+            group = @adults[gender].select { |person| roles.include?(person.rol) }.sort_by { |person| person.coordinador? ? 0 : 1 }
+            @hallways.flat_map(&:rooms).each do |room|
+              break if group.empty?
+              next if room.purpose != purpose.to_s || taken?(room) || @zone.released.include?(room.id) || @zone.genders[room.id] != gender
 
-            gender = GENDERS.max_by { |candidate| [ [ groups[candidate].size, room.capacity ].min, candidate == "M" ? 1 : 0 ] }
-            seated = groups[gender].shift(room.capacity)
-            open_slot(room, purpose, gender).occupants.concat(seated)
-            @adults[gender] -= seated
+              seated = group.shift(room.capacity)
+              open_slot(room, purpose, gender).occupants.concat(seated)
+              @adults[gender] -= seated
+            end
           end
         end
       end
 
-      def seat_leftover_adults(gender, halls_by_gender)
+      def seat_leftover_adults(gender)
         waiting = @waiting_adults[gender]
         return if waiting.empty?
 
@@ -601,17 +525,10 @@ class RoomPlanner
               .sort_by { |slot| @room_order[slot.room.id] }
               .each { |slot| slot.occupants.concat(waiting.shift(slot.free)) }
 
-        own = halls_by_gender[gender].map(&:id)
-        spare = halls_by_gender[:spare].map(&:id)
-        free = @hallways.flat_map(&:rooms).select { |room| room.purpose_auto? && !taken?(room) }
-                        .sort_by { |room| own.include?(room.hallway_id) ? [ 0, @room_order[room.id] ] : (spare.include?(room.hallway_id) ? [ 1, @room_order[room.id] ] : [ 2, -@room_order[room.id] ]) }
-        free.each do |room|
+        stretch_rooms(gender).each do |room|
           break if waiting.empty?
 
-          other = !own.include?(room.hallway_id) && !spare.include?(room.hallway_id)
-          slot = open_slot(room, :consejeros, gender, other)
-          slot.occupants.concat(waiting.shift(room.capacity))
-          push_to_end(slot) if other
+          open_slot(room, :consejeros, gender).occupants.concat(waiting.shift(room.capacity)) unless taken?(room)
         end
         return if waiting.empty?
 
@@ -631,54 +548,36 @@ class RoomPlanner
 
       def use_every_bed
         waiting, @unplaced = @unplaced.partition { |person, _| person.joven? || ADULT_ROLES.include?(person.rol) }
-        waiting = waiting.map(&:first)
-        [ false, true ].each { |reserved_too| waiting = settle(waiting, reserved_too) if waiting.any? }
-        waiting.each { |person| leave_out(person) }
-      end
-
-      def group_of(person) = [ person.joven? ? :joven : :adulto, person.gender ]
-
-      def slot_group(slot)
-        [ slot.kind == :jovenes ? :joven : :adulto, slot.gender ] if slot.kind == :jovenes || adult_slot?(slot)
-      end
-
-      def settle(waiting, reserved_too)
-        slots = @slots.values.select { |slot| slot_group(slot) }
-        everyone = slots.flat_map(&:occupants) + waiting
-        beds = slots.group_by { |slot| slot_group(slot) }.transform_values { |own| own.sum { |slot| [ slot.room.capacity, slot.occupants.size ].max } }
-        fixed_ids = slots.select(&:fixed).flat_map(&:occupants).map(&:id).to_set
-        logistics = everyone.select { |person| LOGISTICS_ROLES.include?(person.rol) && !fixed_ids.include?(person.id) }.map(&:gender).tally
-        usable = ->(room) { room.purpose_auto? || (reserved_too && (room.purpose_comite_logistica? || room.purpose_coordinacion?)) }
-        rooms = @hallways.flat_map(&:rooms).select { |room| usable.(room) && (@slots[room.id].nil? || (slot_group(@slots[room.id]) && !@slots[room.id].fixed)) }
-        held = rooms.group_by { |room| [ @slots[room.id] && slot_group(@slots[room.id]), room.capacity ] }
-
-        changes = RoomPlanner::BedBalancer.new(people: everyone.map { |person| group_of(person) }.tally, logistics: logistics,
-                                               beds: beds, rooms: held.transform_values(&:size)).call
-        opened = changes.map do |from, capacity, to|
-          room = held[[ from, capacity ]].min_by { |candidate| handover_order(candidate, to) }
-          held[[ from, capacity ]].delete(room)
-          [ room, to ]
+        GENDERS.each do |gender|
+          own = waiting.map(&:first).select { |person| person.gender == gender }
+          settle(own, gender).each { |person| leave_out(person) } if own.any?
         end
-        waiting += opened.flat_map { |room, _| @slots.delete(room.id)&.occupants.to_a }
-        opened.each do |room, (type, gender)|
-          open_slot(room, type == :joven ? :jovenes : :consejeros, gender, other_gender_hallway?(room, gender))
-          @warnings << "El cuarto #{room.number} estaba apartado (#{room.purpose_label}), pero faltaban camas y se usó para otras personas." unless room.purpose_auto?
+      end
+
+      def settle(waiting, gender)
+        slots = @slots.values.select { |slot| slot.gender == gender && (slot.kind == :jovenes || adult_slot?(slot)) }
+        rooms = stretch_rooms(gender).select { |room| @slots[room.id].nil? || (slots.include?(@slots[room.id]) && !@slots[room.id].fixed) }
+        locked = slots.reject { |slot| rooms.include?(slot.room) }
+        jovenes, adults = (slots.flat_map(&:occupants) + waiting).partition(&:joven?)
+        logistics = (adults - locked.select(&:fixed).flat_map(&:occupants)).count { |person| LOGISTICS_ROLES.include?(person.rol) }
+        for_adults = rooms.select { |room| @slots[room.id] && adult_slot?(@slots[room.id]) }
+        split = BedSplit.new(jovenes: jovenes.size, adults: adults.size, logistics: logistics, capacities: rooms.map(&:capacity).tally,
+                             locked: locked.sum { |slot| [ slot.room.capacity, slot.occupants.size ].max })
+        current = for_adults.map(&:capacity).tally
+        split.adult_rooms(current).each do |capacity, count|
+          change = count - current.fetch(capacity, 0)
+          candidates = rooms.select { |room| room.capacity == capacity && for_adults.include?(room) == change.negative? }
+          candidates.sort_by { |room| handover_order(room) }.first(change.abs).each do |room|
+            waiting += @slots.delete(room.id)&.occupants.to_a
+            open_slot(room, change.positive? ? :consejeros : :jovenes, gender)
+          end
         end
-        GENDERS.flat_map { |gender| seat_waiting_jovenes(waiting, gender) + seat_waiting_adults(waiting, gender) }
-               .tap { @slots.delete_if { |_, slot| slot.occupants.empty? } }
+        rooms.each { |room| open_slot(room, room.capacity < 2 ? :consejeros : :jovenes, gender) unless taken?(room) }
+        (seat_waiting_jovenes(waiting, gender) + seat_waiting_adults(waiting, gender)).tap { @slots.delete_if { |_, slot| slot.occupants.empty? } }
       end
 
-      def other_gender_hallway?(room, gender)
-        @halls_by_gender[(GENDERS - [ gender ]).first].any? { |hall| hall.id == room.hallway_id }
-      end
-
-      def handover_order(room, group)
-        gender = group.last
-        neighbours = general_rooms(@hall_by_id[room.hallway_id])
-        at = neighbours.index(room)
-        beside = at && [ (neighbours[at - 1] if at.positive?), neighbours[at + 1] ].compact.any? { |other| @slots[other.id]&.gender == gender }
-        [ other_gender_hallway?(room, gender) ? 1 : 0, @hall_staff_rooms.to_a.include?(room) ? 1 : 0, beside ? 0 : 1,
-          @slots[room.id]&.occupants.to_a.size, -@room_order[room.id] ]
+      def handover_order(room)
+        [ @hall_staff_rooms.to_a.include?(room) ? 1 : 0, @slots[room.id]&.occupants.to_a.size, -@room_order[room.id] ]
       end
 
       def seat_waiting_jovenes(waiting, gender)
@@ -714,12 +613,90 @@ class RoomPlanner
         others + logistics
       end
 
-      def warn_hallways_without_staff
-        @slots.values.group_by(&:hallway).each do |hall, slots|
-          next if general_rooms(hall).size < STAFF_ROOM_FROM || slots.any? { |slot| slot.kind != :jovenes }
+      def staff_borders
+        @border_rooms = Set.new
+        borders.each do |hall, pair|
+          slot = pair.select { |side| adult_slot?(side) }.min_by { |side| staff_rank(side) } || bring_staff(pair)
+          if slot
+            @border_rooms << slot.room.id
+            bring_better_staff(slot)
+          else
+            @warnings << "El pasillo #{hall.name} es mixto y no quedó un cuarto de staff entre las mujeres y los hombres: acomódalo a mano."
+          end
+        end
+      end
 
-          gender = slots.map(&:gender).tally.max_by(&:last).first
-          @warnings << "El pasillo #{hall.name} no tiene cuarto de #{gender == "M" ? "consejeras" : "consejeros"}: no alcanzan para todos los pasillos."
+      def borders
+        @slots.values.select(&:gender).group_by(&:hallway).flat_map do |hall, slots|
+          slots.sort_by { |slot| @room_order[slot.room.id] }.each_cons(2).reject { |one, other| one.gender == other.gender }.map { |pair| [ hall, pair ] }
+        end
+      end
+
+      def staff_rank(slot) = slot.occupants.map { |person| staff_order(person) }.min || STAFF_ORDER.size
+
+      def staff_order(person) = STAFF_ORDER.index { |roles| roles.include?(person.rol) } || STAFF_ORDER.size
+
+      def movable_staff(gender)
+        @slots.values.select do |slot|
+          slot.gender == gender && adult_slot?(slot) && !slot.fixed && !@border_rooms.include?(slot.room.id) &&
+            (slot.room.purpose_auto? || @zone.released.include?(slot.room.id))
+        end
+      end
+
+      def bring_staff(pair)
+        sides = pair.reject(&:fixed)
+        swaps = sides.product(sides.flat_map { |side| movable_staff(side.gender) }.uniq).select { |side, staff| side.gender == staff.gender && swappable?(side, staff) }
+        side, staff = swaps.min_by do |one, other|
+          [ @hall_staff_rooms.to_a.include?(other.room) ? 1 : 0, one.hallway == other.hallway ? 0 : 1, (@room_order[one.room.id] - @room_order[other.room.id]).abs ]
+        end
+        return unless side
+
+        swap_rooms(side, staff)
+        side
+      end
+
+      def swappable?(one, other) = one.occupants.size <= other.room.capacity && other.occupants.size <= one.room.capacity
+
+      def swap_rooms(one, other)
+        one.occupants, other.occupants = other.occupants, one.occupants
+        one.kind, other.kind = other.kind, one.kind
+      end
+
+      def bring_better_staff(slot)
+        return if slot.fixed || !(slot.room.purpose_auto? || @zone.released.include?(slot.room.id))
+
+        better = movable_staff(slot.gender).select { |other| staff_rank(other) < staff_rank(slot) }
+        return if better.empty?
+
+        nearest = ->(other) { [ staff_rank(other), (@room_order[slot.room.id] - @room_order[other.room.id]).abs ] }
+        whole = better.select { |other| swappable?(slot, other) }.min_by(&nearest)
+        return swap_rooms(slot, whole) if whole
+
+        source = better.min_by(&nearest)
+        best = source.occupants.select { |person| staff_order(person) == staff_rank(source) }
+        leaving = slot.occupants.max_by(best.size) { |person| staff_order(person) }
+        best = best.first(leaving.size)
+        slot.occupants = slot.occupants - leaving + best
+        source.occupants = source.occupants - best + leaving
+      end
+
+      def warn_hallways_without_staff
+        GENDERS.each do |gender|
+          @stretches[gender].each do |stretch|
+            slots = @slots.values.select { |slot| slot.hallway == stretch.hallway && slot.gender == gender }
+            next if stretch.rooms.size < STAFF_ROOM_FROM || slots.empty? || slots.any? { |slot| slot.kind != :jovenes }
+
+            @warnings << "El pasillo #{stretch.hallway.name} no tiene cuarto de #{gender == "M" ? "consejeras" : "consejeros"}: no alcanzan para todos los pasillos."
+          end
+        end
+      end
+
+      def warn_released_rooms
+        roles = { "coordinacion" => COORDINATION_ROLES, "comite_logistica" => LOGISTICS_ROLES }
+        @slots.each_value do |slot|
+          next unless @zone.released.include?(slot.room.id) && slot.occupants.any? { |person| roles[slot.room.purpose].exclude?(person.rol) }
+
+          @warnings << "El cuarto #{slot.room.number} estaba apartado (#{slot.room.purpose_label}), pero faltaban camas y se usó para otras personas."
         end
       end
 
@@ -737,21 +714,6 @@ class RoomPlanner
         return if missing.none?(&:joven?) || @fixed.values.flatten.none? { |person| LOGISTICS_ROLES.include?(person.rol) }
 
         @warnings << "Hay jóvenes sin cama y logística conserva sus cuartos: con «Reordenar al staff» los jóvenes van primero."
-      end
-
-      def push_to_end(slot)
-        rooms = general_rooms(slot.hallway)
-        loop do
-          following = rooms[rooms.index(slot.room) + 1] or break
-          host = @slots[following.id]
-          break unless host && adult_slot?(host) && host.gender != slot.gender && following.capacity == slot.room.capacity
-
-          here = slot.room
-          host.room = here
-          slot.room = following
-          @slots[here.id] = host
-          @slots[following.id] = slot
-        end
       end
 
       def label_adult_rooms
@@ -854,7 +816,7 @@ class RoomPlanner
         place.(moves)
 
         broken = before.any? { |rule| !rule_met?(rule) }
-        unfit = affected.any? { |slot| slot.lone? || slot.free.negative? }
+        unfit = affected.any? { |slot| slot.lone? || slot.free.negative? || (slot.occupants.empty? && @border_rooms.include?(slot.room.id)) }
         worse = weigh && !broken && !unfit && local_cost(affected) >= cost_before
         return true unless broken || unfit || worse
 
@@ -934,7 +896,7 @@ class RoomPlanner
 
       def empty_slots_for(from)
         halls = @slots.each_value.select { |slot| slot.gender == from.gender && !slot.spill }.map(&:hallway).uniq
-        halls.flat_map { |hall| general_rooms(hall).reject { |room| taken?(room) } }
+        stretch_rooms(from.gender).select { |room| !taken?(room) && halls.include?(@hall_by_id[room.hallway_id]) }
              .map { |room| Slot.new(room: room, hallway: @hall_by_id.fetch(room.hallway_id), kind: from.kind, gender: from.gender, occupants: []) }
       end
 
