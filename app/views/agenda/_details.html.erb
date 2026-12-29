@@ -4,6 +4,23 @@
 <% manager = can_manage_agenda? %>
 <% last_alert = activity.alerts.recent.first if manager %>
 
+<% sections = activity.manual_sections_for(Current.user) %>
+<% if sections.any? %>
+  <div class="mb-3 flex flex-col gap-2" data-manual-sections>
+    <% sections.each do |section| %>
+      <%= link_to manual_section_path(activity, section[:manual], section[:page]), data: { manual_section: section[:manual].kind },
+            class: "flex items-center gap-3 rounded-tile border border-line px-3 py-2.5 hover:bg-muted transition" do %>
+        <%= render IconTileComponent.new(icon: "book-open", tone: :indigo, size: :sm) %>
+        <span class="min-w-0 flex-1">
+          <span class="block text-body font-bold text-ink-900"><%= section[:manual].title %></span>
+          <span class="block text-label font-semibold text-ink-500">Abrir en la página <%= section[:page] %></span>
+        </span>
+        <%= icon "chevron-right", class: "size-[18px] shrink-0 text-ink-500" %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
+
 <div class="flex flex-col">
   <%= info_row "Horario", "clock", "#{spanish_date(activity.day)} · #{activity.time_range}" %>
   <%= info_row "Lugar", "map-pin", activity.location %>

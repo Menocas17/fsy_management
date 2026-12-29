@@ -29,6 +29,10 @@
             ({ text: "Capacitaciones", icon: "graduation-cap", href: agenda_trainings_path, data: { agenda_view: "capacitaciones" } } unless Current.user.participant&.joven? || Current.user.counselor_company_hidden?)
           ].compact) %>
       <% if can_manage_agenda? %>
+        <%= link_to agenda_manual_links_path, class: button_classes(:secondary), data: { agenda_manual_links: true } do %>
+          <%= icon "book-open", class: "w-4 h-4" %>
+          Enlazar al manual
+        <% end %>
         <%= link_to new_activity_path(date: @selected_day), class: button_classes do %>
           <%= icon "plus", class: "w-4 h-4" %>
           Nueva actividad

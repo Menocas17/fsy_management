@@ -19,6 +19,8 @@ class Activity < ApplicationRecord
     youth_notes: { label: "Jóvenes", roles: %w[joven], icon: "users" }
   }.freeze
 
+  MANUAL_PAGE_COLUMNS = { "lideres" => "lideres_manual_page", "joven" => "joven_manual_page" }.freeze
+
   has_many :activity_responsibles, dependent: :destroy
   has_many :responsibles, through: :activity_responsibles, source: :participant
   has_many :alerts, dependent: :nullify
@@ -101,6 +103,23 @@ class Activity < ApplicationRecord
 
       meta.merge(text: text)
     end
+  end
+
+  def manual_page(kind)
+    self[MANUAL_PAGE_COLUMNS.fetch(kind.to_s)]
+  end
+
+  def manual_sections_for(user)
+    MANUAL_PAGE_COLUMNS.keys.intersection(Manual.kinds_for(user)).filter_map do |kind|
+      next unless (page = manual_page(kind))
+
+      manual = Manual.for(kind)
+      { manual: manual, page: page } if manual.available?
+    end
+  end
+
+  def self.linked_to_manual?(kind)
+    where.not(MANUAL_PAGE_COLUMNS.fetch(kind.to_s) => nil).exists?
   end
 
   def schedule_line
