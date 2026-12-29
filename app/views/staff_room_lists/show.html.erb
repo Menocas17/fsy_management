@@ -1,0 +1,30 @@
+<% content_for :title, "Cuartos del staff" %>
+<% content_for :eyebrow, "Cuartos" %>
+<% back_to "Cuartos", rooms_path %>
+<%= render PageComponent.new(width: :form) do |page| %>
+  <% page.with_intro { "Sube el Excel con el cuarto de cada quien. Nada cambia hasta que lo revises y lo apliques." } %>
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <%= section_heading "Subir la lista", "file-up", tone: :indigo %>
+    <%= form_with url: staff_room_list_path, multipart: true, class: "space-y-4", data: { turbo: false, staff_room_upload: true } do |form| %>
+      <div>
+        <%= form.label :file, "Excel (.xlsx)", class: field_label_classes %>
+        <%= form.file_field :file, accept: ".xlsx", required: true,
+              class: "w-full text-body text-ink-700 file:mr-3 file:h-10 file:px-4 file:rounded-control file:border-0 file:bg-primary-50 dark:file:bg-primary-700/30 file:text-body file:font-semibold file:text-primary-700 dark:file:text-primary-100 file:cursor-pointer" %>
+      </div>
+      <%= tag.button type: "submit", class: button_classes(extra: "w-full sm:w-auto") do %>
+        <%= icon "list-checks", class: "size-4" %>
+        Revisar la lista
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <%= section_heading "Cómo debe venir", "file-spreadsheet", tone: :neutral %>
+    <ul class="space-y-2 text-body text-ink-700 list-disc list-inside">
+      <li>Cada cuarto con su título, «Habitación 17», y debajo sus personas: nombre, apellido y puesto.</li>
+      <li>Se leen todas las pestañas. «Mujeres» y «Hombres» ayudan a encontrar a cada quien.</li>
+      <li>«Matrimonio X» cuenta como dos personas.</li>
+      <li>Una «x» es un lugar sin nombre todavía.</li>
+    </ul>
+  </section>
+<% end %>

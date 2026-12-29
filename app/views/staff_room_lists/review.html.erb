@@ -1,0 +1,141 @@
+<% content_for :title, "Revisar la lista" %>
+<% content_for :eyebrow, "Cuartos" %>
+<% back_to "Subir otro archivo", staff_room_list_path %>
+<%
+  placed = @list.placed
+  doubts = @list.doubts
+  displaced = @list.displaced
+  others = @list.others - displaced
+  reservable = @list.reservable
+  everyone = @list.staff.group_by(&:gender).transform_values { |people| people.map { |person| [ "#{person.full_name} · #{person.role_label}", person.id ] } }
+%>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { "#{@filename} · nada cambia hasta que la apliques." } %>
+  <section class="grid grid-cols-3 gap-3 md:gap-4" aria-label="Resumen de la lista">
+    <%= render StatTileComponent.new(value: placed.size, label: "Personas encontradas", short_label: "Encontradas", icon: "user-check", tone: :green, value_data: { figure: "encontradas" }) %>
+    <%= render StatTileComponent.new(value: doubts.size, label: "Por confirmar", short_label: "Confirmar", icon: "user-search", tone: :amber, value_data: { figure: "dudas" }) %>
+    <%= render StatTileComponent.new(value: placed.map(&:room).uniq.size, label: "Cuartos", icon: "bed-double", tone: :blue, value_data: { figure: "cuartos" }) %>
+  </section>
+
+  <%= form_with url: staff_room_list_path, method: :patch, class: "flex flex-col gap-5",
+        data: { staff_room_review: true, turbo_confirm: "¿Aplicar estos cuartos?", turbo_confirm_button: "Sí, aplicar",
+                turbo_confirm_detail: "Cambia el cuarto de las personas encontradas y de las que elegiste. Quien esté hoy en esos cuartos sin venir en la lista se queda sin cuarto." } do %>
+    <%= hidden_field_tag :filas, StaffRoomList.dump(@list.rows), id: nil %>
+    <%= hidden_field_tag :archivo, @filename, id: nil %>
+    <%= hidden_field_tag :huella, @list.fingerprint, id: nil %>
+
+    <% if @list.problems.any? || @list.crowded.any? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-list-problems>
+        <%= section_heading "No se van a aplicar o hay que revisar", "triangle-alert", tone: :rose %>
+        <ul class="space-y-2 text-body text-ink-700">
+          <% @list.problems.uniq { |entry| [ entry.row.name, entry.problem ] }.each do |entry| %>
+            <li><strong class="font-bold text-ink-900"><%= entry.row.name || "Sin nombre" %>:</strong> <%= entry.problem %>.</li>
+          <% end %>
+          <% @list.crowded.each do |room, size| %>
+            <li><strong class="font-bold text-ink-900">Cuarto <%= room.number %>:</strong> la lista trae <%= size %> y tiene <%= pluralize(room.capacity, "cama") %>. Se aplica igual.</li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <% if doubts.any? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-list-doubts>
+        <%= section_heading "Por confirmar", "user-search", tone: :amber %>
+        <p class="-mt-2 mb-3 text-label text-ink-500">No hay una ficha segura para estas filas. Elige quién es; lo que dejes sin elegir no se aplica.</p>
+        <ul class="divide-y divide-line-soft">
+          <% doubts.each do |entry| %>
+            <li class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 md:items-center py-3" data-doubt="<%= entry.row.key %>">
+              <label for="persona_<%= entry.row.key %>" class="min-w-0">
+                <span class="block text-body font-bold text-ink-900"><%= entry.row.name || "Sin nombre" %><%= { "H" => " · él", "M" => " · ella" }[entry.row.gender] if entry.row.couple %></span>
+                <span class="block text-label font-semibold text-ink-500"><%= [ "Cuarto #{entry.room.number}", entry.row.position.presence ].compact.join(" · ") %></span>
+              </label>
+              <%
+                likely = entry.candidates.map { |person| [ "#{person.full_name} · #{person.role_label}", person.id ] }
+                rest = (entry.row.gender ? everyone.fetch(entry.row.gender, []) : everyone.values.flatten(1)) - likely
+              %>
+              <%= select_tag "personas[#{entry.row.key}]",
+                    grouped_options_for_select({ "Se parecen" => likely, "Todo el staff" => rest }.compact_blank, entry.participant&.id),
+                    include_blank: likely.any? ? "Elegir · hay #{pluralize(likely.size, "parecido")}" : "Elegir · ninguno se parece", id: "persona_#{entry.row.key}", class: field_select_classes %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <% if reservable.any? %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-list-reservable>
+        <%= section_heading "Cuartos con gente que no está en la app", "heart-handshake", tone: :teal %>
+        <p class="-mt-2 mb-3 text-label text-ink-500">Márcalos si es gente del área: quedan como «Matrimonio área», cuentan como llenos y el ordenamiento no pone a nadie ahí.</p>
+        <ul class="divide-y divide-line-soft">
+          <% reservable.each do |room| %>
+            <li>
+              <label class="flex items-center gap-3 min-h-11 py-2 cursor-pointer">
+                <%= check_box_tag "apartar[]", room.number, @reserve.to_a.include?(room.number), id: "apartar_#{room.number}", class: "size-5 shrink-0 accent-primary-700" %>
+                <span class="min-w-0">
+                  <span class="block text-body font-bold text-ink-900">Cuarto <%= room.number %></span>
+                  <span class="block text-label font-semibold text-ink-500"><%= @list.entries.select { |entry| entry.room == room }.map { |entry| [ entry.row.name || "Sin nombre", entry.row.position.presence ].compact.join(", ") }.uniq.join(" · ") %></span>
+                </span>
+              </label>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <section class="<%= card_classes("p-5 md:p-6") %>" data-list-others>
+      <%= section_heading "Quienes no vienen en la lista", "user-x", tone: :neutral %>
+      <% staff, jovenes = displaced.partition { |person| !person.joven? } %>
+      <% if displaced.any? %>
+        <p class="mb-3 text-body text-ink-700" data-displaced="<%= displaced.size %>">
+          Hoy están en uno de estos cuartos y se quedan sin cuarto:
+          <%= [ staff.map(&:full_name).to_sentence(last_word_connector: " y ").presence, (pluralize(jovenes.size, "joven", plural: "jóvenes") if jovenes.any?) ].compact.join("; además, ") %>.
+        </p>
+      <% end %>
+      <% if others.any? %>
+        <label class="flex items-start gap-3 cursor-pointer">
+          <%= check_box_tag :liberar, "1", @clear_others, class: "mt-0.5 size-5 shrink-0 accent-primary-700" %>
+          <span class="min-w-0">
+            <span class="block text-body font-bold text-ink-900">Quitarles el cuarto a <%= pluralize(others.size, "persona") %> más del staff</span>
+            <span class="block text-label text-ink-500">Ya tienen cuarto, pero no se encontraron en la lista. Sin marcar, «Staff en sus cuartos» también las deja fijas; marcado, el ordenamiento las reubica.</span>
+          </span>
+        </label>
+        <details class="mt-2 ml-8">
+          <summary class="text-label font-bold text-primary-700 dark:text-primary-300 cursor-pointer hover:underline">Ver quiénes son</summary>
+          <p class="mt-2 text-label text-ink-700"><%= others.map { |person| "#{person.full_name} (#{person.room})" }.join(", ") %></p>
+        </details>
+      <% elsif displaced.empty? %>
+        <p class="text-body text-ink-500">Nadie más del staff tiene cuarto.</p>
+      <% end %>
+    </section>
+
+    <div class="flex justify-end">
+      <%= tag.button type: "submit", class: button_classes(extra: "w-full sm:w-auto"), data: { list_apply: true } do %>
+        <%= icon "check-check", class: "size-4" %>
+        Aplicar
+      <% end %>
+    </div>
+  <% end %>
+
+  <section aria-label="Cómo queda cada cuarto" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    <% placed.group_by(&:room).sort_by { |room, _| [ room.hallway.position, room.position ] }.each do |room, entries| %>
+      <article class="<%= card_classes("p-4 md:p-5") %>" data-list-room="<%= room.number %>">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-title font-bold text-ink-900">Cuarto <%= room.number %></h2>
+          <span class="text-label font-semibold text-ink-500 tabular-nums"><%= entries.size %> de <%= pluralize(room.capacity, "cama") %></span>
+        </div>
+        <ul class="mt-2 divide-y divide-line-soft">
+          <% entries.each do |entry| %>
+            <% person = entry.participant %>
+            <li class="flex items-baseline justify-between gap-3 py-1.5">
+              <span class="min-w-0">
+                <span class="block text-body font-semibold text-ink-900"><%= person.full_name %></span>
+                <span class="block text-label text-ink-500"><%= person.role_label %></span>
+              </span>
+              <span class="shrink-0 text-label font-semibold text-ink-500"><%= person.room == room.number ? "Ya está" : person.room.present? ? "Hoy en el #{person.room}" : "Sin cuarto" %></span>
+            </li>
+          <% end %>
+        </ul>
+      </article>
+    <% end %>
+  </section>
+<% end %>
