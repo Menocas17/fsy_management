@@ -247,6 +247,7 @@ Rails.application.routes.draw do
   patch "cuartos/mapa/:id/uso" => "room_maps#toggle_use", as: :room_map_room_use
   get "cuartos/cambiar/:participant_id" => "room_changes#show", as: :room_change
   post "cuartos/cambiar/:participant_id" => "room_changes#create"
+  resource :staff_room_list, only: %i[show create update], path: "cuartos/lista-staff"
   resources :rooms, only: %i[index show], path: "cuartos"
   # El panel: qué compañías ya pasaron la asistencia nocturna y quién falta.
   resources :night_attendances, only: :index, path: "asistencia-nocturna"

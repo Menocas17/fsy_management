@@ -18,6 +18,12 @@
           Configurar hotel
         <% end %>
         <% if @hallways.any? %>
+          <% if Current.user.superadmin? %>
+            <%= link_to staff_room_list_path, class: button_classes(:secondary, extra: "grow sm:grow-0"), data: { rooms_action: "lista-staff" } do %>
+              <%= icon "file-up", class: "size-4" %>
+              Cuartos del staff
+            <% end %>
+          <% end %>
           <%= link_to room_plan_path, class: button_classes(extra: "grow sm:grow-0"), data: { rooms_action: "ordenar" } do %>
             <%= icon "shuffle", class: "size-4" %>
             Ordenar cuartos
