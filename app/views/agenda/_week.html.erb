@@ -4,9 +4,9 @@
   columns = "grid-template-columns: 56px repeat(#{days.size}, minmax(0, 1fr));"
 %>
 <div class="<%= card_classes("min-h-0 flex flex-col overflow-hidden") %>">
-  <div class="min-h-0 overflow-auto overscroll-contain" data-agenda-scroller>
+  <div class="min-h-0 overflow-auto overscroll-contain" data-agenda-scroller data-agenda-sheet-target="scroller" data-action="scroll->agenda-sheet#place">
     <div>
-      <div class="sticky top-0 z-10 grid border-b border-line bg-surface" style="<%= columns %>">
+      <div data-agenda-days class="sticky top-0 z-10 grid border-b border-line bg-surface" style="<%= columns %>">
         <div></div>
         <% days.each do |day| %>
           <%= link_to agenda_path(date: day, view: @view), data: { turbo_action: "replace" },

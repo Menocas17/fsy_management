@@ -4,7 +4,7 @@
 <%= render PageComponent.new(width: :page) do %>
   <div class="agenda-stage relative flex flex-col gap-5 xl:gap-3 xl:h-[calc(100dvh-9rem)] xl:min-h-[34rem]"
        data-controller="agenda-now agenda-sheet activity-dialog" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>"
-       data-action="keydown.esc@window->agenda-sheet#escape click->agenda-sheet#clickAway">
+       data-action="keydown.esc@window->agenda-sheet#escape click->agenda-sheet#clickAway resize@window->agenda-sheet#place">
     <div class="shrink-0 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <% if @view == "dia" %>

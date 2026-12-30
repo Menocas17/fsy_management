@@ -3,9 +3,12 @@ import { Controller } from '@hotwired/stimulus';
 const STATE = 'agendaActivity';
 const FULLSCREEN = 'fsy:agenda-fullscreen';
 const MARGIN = 12;
+const GAP = 16;
+const TAIL = 16;
+const CORNER = 22;
 
 export default class extends Controller {
-  static targets = ['activity', 'dialog', 'title', 'body', 'placeholder'];
+  static targets = ['activity', 'dialog', 'title', 'body', 'placeholder', 'tail', 'scroller'];
 
   connect() {
     this.calendar = window.matchMedia('(min-width: 80rem)');
@@ -70,20 +73,37 @@ export default class extends Controller {
     this.remember(activityId);
   }
 
-  // En el calendario la tarjeta va a un lado de la actividad, sin taparla.
+  // En el calendario la tarjeta va a un lado de la actividad, sin taparla, y su punta la señala.
   place() {
     if (!this.calendar.matches || !this.dialogTarget.open || !this.row) {
       this.dialogTarget.style.left = this.dialogTarget.style.top = '';
+      this.tailTarget.hidden = true;
       return;
     }
     const stage = this.element.getBoundingClientRect();
     const row = this.row.getBoundingClientRect();
     const { offsetWidth: width, offsetHeight: height } = this.dialogTarget;
-    const right = row.right - stage.left + MARGIN;
-    const left = row.left - stage.left - width - MARGIN;
-    const x = right + width <= stage.width ? right : left >= 0 ? left : stage.width - width - MARGIN;
+    const right = row.right - stage.left + GAP;
+    const left = row.left - stage.left - width - GAP;
+    const onTheLeft = right + width > stage.width && left >= 0;
+    const x = onTheLeft ? left : Math.min(right, stage.width - width - MARGIN);
     const y = Math.max(MARGIN, Math.min(row.top - stage.top, stage.height - height - MARGIN));
     Object.assign(this.dialogTarget.style, { left: `${x}px`, top: `${y}px` });
+
+    const visible = this.visibleStretch(row);
+    this.tailTarget.hidden = !visible;
+    if (!visible) return;
+
+    const middle = (visible.top + visible.bottom) / 2 - stage.top - y;
+    this.tailTarget.dataset.side = onTheLeft ? 'right' : 'left';
+    this.tailTarget.style.top = `${Math.max(CORNER, Math.min(middle, height - CORNER)) - TAIL / 2}px`;
+  }
+
+  visibleStretch(row) {
+    const scroller = this.scrollerTarget.getBoundingClientRect();
+    const top = Math.max(row.top, scroller.top + this.scrollerTarget.querySelector('[data-agenda-days]').offsetHeight);
+    const bottom = Math.min(row.bottom, scroller.bottom);
+    return bottom > top && { top, bottom };
   }
 
   // Al volver del manual o de un aviso: la actividad que estaba abierta, o la del enlace.

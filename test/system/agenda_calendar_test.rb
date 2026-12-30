@@ -20,6 +20,9 @@ class AgendaCalendarTest < ApplicationSystemTestCase
       card, block = find("[data-agenda-sheet-dialog]").rect, find("a[data-activity-id='#{activity.id}']").rect
       assert card.x >= block.x + block.width || card.x + card.width <= block.x, "la tarjeta tapa la actividad"
       assert_operator card.x + card.width, :<=, 1440
+      tail = find("[data-agenda-tail]").rect
+      assert_includes block.y..(block.y + block.height), tail.y + tail.height / 2, "la punta no señala la actividad"
+      assert_equal block.x < card.x, tail.x < card.x
     end
 
     find("[data-agenda-stage-title]").click
@@ -44,6 +47,16 @@ class AgendaCalendarTest < ApplicationSystemTestCase
     find("body").send_keys(:escape)
     assert_no_selector ".agenda-stage[data-fullscreen]"
     assert_button "Pantalla completa"
+  end
+
+  test "the tail follows its activity while scrolling and hides once it is out of view" do
+    late = Activity.create!(title: "Fogata", category: :especial, date: @sunday.day.to_s, start_time: "20:00", end_time: "22:00")
+    visit agenda_path(view: "semana")
+    find("a[data-activity-id='#{late.id}']").click
+    assert_selector "[data-agenda-sheet-dialog][open] [data-agenda-tail]"
+    page.execute_script("document.querySelector('[data-agenda-scroller]').scrollTop = 0")
+    assert_no_selector "[data-agenda-tail]"
+    assert_selector "[data-agenda-sheet-dialog][open] h2", text: "Fogata"
   end
 
   def stage_box
