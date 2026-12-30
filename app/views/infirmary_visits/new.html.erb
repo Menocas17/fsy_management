@@ -10,8 +10,8 @@
       <div class="flex items-center gap-3">
         <%= render AvatarComponent.new(participant: @participant) %>
         <div class="min-w-0 flex-1">
-          <h1 class="text-title font-extrabold text-ink-900 truncate"><%= @participant.full_name %></h1>
-          <p class="text-label font-semibold text-ink-500 truncate">
+          <h1 class="text-title font-extrabold text-ink-900"><%= @participant.full_name %></h1>
+          <p class="text-label font-semibold text-ink-500">
             <%= [ "#{@participant.age} años", infirmary_person_meta(@participant) ].join(" · ") %>
           </p>
         </div>
@@ -61,10 +61,10 @@
                   placeholder: "Mareo y dolor de cabeza después del almuerzo…" %>
             <p class="mt-1.5 text-label text-ink-500">Lo leen <%= infirmary_readers(@participant) %>.</p>
           </div>
-          <button type="submit" data-turbo-submits-with="Guardando…" class="<%= button_classes(:primary, extra: "w-full") %>">
+          <button type="submit" data-turbo-submits-with="Guardando…" class="<%= button_classes(:primary, extra: "w-full max-[359px]:h-auto max-[359px]:min-h-11 max-[359px]:py-2") %>">
             <% if operator %>
               <%= icon "log-in", class: "w-4 h-4" %>
-              <%= @visit.care_team_label ? "Ingresar y avisar a #{@participant.joven? ? "sus consejeros" : "su compañía"}" : "Ingresar" %>
+              <%= @visit.care_team_label ? "Ingresar y avisar#{" a sus consejeros" if @participant.joven?}" : "Ingresar" %>
             <% else %>
               <%= icon "footprints", class: "w-4 h-4" %>
               Avisar a enfermería que lo llevo
@@ -104,8 +104,8 @@
                       class: "flex items-center gap-3 py-2.5 -mx-2 px-2 rounded-control hover:bg-canvas transition-colors" do %>
                   <%= render AvatarComponent.new(participant: person) %>
                   <span class="min-w-0 flex-1">
-                    <span class="block text-body font-bold text-ink-900 truncate"><%= person.full_name %></span>
-                    <span class="block text-label font-semibold text-ink-500 truncate"><%= infirmary_person_meta(person) %></span>
+                    <span class="block text-body font-bold text-ink-900"><%= person.full_name %></span>
+                    <span class="block text-label font-semibold text-ink-500"><%= infirmary_person_meta(person) %></span>
                   </span>
                   <% if operator %>
                     <span class="hidden sm:block"><%= render ChipComponent.new(label: person.joven? ? "Joven" : "Staff", tone: person.joven? ? :green : :amber) %></span>

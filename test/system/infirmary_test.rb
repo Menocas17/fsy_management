@@ -62,7 +62,7 @@ class InfirmaryTest < ApplicationSystemTestCase
     find("label", text: "Medicamento").click
     fill_in "Nota", with: "Acetaminofén 500 mg"
     find("summary", text: "Signos vitales").click
-    fill_in "Temperatura (°C)", with: "38.6"
+    fill_in "Temperatura °C", with: "38.6"
     click_on "Agregar a la ficha"
 
     assert_selector "[data-infirmary-note=medicamento]", text: "Acetaminofén 500 mg"

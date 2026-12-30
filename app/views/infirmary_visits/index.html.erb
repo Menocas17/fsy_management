@@ -89,8 +89,8 @@
               <span class="flex items-center gap-3 min-w-0 flex-1 basis-56">
                 <%= render AvatarComponent.new(participant: joven) %>
                 <span class="min-w-0">
-                  <span class="block text-body font-bold text-ink-900 truncate"><%= joven.full_name %></span>
-                  <span class="block text-label font-semibold text-ink-500 truncate">
+                  <span class="block text-body font-bold text-ink-900"><%= joven.full_name %></span>
+                  <span class="block text-label font-semibold text-ink-500">
                     <%= [ (infirmary_person_meta(joven) if joven.company || !joven.joven?), visit.reason_label ].compact.join(" · ") %>
                   </span>
                 </span>

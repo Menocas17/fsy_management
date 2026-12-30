@@ -52,6 +52,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     end
   end
 
+  def emulate_phone(width: 390, height: 844)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 2, mobile: true)
+  end
+
+  def stop_emulating_phone
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   def resize_to_mobile
     page.driver.browser.manage.window.resize_to(390, 844)
   end

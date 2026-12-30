@@ -3,8 +3,8 @@
 <% content_for :eyebrow, "Inventario" %>
 <% back_to_origin "Inventario", inventories_path %>
 <%
-  secondary = "inline-flex items-center gap-2 h-10 px-3.5 rounded-control border border-line bg-surface text-body font-semibold text-ink-700 hover:bg-muted transition"
-  filter_chip = ->(active) { "inline-flex items-center h-10 px-3.5 rounded-control text-body font-semibold transition #{active ? 'bg-primary-700 text-white shadow-sm' : 'border border-line bg-surface text-ink-700 hover:bg-muted'}" }
+  secondary = "inline-flex items-center gap-2 h-10 px-3.5 max-[359px]:px-2.5 rounded-control border border-line bg-surface text-body font-semibold text-ink-700 hover:bg-muted transition"
+  filter_chip = ->(active) { "inline-flex items-center max-md:flex-1 max-md:justify-center h-10 px-3.5 rounded-control text-body font-semibold transition #{active ? 'bg-primary-700 text-white shadow-sm' : 'border border-line bg-surface text-ink-700 hover:bg-muted'}" }
   low_count = @inventory.items.count { |item| item.low? || item.out? }
 %>
 <%= render PageComponent.new(width: :page, data: { controller: "inventory-adjust" }) do %>
@@ -16,34 +16,35 @@
       <div class="min-w-0">
         <h1 class="text-display font-extrabold tracking-tight text-ink-900 truncate"><%= @inventory.name %></h1>
         <p class="text-label font-semibold text-ink-500">
-          <%= pluralize(@inventory.items.size, "artículo") %> · <%= low_count %> por agotarse · códigos <%= @inventory.code_prefix %>-0000
+          <%= pluralize(@inventory.items.size, "artículo") %> · <%= low_count %> por agotarse<span class="max-md:hidden"> · códigos <%= @inventory.code_prefix %>-0000</span>
         </p>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <%= link_to scan_inventories_path, class: secondary do %>
-        <%= icon "scan-qr-code", class: "w-4 h-4" %>
+    <div class="flex items-center gap-2">
+      <%= link_to scan_inventories_path, class: "#{secondary} max-md:flex-1 max-md:justify-center" do %>
+        <%= icon "scan-qr-code", class: "w-4 h-4 max-[359px]:hidden" %>
         Escanear
       <% end %>
-      <%= link_to labels_reports_path(inventory: @inventory.id), target: "_blank", rel: "noopener", class: secondary do %>
+      <%= link_to labels_reports_path(inventory: @inventory.id), target: "_blank", rel: "noopener", aria: { label: "Etiquetas QR" }, class: secondary do %>
         <%= icon "tags", class: "w-4 h-4" %>
-        Etiquetas QR
+        <span class="max-md:hidden">Etiquetas QR</span>
       <% end %>
       <% if can_manage_inventories? %>
-        <%= link_to edit_inventory_path(@inventory), class: secondary do %>
+        <%= link_to edit_inventory_path(@inventory), aria: { label: "Editar inventario" }, class: secondary do %>
           <%= icon "square-pen", class: "w-4 h-4" %>
-          Editar
+          <span class="max-md:hidden">Editar</span>
         <% end %>
       <% end %>
-      <%= link_to new_inventory_item_path(@inventory), class: button_classes do %>
+      <%= link_to new_inventory_item_path(@inventory), aria: { label: "Nuevo artículo" }, class: button_classes(:primary, extra: "max-md:flex-1 max-[359px]:px-3") do %>
         <%= icon "plus", class: "w-4 h-4" %>
-        Nuevo artículo
+        <span class="md:hidden">Nuevo</span>
+        <span class="max-md:hidden">Nuevo artículo</span>
       <% end %>
     </div>
   </div>
 
   <%= form_with url: inventory_path(@inventory), method: :get, class: "flex flex-wrap gap-2 mb-4" do |form| %>
-    <span class="relative flex items-center flex-1 min-w-[180px]">
+    <span class="relative flex items-center flex-1 min-w-[180px] max-md:basis-full">
       <%= icon "search", class: "absolute left-3 w-4 h-4 text-ink-500" %>
       <%= form.search_field :query, value: params[:query], placeholder: "Buscar artículo, código o ubicación…", aria: { label: "Buscar en el inventario" },
             class: "#{field_input_classes} pl-9" %>
@@ -53,7 +54,8 @@
   <% end %>
 
   <% if @items.any? %>
-    <div class="<%= card_classes("overflow-hidden") %>">
+    <% if render_desktop_layout? %>
+    <div class="hidden md:block <%= card_classes("overflow-hidden") %>">
       <div class="overflow-x-auto">
         <table class="w-full">
           <thead>
@@ -81,14 +83,10 @@
                 <td class="px-4 py-3">
                   <div class="flex justify-end gap-1">
                     <% [ [ "-1", "minus", "Restar" ], [ "1", "plus", "Sumar" ] ].each do |sign, icon_name, label| %>
-                      <button type="button" data-action="inventory-adjust#open" aria-label="<%= label %> <%= item.name %>"
-                              data-adjust-item="<%= item.name %>" data-adjust-code="<%= item.code %>"
-                              data-adjust-inventory="<%= @inventory.name %>" data-adjust-stock="<%= item.quantity %>"
-                              data-adjust-unit="<%= item.unit %>" data-adjust-sign="<%= sign %>"
-                              data-adjust-url="<%= inventory_item_movements_path(item) %>"
-                              class="size-11 md:size-[30px] rounded-control border border-line flex items-center justify-center text-ink-700 hover:border-primary-500 hover:text-primary-600 cursor-pointer transition">
+                      <%= tag.button type: "button", aria: { label: "#{label} #{item.name}" }, data: inventory_adjust_data(item, sign: sign),
+                            class: "size-[30px] rounded-control border border-line flex items-center justify-center text-ink-700 hover:border-primary-500 hover:text-primary-600 cursor-pointer transition" do %>
                         <%= icon icon_name, class: "w-[15px] h-[15px]" %>
-                      </button>
+                      <% end %>
                     <% end %>
                   </div>
                 </td>
@@ -98,6 +96,10 @@
         </table>
       </div>
     </div>
+    <% end %>
+    <ul class="<%= layout_split("md:hidden") %> <%= card_classes("overflow-hidden") %> divide-y divide-line-soft">
+      <%= render partial: "inventories/item_row", collection: @items, as: :item %>
+    </ul>
     <% if @pagy.pages > 1 %>
       <nav class="mt-4 flex justify-center" aria-label="Paginación"><%== @pagy.series_nav(anchor_string: 'class="px-3 py-1.5 mx-0.5 rounded-inner text-body font-semibold text-ink-700 hover:bg-muted"') %></nav>
     <% end %>

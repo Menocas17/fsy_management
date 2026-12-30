@@ -97,20 +97,39 @@ class InfirmaryVisit < ApplicationRecord
   end
 
   def care_team
-    company = participant.company if participant.joven? || participant.consejero?
-    return [] if company.nil?
+    return joven_team if participant.joven?
 
-    branch = company.auxiliar_company
-    (company.counselors.to_a + branch&.auxiliars.to_a + branch&.assistant_counselors.to_a).uniq - [ participant ]
+    (staff_branch&.auxiliars.to_a + Participant.coordinador.to_a).uniq - [ participant ]
   end
 
   def care_team_label
     return "sus consejeros y coordinadores auxiliares" if participant.joven?
 
-    "el otro consejero de su compañía y sus coordinadores auxiliares" if participant.consejero? && participant.company
+    staff_branch ? "sus coordinadores auxiliares y los coordinadores" : "los coordinadores"
+  end
+
+  def entry_alert
+    return if admitted_at.nil?
+
+    Alert.source_enfermeria.where(link_path: Rails.application.routes.url_helpers.infirmary_chart_path(participant))
+         .where(created_at: admitted_at..(discharged_at || Time.current)).order(:created_at).first
   end
 
   private
+    def joven_team
+      company = participant.company
+      return [] if company.nil?
+
+      branch = company.auxiliar_company
+      (company.counselors.to_a + branch&.auxiliars.to_a + branch&.assistant_counselors.to_a).uniq
+    end
+
+    def staff_branch
+      return participant.auxiliar_companies.first if participant.branch_staff?
+
+      (participant.companies.first || participant.company)&.auxiliar_company if participant.consejero?
+    end
+
     def one_open_visit_per_person
       return if participant.nil? || alta?
 

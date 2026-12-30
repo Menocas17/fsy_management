@@ -1202,3 +1202,6 @@ input[type="file"].sr-only {
   top: 0;
   left: 0;
 }
+
+html[data-keyboard-open] [data-bottom-nav] { visibility: hidden; }
+html[data-keyboard-open] main { padding-bottom: 60dvh; }
