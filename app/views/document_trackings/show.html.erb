@@ -8,7 +8,7 @@
   <% end %>
 
   <section class="<%= card_classes("p-5 md:p-6") %>">
-    <%= render "document_trackings/bar", done: @summary.complete, total: @summary.total, label: "Jóvenes con todo listo" %>
+    <%= render "document_trackings/bar", row: @summary, label: "Documentos y asistencia listos" %>
     <div class="mt-4"><%= render "document_trackings/figures", row: @summary %></div>
   </section>
 
@@ -63,7 +63,7 @@
         <% if ward.total.zero? %>
           <p class="mt-2 text-body text-ink-500">Todavía no hay jóvenes inscritos de este barrio.</p>
         <% else %>
-          <div class="mt-3"><%= render "document_trackings/bar", done: ward.complete, total: ward.total, label: "Jóvenes con todo listo en #{ward.label}" %></div>
+          <div class="mt-3"><%= render "document_trackings/bar", row: ward, label: "Documentos y asistencia listos en #{ward.label}" %></div>
           <div class="mt-3"><%= render "document_trackings/figures", row: ward %></div>
           <% if ward.pending.positive? %>
             <details class="group mt-3" data-ward-pending>
