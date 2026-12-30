@@ -8,7 +8,6 @@ class AgendaController < ApplicationController
     @next_day = @selected_day + 1 if @selected_day < @days.last
     @visible_days = @view == "semana" ? @days : [ @selected_day ]
     @agenda_version = event_activities.unscope(:order).pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)"))
-    @activity = selected_activity
     allow_offline_copy
   end
 
@@ -43,13 +42,6 @@ class AgendaController < ApplicationController
 
     def default_day
       @days.include?(Date.current) ? Date.current : @days.first
-    end
-
-    def selected_activity
-      activities = Activity.visible_to(Current.user.participant).includes(responsibles: Participant::AVATAR_PRELOAD)
-      return activities.find_by(id: params[:activity_id]) if params[:activity_id].present?
-
-      activities.between(@selected_day, @selected_day).first || activities.between(@days.first, @days.last).first
     end
 
     def parse_date(value)

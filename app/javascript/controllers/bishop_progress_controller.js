@@ -74,6 +74,8 @@ export default class extends Controller {
     const fresh = template.content.querySelector('[data-bishop-progress]');
     if (!fresh) return;
 
+    const open = this.sectionTarget.querySelector('[data-progress-details]')?.open;
+    if (open) fresh.querySelector('[data-progress-details]')?.setAttribute('open', '');
     this.sectionTarget.replaceWith(fresh);
     window.dispatchEvent(new CustomEvent('bishop-progress:updated'));
   }

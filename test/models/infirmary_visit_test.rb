@@ -69,9 +69,38 @@ class InfirmaryVisitTest < ActiveSupport::TestCase
     assert_includes visit.errors[:disposition], "elige cómo salió"
   end
 
-  test "only jovenes go to the infirmary" do
-    visit = InfirmaryVisit.admit_directly(@counselor, by: @nurse, reason: "fiebre")
-    assert_not visit.start
+  test "a counselor's stay is told only to their branch auxiliares and the coordinators" do
+    partner = person("Ana", "consejero", "M")
+    @company.memberships.create!(participant: partner)
+    coordinator = person("Celia", "coordinador", "M")
+    visit = InfirmaryVisit.admit_directly(@counselor.reload, by: @nurse, reason: "fiebre")
+
+    assert_difference -> { Alert.count }, 1 do
+      assert visit.start
+    end
+    assert_equal [ @auxiliar.id, coordinator.id ].sort, Alert.last.recipient_ids.sort
+    assert_equal Alert.last, visit.entry_alert
+  end
+
+  test "the rest of the staff is told to the coordinators, and an asistente also to their auxiliares" do
+    coordinator = person("Celia", "coordinador", "M")
+    person("Dario", "director_logistica", "H")
+    assistant = person("Rosa", "consejero_asistente", "M")
+    @branch.memberships.create!(participant: assistant)
+
+    { assistant => [ @auxiliar, coordinator ], @auxiliar => [ coordinator ], @nurse => [ coordinator ] }.each do |member, told|
+      assert InfirmaryVisit.admit_directly(member, by: @nurse, reason: "fiebre").start
+      assert_equal told.map(&:id).sort, Alert.last.recipient_ids.sort
+    end
+  end
+
+  test "with nobody to tell, the staff is admitted without an alert" do
+    visit = InfirmaryVisit.admit_directly(@auxiliar, by: @nurse, reason: "fiebre")
+    assert_no_difference -> { Alert.count } do
+      assert visit.start
+      assert visit.discharge(by: @nurse, disposition: "regreso")
+    end
+    assert_equal "Volvió a sus actividades", visit.disposition_label
   end
 
   test "notes can't change once written and flag a fever" do

@@ -24,7 +24,7 @@ class SelfRegistrationFeedbackTest < ApplicationSystemTestCase
     assert_no_selector "[data-send-summary]"
     assert_no_selector "[data-field-error]"
     click_on "Enviar mis datos"
-    assert_text "¡Listo, Lucía!"
+    assert_sent
     assert_equal 1, SelfRegistration.count
     assert SelfRegistration.last.photo.attached?
   end
@@ -66,7 +66,7 @@ class SelfRegistrationFeedbackTest < ApplicationSystemTestCase
 
     fill_in "participant_identity_document", with: ""
     click_on "Enviar mis datos"
-    assert_text "¡Listo, Lucía!"
+    assert_sent
     assert SelfRegistration.last.photo.attached?
   end
 
@@ -82,7 +82,7 @@ class SelfRegistrationFeedbackTest < ApplicationSystemTestCase
 
     execute_script("window.fetch = window.realFetch")
     click_on "Enviar mis datos"
-    assert_text "¡Listo, Lucía!"
+    assert_sent
     assert_equal 1, SelfRegistration.count
   end
 
@@ -93,12 +93,18 @@ class SelfRegistrationFeedbackTest < ApplicationSystemTestCase
     attach_photo
     execute_script("document.querySelector('#formulario input[name=authenticity_token]').value = 'vencido'")
     click_on "Enviar mis datos"
-    assert_text "¡Listo, Lucía!"
+    assert_sent
   ensure
     ActionController::Base.allow_forgery_protection = false
   end
 
   private
+    # Leer el texto mientras el navegador cambia de página da un error de ChromeDriver que Capybara no reintenta.
+    def assert_sent
+      assert_selector "[data-registration-done]"
+      assert_text "¡Listo, Lucía!"
+    end
+
     def attach_photo
       attach_file "self_registration_photo", file_fixture("tiny.png"), visible: :all
     end

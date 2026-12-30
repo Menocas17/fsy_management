@@ -47,7 +47,7 @@ class TutorialTest < ApplicationSystemTestCase
     go_on
     expect "La agenda"
     tap_target
-    expect "Despliega una actividad"
+    expect "Abre una actividad"
     tap_target
     expect "Todo lo de esa actividad"
     go_on
@@ -125,7 +125,7 @@ class TutorialTest < ApplicationSystemTestCase
     go_on
     expect "La agenda"
     tap_target
-    expect "Despliega una actividad"
+    expect "Abre una actividad"
     tap_target
     expect "Todo lo de esa actividad"
     go_on
@@ -183,7 +183,7 @@ class TutorialTest < ApplicationSystemTestCase
     go_on
     expect "La agenda"
     tap_target
-    expect "Despliega una actividad"
+    expect "Abre una actividad"
     tap_target
     expect "Todo lo de esa actividad"
     go_on

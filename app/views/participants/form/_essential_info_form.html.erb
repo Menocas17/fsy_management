@@ -25,12 +25,13 @@
         </span>
       </label>
       <div class="md:text-center">
-        <label for="participant_avatar" class="text-label font-bold text-primary-600 dark:text-primary-300 cursor-pointer hover:underline">Cambiar foto</label>
-        <p class="mt-0.5 text-meta text-ink-500">JPG o PNG</p>
+        <label for="participant_avatar" class="pointer-coarse:hidden text-label font-bold text-primary-600 dark:text-primary-300 cursor-pointer hover:underline">Cambiar foto</label>
+        <%= render "shared/photo_source_buttons", input_id: "participant_avatar", columns: "grid-cols-1" %>
+        <p class="mt-0.5 pointer-coarse:mt-1.5 text-meta text-ink-500">JPG o PNG</p>
         <p class="hidden mt-0.5 text-meta font-semibold text-primary-600 dark:text-primary-300" role="status" data-avatar-preview-target="status"></p>
       </div>
       <%= form.file_field :avatar, accept: "image/*", class: "sr-only",
-            data: { avatar_preview_target: "input", action: "change->avatar-preview#preview" } %>
+            data: { avatar_preview_target: "input", action: "click->avatar-preview#prepareSource change->avatar-preview#preview" } %>
     </div>
 
     <div class="flex-1 min-w-0">

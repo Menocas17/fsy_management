@@ -46,14 +46,14 @@ agenda_tab:
   title: La agenda
   text: "Toca «Agenda» para ver qué sigue."
 activity:
-  title: Despliega una actividad
+  title: Abre una actividad
   text: Toca una actividad para ver su detalle.
 activity_detail:
   title: Todo lo de esa actividad
   text: "Horario, lugar, responsables y la nota para %{role_notes}. Si algo cambia, te llega una alerta."
 agenda_empty:
   title: La agenda todavía está vacía
-  text: Cuando la dirección cargue las actividades, aparecen aquí día por día. Tocas una y se despliega su horario, lugar y la nota para tu rol.
+  text: Cuando la dirección cargue las actividades, aparecen aquí día por día. Tocas una y se abre su horario, lugar y la nota para tu rol.
 trainings_tab:
   title: Capacitaciones
   text: "Al lado de la agenda están las capacitaciones del staff. Tócalo."

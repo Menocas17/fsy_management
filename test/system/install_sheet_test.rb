@@ -12,6 +12,21 @@ class InstallSheetTest < ApplicationSystemTestCase
     }, true);
   JS
 
+  HOLD_INSTALL_CONTROLLER = <<~JS.freeze
+    window.tutorialStarts = 0;
+    const realFetch = window.fetch;
+    window.fetch = (url, options) => {
+      if (String(url).endsWith('/tutorial') && options?.method === 'POST') window.tutorialStarts += 1;
+      return realFetch(url, options);
+    };
+    new MutationObserver((_, observer) => {
+      const element = document.querySelector('[data-install-url-value]');
+      if (!element) return;
+      element.dataset.controller = '';
+      observer.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  JS
+
   setup do
     @ignore_prompt = cdp("Page.addScriptToEvaluateOnNewDocument", source: IGNORE_REAL_INSTALL_PROMPT)["identifier"]
   end
@@ -124,6 +139,35 @@ class InstallSheetTest < ApplicationSystemTestCase
     end
     assert_no_selector ".tour-coach", wait: 1
   ensure
+    Rails.configuration.x.tutorial_autostart = false
+  end
+
+  test "the tutorial waits for the sheet even when the sheet's controller loads after it" do
+    Rails.configuration.x.tutorial_autostart = true
+    counselor = User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: participants(:maria))
+    phone(IPHONE_SAFARI_26)
+    visit new_session_path
+    within_sheet { click_on "Ahora no" }
+    sign_in_as(counselor, password: "Consejera1!")
+    assert_selector ".tour-coach"
+
+    execute_script("sessionStorage.clear(); localStorage.clear()")
+    held = cdp("Page.addScriptToEvaluateOnNewDocument", source: HOLD_INSTALL_CONTROLLER)["identifier"]
+    visit dashboard_path
+    assert_eventually("El tutorial no cargó") do
+      evaluate_script("!!window.Stimulus?.getControllerForElementAndIdentifier(document.querySelector('[data-controller=tour]'), 'tour')")
+    end
+    assert_equal 0, evaluate_script("window.tutorialStarts")
+
+    execute_script("document.querySelector('[data-install-url-value]').dataset.controller = 'install'")
+    within_sheet do
+      assert_no_text "Hola, María"
+      click_on "Ahora no"
+    end
+    assert_selector ".tour-coach", text: "Hola, María"
+    assert_equal 1, evaluate_script("window.tutorialStarts")
+  ensure
+    cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: held) if held
     Rails.configuration.x.tutorial_autostart = false
   end
 

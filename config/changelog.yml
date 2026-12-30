@@ -1,3 +1,11 @@
+- id: 2026-12-29-agenda-y-manuales
+  date: 2026-12-29
+  title: Nueva vista de la agenda y enlaces al manual 📖
+  summary: La agenda se ve diferente y ahora puedes enlazar cada actividad a su página del manual. Ábrela para ver lo nuevo.
+  changes:
+    - "La agenda tiene una vista nueva: en la computadora el calendario ocupa todo el ancho, con pantalla completa, y al tocar una actividad sus detalles salen al lado; en el teléfono suben desde abajo."
+    - "Agrega enlaces a las páginas del manual: en la agenda, entra a «Enlazar al manual» y pon la página de cada actividad. Quien la abra llega directo a esa parte del manual."
+  roles: [ director, coordinador ]
 - id: 2026-12-27-autorregistro-y-documentos
   date: 2026-12-27
   title: Autorregistro y documentos de los jóvenes 📝

@@ -1,8 +1,8 @@
-<%# locals: (form:, attribute:, label:, required:, icon_name:, max_size:, hint:, removable: false, mark_required: false, id_prefix: "submission", accept: "image/*", pick_label: "Tomar o elegir foto", change_label: "Cambiar foto") -%>
+<%# locals: (form:, attribute:, label:, required:, icon_name:, max_size:, hint:, removable: false, mark_required: false, id_prefix: "submission", accept: "image/*", pick_label: "Tomar o elegir foto", change_label: "Cambiar foto", library_label: "Elegir foto", source_columns: nil, camera: "environment") -%>
 <% field_id = "#{id_prefix}_#{attribute}" %>
-<div class="group" data-controller="avatar-preview" data-avatar-preview-max-size-value="<%= max_size %>" data-photo-field="<%= attribute %>">
+<div class="group" data-controller="avatar-preview" data-avatar-preview-max-size-value="<%= max_size %>" data-avatar-preview-camera-value="<%= camera %>" data-photo-field="<%= attribute %>">
   <p class="<%= field_label_classes %>"><%= required_label(label, mark_required) %><%= tag.span(" (opcional)", class: class_names("font-semibold text-ink-500", hidden: required), data: { optional_hint: attribute }) %></p>
-  <div class="flex flex-col sm:flex-row sm:items-center sm:gap-2 rounded-tile border border-dashed border-line bg-canvas sm:pr-3 transition hover:border-primary-500
+  <div class="flex flex-col sm:flex-row sm:pointer-coarse:flex-col sm:items-center sm:pointer-coarse:items-stretch sm:gap-2 sm:pointer-coarse:gap-0 rounded-tile border border-dashed border-line bg-canvas sm:pr-3 sm:pointer-coarse:pr-0 transition hover:border-primary-500
               group-has-aria-invalid:border-cat-rose has-[img:not(.hidden)]:border-solid has-[img:not(.hidden)]:bg-surface">
     <label for="<%= field_id %>" class="flex flex-1 min-w-0 items-center gap-3.5 px-3.5 sm:pr-0 py-3 cursor-pointer">
       <span class="size-16 shrink-0 rounded-inner overflow-hidden bg-surface border border-line-soft flex items-center justify-center text-ink-500">
@@ -10,7 +10,7 @@
         <img alt="" class="hidden w-full h-full object-cover" data-avatar-preview-target="image">
       </span>
       <span class="min-w-0">
-        <span class="block text-body font-bold text-primary-700">
+        <span class="block pointer-coarse:hidden text-body font-bold text-primary-700">
           <%= icon "camera", class: "inline w-4 h-4 -mt-0.5" %>
           <span data-avatar-preview-target="empty"><%= pick_label %></span>
           <span class="hidden" data-avatar-preview-target="chosen"><%= change_label %></span>
@@ -19,9 +19,10 @@
         <span class="hidden mt-0.5 text-label font-semibold text-primary-700" role="status" data-avatar-preview-target="status"></span>
       </span>
     </label>
+    <%= render "shared/photo_source_buttons", input_id: field_id, library_label: library_label, columns: source_columns, extra: "px-2.5 pb-2.5" %>
     <% if removable %>
-      <span class="hidden shrink-0 px-3.5 pb-3 sm:p-0" data-avatar-preview-target="chosen">
-        <button type="button" class="<%= button_classes(:secondary, size: :lg, extra: "w-full sm:w-auto") %>"
+      <span class="hidden shrink-0 px-3.5 pb-3 sm:p-0 pointer-coarse:px-2.5 pointer-coarse:pb-2.5 sm:pointer-coarse:px-2.5 sm:pointer-coarse:pb-2.5" data-avatar-preview-target="chosen">
+        <button type="button" class="<%= button_classes(:secondary, size: :lg, extra: "w-full sm:w-auto sm:pointer-coarse:w-full") %>"
                 data-action="avatar-preview#clear" data-clear-photo="<%= attribute %>" aria-label="Quitar la <%= label.downcase %>">
           <%= icon "trash-2", class: "w-4 h-4" %>
           Quitar
@@ -30,7 +31,7 @@
     <% end %>
   </div>
   <%= form.file_field attribute, id: field_id, accept: accept, required: required, class: "sr-only",
-        data: { avatar_preview_target: "input", action: "change->avatar-preview#preview" } %>
+        data: { avatar_preview_target: "input", action: "click->avatar-preview#prepareSource change->avatar-preview#preview" } %>
   <% form.object.errors.full_messages_for(attribute).each do |message| %>
     <p class="mt-1.5 text-label font-semibold text-cat-rose-ink"><%= message %></p>
   <% end %>
