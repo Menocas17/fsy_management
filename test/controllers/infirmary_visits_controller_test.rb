@@ -231,9 +231,8 @@ class InfirmaryVisitsControllerTest < ActionDispatch::IntegrationTest
 
   test "a counselor's entry says in the chart who got the notice and how" do
     PushSubscription.register!(user: account(@auxiliar), endpoint: "https://push.example/1", p256dh: "k", auth: "a")
-    partner = person("Ana", "consejero", "M")
-    @company.memberships.create!(participant: partner)
     account(person("Celia", "coordinador", "M"))
+    person("Ana", "coordinador", "H")
     sign_in_as account(@nurse)
 
     post infirmary_visits_path, params: { participant_id: @counselor.id, infirmary_visit: { reason: "fiebre" } }

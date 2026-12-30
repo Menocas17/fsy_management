@@ -97,20 +97,15 @@ class InfirmaryVisit < ApplicationRecord
   end
 
   def care_team
-    return company_team(participant.company) - [ participant ] if participant.joven?
+    return joven_team if participant.joven?
 
-    (staff_team + Participant.coordinador.to_a).uniq - [ participant ]
+    (staff_branch&.auxiliars.to_a + Participant.coordinador.to_a).uniq - [ participant ]
   end
 
   def care_team_label
     return "sus consejeros y coordinadores auxiliares" if participant.joven?
 
-    case participant.rol
-    when "consejero" then staff_company ? "el otro consejero de su compañía, sus coordinadores auxiliares y los coordinadores" : "los coordinadores"
-    when "auxiliar", "consejero_asistente" then "los demás de su compañía auxiliar y los coordinadores"
-    when "logistica" then "los directores de logística y los coordinadores"
-    else "los coordinadores"
-    end
+    staff_branch ? "sus coordinadores auxiliares y los coordinadores" : "los coordinadores"
   end
 
   def entry_alert
@@ -121,27 +116,18 @@ class InfirmaryVisit < ApplicationRecord
   end
 
   private
-    def company_team(company)
+    def joven_team
+      company = participant.company
       return [] if company.nil?
 
-      (company.counselors.to_a + branch_team(company.auxiliar_company)).uniq
+      branch = company.auxiliar_company
+      (company.counselors.to_a + branch&.auxiliars.to_a + branch&.assistant_counselors.to_a).uniq
     end
 
-    def branch_team(branch)
-      branch&.auxiliars.to_a + branch&.assistant_counselors.to_a
-    end
+    def staff_branch
+      return participant.auxiliar_companies.first if participant.branch_staff?
 
-    def staff_company
-      participant.companies.first || participant.company
-    end
-
-    def staff_team
-      case participant.rol
-      when "consejero" then company_team(staff_company)
-      when "auxiliar", "consejero_asistente" then branch_team(participant.auxiliar_companies.first)
-      when "logistica" then Participant.director_logistica.to_a
-      else []
-      end
+      (participant.companies.first || participant.company)&.auxiliar_company if participant.consejero?
     end
 
     def one_open_visit_per_person
