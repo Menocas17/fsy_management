@@ -3,11 +3,12 @@ import { DirectUpload } from '@rails/activestorage';
 
 export default class extends Controller {
   static targets = ['input', 'image', 'placeholder', 'status', 'empty', 'chosen'];
-  static values = { maxSize: { type: Number, default: 1600 }, directUploadUrl: String };
+  static values = { maxSize: { type: Number, default: 1600 }, directUploadUrl: String, camera: { type: String, default: 'environment' } };
 
   connect() {
     this.form = this.inputTarget.form;
     this.fieldName = this.inputTarget.name;
+    this.accept = this.inputTarget.accept;
     this.holdSubmit = this.#holdSubmit.bind(this);
     this.form?.addEventListener('submit', this.holdSubmit);
   }
@@ -15,6 +16,19 @@ export default class extends Controller {
   disconnect() {
     this.form?.removeEventListener('submit', this.holdSubmit);
     this.#revoke();
+  }
+
+  takePhoto() {
+    this.fromCamera = true;
+    this.inputTarget.click();
+  }
+
+  // Chrome en Android 14+ no ofrece la cámara sin «capture», y solo lo respeta si el campo acepta nada más imágenes.
+  prepareSource() {
+    if (this.fromCamera) this.inputTarget.setAttribute('capture', this.cameraValue);
+    else this.inputTarget.removeAttribute('capture');
+    this.inputTarget.accept = this.fromCamera ? 'image/*' : this.accept;
+    this.fromCamera = false;
   }
 
   preview() {

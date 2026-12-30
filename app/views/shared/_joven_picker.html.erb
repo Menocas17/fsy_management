@@ -1,10 +1,10 @@
-<%# locals: (id:, select:, any: true, absent: false, chips: {}) -%>
+<%# locals: (id:, select:, any: true, absent: false, chips: {}, parts: {}) -%>
 <div data-controller="joven-picker dialog" data-action="joven-picker:request->joven-picker#open pageshow@window->joven-picker#render"
      data-joven-picker-enabled-value="<%= any %>">
   <div data-joven-picker-target="fallback"><%= select %></div>
 
   <button type="button" hidden id="<%= id %>-abrir" data-joven-picker-target="trigger" data-joven-picker-open data-action="joven-picker#open" aria-haspopup="dialog"
-          class="group w-full flex items-center gap-3 px-3.5 py-2.5 min-h-14 rounded-tile border-2 border-dashed border-line bg-surface hover:border-primary-500 hover:bg-primary-500/5 text-left cursor-pointer transition-colors
+          class="group w-full flex flex-wrap items-center gap-x-3 px-3.5 py-2.5 min-h-14 rounded-tile border-2 border-dashed border-line bg-surface hover:border-primary-500 hover:bg-primary-500/5 text-left cursor-pointer transition-colors
                  data-[chosen]:border data-[chosen]:border-solid data-[chosen]:border-primary-500">
     <span class="size-9 shrink-0 rounded-tile flex items-center justify-center <%= Tones.tint(:indigo) %>"><%= icon "user-round-search", class: "size-[18px]" %></span>
     <span id="<%= id %>-elegido" class="min-w-0 flex-1">
@@ -12,10 +12,14 @@
       <span class="block text-label font-medium text-ink-500" data-joven-picker-target="note"></span>
     </span>
     <span class="hidden group-data-[chosen]:inline shrink-0 text-label font-bold text-primary-700 dark:text-primary-300">Cambiar</span>
+    <span id="<%= id %>-partes" class="basis-full mt-2 flex flex-wrap gap-1 empty:hidden" data-joven-picker-target="parts"></span>
   </button>
 
   <% chips.each do |status, (label, tone)| %>
     <template data-joven-picker-target="chip" data-status="<%= status %>"><%= render ChipComponent.new(label: label, tone: tone) %></template>
+  <% end %>
+  <% parts.each do |state, (label, tone, icon_name)| %>
+    <template data-joven-picker-target="part" data-state="<%= state %>"><%= render ChipComponent.new(label: tag.span(data: { part_label: true }), tone: tone, icon: icon_name, wrap: true, data: { part_state: state }) %><span class="sr-only">: <%= label.downcase %>.</span></template>
   <% end %>
   <template data-joven-picker-target="row">
     <li>
@@ -25,6 +29,7 @@
         <span class="min-w-0 flex-1">
           <span class="block text-body font-bold text-ink-900" data-name></span>
           <span class="block text-label font-medium text-ink-500" data-note></span>
+          <span class="mt-1.5 flex flex-wrap gap-1 empty:hidden" data-parts></span>
         </span>
         <span class="shrink-0 empty:hidden" data-chip></span>
         <%= icon "check", class: "hidden group-aria-[current=true]:block size-5 shrink-0 text-primary-700 dark:text-primary-300" %>
@@ -51,6 +56,15 @@
           <input type="search" placeholder="Buscar por nombre…" autocomplete="off" data-joven-picker-target="search"
                  data-action="input->joven-picker#filter keydown.enter->joven-picker#ignore" class="<%= field_input_classes %> pl-9">
         </label>
+        <% if parts.any? %>
+          <p class="mt-2.5 flex flex-wrap gap-x-3 gap-y-1">
+            <% parts.each_value do |(label, tone, icon_name)| %>
+              <span class="inline-flex items-center gap-1 text-meta font-semibold text-ink-700">
+                <span class="size-5 rounded-full flex items-center justify-center <%= Tones.tint(tone) %>"><%= icon icon_name, class: "size-3.5" %></span><%= label %>
+              </span>
+            <% end %>
+          </p>
+        <% end %>
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] md:px-6 py-4 pb-[max(env(safe-area-inset-bottom),20px)]">

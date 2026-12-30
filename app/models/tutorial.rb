@@ -115,8 +115,8 @@ class Tutorial
 
       [
         tab,
-        step(:activity, agenda_path, target: "details.agenda-details", action: :tap),
-        step(:activity_detail, agenda_path, target: "details.agenda-details[open]")
+        step(:activity, agenda_path, target: "[data-agenda-sheet-target='activity']", action: :tap),
+        step(:activity_detail, agenda_path, target: "[data-agenda-sheet-dialog][open] turbo-frame")
       ]
     end
 

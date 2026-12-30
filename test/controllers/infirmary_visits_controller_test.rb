@@ -114,6 +114,45 @@ class InfirmaryVisitsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Dio de alta a Pedro Prueba de enfermería: volvió a su compañía", AuditLog.enfermeria.last.summary
   end
 
+  test "nursing finds jovenes and staff while typing, and admits a staff member" do
+    sign_in_as account(@nurse)
+
+    get new_infirmary_visit_path
+    assert_select "form[data-controller=auto-submit][data-turbo-frame=infirmary_results] input[name=q][data-action='input->auto-submit#typed']"
+    get new_infirmary_visit_path(q: "carlos"), headers: { "Turbo-Frame" => "infirmary_results" }
+    assert_select "turbo-frame#infirmary_results [data-infirmary-result='#{@counselor.id}']", text: /Consejero.*Staff/m
+    get new_infirmary_visit_path(q: "juan perez")
+    assert_select "[data-infirmary-result='#{@juan.id}']", text: /Joven/
+
+    post infirmary_visits_path(participant_id: @counselor.id), params: { infirmary_visit: { reason: "fiebre", reason_detail: "39 grados" } }
+    assert_redirected_to infirmary_chart_path(@counselor)
+    follow_redirect!
+    assert_select "[data-infirmary-chart-visit=adentro]"
+    assert_select "dialog", text: /Volvió a sus actividades/
+    get participant_path(@counselor)
+    assert_select "[data-profile-infirmary=adentro]"
+    get infirmary_visits_path
+    assert_select "[data-infirmary-visit='#{@counselor.id}']", text: /Consejero/
+  end
+
+  test "carers can't take staff, and a staff member's notes are only for nursing and the director" do
+    InfirmaryVisit.admit_directly(@counselor, by: @nurse, reason: "fiebre", detail: "Garganta roja").start
+
+    sign_in_as account(@auxiliar)
+    get new_infirmary_visit_path(q: "carlos")
+    assert_select "[data-infirmary-no-results]"
+    assert_no_difference -> { InfirmaryVisit.count } do
+      post infirmary_visits_path(participant_id: @registrar.id), params: { infirmary_visit: { reason: "fiebre" } }
+    end
+    get infirmary_chart_path(@counselor)
+    assert_select "[data-infirmary-notes-locked]", text: /enfermería y la dirección/
+    assert_no_match(/Garganta roja/, response.body)
+
+    sign_in_as account(@director)
+    get infirmary_chart_path(@counselor)
+    assert_match(/Garganta roja/, response.body)
+  end
+
   test "nursing gives a medicine from the infirmary inventory and it comes out of the stock" do
     pharmacy = Inventory.create!(name: "Medicamentos", infirmary: true, icon: "package", color: "primary")
     paracetamol = pharmacy.items.create!(name: "Acetaminofén 500 mg", unit: "tabletas")
@@ -188,6 +227,20 @@ class InfirmaryVisitsControllerTest < ActionDispatch::IntegrationTest
     get participant_path(@juan)
     assert_select "[data-emotional-information]", 0
     assert_not_includes response.body, "Ansiedad"
+  end
+
+  test "a counselor's entry says in the chart who got the notice and how" do
+    PushSubscription.register!(user: account(@auxiliar), endpoint: "https://push.example/1", p256dh: "k", auth: "a")
+    account(person("Celia", "coordinador", "M"))
+    person("Ana", "coordinador", "H")
+    sign_in_as account(@nurse)
+
+    post infirmary_visits_path, params: { participant_id: @counselor.id, infirmary_visit: { reason: "fiebre" } }
+    follow_redirect!
+
+    assert_select "[data-infirmary-notified] p", text: /Se avisó al teléfono de:\s+Laura Prueba/
+    assert_select "[data-infirmary-notified] p", text: /Solo lo ven al abrir la app:\s+Celia Prueba/
+    assert_select "[data-infirmary-notified] p", text: /no tienen cuenta:\s+Ana Prueba/
   end
 
   private

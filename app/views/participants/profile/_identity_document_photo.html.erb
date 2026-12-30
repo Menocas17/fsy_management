@@ -38,8 +38,10 @@
       </div>
     </div>
       <% if editable %>
-        <div class="flex gap-2 px-2.5 pb-2.5" data-avatar-preview-target="empty">
-          <label for="<%= input_id %>" class="<%= button_classes(:secondary, size: :sm, extra: "flex-1 whitespace-nowrap cursor-pointer") %>">
+        <div class="px-2.5 pb-2.5" data-avatar-preview-target="empty">
+          <%= render "shared/photo_source_buttons", input_id: input_id %>
+          <div class="flex gap-2 <%= "pointer-coarse:mt-2" if photo.attached? %>">
+          <label for="<%= input_id %>" class="<%= button_classes(:secondary, size: :sm, extra: "flex-1 whitespace-nowrap cursor-pointer pointer-coarse:hidden") %>">
             <%= icon "camera", class: "w-4 h-4" %>
             <%= photo.attached? ? "Cambiar foto" : "Subir foto" %>
           </label>
@@ -51,6 +53,7 @@
               Quitar
             </button>
           <% end %>
+          </div>
         </div>
         <div class="hidden gap-2 px-2.5 pb-2.5 [&:not(.hidden)]:flex" data-avatar-preview-target="chosen">
           <button type="button" class="<%= button_classes(:secondary, size: :sm, extra: "flex-1") %>" data-action="avatar-preview#clear">Cancelar</button>
@@ -60,7 +63,7 @@
           <% end %>
         </div>
         <%= file_field_tag :identity_document_photo, id: input_id, accept: "image/*", class: "sr-only",
-              data: { avatar_preview_target: "input", action: "change->avatar-preview#preview" } %>
+              data: { avatar_preview_target: "input", action: "click->avatar-preview#prepareSource change->avatar-preview#preview" } %>
       <% end %>
     </div>
   <% end %>

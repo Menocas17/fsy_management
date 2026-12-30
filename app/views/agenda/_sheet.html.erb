@@ -1,0 +1,22 @@
+<%# locals: () -%>
+<dialog class="app-dialog p-0 w-full max-w-none mt-auto mb-0 mx-0 bg-transparent md:m-auto md:max-w-xl md:w-[calc(100%-2rem)] xl:absolute xl:z-20 xl:overflow-visible xl:m-0 xl:w-[23rem] xl:max-w-none backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+        aria-labelledby="agenda-sheet-title" data-agenda-sheet-dialog data-no-pull-refresh data-agenda-sheet-target="dialog"
+        data-action="click->agenda-sheet#clickOutside close->agenda-sheet#closed turbo:frame-load->agenda-sheet#place turbo:before-morph-element->agenda-sheet#keep">
+  <template data-agenda-sheet-target="placeholder"><%= render SkeletonComponent.new(variant: :details, count: 3, label: "Cargando la actividad…") %></template>
+  <div class="flex flex-col min-h-[45dvh] md:min-h-0 max-h-[85dvh] md:max-h-[80dvh] xl:max-h-[min(80dvh,40rem)] rounded-t-panel md:rounded-card xl:border-2 xl:border-primary-500 bg-surface text-ink-900 shadow-lg overflow-hidden"
+       data-controller="sheet-drag" data-sheet-drag-media-value="(max-width: 47.99rem)" data-action="sheet-drag:dismiss->agenda-sheet#close">
+    <div class="shrink-0 px-[18px] md:px-6 xl:px-5 pt-2.5 md:pt-5 xl:pt-3 pb-3">
+      <div class="md:hidden w-10 h-1 mx-auto mb-3 rounded-full bg-line" aria-hidden="true"></div>
+      <div class="flex items-start justify-between gap-3">
+        <h2 id="agenda-sheet-title" data-agenda-sheet-target="title" class="min-w-0 pt-2.5 md:pt-1.5 text-title font-extrabold text-ink-900 text-balance"></h2>
+        <button type="button" data-action="agenda-sheet#close" aria-label="Cerrar"
+                class="size-11 md:size-9 -mr-2 shrink-0 rounded-control flex items-center justify-center text-ink-500 hover:bg-muted cursor-pointer">
+          <%= icon "x", class: "size-5" %>
+        </button>
+      </div>
+    </div>
+    <div data-agenda-sheet-target="body" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] md:px-6 xl:px-5 pb-[max(env(safe-area-inset-bottom),20px)]"></div>
+  </div>
+  <span data-agenda-sheet-target="tail" data-agenda-tail hidden aria-hidden="true"
+        class="max-xl:hidden absolute size-4 rotate-45 bg-surface border-primary-500 data-[side=left]:-left-[7px] data-[side=left]:border-b-2 data-[side=left]:border-l-2 data-[side=right]:-right-[7px] data-[side=right]:border-t-2 data-[side=right]:border-r-2"></span>
+</dialog>

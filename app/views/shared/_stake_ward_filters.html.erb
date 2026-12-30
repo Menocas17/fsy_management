@@ -4,11 +4,11 @@
      data-controller="stake-ward" data-stake-ward-wards-value="<%= stake_ward_options.to_json %>">
   <%= form.select :stake, options_for_select(Participant.stake_options, filter_stake), { include_blank: "Estaca / Distrito" },
         class: select_classes, aria: { label: "Filtrar por estaca o distrito" },
-        data: { stake_ward_target: "stake", action: "change->stake-ward#refresh change->auto-submit#changed" } %>
+        data: { blank: "Cualquiera", stake_ward_target: "stake", action: "change->stake-ward#refresh change->auto-submit#changed" } %>
   <div class="contents" data-stake-ward-target="wardField">
     <%= form.select :ward, options_for_select(Participant::WARDS_BY_STAKE.fetch(filter_stake, []).map { |ward| [ Participant.ward_label(ward), ward ] }, filter_ward),
           { include_blank: "Barrio / Rama" }, disabled: filter_stake.nil?,
           class: select_classes, aria: { label: "Filtrar por barrio o rama" },
-          data: { stake_ward_target: "ward", action: "change->auto-submit#changed" } %>
+          data: { blank: "Cualquiera", stake_ward_target: "ward", action: "change->auto-submit#changed" } %>
   </div>
 </div>

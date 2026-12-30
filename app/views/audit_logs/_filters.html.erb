@@ -21,12 +21,12 @@
     <%= filter_field "Categoría", "category" do %>
       <%= f.select :category,
             options_for_select(AuditLog::CATEGORY_LABELS.map { |key, label| [ label, key ] }, params[:category]),
-            { include_blank: "Categoría" }, class: chip_classes, aria: { label: "Filtrar por categoría" }, data: { action: "change->auto-submit#changed" } %>
+            { include_blank: "Categoría" }, class: chip_classes, aria: { label: "Filtrar por categoría" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
     <% end %>
     <%= filter_field "Acción", "kind" do %>
       <%= f.select :kind,
             options_for_select(AuditLog::ACTION_KINDS.map { |key, meta| [ meta[:label], key ] }, params[:kind]),
-            { include_blank: "Acción" }, class: chip_classes, aria: { label: "Filtrar por acción" }, data: { action: "change->auto-submit#changed" } %>
+            { include_blank: "Acción" }, class: chip_classes, aria: { label: "Filtrar por acción" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
     <% end %>
     <%= filter_field "Fecha", "period" do %>
       <%= f.select :period,

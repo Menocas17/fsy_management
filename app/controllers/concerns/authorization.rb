@@ -228,18 +228,19 @@ module Authorization
     joven&.joven? && infirmary_care_team?(joven) || false
   end
 
-  def can_read_infirmary_notes?(joven)
-    return false if Current.user.nil? || joven.nil?
+  def can_read_infirmary_notes?(participant)
+    return false if Current.user.nil? || participant.nil?
     return true if can_operate_infirmary? || Current.user.participant&.director?
 
-    infirmary_care_team?(joven)
+    participant.joven? && infirmary_care_team?(participant)
   end
 
   def can_read_emotional_information?(participant)
     return false if Current.user.nil?
-    return can_operate_infirmary? || Current.user.participant&.director? || false if participant.nil? || participant.new_record?
+    return true if can_operate_infirmary? || Current.user.participant&.director?
+    return false if participant.nil? || participant.new_record?
 
-    Current.user.participant_id == participant.id || can_read_infirmary_notes?(participant)
+    Current.user.participant_id == participant.id || infirmary_care_team?(participant)
   end
 
   def can_filter_emotional_information?
