@@ -12,9 +12,9 @@
     <div class="flex items-center gap-3 min-w-0">
       <%= render AvatarComponent.new(participant: @participant) %>
       <div class="min-w-0">
-        <h1 class="text-display font-extrabold tracking-tight text-ink-900 truncate"><%= @participant.full_name %></h1>
+        <h1 class="text-display font-extrabold tracking-tight text-ink-900 text-balance"><%= @participant.full_name %></h1>
         <p class="text-label font-semibold text-ink-500">
-          <%= [ "#{@participant.age} años", @company&.name, @participant.stake_name ].compact.join(" · ") %>
+          <%= [ "#{@participant.age} años", (infirmary_person_meta(@participant) if @company || !@participant.joven?), @participant.stake_name ].compact.join(" · ") %>
         </p>
       </div>
     </div>
@@ -65,9 +65,9 @@
         <% end %>
         <%= info_row "Notas", "notebook-pen", @participant.additional_instructions %>
         <%= info_row "Contacto de emergencia", "phone",
-              [ @participant.emergency_contact_name, @participant.emergency_contact_relation.presence&.then { "(#{_1})" }, @participant.emergency_contact_number ].compact_blank.join(" "),
+              [ @participant.emergency_contact_name, @participant.emergency_contact_relation.presence&.then { "(#{_1})" }, @participant.emergency_contact_number&.tr(" ", "\u00a0") ].compact_blank.join(" "),
               href: tel_href(@participant.emergency_contact_number) %>
-        <%= info_row "Consejeros", "users", @company&.counselor_names %>
+        <%= info_row "Consejeros", "users", @company&.counselor_names if @participant.joven? %>
         <%= link_to "Ver su ficha completa", participant_path(@participant, **practice_link_params(@participant)), class: button_classes(:secondary, size: :sm, extra: "mt-4 w-full") %>
       </section>
     </aside>
@@ -95,6 +95,13 @@
                 <%= [ ("Avisó #{visit.announced_by_name}" if visit.announced_by_name), ("Ingresó #{visit.admitted_by_name}" if visit.admitted_by_name),
                       "Motivo: #{visit.reason_label.downcase}" ].compact.join(" · ") %>
               </p>
+              <% if visit == @ongoing && @notified.any? %>
+                <div class="mt-1 text-label text-ink-500" data-infirmary-notified>
+                  <% infirmary_notice_reach(@notified).each do |label, names| %>
+                    <p><span class="font-bold text-ink-700"><%= label %>:</span> <%= names %></p>
+                  <% end %>
+                </div>
+              <% end %>
             </div>
             <% if visit.alta? %>
               <%= infirmary_disposition_chip(visit) %>
@@ -162,7 +169,7 @@
           <% else %>
             <p class="flex items-center gap-2.5 px-5 py-4 text-label font-semibold text-ink-500" data-infirmary-notes-locked>
               <%= icon "lock", class: "w-4 h-4 shrink-0" %>
-              Las notas clínicas las leen enfermería, sus consejeros, su coordinador auxiliar y la dirección.
+              Las notas clínicas las leen <%= infirmary_readers(@participant) %>.
             </p>
           <% end %>
         </article>
