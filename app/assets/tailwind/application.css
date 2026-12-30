@@ -1203,5 +1203,5 @@ input[type="file"].sr-only {
   left: 0;
 }
 
-html[data-keyboard-open] [data-bottom-nav] { display: none; }
-html[data-keyboard-open] [data-form-save-bar] { position: static; }
+html[data-keyboard-open] [data-bottom-nav] { visibility: hidden; }
+html[data-keyboard-open] main { padding-bottom: 60dvh; }

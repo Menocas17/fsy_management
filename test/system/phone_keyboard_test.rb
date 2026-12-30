@@ -10,10 +10,10 @@ class PhoneKeyboardTest < ApplicationSystemTestCase
     assert_selector "[data-bottom-nav]"
 
     find("input[type=search]", match: :first).click
-    emulate_phone(height: 480)
+    open_keyboard
     assert_no_selector "[data-bottom-nav]"
 
-    emulate_phone(height: 844)
+    close_keyboard
     assert_selector "[data-bottom-nav]"
   end
 
@@ -26,10 +26,13 @@ class PhoneKeyboardTest < ApplicationSystemTestCase
     find("label", text: "Medicamento", match: :first).click
 
     find("[data-infirmary-note-target=query]").click
-    emulate_phone(height: 480)
+    open_keyboard
     execute_script("window.scrollTo(0, 9999)")
     find("[data-infirmary-note-target=query]").send_keys("lora")
-    emulate_phone(height: 844)
+    assert_no_selector "[data-bottom-nav]"
+    assert_equal [ 0, 844 ], evaluate_script("[document.scrollingElement.scrollTop, Math.round(document.querySelector('main').parentElement.getBoundingClientRect().height)]"), "la app se movió o se achicó"
+    assert_eventually("el teclado taparía la búsqueda") { evaluate_script("document.activeElement.getBoundingClientRect().bottom") < 844 * 0.4 }
+    close_keyboard
 
     assert_selector "[data-bottom-nav]"
     assert_equal 0, evaluate_script("document.scrollingElement.scrollTop")
@@ -49,4 +52,20 @@ class PhoneKeyboardTest < ApplicationSystemTestCase
       assert_equal tops.first, tops.last, "los signos vitales no quedan a la misma altura a #{width} px"
     end
   end
+
+  private
+    def open_keyboard
+      visible_height(430)
+    end
+
+    def close_keyboard
+      visible_height(844)
+    end
+
+    def visible_height(height)
+      execute_script(<<~JS)
+        Object.defineProperty(window.visualViewport, "height", { value: #{height}, configurable: true });
+        window.visualViewport.dispatchEvent(new Event("resize"));
+      JS
+    end
 end
