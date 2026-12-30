@@ -220,10 +220,11 @@ export default class extends Controller {
   }
 
   settle() {
-    if (!document.documentElement.dataset.installPrompt) return;
+    const state = document.documentElement.dataset.installPrompt;
+    if (!state) return;
 
     delete document.documentElement.dataset.installPrompt;
-    document.dispatchEvent(new CustomEvent('install:settled'));
+    document.dispatchEvent(new CustomEvent('install:settled', { detail: { shown: state === 'open' } }));
   }
 
   skipTutorialHere() {

@@ -91,6 +91,62 @@ class InstallSheetTest < ApplicationSystemTestCase
     cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: installed) if installed
   end
 
+  test "on Android's browser too, but never on the same page as the install sheet" do
+    with_push_permission("default") do
+      phone(ANDROID_CHROME)
+      sign_in_as(create_counselor, password: "Consejera1!")
+      execute_script("sessionStorage.clear(); localStorage.clear()")
+      visit dashboard_path
+      execute_script("window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt() {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) }))")
+      within_sheet do
+        assert_text "Instala FSY en tu teléfono"
+        click_on "Ahora no"
+      end
+      assert_no_selector "dialog[open]", wait: 1.5
+
+      visit dashboard_path
+      within("dialog[data-push-prompt][open]") { assert_text "toca Permitir" }
+    end
+  end
+
+  test "a phone that blocked the notifications gets the steps to unblock them, and finishes when it comes back" do
+    with_push_permission("denied") do
+      phone(ANDROID_CHROME)
+      visit new_session_path
+      execute_script("localStorage.setItem('fsy:install-snooze', String(Date.now() + 864e5))")
+      sign_in_as(create_counselor, password: "Consejera1!")
+
+      within("dialog[data-push-prompt][open]") do
+        assert_text "Están bloqueadas en este teléfono"
+        assert_text "Toca el ícono a la izquierda de la dirección"
+        assert_no_text "Abre los Ajustes de tu iPhone"
+        execute_script("window.pushPermission = 'granted'; document.dispatchEvent(new Event('visibilitychange'))")
+        assert_button "Activar notificaciones"
+        assert_no_text "Están bloqueadas"
+        assert_no_text "toca Permitir"
+      end
+    end
+  end
+
+  test "a phone that allowed them but has no subscription is asked, one that has it isn't, nor a computer" do
+    with_push_permission("granted") do
+      phone(ANDROID_CHROME)
+      visit new_session_path
+      execute_script("localStorage.setItem('fsy:install-snooze', String(Date.now() + 864e5))")
+      sign_in_as(create_counselor, password: "Consejera1!")
+      assert_selector "dialog[data-push-prompt][open]"
+
+      execute_script("localStorage.setItem('test:subscribed', '1')")
+      visit dashboard_path
+      assert_no_selector "dialog[data-push-prompt][open]", wait: 1.5
+
+      execute_script("localStorage.removeItem('test:subscribed')")
+      cdp("Emulation.clearDeviceMetricsOverride")
+      visit dashboard_path
+      assert_no_selector "dialog[data-push-prompt][open]", wait: 1.5, visible: :all
+    end
+  end
+
   test "Chrome on an iPhone points to its own share button" do
     phone(IPHONE_CHROME)
     visit new_session_path
@@ -230,6 +286,21 @@ class InstallSheetTest < ApplicationSystemTestCase
   end
 
   private
+    def create_counselor
+      User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: participants(:maria))
+    end
+
+    def with_push_permission(permission)
+      script = cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)["identifier"]
+        window.pushPermission = '#{permission}';
+        Object.defineProperty(Notification, 'permission', { get: () => window.pushPermission });
+        PushManager.prototype.getSubscription = async () => localStorage.getItem('test:subscribed') && { endpoint: 'x', toJSON: () => ({}) };
+      JS
+      yield
+    ensure
+      cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: script) if script
+    end
+
     def phone(user_agent)
       cdp("Emulation.setUserAgentOverride", userAgent: user_agent)
       cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844)
