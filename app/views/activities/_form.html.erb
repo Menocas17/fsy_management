@@ -150,16 +150,29 @@
         <template data-participant-picker-target="template"><span class="<%= chip_classes %>" data-picked><span class="text-label font-bold text-ink-900" data-name></span><span class="text-meta font-semibold text-ink-500" data-role></span><input type="hidden" name="activity[responsible_ids][]"><button type="button" data-action="participant-picker#remove" aria-label="Quitar" class="relative w-6 h-6 after:absolute after:-inset-2.5 rounded-inner flex items-center justify-center text-ink-500 hover:text-cat-rose-ink hover:bg-cat-rose/10 cursor-pointer transition"><%= icon "x", class: "w-3.5 h-3.5" %></button></span></template>
       </section>
 
-      <section class="<%= card_classes("px-5 py-5 lg:sticky lg:top-4") %>">
-        <button type="submit" data-turbo-submits-with="Guardando y avisando…"
-                class="<%= button_classes(:primary, size: :lg, extra: "w-full") %>">
-          <%= icon "check", class: "w-4 h-4 shrink-0" %>
-          <%= activity.persisted? ? "Guardar y avisar" : "Crear y avisar" %>
-        </button>
-        <%= link_to "Cancelar", agenda_path(date: activity.persisted? ? activity.day : activity.date),
-              class: button_classes(:secondary, size: :lg, extra: "mt-2.5 w-full") %>
-        <p class="mt-3 text-label font-medium text-ink-500">Al guardar se envía una alerta automática a quienes participan.</p>
-      </section>
+      <% unless turbo_frame_request? %>
+        <section class="<%= card_classes("px-5 py-5 lg:sticky lg:top-4") %>">
+          <button type="submit" data-turbo-submits-with="Guardando y avisando…"
+                  class="<%= button_classes(:primary, size: :lg, extra: "w-full") %>">
+            <%= icon "check", class: "w-4 h-4 shrink-0" %>
+            <%= activity.persisted? ? "Guardar y avisar" : "Crear y avisar" %>
+          </button>
+          <%= link_to "Cancelar", agenda_path(date: activity.persisted? ? activity.day : activity.date),
+                class: button_classes(:secondary, size: :lg, extra: "mt-2.5 w-full") %>
+          <p class="mt-3 text-label font-medium text-ink-500">Al guardar se envía una alerta automática a quienes participan.</p>
+        </section>
+      <% end %>
     </div>
   </div>
+
+  <% if turbo_frame_request? %>
+    <div class="sticky bottom-0 z-10 -mx-6 mt-5 flex items-center justify-end gap-3 border-t border-line bg-surface px-6 py-3">
+      <p class="mr-auto text-label font-medium text-ink-500">Al guardar se envía una alerta automática a quienes participan.</p>
+      <button type="button" data-action="activity-dialog#dismiss" class="<%= button_classes(:secondary, size: :lg) %>">Cancelar</button>
+      <button type="submit" data-turbo-submits-with="Guardando y avisando…" class="<%= button_classes(:primary, size: :lg) %>">
+        <%= icon "check", class: "w-4 h-4 shrink-0" %>
+        <%= activity.persisted? ? "Guardar y avisar" : "Crear y avisar" %>
+      </button>
+    </div>
+  <% end %>
 <% end %>

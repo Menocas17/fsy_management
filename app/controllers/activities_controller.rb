@@ -20,7 +20,7 @@ class ActivitiesController < ApplicationController
       Alert.announce(@activity, action: :created, user: Current.user)
       record_audit!(category: :agenda, action: "created", target: @activity,
                     summary: "Agregó «#{@activity.title}» a la agenda")
-      redirect_to agenda_path(date: @activity.day, activity_id: @activity.id), notice: "Actividad creada. Se envió la alerta a #{@activity.audience_label.downcase}."
+      back_to_agenda "Actividad creada. Se envió la alerta a #{@activity.audience_label.downcase}."
     else
       render :new, status: :unprocessable_entity
     end
@@ -40,7 +40,7 @@ class ActivitiesController < ApplicationController
         record_audit!(category: :agenda, action: "updated", target: @activity,
                       summary: "Actualizó #{spanish_list(fields)} de «#{@activity.title}»")
       end
-      redirect_to agenda_path(date: @activity.day, activity_id: @activity.id), notice: notice_for(fields)
+      back_to_agenda notice_for(fields)
     else
       render :edit, status: :unprocessable_entity
     end
@@ -59,6 +59,15 @@ class ActivitiesController < ApplicationController
   private
     def set_activity
       @activity = Activity.find(params[:id])
+    end
+
+    # Desde la ventana del calendario: seguir la redirección dentro del marco gastaría el aviso antes de mostrarlo.
+    def back_to_agenda(notice)
+      url = agenda_path(date: @activity.day, activity_id: @activity.id)
+      return redirect_to(url, notice: notice) unless turbo_frame_request?
+
+      flash[:notice] = notice
+      head :no_content, location: url
     end
 
     def notice_for(fields)
