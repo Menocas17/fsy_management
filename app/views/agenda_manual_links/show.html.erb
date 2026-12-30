@@ -1,0 +1,71 @@
+<% content_for :title, "Enlazar al manual" %>
+<% content_for :eyebrow, "Agenda" %>
+<% content_for :hide_bottom_nav, true %>
+<% back_to "Agenda", agenda_path %>
+<% sources = @manuals.map { |manual| { kind: manual.kind, title: manual.title.downcase_first, url: manual_pdf_url(manual) } } %>
+<%= render PageComponent.new(width: :form, data: { controller: "manual-links", manual_links_manuals_value: sources.to_json, manual_links_worker_value: asset_path("pdfjs-worker.js") }) do |page| %>
+  <% page.with_intro do %>
+    La página de cada manual que se abre desde la actividad. Es la que muestra el lector de la app, no la impresa en la hoja.
+  <% end %>
+  <% if @manuals.any? && @activities_by_day.any? %>
+    <% page.with_actions do %>
+      <button type="button" class="<%= button_classes(:secondary, extra: "disabled:opacity-50") %>" disabled data-manual-links-target="suggest" data-action="manual-links#suggest">
+        <%= icon "search", class: "w-4 h-4" %>
+        Sugerir páginas
+      </button>
+    <% end %>
+  <% end %>
+
+  <% if @manuals.empty? %>
+    <%= render EmptyStateComponent.new(title: "Todavía no hay manuales", icon: "book-open", tone: :amber, name: "manual-links",
+          text: "Sube primero el PDF del manual y aquí eliges la página de cada actividad.") do |empty| %>
+      <% empty.with_action { link_to "Ir a Manuales", manuals_path, class: button_classes(:secondary) } %>
+    <% end %>
+  <% elsif @activities_by_day.empty? %>
+    <%= render EmptyStateComponent.new(title: "La agenda está vacía", icon: "calendar-days", name: "manual-links",
+          text: "Agrega actividades para enlazarlas con el manual.") %>
+  <% else %>
+    <%= form_with url: agenda_manual_links_path, method: :patch, class: "flex flex-col gap-5" do %>
+      <% @activities_by_day.each do |day, activities| %>
+        <section class="<%= card_classes("overflow-hidden") %>">
+          <h2 class="px-4 md:px-5 py-3 border-b border-line-soft text-body font-bold text-ink-900"><%= spanish_date(day) %></h2>
+          <div class="divide-y divide-line-soft">
+            <% activities.each do |activity| %>
+              <div class="px-4 md:px-5 py-3 flex flex-col md:flex-row md:items-center gap-2.5 md:gap-4" data-manual-links-row="<%= activity.id %>">
+                <div class="min-w-0 flex-1">
+                  <p class="text-body font-bold text-ink-900"><%= activity.title %></p>
+                  <p class="text-label font-semibold text-ink-500 tabular-nums"><%= activity.time_range %></p>
+                </div>
+                <div class="flex items-end gap-3 shrink-0">
+                  <% @manuals.each do |manual| %>
+                    <% field_id = "page-#{manual.kind}-#{activity.id}" %>
+                    <div>
+                      <label for="<%= field_id %>" class="block mb-1 text-meta font-semibold text-ink-500"><%= manual.title.delete_prefix("Manual ").upcase_first %></label>
+                      <div class="flex items-center gap-1">
+                        <%= number_field_tag "pages[#{activity.id}][#{manual.kind}]", activity.manual_page(manual.kind), id: field_id, min: 1, max: Manual::MAX_PAGE, placeholder: "Pág.",
+                              data: { manual_links_target: "page", kind: manual.kind, title: activity.title, action: "input->manual-links#edited" },
+                              class: "w-20 h-10 px-2 rounded-control border border-line bg-surface text-ink-900 text-title md:text-body font-bold text-center tabular-nums focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 data-suggested:bg-cat-amber/20 data-suggested:border-cat-amber" %>
+                        <%= link_to read_manual_path(manual.kind, seccion: activity.title), target: "_blank", rel: "noopener", data: { manual_links_target: "open" },
+                              aria: { label: "Ver esa página del #{manual.title.downcase_first}" }, title: "Ver la página",
+                              class: "invisible size-10 rounded-control text-ink-500 hover:bg-muted flex items-center justify-center transition" do %>
+                          <%= icon "external-link", class: "w-4 h-4" %>
+                        <% end %>
+                      </div>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+      <div class="<%= card_classes("sticky bottom-3 z-10 px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3") %>">
+        <p class="min-w-0 flex-1 text-label font-semibold text-ink-700" role="status" aria-live="polite" data-manual-links-target="status">Deja vacías las que no están en el manual. Guardar no envía alertas.</p>
+        <button type="submit" class="<%= button_classes(:primary) %>">
+          <%= icon "check", class: "w-4 h-4" %>
+          Guardar enlaces
+        </button>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

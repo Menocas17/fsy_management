@@ -170,6 +170,8 @@ Rails.application.routes.draw do
   resource :agenda, only: [ :show ], controller: "agenda"
   # El detalle de una actividad en el acordeón del teléfono: se pide al abrirlo (AgendaController#activity).
   get "agenda/actividades/:id" => "agenda#activity", as: :agenda_activity
+  # A qué página de cada manual lleva cada actividad.
+  resource :agenda_manual_links, only: %i[show update], path: "agenda/manual"
   resources :activities, only: [ :new, :create, :edit, :update, :destroy ], path: "actividades"
   get "novedades" => "changelog#index", as: :changelog
   # Manuales: los PDF del FSY (subirlos o quitarlos, por clase) y los enlaces a la Biblioteca del Evangelio.
