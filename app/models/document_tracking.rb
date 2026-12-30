@@ -25,7 +25,7 @@ class DocumentTracking
 
   def self.summaries(stakes = Participant.stakes.keys)
     jovenes = Participant.jovenes.where(stake: stakes)
-    identity = jovenes.where.not(identity_document: [ nil, "" ])
+    identity = with_identity(jovenes)
     form = jovenes.where(id: attached("signed_registration_form"))
     authorization = jovenes.where(id: attached("signed_authorization"))
     attendance = jovenes.event_attendance_confirmada
@@ -39,10 +39,13 @@ class DocumentTracking
   end
 
   def self.complete_jovenes(jovenes)
-    jovenes.where.not(identity_document: [ nil, "" ])
-           .where(id: attached("signed_registration_form"))
-           .where(id: attached("signed_authorization"))
-           .where(event_attendance: :confirmada)
+    with_identity(jovenes).where(id: attached("signed_registration_form"))
+                          .where(id: attached("signed_authorization"))
+                          .where(event_attendance: :confirmada)
+  end
+
+  def self.with_identity(jovenes)
+    jovenes.where.not(identity_document: [ nil, "" ]).or(jovenes.where(id: attached("identity_document_photo")))
   end
 
   def self.ward_counts
@@ -61,6 +64,7 @@ class DocumentTracking
 
   def wards
     jovenes = Participant.jovenes.where(stake: @stake).order(:first_name, :last_name)
+                         .with_attached_identity_document_photo
                          .with_attached_signed_registration_form.with_attached_signed_authorization.to_a
     in_review = self.class.parts_in_review(jovenes.map(&:id))
     by_ward = jovenes.group_by(&:ward)
@@ -99,7 +103,7 @@ class DocumentTracking
 
   def self.missing_parts(joven)
     parts = []
-    parts << "identity" if joven.identity_document.blank?
+    parts << "identity" if joven.identity_document.blank? && !joven.identity_document_photo.attached?
     parts << "registration_form" unless joven.signed_registration_form.attached?
     parts << "authorization" unless joven.signed_authorization.attached?
     parts << "attendance" unless joven.event_attendance_confirmada?

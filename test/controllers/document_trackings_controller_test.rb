@@ -32,6 +32,28 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-ward-row='ducuali']", text: /Todavía no hay jóvenes/
   end
 
+  test "what is uploaded straight to a joven's ficha counts, without the document's number" do
+    sign_in_as(users(:one))
+    @juan.update_columns(identity_document: nil)
+    patch participant_document_photo_path(@juan), params: { identity_document_photo: fixture_file_upload("tiny.png", "image/png") }
+    patch participant_permit_path(@juan, kind: SignedPermits::KINDS["registration_form"][:slug]), params: { file: fixture_file_upload("manual.pdf", "application/pdf") }
+    patch participant_permit_path(@juan, kind: SignedPermits::KINDS["authorization"][:slug]), params: { file: fixture_file_upload("tiny.png", "image/png") }
+
+    get document_trackings_path
+    %w[identity registration_form authorization pending].each do |figure|
+      assert_select "[data-stake-summary='bello_horizonte'] [data-figure='#{figure}']", text: "1"
+    end
+    get document_tracking_path("bello_horizonte")
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part]", 1
+    assert_select "[data-pending-joven='#{@juan.id}'] [data-missing-part='attendance']"
+    assert_not_includes Participant.by_pending("sin_documentos"), @juan
+
+    @juan.update_columns(event_attendance: Participant.event_attendances[:confirmada])
+    get document_tracking_path("bello_horizonte")
+    assert_select "[data-ward-row='la_rotonda'] [data-ward-complete]"
+    assert_equal [ 1, 1 ], DocumentTracking.ward_counts[%w[bello_horizonte la_rotonda]]
+  end
+
   test "what a bishop sent and waits for review shows as in review" do
     sign_in_as(users(:one))
     link = BishopLink.create!(ward: "la_rotonda", bishop_name: "Hno. Ruiz", expires_on: Date.current + 10, created_by_name: "Admin", asks_permits: true)
