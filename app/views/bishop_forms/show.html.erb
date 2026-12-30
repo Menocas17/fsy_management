@@ -7,34 +7,12 @@
 <% content_for :title, "#{headline.sub(" de los jóvenes", "")} · #{@link.ward_label}" %>
 <%= render layout: "shared/auth_screen",
            locals: { headline: headline, meta_icon: "map-pin", meta_text: @link.place_label, stacked: true } do %>
-  <% if only_attendance %>
-    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Confirmar la asistencia</h1>
-    <p class="mt-1.5 text-body leading-snug text-ink-500">Elige a cada joven y marca si asistirá al FSY.</p>
-  <% elsif @link.asks_ninguno? %>
-    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar los permisos de un joven</h1>
-    <p class="mt-1.5 text-body leading-snug text-ink-500">
-      Un joven por envío: elige a quién corresponde y sube su formulario de inscripción y su autorización firmados, en foto o PDF.
-      Si todavía no tienes los dos, manda el que tengas y el otro después. El equipo del evento los revisa antes de pasarlos a su ficha.
-    </p>
-  <% elsif @link.asks_solo_foto? %>
-    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar la foto de un joven</h1>
-    <p class="mt-1.5 text-body leading-snug text-ink-500">
-      Un joven por envío: elige a quién corresponde y sube una foto suya, de frente y con buena luz. Será la foto de su ficha.
-      El equipo del evento la revisa antes de pasarla.
-    </p>
-  <% else %>
-    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar un documento</h1>
-    <p class="mt-1.5 text-body leading-snug text-ink-500">
-      Un joven por envío: elige a quién corresponde, escribe el número de su documento y sube una foto clara del documento.
-      <% if @link.asks_ambos? %>De los jóvenes cuyo documento ya tenemos, solo se pide la foto.<% end %>
-      El equipo del evento lo revisa antes de pasarlo a su ficha.
-    </p>
-  <% end %>
-  <% if @link.asks_permits? && !@link.asks_ninguno? %>
-    <p class="mt-1.5 text-body leading-snug text-ink-500" data-permits-intro>
-      También se piden los permisos firmados (formulario de inscripción y autorización), en foto o PDF. Puedes mandarlos junto con lo demás o en otro envío.
-    </p>
-  <% end %>
+  <% title = if only_attendance then "Confirmar la asistencia"
+             elsif @link.asks_ninguno? then "Enviar los permisos de un joven"
+             elsif @link.asks_solo_foto? then "Enviar la foto de un joven"
+             else "Enviar un documento"
+             end %>
+  <h1 class="text-display font-extrabold tracking-tight text-ink-900"><%= title %></h1>
 
   <% if @jovenes.any? %>
     <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>"
@@ -51,6 +29,7 @@
         data: { turbo: false, controller: "bishop-form", bishop_form_link_document_value: @link.asks_document?,
                 bishop_form_link_portrait_value: @link.asks_portrait?, bishop_form_status_url_value: bishop_form_status_path(@link.token),
                 bishop_form_attendance_url_value: bishop_form_attendance_path(@link.token),
+                bishop_form_send_again_value: submission.errors.any?,
                 bishop_form_link_permits_value: @link.permits_needed_for(nil).join(","),
                 action: "submit->bishop-form#check joven-picker:absent->bishop-form#typeName change->bishop-form#filesChanged bishop-progress:updated@window->bishop-form#refresh pageshow@window->bishop-form#update" } do |form| %>
     <%= hidden_field_tag :visto_en, @seen_at.to_f, data: { bishop_form_target: "seenAt" } %>
@@ -63,7 +42,9 @@
                                                 action: "bishop-form#update joven-picker#render bishop-form:refreshed->joven-picker#render" } %>
       <%= render "shared/joven_picker", id: "submission-joven", select: joven_select, any: @jovenes.any?, absent: !only_attendance,
                  chips: { reenviar: [ "Volver a enviar", :amber ], revision: [ "En revisión", :blue ], listo: [ "Listo", :green ], completo: [ "Ya está", :green ],
-                          asistencia: [ "Falta asistencia", :neutral ], asistira: [ "Asistirá", :green ], no_asistira: [ "No asistirá", :rose ] } %>
+                          asistencia: [ "Falta asistencia", :neutral ], asistira: [ "Asistirá", :green ], no_asistira: [ "No asistirá", :rose ] },
+                 parts: only_attendance ? {} : { falta: [ "Falta", :rose, "circle-x" ], reenviar: [ "Volver a enviar", :amber, "rotate-ccw" ],
+                                                 revision: [ "En revisión", :blue, "clock" ], listo: [ "Listo", :green, "circle-check" ] } %>
       <p class="hidden mt-1.5 text-label font-semibold text-cat-amber-ink" role="status" data-bishop-form-target="conflict" data-conflict-note></p>
       <% hint = bishop_joven_hint(submission.participant_id) %>
       <p class="<%= "hidden" unless hint %> mt-1.5 text-label font-semibold text-ink-700" data-bishop-form-target="hint" data-joven-hint><%= hint %></p>
@@ -108,6 +89,10 @@
     <% nothing_to_send = @needs_nothing[submission.participant_id] || @attendances[submission.participant_id] == "no_asistira" %>
     <fieldset class="space-y-5 <%= "hidden" if nothing_to_send %>" <%= "disabled" if nothing_to_send %> data-bishop-form-target="rest" data-documents-part>
     <% chosen_permits = submission.participant_id ? @needs_permits.fetch(submission.participant_id, []) : @link.permits_needed_for(nil) %>
+    <div hidden class="rounded-tile border border-line-soft bg-canvas p-3.5" data-bishop-form-target="held" data-held-note>
+      <p class="text-label leading-snug text-ink-700" data-bishop-form-target="heldText"></p>
+      <button type="button" class="mt-1 text-label font-bold text-primary-700 dark:text-primary-300 cursor-pointer hover:underline" data-action="bishop-form#sendAgain">Mandarlo otra vez</button>
+    </div>
     <% unless @link.asks_ninguno? %>
     <fieldset class="space-y-5 <%= "hidden" unless needs_document %>" <%= "disabled" unless needs_document %> data-bishop-form-target="document" data-document-part>
     <fieldset>
@@ -137,8 +122,10 @@
     </fieldset>
     <% end %>
     <% if @link.asks_portrait? %>
+      <fieldset data-bishop-form-target="portrait">
       <%= render "bishop_forms/photo_field", form: form, attribute: :portrait, label: "Foto del joven", required: !needs_document, removable: true,
                  icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
+      </fieldset>
     <% end %>
 
     <% if @link.asks_permits? %>
@@ -148,7 +135,8 @@
           <fieldset class="<%= "hidden" unless shown %>" <%= "disabled" unless shown %> data-bishop-form-target="permit" data-kind="<%= kind %>">
             <%= render "bishop_forms/photo_field", form: form, attribute: kind.to_sym, label: "#{info[:label]} firmado".sub("Autorización firmado", "Autorización firmada"),
                        required: false, removable: true, icon_name: "file-pen-line", max_size: 2400, accept: "image/*,application/pdf",
-                       pick_label: "Tomar foto o elegir PDF", change_label: "Cambiar archivo",
+                       pick_label: "Tomar foto o elegir PDF", change_label: "Cambiar archivo", library_label: "Elegir archivo",
+                       source_columns: "grid-cols-[repeat(auto-fit,minmax(8.25rem,1fr))]",
                        hint: "Con la firma y todo el texto legibles. Si no lo tienes todavía, mándalo después." %>
           </fieldset>
         <% end %>
