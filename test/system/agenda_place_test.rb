@@ -3,7 +3,7 @@ require "application_system_test_case"
 class AgendaPlaceTest < ApplicationSystemTestCase
   test "coordination puts the pin where they tap and then the activity opens there" do
     lunch = Activity.create!(title: "Almuerzo", category: :comida, date: Rails.configuration.x.event_start_on.to_s,
-                             start_time: "12:00", end_time: "13:00", location: "Comedor")
+                             start_time: "12:00", end_time: "13:00", location: "Patio")
     sign_in_as(users(:one))
     reduce_motion
     resize_to_mobile
@@ -22,7 +22,7 @@ class AgendaPlaceTest < ApplicationSystemTestCase
     click_on "Guardar"
 
     click_on "Ver en el mapa"
-    assert_selector "[data-page-header]", text: "Comedor"
+    assert_selector "[data-page-header]", text: "Patio"
     assert_equal placed, pin
     assert_no_selector "[data-fullscreen]"
     assert_no_button "Guardar"

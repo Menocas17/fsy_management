@@ -5,7 +5,7 @@
   <% page.with_intro do %>
     Toca el punto donde queda. Acerca el mapa para ser más exacto y vuelve a tocar para mover el pin.
   <% end %>
-  <% if @spot %>
+  <% if AgendaPlaces.placed?(@location[:key]) %>
     <% page.with_actions do %>
       <%= button_to "Quitar del mapa", agenda_place_path(@location[:key]), method: :delete, class: button_classes(:secondary) %>
     <% end %>

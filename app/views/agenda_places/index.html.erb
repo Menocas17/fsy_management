@@ -10,13 +10,14 @@
   <% else %>
     <section class="<%= card_classes("overflow-hidden divide-y divide-line-soft") %>">
       <% @locations.each do |location| %>
-        <% spot = AgendaPlaces.for(location[:name]) %>
-        <%= link_to agenda_place_path(location[:key]), class: "px-4 md:px-5 py-3.5 flex items-center gap-3 hover:bg-muted transition", data: { agenda_location: location[:key] } do %>
+        <% split = DiningHalls.serve?(location[:name]) %>
+        <% located = split ? DiningHalls.all.all?(&:spot) : AgendaPlaces.for(location[:name]) %>
+        <%= link_to split ? dining_halls_path : agenda_place_path(location[:key]), class: "px-4 md:px-5 py-3.5 flex items-center gap-3 hover:bg-muted transition", data: { agenda_location: location[:key] } do %>
           <span class="min-w-0 flex-1">
             <span class="block text-body font-bold text-ink-900"><%= location[:name] %></span>
-            <span class="block text-label font-semibold text-ink-500"><%= pluralize(location[:activities], "actividad", plural: "actividades") %></span>
+            <span class="block text-label font-semibold text-ink-500"><%= pluralize(location[:activities], "actividad", plural: "actividades") %><%= " · un salón por compañía" if split %></span>
           </span>
-          <span class="shrink-0 text-label font-bold <%= spot ? "text-cat-green-ink" : "text-cat-amber-ink" %>"><%= spot ? "En el mapa" : "Sin ubicar" %></span>
+          <span class="shrink-0 text-label font-bold <%= located ? "text-cat-green-ink" : "text-cat-amber-ink" %>"><%= located ? "En el mapa" : "Sin ubicar" %></span>
           <%= icon "chevron-right", class: "size-[18px] shrink-0 text-ink-500" %>
         <% end %>
       <% end %>

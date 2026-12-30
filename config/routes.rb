@@ -175,6 +175,8 @@ Rails.application.routes.draw do
   get "agenda/detalles-del-dia" => "agenda#day_details", as: :agenda_day_details
   get "agenda/actividades/:id" => "agenda#activity", as: :agenda_activity
   get "agenda/actividades/:id/mapa" => "agenda_places#show", as: :agenda_activity_map
+  get "agenda/comedor" => "dining_halls#show", as: :dining_halls
+  patch "agenda/comedor" => "dining_halls#update"
   get "agenda/lugares" => "agenda_places#index", as: :agenda_places
   get "agenda/lugares/:key" => "agenda_places#edit", as: :agenda_place
   patch "agenda/lugares/:key" => "agenda_places#update"
