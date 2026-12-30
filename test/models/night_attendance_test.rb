@@ -78,7 +78,7 @@ class NightAttendanceTest < ActiveSupport::TestCase
     laura, marta = %w[Laura Marta].zip(branches).map do |name, branch|
       person(name, "auxiliar", "M").tap { |auxiliar| branch.memberships.create!(participant: auxiliar) }
     end
-    User.create!(email_address: "marta@fsy.com", password: "Prueba123!", participant: marta, night_panel_access_granted: true)
+    User.create!(email_address: "marta@fsy.com", password: "Prueba123!", participant: marta, access_grants: %w[conteo])
 
     NightAttendanceNotifier.nightly_check(@night)
 

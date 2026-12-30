@@ -1,0 +1,6 @@
+<%# locals: (current:) -%>
+<%= render SegmentedToggleComponent.new(label: "Accesos", items: [
+      { text: "Personas", icon: "users", href: access_permissions_path, active: current == :people },
+      { text: "Por rol", icon: "table-2", href: access_roles_path, active: current == :roles },
+      { text: "Sesiones", icon: "monitor-smartphone", href: accesses_path, active: current == :sessions }
+    ]) %>

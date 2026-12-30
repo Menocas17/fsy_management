@@ -93,7 +93,7 @@ module NavigationHelper
            active_paths: [ assignments_path ] } if Current.user&.assignment_delegator?),
         ({ text: "Enfermería", url: infirmary_visits_path, lucide_icon: "heart-pulse",
            active_paths: [ infirmary_visits_path ] } if Current.user&.infirmary_viewer?),
-        ({ text: "Historial", url: audit_logs_path, lucide_icon: "clipboard-clock" } if Current.user&.admin_or_staff_manager?)
+        ({ text: "Historial", url: audit_logs_path, lucide_icon: "clipboard-clock" } if Current.user&.audit_log_viewer?)
       ] }
     ]
   end
@@ -176,6 +176,7 @@ module NavigationHelper
     only = if Current.user.full_access? then FULL_ACCESS_MORE_ITEMS
     elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
     end
+    only = (only | AccessCatalog.menu_for(Current.user)) if only
     items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
     items.reject! { |item| item[:text] == "Mapa del hotel" }
     if in_bar.exclude?(room_map_path) && (rooms = items.index { |item| item[:text] == "Cuartos" })

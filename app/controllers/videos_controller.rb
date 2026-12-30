@@ -62,6 +62,6 @@ class VideosController < ApplicationController
     end
 
     def require_video_manager!
-      redirect_to videos_path, alert: "Solo el acceso total sube los videos." unless Current.user.full_access?
+      redirect_to videos_path, alert: "Solo el acceso total sube los videos." unless Current.user.content_manager?
     end
 end

@@ -5,6 +5,15 @@ class User < ApplicationRecord
   has_many :alert_dismissals, dependent: :delete_all
   belongs_to :participant, optional: true
 
+  # Los reemplaza access_grants; se borran cuando ya no corra una versión que los lea.
+  self.ignored_columns += %w[full_access_granted checkin_access_granted night_panel_access_granted]
+
+  normalizes :access_grants, with: ->(keys) { AccessCatalog::KEYS.intersection(keys.map(&:to_s)) }
+
+  scope :with_grant, ->(key) { where("users.access_grants @> ARRAY[?]::varchar[]", key.to_s) }
+  scope :with_any_grant, -> { where("cardinality(users.access_grants) > 0") }
+  scope :grantable, -> { joins(:participant).where(superadmin: false).where.not(participants: { rol: :joven }) }
+
   THEMES = %w[rosa].freeze
   validates :theme, inclusion: { in: THEMES }, allow_nil: true
 
@@ -63,21 +72,19 @@ class User < ApplicationRecord
     "#{SecureRandom.base58(24)}A1!"
   end
 
+  def granted?(key)
+    access_grants.include?(key.to_s) && participant.present? && !participant.joven?
+  end
+
   def full_access?
     return true if superadmin?
-    return true if full_access_granted? && participant.present? && !participant.joven?
+    return true if granted?(:total)
 
     participant&.coordinador? || participant&.director? || false
   end
 
   def full_access_by_role?
     superadmin? || participant&.coordinador? || participant&.director? || false
-  end
-
-  def self.full_access_candidates
-    joins(:participant).where(superadmin: false, full_access_granted: false)
-                       .where.not(participants: { rol: %i[joven director coordinador] })
-                       .includes(:participant).order("participants.first_name", "participants.last_name")
   end
 
   def simple_mode?
@@ -109,7 +116,11 @@ class User < ApplicationRecord
   end
 
   def staff_without_full_access?
-    participant&.staff_member? && !participant.auxiliar? && !full_access? || false
+    participant&.staff_member? && !early_viewer? || false
+  end
+
+  def early_viewer?
+    full_access? || participant&.auxiliar? || granted?(:abierto)
   end
 
   def counselor_company_hidden?
@@ -127,16 +138,20 @@ class User < ApplicationRecord
   end
 
   def assignment_delegator?
-    full_access? || %w[director_logistica auxiliar consejero consejero_asistente].include?(participant&.rol.to_s)
+    general_assignment_delegator? || %w[director_logistica consejero].include?(participant&.rol.to_s)
   end
 
-  def admin_or_staff_manager?
-    full_access? || participant&.director_logistica? || false
+  def general_assignment_delegator?
+    full_access? || participant&.branch_staff? || granted?(:asignaciones)
+  end
+
+  def audit_log_viewer?
+    full_access? || participant&.director_logistica? || granted?(:historial)
   end
 
   def alert_manager?
     return true if superadmin?
-    participant&.director? || participant&.coordinador? || participant&.director_logistica?
+    participant&.director? || participant&.coordinador? || participant&.director_logistica? || granted?(:alertas)
   end
 
   PREPARER_ROLES = %w[consejero consejero_asistente auxiliar].freeze
@@ -151,22 +166,22 @@ class User < ApplicationRecord
 
   def account_manager?
     return true if superadmin?
-    participant&.director? || participant&.coordinador? || participant&.director_logistica? || false
+    participant&.director? || participant&.coordinador? || participant&.director_logistica? || granted?(:cuentas)
   end
 
   def event_readiness_viewer?
     return true if superadmin?
 
-    participant&.director? || participant&.coordinador? || participant&.director_logistica? || false
+    participant&.director? || participant&.coordinador? || participant&.director_logistica? || granted?(:preparacion)
   end
 
   def agenda_manager?
     return true if superadmin?
-    participant&.director? || participant&.coordinador?
+    participant&.director? || participant&.coordinador? || granted?(:agenda)
   end
 
   def scan_manager?
-    full_access? || participant&.director_logistica? || false
+    full_access? || participant&.director_logistica? || granted?(:registros)
   end
 
   def checkin_registrar?
@@ -176,16 +191,9 @@ class User < ApplicationRecord
   end
 
   def checkin_member?
-    return true if checkin_access_granted? && participant.present? && !participant.joven?
+    return true if granted?(:registro)
 
     participant&.logistica? && participant.logistics_area&.checkin? || false
-  end
-
-  def self.checkin_access_candidates
-    joins(:participant).where(superadmin: false, full_access_granted: false, checkin_access_granted: false)
-                       .where.not(participants: { rol: %i[joven director coordinador] })
-                       .includes(:participant).order("participants.first_name", "participants.last_name")
-                       .reject(&:checkin_member?)
   end
 
   def finance_member?
@@ -217,7 +225,7 @@ class User < ApplicationRecord
   end
 
   def bishop_forms_manager?
-    full_access? || checkin_member?
+    checkin_committee? || granted?(:documentos)
   end
 
   def document_tracking_viewer?
@@ -233,11 +241,11 @@ class User < ApplicationRecord
   end
 
   def registration_links_manager?
-    full_access? || checkin_member? || participant&.director_logistica? || false
+    full_access? || checkin_member? || participant&.director_logistica? || granted?(:autorregistro)
   end
 
   def self_registrations_reviewer?
-    full_access? || checkin_member?
+    checkin_committee? || granted?(:autorregistro)
   end
 
 
@@ -246,7 +254,7 @@ class User < ApplicationRecord
   end
 
   def rooms_manager?
-    full_access? || participant&.director_logistica? || false
+    full_access? || participant&.director_logistica? || granted?(:cuartos)
   end
 
   def room_occupants_hidden?
@@ -254,11 +262,11 @@ class User < ApplicationRecord
   end
 
   def logistics_areas_manager?
-    full_access? || participant&.director_logistica? || false
+    full_access? || participant&.director_logistica? || granted?(:areas)
   end
 
   def finance_operator?
-    finance_member? || participant&.director_logistica? || false
+    finance_member? || participant&.director_logistica? || granted?(:gastos)
   end
 
   def expense_approver?
@@ -266,7 +274,7 @@ class User < ApplicationRecord
   end
 
   def finance_viewer?
-    finance_operator? || expense_approver? || full_access?
+    finance_operator? || expense_approver? || full_access? || granted?(:finanzas)
   end
 
   def finance_configurator?
@@ -274,7 +282,11 @@ class User < ApplicationRecord
   end
 
   def inventory_member?
-    full_access? || participant&.logistica? || participant&.director_logistica? || false
+    inventory_manager? || participant&.logistica? || granted?(:inventario)
+  end
+
+  def inventory_manager?
+    full_access? || participant&.director_logistica? || granted?(:inventarios)
   end
 
   def night_attendance_viewer?
@@ -282,17 +294,27 @@ class User < ApplicationRecord
   end
 
   def general_night_attendance_viewer?
-    full_access? || participant&.director_logistica? || (night_panel_access_granted? && participant&.auxiliar?) || false
-  end
-
-  def self.night_panel_access_candidates
-    joins(:participant).where(superadmin: false, full_access_granted: false, night_panel_access_granted: false)
-                       .where(participants: { rol: :auxiliar })
-                       .includes(:participant).order("participants.first_name", "participants.last_name")
+    full_access? || participant&.director_logistica? || granted?(:conteo)
   end
 
   def reports_viewer?
-    full_access? || participant&.director_logistica? || false
+    participant_reports_viewer? || participant_importer? || participant&.director_logistica? || false
+  end
+
+  def participant_reports_viewer?
+    full_access? || granted?(:reportes)
+  end
+
+  def participant_importer?
+    full_access? || participant&.director_logistica? || granted?(:cargar)
+  end
+
+  def content_manager?
+    full_access? || granted?(:contenido)
+  end
+
+  def checkin_committee?
+    full_access? || checkin_member?
   end
 
   def unread_alerts_count

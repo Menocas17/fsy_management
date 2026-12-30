@@ -260,7 +260,7 @@ module Authorization
   def pending_filters(staff:)
     return Participant::JOVEN_PENDING_FILTERS unless staff
 
-    Current.user&.account_manager? ? Participant::STAFF_PENDING_FILTERS : {}
+    can_manage_accounts? || can_view_event_readiness? ? Participant::STAFF_PENDING_FILTERS : {}
   end
 
   def can_view_event_readiness?
@@ -303,7 +303,10 @@ module Authorization
   def can_handle_account_of?(participant)
     return false if participant.practice? || !can_manage_accounts?
 
-    full_company_access? || !(participant.director? || participant.coordinador?)
+    return true if full_company_access?
+    return false if participant.director? || participant.coordinador? || participant.user&.full_access?
+
+    !Current.user.granted?(:cuentas) || !(participant.director_logistica? || participant.user&.access_grants.present?)
   end
   private :can_handle_account_of?
 
@@ -316,7 +319,7 @@ module Authorization
   end
 
   def can_manage_inventories?
-    full_company_access? || Current.user&.participant&.director_logistica? || false
+    Current.user&.inventory_manager? || false
   end
 
   def can_view_reports?
@@ -324,15 +327,15 @@ module Authorization
   end
 
   def can_view_participant_reports?
-    full_company_access?
+    Current.user&.participant_reports_viewer? || false
   end
 
   def can_view_logistics_reports?
-    full_company_access? || Current.user&.participant&.director_logistica? || false
+    can_view_participant_reports? || Current.user&.participant&.director_logistica? || false
   end
 
   def can_import_participants?
-    full_company_access? || Current.user&.participant&.director_logistica? || false
+    Current.user&.participant_importer? || false
   end
 
   def can_import_staffing?
@@ -351,6 +354,7 @@ module Authorization
   def can_assign_to?(participant)
     return false if Current.user.nil? || participant.nil? || participant.practice?
     return true if full_company_access?
+    return true if Current.user.granted?(:asignaciones) && ABOVE_AUXILIAR.exclude?(participant.rol.to_s)
 
     actor = Current.user.participant
     return false if actor.nil?
@@ -478,8 +482,8 @@ module Authorization
       deny_unless(can_manage_alerts?, notifications_path, "No estás autorizado para enviar alertas")
     end
 
-    def require_staff_manager!
-      deny_unless(Current.user&.admin_or_staff_manager?, dashboard_path, "Acceso no autorizado")
+    def require_audit_log_viewer!
+      deny_unless(Current.user&.audit_log_viewer?, dashboard_path, "Acceso no autorizado")
     end
 
     def require_full_company_access!
@@ -512,7 +516,7 @@ module Authorization
       return [] if Current.user.nil?
 
       actor = Current.user.participant
-      attributes = if full_company_access? || Current.user.checkin_member? || actor&.director_logistica?
+      attributes = if full_company_access? || Current.user.checkin_member? || actor&.director_logistica? || reviewing_registration?(target)
         CARE_ATTRIBUTES + IDENTITY_ATTRIBUTES
       elsif actor&.auxiliar? || actor&.consejero? || actor&.consejero_asistente? || editing_self?(actor, target)
         CARE_ATTRIBUTES
@@ -524,6 +528,10 @@ module Authorization
       attributes -= %i[emotional_information] unless can_read_emotional_information?(target)
       attributes += %i[auxiliar_company_id] if full_company_access? && target.nil?
       attributes
+    end
+
+    def reviewing_registration?(target)
+      Current.user.self_registrations_reviewer? && (target.nil? || target.new_record?)
     end
 
     def editing_self?(actor, target)

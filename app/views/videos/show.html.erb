@@ -2,7 +2,7 @@
 <% content_for :eyebrow, "Videos" %>
 <% back_to "Videos", videos_path %>
 <%= render PageComponent.new(width: :page, data: { video: @video.id }) do |page| %>
-  <% if Current.user.full_access? %>
+  <% if Current.user.content_manager? %>
     <% page.with_actions do %>
       <%= link_to edit_video_path(@video), class: button_classes(:secondary) do %>
         <%= icon "pencil", class: "w-4 h-4" %>
