@@ -333,7 +333,7 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     area = LogisticsArea.create!(name: "Registro", checkin: true)
     member = Participant.create!(first_name: "Rita", last_name: "Prueba", age: 30, gender: "M", rol: "logistica",
                                  stake: "bello_horizonte", ward: "la_rotonda", shirt_number: "m", logistics_area: area)
-    @counselor.update!(checkin_access_granted: true)
+    @counselor.update!(access_grants: %w[registro])
 
     [ User.create!(email_address: "rita@fsy.com", password: "Registro1!", participant: member), @counselor ].each do |user|
       sign_in_as(user)

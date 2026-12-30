@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -703,6 +703,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_060000) do
     t.datetime "theme_greeted_at"
     t.boolean "checkin_access_granted", default: false, null: false
     t.boolean "night_panel_access_granted", default: false, null: false
+    t.string "access_grants", default: [], null: false, array: true
     t.datetime "app_installed_at"
     t.datetime "video_tutorial_seen_at"
     t.datetime "getting_started_hidden_at"

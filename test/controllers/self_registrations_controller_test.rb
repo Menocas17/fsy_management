@@ -168,7 +168,7 @@ class SelfRegistrationsControllerTest < ActionDispatch::IntegrationTest
          params: { participant: answers(birth_date: "01/01/1995", phone_number: "8888 0000", email_address: "ana@example.com"), self_registration: { photo: photo } }
     registration = SelfRegistration.last
     staff(:auxiliar)
-    User.order(:created_at).last.update!(checkin_access_granted: true)
+    User.order(:created_at).last.update!(access_grants: %w[registro])
 
     get document_submissions_path
     assert_response :success

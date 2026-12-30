@@ -143,7 +143,7 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
     get company_night_attendance_path(outside)
     assert_redirected_to dashboard_path
 
-    user.update!(night_panel_access_granted: true)
+    user.update!(access_grants: %w[conteo])
     get night_attendances_path
     assert_select "[data-night-company='3']"
     assert_select "[data-night-company='9']"
@@ -152,8 +152,8 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-night-toggle]", 0
 
-    auxiliar.update!(rol: "logistica")
-    refute user.reload.general_night_attendance_viewer?, "the permission is only for a coordinador auxiliar"
+    user.update!(access_grants: [])
+    refute user.reload.general_night_attendance_viewer?
   end
 
   test "a list can't be confirmed with someone unmarked or an absence without its reason" do

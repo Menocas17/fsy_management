@@ -66,14 +66,14 @@ class VideoTutorialsControllerTest < ActionDispatch::IntegrationTest
     get video_tutorial_path(hidden)
     assert_redirected_to video_tutorials_path
 
-    @counselor.update!(full_access_granted: true)
+    @counselor.update!(access_grants: %w[total])
     get video_tutorials_path
     assert_select "[data-tutorial-card='#{hidden.id}']", 1
   end
 
   test "full access starts with their own and can switch to every role" do
     other = create_tutorial(roles: %w[joven])
-    @counselor.update!(full_access_granted: true)
+    @counselor.update!(access_grants: %w[total])
     sign_in_as(@counselor)
 
     get video_tutorials_path

@@ -1,0 +1,11 @@
+<%# locals: (item:, state:, areas:, tight: false) -%>
+<% case state %>
+<% when :yes %>
+  <span class="inline-flex size-7 items-center justify-center rounded-full <%= Tones.tint(:green) %>"><%= icon "check", class: "size-4" %></span><span class="sr-only">Sí</span>
+<% when :part %>
+  <span class="<%= "text-label font-semibold text-cat-amber-ink leading-tight #{"text-balance" if tight}" %>"><%= item.partial_note %></span>
+<% when :area %>
+  <span class="<%= "text-label font-semibold text-cat-teal-ink leading-tight #{"text-balance" if tight}" %>"><%= access_areas_note(item, areas) %></span>
+<% else %>
+  <span class="text-ink-300" aria-hidden="true">–</span><span class="sr-only">No</span>
+<% end %>

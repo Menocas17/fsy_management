@@ -21,4 +21,20 @@ module AccessesHelper
   def account_label(user)
     user.participant ? "#{user.participant.full_name} · #{user.role_label}" : user.role_label
   end
+
+  ACCESS_ROLES = %w[director coordinador director_logistica auxiliar consejero_asistente consejero logistica].freeze
+
+  def access_menu_of(user)
+    signed_in = Current.viewing_as
+    Current.viewing_as = user
+    build_nav_sections
+  ensure
+    Current.viewing_as = signed_in
+  end
+
+  def access_areas_note(item, areas)
+    flags = AccessCatalog.areas_giving(item)
+    names = areas.values_at(*flags).flatten.uniq
+    names.any? ? names.to_sentence : "Sin área asignada"
+  end
 end

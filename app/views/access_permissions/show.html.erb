@@ -1,0 +1,65 @@
+<% person = @user.participant %>
+<% content_for :title, "Accesos de #{person.full_name}" %>
+<% content_for :eyebrow, "Accesos" %>
+<% back_to_origin "Accesos", access_permissions_path %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro do %>
+    <div class="flex items-center gap-3">
+      <%= render AvatarComponent.new(participant: person) %>
+      <div class="min-w-0">
+        <%= link_to person.full_name, participant_path(person), class: "block text-title font-bold text-ink-900 hover:underline" %>
+        <p class="text-label font-semibold text-ink-500 break-words"><%= [ @user.role_label, person.logistics_area&.name, @user.email_address ].compact.join(" · ") %></p>
+      </div>
+    </div>
+  <% end %>
+  <% page.with_actions do %>
+    <%= button_to view_as_path, params: { participant_id: person.id }, class: button_classes(:secondary) do %>
+      <%= icon "eye", class: "w-4 h-4" %>
+      Ver como
+    <% end %>
+  <% end %>
+
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
+    <%= form_with url: access_permission_path(@user), method: :patch, class: "min-w-0 flex flex-col gap-5", data: { access_form: true } do %>
+      <% AccessCatalog::LENDABLE.group_by(&:group).each do |group, items| %>
+        <% label, group_icon, tone = AccessCatalog::GROUPS.fetch(group) %>
+        <section class="<%= card_classes("p-5 md:p-6") %>">
+          <%= section_heading label, group_icon, tone: tone %>
+          <div class="divide-y divide-line-soft">
+            <% items.each do |item| %>
+              <% state, note = @states.fetch(item) %>
+              <%= render "access_permissions/item", item: item, state: state, note: note %>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+      <div class="sticky bottom-8 md:bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-card bg-surface border border-line shadow-lg">
+        <p class="max-sm:hidden text-label text-ink-500">Los cambios valen desde que guardas y quedan en el Historial.</p>
+        <%= tag.button "Guardar accesos", type: "submit", class: button_classes(:primary, extra: "max-sm:w-full") %>
+      </div>
+    <% end %>
+
+    <section class="<%= card_classes("p-5 xl:sticky xl:top-5") %>" data-access-menu>
+      <%= section_heading "Lo que ve en su menú", "panel-left", tone: :neutral %>
+      <div class="flex flex-col gap-4">
+        <% access_menu_of(@user).each do |section| %>
+          <div>
+            <% if section[:label] %><p class="mb-1.5 text-meta font-bold uppercase tracking-[.06em] text-ink-500"><%= section[:label] %></p><% end %>
+            <ul class="flex flex-col gap-1">
+              <% section[:items].each do |item| %>
+                <li class="flex items-center gap-2 text-body font-semibold text-ink-700">
+                  <%= icon item[:lucide_icon], class: "size-4 shrink-0 text-ink-500" %>
+                  <%= item[:text] %>
+                  <% if item[:locked] %>
+                    <%= icon "lock-keyhole", class: "size-3.5 shrink-0 text-cat-amber-ink", title: "Cerrado por dirección" %>
+                    <span class="sr-only">(todavía cerrado por dirección)</span>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+<% end %>

@@ -1,0 +1,71 @@
+<% content_for :title, "Accesos" %>
+<% content_for :eyebrow, "Seguimiento" %>
+<% roles = AccessesHelper::ACCESS_ROLES %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { render "accesses/module_tabs", current: :roles } %>
+  <p class="text-body font-medium text-ink-500">
+    Lo que trae cada rol sin que le des nada a dedo. Además, todo el staff ve jóvenes, staff, compañías, agenda, cuartos y el tablero de enfermería cuando dirección los abre.
+  </p>
+
+  <% if render_desktop_layout? %>
+    <div class="<%= layout_split("hidden lg:block") %> <%= card_classes("overflow-hidden") %>">
+      <table class="w-full table-fixed text-left" data-access-roles>
+        <thead>
+          <tr class="border-b border-line">
+            <th scope="col" class="w-[30%] px-5 py-3 text-meta font-bold uppercase text-ink-500">Acceso</th>
+            <% roles.each do |rol| %>
+              <th scope="col" class="px-2 py-3 text-center text-label font-bold text-ink-700 text-balance"><%= Participant.role_label(rol) %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <% AccessCatalog::GROUPS.each do |group, (label, group_icon, tone)| %>
+          <tbody class="divide-y divide-line-soft">
+            <tr><th scope="colgroup" colspan="<%= roles.size + 1 %>" class="px-5 pt-5 pb-2">
+              <span class="inline-flex items-center gap-2 text-body font-bold text-ink-900"><%= render IconTileComponent.new(icon: group_icon, tone: tone) %><%= label %></span>
+            </th></tr>
+            <% AccessCatalog::ITEMS.select { |item| item.group == group }.each do |item| %>
+              <tr data-access-row="<%= item.key %>">
+                <th scope="row" class="px-5 py-3 font-normal">
+                  <span class="block text-body font-bold text-ink-900"><%= item.name %></span>
+                  <span class="block text-label text-ink-500"><%= item.detail %></span>
+                  <% unless item.lendable %><span class="mt-1 inline-flex"><%= render ChipComponent.new(label: "No se da a dedo", icon: "lock-keyhole") %></span><% end %>
+                </th>
+                <% roles.each do |rol| %>
+                  <% state = AccessCatalog.role_state(item, rol) %>
+                  <td class="px-2 py-3 text-center" data-access-cell="<%= rol %>" data-access-state="<%= state %>"><%= render "access_permissions/role_state", item: item, state: state, areas: @areas, tight: true %></td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        <% end %>
+      </table>
+    </div>
+  <% end %>
+
+  <div class="<%= layout_split("lg:hidden") %> flex flex-col gap-3">
+    <% roles.each do |rol| %>
+      <% held = AccessCatalog::ITEMS.filter_map { |item| state = AccessCatalog.role_state(item, rol); [ item, state ] unless state == :no } %>
+      <details class="group <%= card_classes %>" data-access-role="<%= rol %>">
+        <summary class="flex items-center gap-3 px-4 py-3.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <span class="min-w-0 flex-1 text-title font-bold text-ink-900"><%= Participant.role_label(rol) %></span>
+          <span class="text-label font-semibold text-ink-500"><%= held.any? ? pluralize(held.size, "acceso", plural: "accesos") : "Solo mira" %></span>
+          <%= icon "chevron-down", class: "size-4 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
+        </summary>
+        <div class="px-4 pb-4">
+          <% if held.any? %>
+            <ul class="divide-y divide-line-soft border-t border-line-soft">
+              <% held.each do |item, state| %>
+                <li class="flex items-center justify-between gap-3 py-2.5 last:pb-0">
+                  <span class="min-w-0 text-body font-semibold text-ink-900"><%= item.name %></span>
+                  <span class="shrink-0 max-w-[45%] text-right"><%= render "access_permissions/role_state", item: item, state: state, areas: @areas %></span>
+                </li>
+              <% end %>
+            </ul>
+          <% else %>
+            <p class="text-body text-ink-500">Este rol no trae ninguno de estos accesos.</p>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </div>
+<% end %>
