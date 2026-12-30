@@ -1,0 +1,23 @@
+<%# locals: (activity:) -%>
+<% if activity.headcount? && !Current.user.jovenes_hidden? %>
+  <% company = Current.user.participant&.consejero? && Current.user.participant.counselor_scope.first %>
+  <% if company %>
+    <div class="mt-4 pt-4 border-t border-line-soft" data-headcount>
+      <p class="mb-2.5 flex items-center gap-1.5 text-meta font-bold tracking-[.07em] uppercase text-ink-500">
+        <%= icon "users", class: "w-3.5 h-3.5" %>
+        Recuento de tu compañía
+      </p>
+      <%= render "headcounts/form", activity: activity, company: company, frame: dom_id(activity, :details) %>
+    </div>
+  <% elsif can_view_night_attendance? %>
+    <%= link_to headcount_path(activity), data: { headcount: true, turbo_frame: "_top" },
+          class: "mt-4 flex items-center gap-3 rounded-tile border border-line px-3 py-2.5 hover:bg-muted transition" do %>
+      <%= render IconTileComponent.new(icon: "users", tone: :green, size: :sm) %>
+      <span class="min-w-0 flex-1">
+        <span class="block text-body font-bold text-ink-900">Recuento</span>
+        <span class="block text-label font-semibold text-ink-500">Qué compañías están completas</span>
+      </span>
+      <%= icon "chevron-right", class: "size-[18px] shrink-0 text-ink-500" %>
+    <% end %>
+  <% end %>
+<% end %>

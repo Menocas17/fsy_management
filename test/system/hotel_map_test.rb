@@ -42,6 +42,7 @@ class HotelMapTest < ApplicationSystemTestCase
   test "the room plan is looked over on the map before applying it: rooms, search and a filter that survives reordering" do
     Room.where(number: "017").update_all(purpose: Room.purposes[:fuera_de_uso])
     sign_in_as(@admin)
+    reduce_motion
     visit room_plan_path
 
     find("[data-hotel-map-target='search']").fill_in(with: "bérta")

@@ -41,6 +41,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1000)
   end
 
+  teardown { emulate_motion("") }
+
   def sign_in_as(user, password: "password")
     visit new_session_path
     fill_in "Correo electrónico", with: user.email_address
@@ -66,6 +68,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   def emulate_phone(width: 390, height: 844)
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 2, mobile: true)
+  end
+
+  # Con la hoja o el mapa todavía moviéndose, el clic cae donde el elemento ya no está.
+  def reduce_motion
+    emulate_motion("reduce")
+  end
+
+  def emulate_motion(value)
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-reduced-motion", value: value } ])
   end
 
   def stop_emulating_phone

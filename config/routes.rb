@@ -168,7 +168,24 @@ Rails.application.routes.draw do
   resources :alerts, only: [ :index, :show, :new, :create, :destroy ], path: "alertas"
   resource :agenda, only: [ :show ], controller: "agenda"
   # El detalle de una actividad en el acordeón del teléfono: se pide al abrirlo (AgendaController#activity).
+  get "agenda/detalles-del-dia" => "agenda#day_details", as: :agenda_day_details
   get "agenda/actividades/:id" => "agenda#activity", as: :agenda_activity
+  get "agenda/actividades/:id/mapa" => "agenda_places#show", as: :agenda_activity_map
+  get "agenda/comedor" => "dining_halls#show", as: :dining_halls
+  patch "agenda/comedor" => "dining_halls#update"
+  get "agenda/lugares" => "agenda_places#index", as: :agenda_places
+  get "agenda/lugares/:key" => "agenda_places#edit", as: :agenda_place
+  patch "agenda/lugares/:key" => "agenda_places#update"
+  delete "agenda/lugares/:key" => "agenda_places#destroy"
+  put "agenda/actividades/:activity_id/nota" => "activity_notes#update", as: :activity_note
+  put "agenda/preparacion/:task_id" => "task_checks#update", as: :task_check
+  get "agenda/quien-dirige" => "activity_leads#index", as: :activity_leads
+  put "agenda/quien-dirige/:activity_id" => "activity_leads#update", as: :activity_lead
+  get "agenda/correr" => "day_shifts#show", as: :day_shift
+  post "agenda/correr" => "day_shifts#create"
+  get "agenda/recuento/:activity_id" => "headcounts#show", as: :headcount
+  get "agenda/recuento/:activity_id/:company_id" => "headcounts#edit", as: :headcount_company
+  post "agenda/recuento/:activity_id/:company_id" => "headcounts#update"
   # A qué página de cada manual lleva cada actividad.
   resource :agenda_manual_links, only: %i[show update], path: "agenda/manual"
   resources :activities, only: [ :new, :create, :edit, :update, :destroy ], path: "actividades"

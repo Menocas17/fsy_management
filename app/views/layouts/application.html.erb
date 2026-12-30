@@ -66,7 +66,7 @@
     <% end %>
     <%= render "shared/toast"%>
     <% if Current.user&.persisted? && !Current.viewing_as? %>
-      <%= tag.div data: { controller: "offline", offline_pages_url_value: offline_pages_path, offline_owner_value: Current.user.participant_id || "u#{Current.user.id}" } do %>
+      <%= tag.div data: { controller: "offline", offline_pages_url_value: (offline_pages_path unless Current.viewing_as?), offline_owner_value: Current.user.participant_id || "u#{Current.user.id}" } do %>
         <div hidden data-offline-target="banner" role="status" data-offline-banner
              class="fixed top-2 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 flex items-center justify-center gap-2 rounded-full border border-cat-amber/55 bg-surface px-4 py-2 shadow-md text-label font-bold text-cat-amber-ink">
           <%= icon "wifi-off", class: "w-4 h-4 shrink-0" %>

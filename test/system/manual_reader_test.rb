@@ -78,6 +78,42 @@ class ManualReaderTest < ApplicationSystemTestCase
     cdp("Emulation.setTouchEmulationEnabled", enabled: false)
   end
 
+  test "a saved manual opens without asking for the PDF again, on the page of its link" do
+    sign_in_as(users(:one))
+    visit manuals_path
+    within("[data-manual='lideres']") do
+      click_button "Guardar para leer sin conexión"
+      assert_text "Guardado para leer sin conexión"
+    end
+
+    lose_the_pdf
+    visit read_manual_path(:lideres, pagina: 3)
+    assert_selector "[data-page='3'] canvas"
+    assert_selector "[data-pdf-reader-target='current']", text: "3"
+  end
+
+  test "opening a manual keeps it, and after it's replaced the older copy still opens if the new one can't be fetched" do
+    sign_in_as(users(:one))
+    visit read_manual_path(:lideres)
+    assert_selector "[data-page='1'] canvas"
+    visit manuals_path
+    assert_selector "[data-manual='lideres'] [data-manual-copy-target='done']"
+
+    Manual.for(:lideres).file.attach(io: file_fixture("manual.pdf").open, filename: "nuevo.pdf", content_type: "application/pdf")
+    lose_the_pdf
+    visit read_manual_path(:lideres)
+    assert_selector "[data-pdf-reader-target='total']", text: "3"
+  end
+
+  test "a manual that can't be downloaded says so and can be tried again" do
+    sign_in_as(users(:one))
+    visit manuals_path
+    lose_the_pdf
+    click_button "Guardar para leer sin conexión"
+    assert_text "No se pudo guardar. Revisa la señal e inténtalo de nuevo."
+    assert_button "Guardar para leer sin conexión"
+  end
+
   test "uploading a PDF shows its progress and then the manual is there" do
     sign_in_as(users(:one))
     visit manuals_path
@@ -91,6 +127,11 @@ class ManualReaderTest < ApplicationSystemTestCase
   end
 
   private
+    def lose_the_pdf
+      blob = Manual.for(:lideres).file.blob
+      blob.service.delete(blob.key)
+    end
+
     def cdp(command, **params)
       page.driver.browser.execute_cdp(command, **params)
     end

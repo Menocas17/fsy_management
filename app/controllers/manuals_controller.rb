@@ -15,7 +15,7 @@ class ManualsController < ApplicationController
     end
     return redirect_to(manuals_path, alert: "#{@manual.title} todavía no está disponible.") unless @manual.available?
 
-    @pdf_url = helpers.manual_pdf_url(@manual)
+    allow_offline_copy if request.headers["X-Fsy-Warm"].present?
   end
 
   def upload

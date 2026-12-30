@@ -23,7 +23,7 @@
 
 <div class="flex flex-col">
   <%= info_row "Horario", "clock", "#{spanish_date(activity.day)} · #{activity.time_range}" %>
-  <%= info_row "Lugar", "map-pin", activity.location %>
+  <%= render "agenda/place", activity: activity, manager: manager %>
   <%= info_row "Responsables", "user-check", activity.responsible_names.presence %>
   <%= info_row "Alerta enviada a", "megaphone", activity.audience_label if manager %>
 </div>
@@ -50,6 +50,14 @@
   </div>
 <% end %>
 
+<%= render "headcounts/details", activity: activity %>
+
+<%= render "activity_leads/details", activity: activity %>
+
+<%= render "agenda/preparation", activity: activity if Current.user.activity_preparer? || manager %>
+
+<%= render "agenda/own_note", activity: activity if Current.user.activity_notes_writer? && !Current.viewing_as? %>
+
 <% if last_alert %>
   <div class="mt-4 pt-4 border-t border-line-soft flex flex-wrap items-center gap-2">
     <span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-label font-bold bg-cat-green/15 text-cat-green-ink">
@@ -73,5 +81,11 @@
       Eliminar
     <% end %>
   </div>
+  <% if activity.ends_at.future? %>
+    <%= link_to day_shift_path(desde: activity.id), class: button_classes(:secondary, extra: "mt-2.5 w-full"), data: { day_shift: true } do %>
+      <%= icon "clock", class: "w-4 h-4" %>
+      Correr el horario desde aquí
+    <% end %>
+  <% end %>
   <p class="mt-2.5 text-meta font-medium text-ink-500">Cada cambio envía una alerta automática a quienes participan.</p>
 <% end %>

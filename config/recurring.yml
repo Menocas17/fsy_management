@@ -8,6 +8,9 @@ production:
   activity_reminders:
     class: ActivityReminderJob
     schedule: every minute
+  preparation_reminder:
+    class: PreparationReminderJob
+    schedule: "0 21 * * * America/Managua"
   document_reminder:
     class: DocumentReminderJob
     schedule: "0 8,20 * * * America/Managua"

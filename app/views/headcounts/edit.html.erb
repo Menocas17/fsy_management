@@ -1,0 +1,11 @@
+<% content_for :title, "Recuento · #{@company.name}" %>
+<% content_for :eyebrow, @activity.title %>
+<% if can_view_night_attendance? %>
+  <% back_to "Recuento", headcount_path(@activity) %>
+<% else %>
+  <% back_to "Agenda", agenda_path(date: @activity.day, activity_id: @activity.id) %>
+<% end %>
+<%= render PageComponent.new(width: :form) do |page| %>
+  <% page.with_intro { "#{spanish_date(@activity.day)} · #{@activity.time_range}" } %>
+  <section class="<%= card_classes("p-5 md:p-6") %>"><%= render "headcounts/form", activity: @activity, company: @company %></section>
+<% end %>
