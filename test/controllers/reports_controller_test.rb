@@ -46,6 +46,18 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the rooms also come as an Excel, from the reports and from Cuartos" do
+    [ reports_path, rooms_path ].each do |path|
+      get path
+      assert_select "a[href='#{rooms_workbook_reports_path}']"
+    end
+
+    get rooms_workbook_reports_path
+    assert_response :success
+    assert_equal RoomsWorkbook::CONTENT_TYPE, response.media_type
+    assert_match(/filename="cuartos-\d{4}-\d{2}-\d{2}\.xlsx"/, response.headers["Content-Disposition"])
+  end
+
   test "an unknown scope falls back to the full list instead of failing" do
     get participants_reports_path(scope: "inventado")
 
@@ -85,6 +97,9 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
 
     get rooms_reports_path
+    assert_redirected_to dashboard_path
+
+    get rooms_workbook_reports_path
     assert_redirected_to dashboard_path
   end
 end

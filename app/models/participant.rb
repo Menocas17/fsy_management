@@ -184,7 +184,7 @@ class Participant < ApplicationRecord
       update_columns(reserved_at: Time.current, company_id: nil, room: nil, updated_at: Time.current)
       if user
         user.sessions.destroy_all
-        user.update_columns(full_access_granted: false, checkin_access_granted: false)
+        user.update_columns(full_access_granted: false, checkin_access_granted: false, night_panel_access_granted: false)
       end
     end
   end

@@ -18,7 +18,7 @@
   next_night = @nights[position + 1]
 %>
 <%= render PageComponent.new(width: :page) do |page| %>
-  <% page.with_intro { "Noche del #{SpanishDates.long(@night, capitalize: false)}#{" · prueba" if test_night}#{" · esta noche" if current && !test_night}" } %>
+  <% page.with_intro { "Noche del #{SpanishDates.long(@night, capitalize: false)}#{" · prueba" if test_night}#{" · esta noche" if current && !test_night}#{" · solo tus compañías" unless can_view_general_night_attendance?}" } %>
   <% page.with_actions do %>
     <div class="flex items-center gap-3">
       <%= render DayPagerComponent.new(previous_label: "Noche anterior", next_label: "Noche siguiente", data: { night_pager: @night.iso8601 },

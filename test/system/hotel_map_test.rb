@@ -102,6 +102,24 @@ class HotelMapTest < ApplicationSystemTestCase
     assert_not_includes current_url, "filtro="
   end
 
+  test "on a phone, the legend opens whole from its button and closes when the map is tapped" do
+    Room.where(number: "017").update_all(purpose: Room.purposes[:fuera_de_uso])
+    person("Rita", "M", company: nil, room: "019").update_columns(rol: Participant.rols[:consejero])
+    sign_in_as(@admin)
+    emulate_phone(320)
+    visit room_map_path
+
+    assert_no_selector "[data-map-legend-state]"
+    click_on "Leyenda"
+    assert_selector "[data-map-legend-state='off']", text: "Fuera de uso"
+    assert_selector "[data-map-legend-symbol='shield-user']", text: "Consejeros"
+    assert evaluate_script("document.querySelector('#map-legend').getBoundingClientRect().right <= window.innerWidth")
+    shot("telefono-leyenda")
+
+    find("[data-room='061']").click
+    assert_no_selector "[data-map-legend-state]"
+  end
+
   test "the profile opens the map on the person's room, and on a phone the detail is a sheet" do
     sign_in_as(@admin)
     emulate_phone(390)

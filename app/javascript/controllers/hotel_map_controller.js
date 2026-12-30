@@ -16,7 +16,7 @@ const EASE = (t) => 1 - Math.pow(1 - t, 3);
 export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
     'search', 'searchBox', 'results', 'stage', 'filterButton', 'filterScrim',
-    'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount'];
+    'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount', 'legend', 'legendButton'];
   static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, preview: Boolean, roomUrl: String, searchUrl: String };
 
   connect() {
@@ -637,13 +637,24 @@ export default class extends Controller {
     this.resultsTarget.querySelector('[data-action~="hotel-map#pick"]')?.click();
   }
 
+  toggleLegend() {
+    this.showLegend(!this.legendTarget.hasAttribute('data-open'));
+  }
+
+  showLegend(open) {
+    this.legendTarget.toggleAttribute('data-open', open);
+    this.legendButtonTarget.setAttribute('aria-expanded', open);
+  }
+
   escape() {
+    if (this.legendTarget.hasAttribute('data-open')) return this.showLegend(false);
     if (!this.resultsTarget.hidden) return this.hideResults();
     if (this.panelTarget.hasAttribute('data-open')) this.closePanel();
   }
 
   clickOutside(event) {
     if (!this.searchBoxTarget.contains(event.target)) this.hideResults();
+    if (!this.legendTarget.contains(event.target)) this.showLegend(false);
   }
 
   get reducedMotion() {

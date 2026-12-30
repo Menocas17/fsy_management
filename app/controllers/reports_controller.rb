@@ -1,6 +1,6 @@
 class ReportsController < ApplicationController
   before_action :require_reports_access!
-  before_action :require_participant_reports!, only: %i[participants rooms agenda badges birthdays bishops]
+  before_action :require_participant_reports!, only: %i[participants rooms rooms_workbook agenda badges birthdays bishops]
   skip_before_action :require_reports_access!, only: %i[trainings expenses expenses_workbook]
   before_action :require_finance_viewer!, only: %i[expenses expenses_workbook]
   before_action :require_counselor_company_revealed!, only: :trainings
@@ -15,6 +15,10 @@ class ReportsController < ApplicationController
 
   def rooms
     send_report RoomsReport.new
+  end
+
+  def rooms_workbook
+    send_workbook RoomsWorkbook.new
   end
 
   def agenda
@@ -47,8 +51,7 @@ class ReportsController < ApplicationController
   end
 
   def expenses_workbook
-    workbook = ExpensesWorkbook.new
-    send_data workbook.render, filename: workbook.filename, type: ExpensesWorkbook::CONTENT_TYPE, disposition: "attachment"
+    send_workbook ExpensesWorkbook.new
   end
 
   def labels
@@ -58,6 +61,10 @@ class ReportsController < ApplicationController
   private
     def requested_inventory
       Inventory.find_by(id: params[:inventory])
+    end
+
+    def send_workbook(workbook)
+      send_data workbook.render, filename: workbook.filename, type: workbook.class::CONTENT_TYPE, disposition: "attachment"
     end
 
     def send_report(report)

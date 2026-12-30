@@ -712,6 +712,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_040000) do
     t.string "theme"
     t.datetime "theme_greeted_at"
     t.boolean "checkin_access_granted", default: false, null: false
+    t.boolean "night_panel_access_granted", default: false, null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["participant_id"], name: "index_users_on_participant_id", unique: true
   end

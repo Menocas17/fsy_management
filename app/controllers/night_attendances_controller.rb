@@ -7,10 +7,11 @@ class NightAttendancesController < ApplicationController
     @nights = NightAttendance.panel_nights
     @night = @nights.include?(requested_night) ? requested_night : NightAttendance.default_night
     @companies = Company.includes(:auxiliar_company).order(:number)
+    @companies = @companies.where(id: Current.user.participant.care_company_ids) unless can_view_general_night_attendance?
     @expected = Participant.joven.where(company_id: @companies.map(&:id)).where.not(gender: nil)
                            .group(:company_id, :gender).pluck(:company_id, :gender, Arel.sql("array_agg(participants.id)"))
                            .each_with_object({}) { |(company_id, gender, ids), map| map[[ company_id, gender ]] = ids }
-    @attendances = NightAttendance.where(night_on: @night).includes(marks: { participant: :company })
+    @attendances = NightAttendance.where(night_on: @night, company_id: @companies.map(&:id)).includes(marks: { participant: :company })
                                   .index_by { |attendance| [ attendance.company_id, attendance.gender ] }
     @absences = @attendances.values.flat_map { |attendance| attendance.marks.select(&:ausente?) }
   end

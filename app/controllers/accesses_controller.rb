@@ -12,6 +12,8 @@ class AccessesController < ApplicationController
     @grant_candidates = User.full_access_candidates
     @checkin_granted = User.where(checkin_access_granted: true).includes(:participant).order(:email_address)
     @checkin_candidates = User.checkin_access_candidates
+    @night_panel_granted = User.where(night_panel_access_granted: true).includes(:participant).order(:email_address)
+    @night_panel_candidates = User.night_panel_access_candidates
   end
 
   def grant_full_access
@@ -48,6 +50,24 @@ class AccessesController < ApplicationController
     record_audit!(category: :cuentas, action: "updated", target: user.participant,
                   summary: "Le quitó los permisos de registro a #{user.participant&.full_name || user.email_address}")
     redirect_to accesses_path(anchor: "acceso-registro"), notice: "Se quitaron los permisos de registro a #{user.participant&.full_name || user.email_address}."
+  end
+
+  def grant_night_panel_access
+    user = User.night_panel_access_candidates.find_by(id: params[:user_id])
+    return redirect_to accesses_path(anchor: "acceso-conteo"), alert: "Elige la cuenta de un coordinador auxiliar que todavía no vea el conteo general." unless user
+
+    user.update!(night_panel_access_granted: true)
+    record_audit!(category: :cuentas, action: "updated", target: user.participant,
+                  summary: "Le dio acceso al conteo general a #{user.participant.full_name} (#{user.email_address})")
+    redirect_to accesses_path(anchor: "acceso-conteo"), notice: "#{user.participant.full_name} ahora ve el conteo de todas las compañías."
+  end
+
+  def revoke_night_panel_access
+    user = User.where(night_panel_access_granted: true).find(params[:id])
+    user.update!(night_panel_access_granted: false)
+    record_audit!(category: :cuentas, action: "updated", target: user.participant,
+                  summary: "Le quitó el acceso al conteo general a #{user.participant&.full_name || user.email_address}")
+    redirect_to accesses_path(anchor: "acceso-conteo"), notice: "#{user.participant&.full_name || user.email_address} ya no ve el conteo general."
   end
 
   def destroy_session

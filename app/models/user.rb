@@ -272,7 +272,17 @@ class User < ApplicationRecord
   end
 
   def night_attendance_viewer?
-    full_access? || participant&.auxiliar? || participant&.consejero_asistente? || participant&.director_logistica? || false
+    general_night_attendance_viewer? || participant&.branch_staff? || false
+  end
+
+  def general_night_attendance_viewer?
+    full_access? || participant&.director_logistica? || (night_panel_access_granted? && participant&.auxiliar?) || false
+  end
+
+  def self.night_panel_access_candidates
+    joins(:participant).where(superadmin: false, full_access_granted: false, night_panel_access_granted: false)
+                       .where(participants: { rol: :auxiliar })
+                       .includes(:participant).order("participants.first_name", "participants.last_name")
   end
 
   def reports_viewer?

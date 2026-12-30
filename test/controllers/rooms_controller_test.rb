@@ -12,13 +12,15 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     @logistics_director = person("Lore", "director_logistica", "M")
   end
 
-  test "the staff sees the board with each room colored by gender and what needs a look" do
+  test "the staff sees what the map doesn't show: figures, rooms to review and who has no room" do
     sign_in_as account(@counselor)
 
     get rooms_path
     assert_response :success
-    assert_select "[data-room-tile='018'][data-room-gender=M]", text: %r{3/4}
-    assert_select "[data-room-tile='021'][data-room-gender=H]"
+    assert_select "[data-figure=ocupadas]", text: "4/32"
+    assert_select "[data-room-tile]", 0
+    assert_select "[data-rooms-view=resumen][aria-current=page]"
+    assert_select "[data-rooms-view=mapa]"
     assert_select "[data-room-issues]", text: /Un joven solo/
     assert_select "[data-without-room]", text: /Carla/
     assert_select "nav a[href='#{rooms_path}']", text: /Cuartos/
@@ -29,13 +31,24 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-room-occupants] li", 3
   end
 
+  test "with everyone in a room and nothing to review the page says so" do
+    @boy.update!(room: nil, event_attendance: "no_asistira")
+    @counselor.update!(room: "017")
+    @director.update!(room: "022")
+    @logistics_director.update!(room: "022")
+    Participant.where(room: [ nil, "" ]).where.not(id: @boy.id).destroy_all
+    sign_in_as account(@counselor)
+
+    get rooms_path
+    assert_select "[data-room-issues], [data-without-room], [data-other-rooms]", 0
+    assert_select "[data-empty-state=rooms-settled]"
+  end
+
   test "an area couple's room counts as full everywhere and is flagged if someone from the app has it" do
     Room.find_by!(number: "020").update!(purpose: :matrimonio_area)
     sign_in_as account(@logistics_director)
 
     get rooms_path
-    assert_select "[data-room-tile='020']", text: %r{4/4}
-    assert_select "[data-hallway='A1']", text: %r{7/16 camas}
     assert_select "[data-figure=ocupadas]", text: "8/32"
     assert_select "[data-room-issues]", text: /020/, count: 0
     get room_path("020")
