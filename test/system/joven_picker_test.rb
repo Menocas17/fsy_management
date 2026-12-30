@@ -86,6 +86,41 @@ class JovenPickerTest < ApplicationSystemTestCase
     assert @ana.reload.event_attendance_confirmada?
   end
 
+  test "each joven shows what was sent and what is missing, and the form asks only for the rest" do
+    @link.update!(asks_permits: true)
+    sent = @link.submissions.new(participant: @ana, document_type: :pasaporte, document_number: "C123456")
+    sent.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
+    sent.save!
+    visit bishop_form_path(@link.token)
+    within("[data-part-progress=document]") { assert_text "Ya llegó de 2 de 3 jóvenes" }
+    within("[data-part-progress=authorization]") { assert_text "Faltan 3" }
+
+    find("[data-joven-picker-open]").click
+    within("dialog[open]") do
+      within("li", text: "Ana López") do
+        assert_selector "[data-part-state=revision]", text: "Identificación", count: 1
+        assert_selector "[data-part-state=falta]", count: 3
+      end
+      find("li button", text: "Ana López").click
+    end
+
+    assert_selector "[data-joven-picker-open] [data-part-state=falta]", text: "Autorización"
+    assert_selector "[data-held-note]", text: "Ya enviado y en revisión: Identificación"
+    assert_no_field "Número del documento"
+    assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")
+    click_on "Enviar"
+    assert_equal 1, DocumentSubmission.count, "without a permit there is nothing to send"
+
+    attach_file "submission_authorization", file_fixture("tiny.png"), visible: :all
+    click_on "Enviar"
+    assert_text "Todavía falta su formulario."
+    assert_equal 2, DocumentSubmission.pending.where(participant: @ana).count
+
+    visit bishop_form_path(@link.token, joven: @ana.id)
+    click_on "Mandarlo otra vez"
+    assert_field "Número del documento"
+  end
+
   test "the reviewer gives a typed joven their ficha with the same picker" do
     submission = @link.submissions.new(typed_name: "Anita Lopez", document_type: :pasaporte, document_number: "C123456")
     submission.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")

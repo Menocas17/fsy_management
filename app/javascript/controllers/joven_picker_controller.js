@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-  static targets = ['fallback', 'select', 'trigger', 'name', 'note', 'chip', 'row', 'dialog', 'panel', 'search', 'list', 'noMatches'];
+  static targets = ['fallback', 'select', 'trigger', 'name', 'note', 'parts', 'chip', 'part', 'row', 'dialog', 'panel', 'search', 'list', 'noMatches'];
   static values = { enabled: Boolean };
 
   connect() {
@@ -19,7 +19,7 @@ export default class extends Controller {
 
     label.id ||= `${this.triggerTarget.id}-etiqueta`;
     label.htmlFor = this.triggerTarget.id;
-    this.triggerTarget.setAttribute('aria-labelledby', `${label.id} ${this.nameTarget.parentElement.id}`);
+    this.triggerTarget.setAttribute('aria-labelledby', `${label.id} ${this.nameTarget.parentElement.id} ${this.partsTarget.id}`);
   }
 
   render() {
@@ -27,7 +27,9 @@ export default class extends Controller {
     const chosen = !!option?.value;
     this.triggerTarget.toggleAttribute('data-chosen', chosen);
     this.nameTarget.textContent = chosen ? this.nameOf(option) : 'Elegir joven';
-    this.noteTarget.textContent = chosen ? this.noteOf(option) : 'Busca por su nombre en la lista';
+    const parts = this.partsOf(option);
+    this.partsTarget.replaceChildren(...parts);
+    this.noteTarget.textContent = chosen ? (parts.length ? '' : this.noteOf(option)) : 'Busca por su nombre en la lista';
   }
 
   open() {
@@ -70,10 +72,26 @@ export default class extends Controller {
     button.value = option.value;
     button.setAttribute('aria-current', option.selected);
     row.querySelector('[data-name]').textContent = this.nameOf(option);
+    const parts = this.partsOf(option);
+    row.querySelector('[data-parts]').append(...parts);
+    if (parts.length) return row;
+
     row.querySelector('[data-note]').textContent = option.dataset.note || '';
     const chip = this.chipTargets.find((template) => template.dataset.status === option.dataset.status);
     if (chip) row.querySelector('[data-chip]').append(chip.content.cloneNode(true));
     return row;
+  }
+
+  partsOf(option) {
+    return JSON.parse(option?.dataset.parts || '[]').flatMap(({ label, state }) => {
+      const template = this.partTargets.find((part) => part.dataset.state === state);
+      if (!template) return [];
+
+      const chip = document.createElement('span');
+      chip.append(template.content.cloneNode(true));
+      chip.querySelector('[data-part-label]').textContent = label;
+      return [chip];
+    });
   }
 
   pick(event) {

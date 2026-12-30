@@ -51,6 +51,7 @@
         data: { turbo: false, controller: "bishop-form", bishop_form_link_document_value: @link.asks_document?,
                 bishop_form_link_portrait_value: @link.asks_portrait?, bishop_form_status_url_value: bishop_form_status_path(@link.token),
                 bishop_form_attendance_url_value: bishop_form_attendance_path(@link.token),
+                bishop_form_send_again_value: submission.errors.any?,
                 bishop_form_link_permits_value: @link.permits_needed_for(nil).join(","),
                 action: "submit->bishop-form#check joven-picker:absent->bishop-form#typeName change->bishop-form#filesChanged bishop-progress:updated@window->bishop-form#refresh pageshow@window->bishop-form#update" } do |form| %>
     <%= hidden_field_tag :visto_en, @seen_at.to_f, data: { bishop_form_target: "seenAt" } %>
@@ -63,7 +64,9 @@
                                                 action: "bishop-form#update joven-picker#render bishop-form:refreshed->joven-picker#render" } %>
       <%= render "shared/joven_picker", id: "submission-joven", select: joven_select, any: @jovenes.any?, absent: !only_attendance,
                  chips: { reenviar: [ "Volver a enviar", :amber ], revision: [ "En revisión", :blue ], listo: [ "Listo", :green ], completo: [ "Ya está", :green ],
-                          asistencia: [ "Falta asistencia", :neutral ], asistira: [ "Asistirá", :green ], no_asistira: [ "No asistirá", :rose ] } %>
+                          asistencia: [ "Falta asistencia", :neutral ], asistira: [ "Asistirá", :green ], no_asistira: [ "No asistirá", :rose ] },
+                 parts: only_attendance ? {} : { falta: [ "Falta", :rose, "circle-x" ], reenviar: [ "Volver a enviar", :amber, "rotate-ccw" ],
+                                                 revision: [ "En revisión", :blue, "clock" ], listo: [ "Listo", :green, "circle-check" ] } %>
       <p class="hidden mt-1.5 text-label font-semibold text-cat-amber-ink" role="status" data-bishop-form-target="conflict" data-conflict-note></p>
       <% hint = bishop_joven_hint(submission.participant_id) %>
       <p class="<%= "hidden" unless hint %> mt-1.5 text-label font-semibold text-ink-700" data-bishop-form-target="hint" data-joven-hint><%= hint %></p>
@@ -108,6 +111,10 @@
     <% nothing_to_send = @needs_nothing[submission.participant_id] || @attendances[submission.participant_id] == "no_asistira" %>
     <fieldset class="space-y-5 <%= "hidden" if nothing_to_send %>" <%= "disabled" if nothing_to_send %> data-bishop-form-target="rest" data-documents-part>
     <% chosen_permits = submission.participant_id ? @needs_permits.fetch(submission.participant_id, []) : @link.permits_needed_for(nil) %>
+    <div hidden class="rounded-tile border border-line-soft bg-canvas p-3.5" data-bishop-form-target="held" data-held-note>
+      <p class="text-label leading-snug text-ink-700" data-bishop-form-target="heldText"></p>
+      <button type="button" class="mt-1 text-label font-bold text-primary-700 dark:text-primary-300 cursor-pointer hover:underline" data-action="bishop-form#sendAgain">Mandarlo otra vez</button>
+    </div>
     <% unless @link.asks_ninguno? %>
     <fieldset class="space-y-5 <%= "hidden" unless needs_document %>" <%= "disabled" unless needs_document %> data-bishop-form-target="document" data-document-part>
     <fieldset>
@@ -137,8 +144,10 @@
     </fieldset>
     <% end %>
     <% if @link.asks_portrait? %>
+      <fieldset data-bishop-form-target="portrait">
       <%= render "bishop_forms/photo_field", form: form, attribute: :portrait, label: "Foto del joven", required: !needs_document, removable: true,
                  icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de su ficha." %>
+      </fieldset>
     <% end %>
 
     <% if @link.asks_permits? %>

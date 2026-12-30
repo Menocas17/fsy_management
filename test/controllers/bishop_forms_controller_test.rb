@@ -265,6 +265,26 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, DocumentSubmission.pending.where(participant: @juan).count
   end
 
+  test "a joven with only the document sent still counts as missing, part by part" do
+    @link.update!(asks_permits: true)
+    post bishop_form_path(@link.token), params: { submission: { participant_id: @juan.id, document_type: "cedula",
+                                                                document_number: "001-140310-1000A", document_photo: photo } }
+    assert_redirected_to bishop_form_path(@link.token, joven: @juan.id)
+    follow_redirect!
+    assert_select "#notice", text: "Recibido: Juan Pérez. Todavía falta su formulario y autorización."
+    assert_select "[data-missing-count='1']"
+    assert_select "[data-part-progress='document']", text: /Ya llegó de 1 de 1.*No falta nadie/m
+    assert_select "[data-part-progress='registration_form']", text: /Todavía no llega de nadie.*Falta 1/m
+    option = css_select("select[data-joven-select] option[data-status='falta'][value='#{@juan.id}']").first
+    assert_equal "identity", option["data-held"]
+    assert_equal %w[revision falta falta falta], JSON.parse(option["data-parts"]).pluck("state")
+    assert_not_includes response.body, "0011403101000A"
+
+    @link.submissions.last.discard!(by_name: "Admin")
+    get bishop_form_path(@link.token)
+    assert_select "option[value='#{@juan.id}'][data-status='reenviar']"
+  end
+
   test "a link for the permits only asks nothing of identity, and a joven with both on the ficha is done" do
     link = BishopLink.create!(ward: "la_rotonda", expires_on: Date.current + 10, created_by_name: "Admin", requests: :ninguno)
     assert link.asks_permits?
