@@ -6,20 +6,28 @@ class DocumentTracking
     "attendance" => "Asistencia"
   }.freeze
 
+  module Progress
+    def parts_total = total * PARTS.size
+    def parts_done = PARTS.keys.sum { |part| count(part) }
+    def percent = total.zero? ? 0 : parts_done * 100 / parts_total
+  end
+
   Ward = Struct.new(:stake, :ward, :leader, :jovenes, :missing, :in_review, keyword_init: true) do
+    include Progress
+
     def label = Participant.ward_label(ward)
     def total = jovenes.size
     def count(part) = jovenes.count { |joven| missing.fetch(joven.id).exclude?(part) }
     def pending_jovenes = jovenes.reject { |joven| missing.fetch(joven.id).empty? }
     def pending = pending_jovenes.size
     def complete = total - pending
-    def percent = total.zero? ? 0 : (complete * 100.0 / total).round
   end
 
   Summary = Struct.new(:stake, :total, :identity, :registration_form, :authorization, :attendance, :complete, keyword_init: true) do
+    include Progress
+
     def label = Participant.stake_short_name(stake)
     def pending = total - complete
-    def percent = total.zero? ? 0 : (complete * 100.0 / total).round
     def count(part) = public_send(part)
   end
 

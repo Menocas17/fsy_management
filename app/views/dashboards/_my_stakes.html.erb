@@ -20,8 +20,8 @@
                     data: { my_stake_pending: summary.pending }) %>
             <% end %>
           </div>
-          <%= render "document_trackings/bar", done: summary.complete, total: summary.total, label: "Avance de #{summary.label}" %>
-          <p class="mt-1.5 text-label text-ink-500"><%= summary.complete %> de <%= summary.total %> jóvenes con todo listo</p>
+          <%= render "document_trackings/bar", row: summary, label: "Avance de #{summary.label}" %>
+          <p class="mt-1.5 text-label text-ink-500"><%= summary.parts_done %> de <%= summary.parts_total %> documentos y asistencias listos</p>
         <% end %>
       </li>
     <% end %>
