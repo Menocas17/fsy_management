@@ -10,7 +10,7 @@ production:
     schedule: every minute
   document_reminder:
     class: DocumentReminderJob
-    schedule: "47 8 * * * America/Managua"
+    schedule: "0 8,20 * * * America/Managua"
   ward_document_completions:
     class: WardCompletionJob
     schedule: every 10 minutes

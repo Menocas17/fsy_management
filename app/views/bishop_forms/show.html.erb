@@ -148,7 +148,8 @@
           <fieldset class="<%= "hidden" unless shown %>" <%= "disabled" unless shown %> data-bishop-form-target="permit" data-kind="<%= kind %>">
             <%= render "bishop_forms/photo_field", form: form, attribute: kind.to_sym, label: "#{info[:label]} firmado".sub("Autorización firmado", "Autorización firmada"),
                        required: false, removable: true, icon_name: "file-pen-line", max_size: 2400, accept: "image/*,application/pdf",
-                       pick_label: "Tomar foto o elegir PDF", change_label: "Cambiar archivo",
+                       pick_label: "Tomar foto o elegir PDF", change_label: "Cambiar archivo", library_label: "Elegir archivo",
+                       source_columns: "grid-cols-[repeat(auto-fit,minmax(8.25rem,1fr))]",
                        hint: "Con la firma y todo el texto legibles. Si no lo tienes todavía, mándalo después." %>
           </fieldset>
         <% end %>
