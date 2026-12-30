@@ -1,5 +1,5 @@
 module RoomsHelper
-  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :roles, :spill, :issue, :holds, keyword_init: true) do
+  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :roles, :spill, :issue, :holds, :counselor_companies, keyword_init: true) do
     def held? = room.purpose_matrimonio_area?
     def named = holds.to_a
     def taken = held? ? [ count, room.capacity ].max : count + named.size
@@ -35,10 +35,12 @@ module RoomsHelper
     rooms.to_h do |room|
       slot = plan.slot_for(room)
       tile = if slot
+        people = slot.occupants.reject(&:held_bed)
         RoomTile.new(room: room, count: slot.occupants.size, gender: slot.gender || single_gender(slot.occupants),
-                     kind: slot.kind, companies: company_numbers(slot.occupants), spill: slot.spill)
+                     kind: slot.kind, companies: company_numbers(slot.occupants), roles: people.map(&:rol).uniq, spill: slot.spill,
+                     counselor_companies: company_numbers(people, :consejero?))
       else
-        RoomTile.new(room: room, count: 0)
+        RoomTile.new(room: room, count: 0, companies: [], roles: [])
       end
       [ room.id, tile ]
     end
@@ -155,7 +157,7 @@ module RoomsHelper
   def map_filter_keys(tile)
     return if tile.nil? || tile.count.zero?
 
-    (tile.companies.map { |number| "compania-#{number}" } + tile.roles.map { |rol| "rol-#{rol}" }).join(" ")
+    (tile.companies.union(tile.counselor_companies.to_a).map { |number| "compania-#{number}" } + tile.roles.map { |rol| "rol-#{rol}" }).join(" ")
   end
 
   MAP_KEY_PLACES = %w[01 02 04 10 S4 S5].freeze
@@ -198,6 +200,12 @@ module RoomsHelper
     [ person.role_label, company_label_for(person) ].compact.join(" · ")
   end
 
+  def planned_room_change(person, number)
+    return "Sigue en su cuarto" if person.room == number
+
+    person.room.present? ? "Hoy en el #{person.room}" : "Hoy sin cuarto"
+  end
+
   def room_change_link(person, text: "Cambiar", extra: nil)
     link_to room_change_path(person), class: button_classes(:secondary, size: :sm, extra: [ "relative shrink-0 whitespace-nowrap max-md:h-11", extra ].compact.join(" ")),
             aria: { label: "Cambiar de cuarto a #{person.full_name}" }, title: "Cambiar de cuarto",
@@ -222,10 +230,11 @@ module RoomsHelper
       genders.first if genders.size == 1
     end
 
-    def company_numbers(people)
-      return [] if company_number_hidden?(people.find(&:joven?))
+    def company_numbers(people, belongs = :joven?)
+      people = people.select(&belongs)
+      return [] if company_number_hidden?(people.first)
 
-      people.select(&:joven?).filter_map { |person| person.company&.number }.uniq.sort
+      people.filter_map { |person| person.company&.number }.uniq.sort
     end
 
     def room_kind(people)

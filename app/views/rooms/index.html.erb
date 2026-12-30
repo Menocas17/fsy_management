@@ -81,7 +81,7 @@
     <% end %>
 
     <%= render "rooms/legend" %>
-    <%= render "rooms/hallways", hallways: @hallways, tiles: @tiles, link_rooms: true %>
+    <%= render "rooms/hallways", hallways: @hallways, tiles: @tiles %>
 
     <% if @without_room.any? %>
       <section id="sin-cuarto" class="<%= card_classes("p-5 md:p-6 scroll-mt-24") %>" data-without-room>

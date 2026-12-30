@@ -29,6 +29,33 @@ class AgendaCalendarTest < ApplicationSystemTestCase
     assert_no_selector "[data-agenda-sheet-dialog][open]"
   end
 
+  test "the card grows little by little from the skeleton to the detail, without jumping" do
+    @sunday.update!(description: "Un párrafo largo del detalle. " * 30)
+    visit agenda_path(view: "semana")
+    page.execute_script(<<~JS)
+      window.growths = [];
+      const panel = document.querySelector('[data-agenda-sheet-target="panel"]');
+      const animate = panel.animate.bind(panel);
+      panel.animate = (frames, options) => {
+        window.growths.push(frames.map((frame) => parseFloat(frame.height)));
+        return animate(frames, options);
+      };
+      document.addEventListener('turbo:frame-load', () => { window.growthsBeforeLoad ??= window.growths.length; }, true);
+    JS
+    find("a[data-activity-id='#{@sunday.id}']").click
+    assert_selector "[data-agenda-sheet-dialog][open] a", text: "Editar"
+    sleep 0.6
+    assert_equal 1, page.evaluate_script("window.growthsBeforeLoad"), "el detalle se pintó entero antes de empezar a crecer"
+    from, to = page.evaluate_script("window.growths").first
+    assert_operator to, :>, from + 80
+    assert_in_delta to, find("[data-agenda-sheet-target='panel']").rect.height, 1
+
+    find("a[data-activity-id='#{@saturday.id}']").click
+    assert_no_text "Un párrafo largo del detalle."
+    sleep 0.6
+    assert_in_delta to, page.evaluate_script("window.growths").last.first, 1, "al cambiar de actividad parte del tamaño que ya tenía"
+  end
+
   test "full screen covers the menu, survives changing the view, and Esc closes the card first" do
     visit agenda_path(view: "semana")
     click_button "Pantalla completa"
