@@ -54,6 +54,27 @@ class DocumentTrackingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 1, 1 ], DocumentTracking.ward_counts[%w[bello_horizonte la_rotonda]]
   end
 
+  test "the bar counts every part already in, while pending still counts jóvenes missing any" do
+    sign_in_as(users(:one))
+    person("Ana", "joven", "M", identity_document: "C123456", event_attendance: :confirmada)
+    person("Eva", "joven", "M", identity_document: "C654321")
+    @juan.update_columns(identity_document: nil, event_attendance: nil)
+
+    get document_trackings_path
+    assert_select "[data-stake-summary='bello_horizonte'] [data-percent]", text: "25 %"
+    assert_select "[data-stake-summary='bello_horizonte'] [role=progressbar][aria-valuenow='3'][aria-valuemax='12']"
+    assert_select "[data-stake-summary='bello_horizonte'] [data-figure='pending']", text: "3"
+    assert_select "[data-stake-summary='villa_flor'] [data-percent]", text: "0 %"
+    get document_tracking_path("bello_horizonte")
+    assert_select "[data-ward-row='la_rotonda'] [data-percent]", text: "25 %"
+    assert_select "[data-ward-row='la_rotonda'] [data-figure='pending']", text: "3"
+  end
+
+  test "the bar never says 100 % while someone is pending" do
+    summary = DocumentTracking::Summary.new(stake: "bello_horizonte", total: 100, identity: 100, registration_form: 100, authorization: 100, attendance: 99, complete: 99)
+    assert_equal [ 99, 1 ], [ summary.percent, summary.pending ]
+  end
+
   test "what a bishop sent and waits for review shows as in review" do
     sign_in_as(users(:one))
     link = BishopLink.create!(ward: "la_rotonda", bishop_name: "Hno. Ruiz", expires_on: Date.current + 10, created_by_name: "Admin", asks_permits: true)
