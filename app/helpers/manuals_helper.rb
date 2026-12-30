@@ -11,6 +11,10 @@ module ManualsHelper
     end
   end
 
+  def manual_copy_data(manual)
+    { kind: manual.kind, version: manual.file.blob.checksum, pdf: manual_pdf_url(manual), size: manual.file.blob.byte_size }
+  end
+
   def manual_section_path(activity, manual, page)
     read_manual_path(manual.kind, pagina: page, seccion: activity.title,
                      volver: agenda_path(date: activity.day, activity_id: activity.id))

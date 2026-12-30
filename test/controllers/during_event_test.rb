@@ -41,6 +41,26 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     assert_equal %w[agenda qr], response.parsed_body["pages"].pluck("key")
   end
 
+  test "the manuals each one may read are offered to the phone, and their reader is saved only in the background" do
+    %w[joven lideres].each do |kind|
+      Manual.for(kind).tap { |manual| manual.file.attach(io: file_fixture("manual.pdf").open, filename: "m.pdf", content_type: "application/pdf") }.save!
+    end
+    get offline_pages_path, as: :json
+    manuals = response.parsed_body["pages"].select { |page| page["manual"] }
+    assert_equal %w[manual-joven manual-lideres], manuals.pluck("key")
+    assert_equal read_manual_path(:lideres), manuals.last["url"]
+    assert_equal Manual.for(:lideres).file.blob.checksum, manuals.last.dig("manual", "version")
+
+    get read_manual_path(:lideres)
+    assert_nil response.headers["X-Fsy-Offline"]
+    get read_manual_path(:lideres), headers: { "X-Fsy-Warm" => "1" }
+    assert_equal "1", response.headers["X-Fsy-Offline"]
+
+    sign_in_as account(person("Joven", "joven", "H"))
+    get offline_pages_path, as: :json
+    assert_equal %w[manual-joven], response.parsed_body["pages"].pluck("key").grep(/manual/)
+  end
+
   test "only the pages that work offline are marked to be saved" do
     get agenda_path
     assert_equal "1", response.headers["X-Fsy-Offline"]

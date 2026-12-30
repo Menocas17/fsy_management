@@ -32,6 +32,7 @@
     </li>
   </template>
   <template data-offline-icon="agenda"><%= icon "calendar-days", class: "w-5 h-5" %></template>
+  <template data-offline-icon="manual"><%= icon "book-open", class: "w-5 h-5" %></template>
   <template data-offline-icon="conteo"><%= icon "moon-star", class: "w-5 h-5" %></template>
 </div>
 
@@ -87,8 +88,8 @@
         link.href = entry.page.url;
         link.dataset.offlineLink = entry.page.key;
         item.querySelector('[data-label]').textContent = entry.page.label;
-        item.querySelector('[data-saved]').textContent = savedAt(time);
-        var icon = document.querySelector('[data-offline-icon="' + (entry.page.key.indexOf('conteo') === 0 ? 'conteo' : 'agenda') + '"]');
+        item.querySelector('[data-saved]').textContent = entry.page.manual ? 'Completo, para leer sin señal' : savedAt(time);
+        var icon = document.querySelector('[data-offline-icon="' + entry.page.key.split('-')[0] + '"]');
         item.querySelector('[data-icon]').appendChild(icon.content.cloneNode(true));
         list.appendChild(item);
       });

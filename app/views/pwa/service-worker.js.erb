@@ -2,6 +2,8 @@ const VERSION = "<%= Digest::MD5.hexdigest([ asset_path("application.js"), asset
 const SHELL_CACHE = `fsy-shell-${VERSION}`;
 const ASSETS_CACHE = `fsy-assets-${VERSION}`;
 const PAGES_CACHE = "fsy-pages";
+const MANUALS_CACHE = "fsy-manuals";
+const MANUAL_READER = /^\/manuales\/[\w-]+\/leer$/;
 const OFFLINE_URL = "<%= offline_path %>";
 const NETWORK_TIMEOUT = 4000;
 const SKIP_PRECACHE = /apexcharts|pdfjs/;
@@ -65,7 +67,7 @@ async function fromCacheFirst(request) {
 
 async function fromNetworkFirst(request, url) {
   const frame = request.headers.get("Turbo-Frame");
-  const cached = await caches.open(PAGES_CACHE).then((cache) => cache.match(url.href, { ignoreVary: true }));
+  const cached = await caches.open(PAGES_CACHE).then((cache) => cache.match(MANUAL_READER.test(url.pathname) ? url.pathname : url.href, { ignoreVary: true }));
   const network = fetch(request).then((response) => {
     savePage(url.href, response);
     return response;
@@ -107,15 +109,19 @@ function offlineFrame(id) {
 self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "warm") event.waitUntil(warm(data.pages || []));
-  if (data.type === "clear") event.waitUntil(caches.delete(PAGES_CACHE));
 });
 
 async function warm(pages) {
-  const urls = pages.map((page) => new URL(page.url, self.location.origin).href);
+  const manuals = await caches.open(MANUALS_CACHE);
+  const urls = [];
+  for (const page of pages) {
+    if (page.manual && !(await manuals.match(`/manuales/${page.manual.kind}/copia`, { ignoreSearch: true }))) continue;
+    urls.push(new URL(page.url, self.location.origin).href);
+  }
   const cache = await caches.open(PAGES_CACHE);
   for (const request of await cache.keys()) {
     const path = new URL(request.url).pathname;
-    if (/asistencia-nocturna/.test(path) && !urls.includes(request.url)) await cache.delete(request);
+    if ((/asistencia-nocturna/.test(path) || MANUAL_READER.test(path)) && !urls.includes(request.url)) await cache.delete(request);
   }
 
   let html = "";
@@ -123,6 +129,7 @@ async function warm(pages) {
     try {
       const response = await fetch(url, { credentials: "same-origin", headers: { Accept: "text/html", "X-Fsy-Warm": "1" } });
       if (!html && response.ok) html = await response.clone().text();
+      if (response.ok && MANUAL_READER.test(new URL(url).pathname)) await precacheReader(await response.clone().text());
       await savePage(url, response);
     } catch (error) {
       return;
@@ -132,21 +139,26 @@ async function warm(pages) {
 }
 
 async function precacheModules(html) {
-  const cache = await caches.open(ASSETS_CACHE);
-  if (await cache.match("/__modules__")) return;
-
   const map = html.match(/<script type="importmap"[^>]*>([\s\S]*?)<\/script>/);
   if (!map) return;
   let imports = {};
   try { imports = JSON.parse(map[1]).imports || {}; } catch (error) { return; }
 
   const urls = Object.values(imports).filter((url) => url.startsWith("/assets/") && !SKIP_PRECACHE.test(url));
+  await precacheAssets(urls);
+}
+
+function precacheReader(html) {
+  return precacheAssets([ ...new Set([ ...html.matchAll(/"(\/assets\/pdfjs[^"]+)"/g) ].map((match) => match[1])) ]);
+}
+
+async function precacheAssets(urls) {
+  const cache = await caches.open(ASSETS_CACHE);
   const missing = [];
   for (const url of urls) if (!(await caches.match(url))) missing.push(url);
   for (let i = 0; i < missing.length; i += 8) {
     await Promise.all(missing.slice(i, i + 8).map((url) => cache.add(url).catch(() => {})));
   }
-  await cache.put("/__modules__", new Response("ok"));
 }
 
 self.addEventListener("push", async (event) => {
