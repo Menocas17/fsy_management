@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_040000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -60,6 +60,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
     t.integer "lideres_manual_page"
     t.integer "joven_manual_page"
     t.index ["starts_at"], name: "index_activities_on_starts_at"
+  end
+
+  create_table "activity_notes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "activity_id", null: false
+    t.uuid "participant_id", null: false
+    t.text "body", default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "participant_id"], name: "index_activity_notes_on_activity_id_and_participant_id", unique: true
+    t.index ["participant_id"], name: "index_activity_notes_on_participant_id"
   end
 
   create_table "activity_responsibles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -719,6 +729,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "activity_notes", "activities", on_delete: :cascade
+  add_foreign_key "activity_notes", "participants", on_delete: :cascade
   add_foreign_key "activity_responsibles", "activities"
   add_foreign_key "activity_responsibles", "participants", on_delete: :cascade
   add_foreign_key "alert_dismissals", "alerts", on_delete: :cascade

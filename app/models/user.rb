@@ -139,6 +139,10 @@ class User < ApplicationRecord
     participant&.director? || participant&.coordinador? || participant&.director_logistica?
   end
 
+  def activity_notes_writer?
+    participant.present? && !participant.joven?
+  end
+
   def account_manager?
     return true if superadmin?
     participant&.director? || participant&.coordinador? || participant&.director_logistica? || false

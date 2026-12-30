@@ -171,6 +171,7 @@ Rails.application.routes.draw do
   # El detalle de una actividad en el acordeón del teléfono: se pide al abrirlo (AgendaController#activity).
   get "agenda/detalles-del-dia" => "agenda#day_details", as: :agenda_day_details
   get "agenda/actividades/:id" => "agenda#activity", as: :agenda_activity
+  put "agenda/actividades/:activity_id/nota" => "activity_notes#update", as: :activity_note
   # A qué página de cada manual lleva cada actividad.
   resource :agenda_manual_links, only: %i[show update], path: "agenda/manual"
   resources :activities, only: [ :new, :create, :edit, :update, :destroy ], path: "actividades"
