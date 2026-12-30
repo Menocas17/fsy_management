@@ -36,7 +36,7 @@
           <p>
             <span class="font-bold text-ink-900">El plano no tiene <%= @unmapped.size == 1 ? "el cuarto" : "los cuartos" %></span>
             <%= safe_join(@unmapped.map { |room| plan_only? ? room.number : link_to(room.number, room_path(room), class: "font-bold text-primary-700 dark:text-primary-300 underline decoration-primary-300/60 underline-offset-2") }, ", ") %>:
-            están en el hotel configurado y el tablero de pasillos los muestra, pero no se pueden ubicar en el mapa.
+            están en el hotel configurado, pero no se pueden ubicar en el mapa.
           </p>
         <% end %>
         <% if @map.blocks.any? %>

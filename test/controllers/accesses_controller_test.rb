@@ -125,4 +125,31 @@ class AccessesControllerTest < ActionDispatch::IntegrationTest
     post access_checkin_grants_path, params: { user_id: @counselor_user.id }
     refute @counselor_user.reload.checkin_access_granted?
   end
+
+  test "only the superadmin gives the general conteo, and only to a coordinador auxiliar" do
+    laura = Participant.create!(first_name: "Laura", last_name: "Prueba", age: 30, stake: "bello_horizonte", ward: "la_rotonda",
+                                shirt_number: "m", gender: "M", rol: "auxiliar")
+    auxiliar = User.create!(email_address: "laura@fsy.com", password: "Prueba123!", participant: laura)
+    sign_in_as(@admin)
+    get accesses_path
+    assert_select "[data-night-panel-grants] option", text: /Laura/
+    assert_select "[data-night-panel-grants] option", text: /María/, count: 0
+
+    post access_night_panel_grants_path, params: { user_id: @counselor_user.id }
+    refute @counselor_user.reload.night_panel_access_granted?
+    post access_night_panel_grants_path, params: { user_id: auxiliar.id }
+    assert auxiliar.reload.general_night_attendance_viewer?
+    refute auxiliar.full_access?
+    assert_match "Le dio acceso al conteo general a Laura", AuditLog.recent.first.summary
+    get accesses_path
+    assert_select "[data-night-panel-grant='#{auxiliar.id}']"
+
+    delete access_night_panel_grant_path(auxiliar)
+    refute auxiliar.reload.general_night_attendance_viewer?
+    assert_match "Le quitó el acceso al conteo general", AuditLog.recent.first.summary
+
+    sign_in_as(auxiliar)
+    post access_night_panel_grants_path, params: { user_id: auxiliar.id }
+    refute auxiliar.reload.night_panel_access_granted?
+  end
 end
