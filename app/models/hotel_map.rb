@@ -45,6 +45,11 @@ class HotelMap
     @rooms_by_number.key?(number.to_s)
   end
 
+  def cover?(x, y)
+    left, top, width, height = view_box
+    x.between?(left, left + width) && y.between?(top, top + height)
+  end
+
   def place(code)
     places.find { |place| place.code == code.to_s }
   end

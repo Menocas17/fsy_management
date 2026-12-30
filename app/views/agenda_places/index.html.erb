@@ -1,0 +1,25 @@
+<% content_for :title, "Lugares en el mapa" %>
+<% content_for :eyebrow, "Agenda" %>
+<% back_to "Agenda", agenda_path %>
+<%= render PageComponent.new(width: :form) do |page| %>
+  <% page.with_intro do %>
+    Pon el pin de cada lugar en el plano del hotel. Vale para todas sus actividades.
+  <% end %>
+  <% if @locations.empty? %>
+    <%= render EmptyStateComponent.new(title: "Ninguna actividad tiene lugar", icon: "map-pin", name: "agenda-places", text: "Escribe el lugar al editar una actividad y aparecerá aquí.") %>
+  <% else %>
+    <section class="<%= card_classes("overflow-hidden divide-y divide-line-soft") %>">
+      <% @locations.each do |location| %>
+        <% spot = AgendaPlaces.for(location[:name]) %>
+        <%= link_to agenda_place_path(location[:key]), class: "px-4 md:px-5 py-3.5 flex items-center gap-3 hover:bg-muted transition", data: { agenda_location: location[:key] } do %>
+          <span class="min-w-0 flex-1">
+            <span class="block text-body font-bold text-ink-900"><%= location[:name] %></span>
+            <span class="block text-label font-semibold text-ink-500"><%= pluralize(location[:activities], "actividad", plural: "actividades") %></span>
+          </span>
+          <span class="shrink-0 text-label font-bold <%= spot ? "text-cat-green-ink" : "text-cat-amber-ink" %>"><%= spot ? "En el mapa" : "Sin ubicar" %></span>
+          <%= icon "chevron-right", class: "size-[18px] shrink-0 text-ink-500" %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>

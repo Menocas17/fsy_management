@@ -17,8 +17,9 @@ const EASE = (t) => 1 - Math.pow(1 - t, 3);
 export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
     'search', 'searchBox', 'results', 'stage', 'filterButton', 'filterScrim',
-    'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount', 'legend', 'legendButton'];
-  static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, place: String, preview: Boolean, roomUrl: String, searchUrl: String };
+    'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount', 'legend', 'legendButton',
+    'pinTip', 'spotX', 'spotY', 'spotCode', 'spotName', 'spotSave'];
+  static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, place: String, spot: Boolean, preview: Boolean, roomUrl: String, searchUrl: String };
 
   connect() {
     this.pointers = new Map();
@@ -35,7 +36,7 @@ export default class extends Controller {
     this.viewportTarget.addEventListener('pointercancel', this.onUp);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.viewportTarget);
-    if (this.sheetCovers && !this.previewValue && !this.placeValue) this.enterFullscreen();
+    if (this.sheetCovers && !this.previewValue && !this.spotValue) this.enterFullscreen();
 
     const focus = this.focusValue && this.roomNode(this.focusValue);
     if (focus) {
@@ -43,11 +44,9 @@ export default class extends Controller {
       this.reveal('auto');
       this.view = this.boxAround(focus, false);
     }
-    if (this.placeNode) {
-      const node = this.placeNode;
-      node.classList.add('is-selected');
-      node.parentNode.append(node); // en SVG va encima lo último: así no lo tapan los letreros vecinos
-      this.view = this.boxAround(this.placeNode, false, PLACE_SCALE);
+    if (this.spotValue) {
+      this.highlightPlace(this.placeValue);
+      if (this.pinned) this.view = this.boxAround(this.pinTarget, false, PLACE_SCALE);
     }
     const matches = this.paintFilter();
     this.keepFilterInLinks();
@@ -164,12 +163,40 @@ export default class extends Controller {
     return { x: this.view.x + ((clientX - rect.left) / rect.width) * this.view.w, y: this.view.y + ((clientY - rect.top) / rect.height) * this.view.h };
   }
 
-  get placeNode() {
-    return this.placeValue && this.svgTarget.querySelector(`.hotel-map-place[data-place="${CSS.escape(this.placeValue)}"]`);
+  get pinned() {
+    return !this.pinTarget.hasAttribute('hidden');
   }
 
-  backToPlace() {
-    this.animateTo(this.boxAround(this.placeNode, false, PLACE_SCALE));
+  highlightPlace(code) {
+    this.clearSelection();
+    const node = code && this.svgTarget.querySelector(`.hotel-map-place[data-place="${CSS.escape(code)}"]`);
+    if (!node) return;
+
+    node.classList.add('is-selected');
+    node.parentNode.append(node); // en SVG va encima lo último: así no lo tapan los letreros vecinos
+  }
+
+  backToPin() {
+    if (this.pinned) this.animateTo(this.boxAround(this.pinTarget, false, PLACE_SCALE));
+  }
+
+  dropPin(event) {
+    if (this.swallowClick) return;
+
+    const place = event.target.closest('.hotel-map-place');
+    const point = this.toMap(event.clientX, event.clientY);
+    const [x, y, w, h] = this.fullValue;
+    if (!place && (point.x < x || point.x > x + w || point.y < y || point.y > y + h)) return;
+
+    const spot = place ? place.dataset : { x: point.x.toFixed(1), y: point.y.toFixed(1) };
+    this.showPin({ dataset: spot });
+    this.pinTipTarget.setAttribute('transform', `translate(0 ${place ? -13 : 0})`);
+    this.highlightPlace(place?.dataset.place);
+    this.spotXTarget.value = spot.x;
+    this.spotYTarget.value = spot.y;
+    this.spotCodeTarget.value = place?.dataset.place || '';
+    this.spotNameTarget.textContent = place ? place.dataset.name : 'Punto marcado';
+    this.spotSaveTarget.disabled = false;
   }
 
   boxAround(node, keepCloser = true, scale = FOCUS_SCALE) {

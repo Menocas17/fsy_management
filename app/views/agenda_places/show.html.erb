@@ -1,17 +1,17 @@
-<% content_for :title, @place.name %>
+<% content_for :title, @spot.name %>
 <% content_for :eyebrow, @activity.title %>
 <% back_to "Agenda", agenda_path(date: @activity.day, activity_id: @activity.id) %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
-    <%= @activity.location %> · <%= spanish_date(@activity.day) %>, <%= @activity.time_range %>
+    <%= "#{@activity.location} · " if @spot.code %><%= spanish_date(@activity.day) %>, <%= @activity.time_range %>
   <% end %>
   <% if can_manage_agenda? %>
     <% page.with_actions do %>
-      <%= link_to agenda_places_path(volver: return_here), class: button_classes(:secondary) do %>
+      <%= link_to agenda_place_path(AgendaPlaces.key(@activity.location), volver: return_here), class: button_classes(:secondary) do %>
         <%= icon "map-pin", class: "w-4 h-4" %>
-        Cambiar el lugar
+        Mover el pin
       <% end %>
     <% end %>
   <% end %>
-  <%= render "agenda_places/stage", map: @map, place: @place %>
+  <%= render "agenda_places/stage", map: @map, spot: @spot %>
 <% end %>

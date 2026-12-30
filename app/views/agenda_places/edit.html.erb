@@ -1,31 +1,14 @@
-<% content_for :title, "Lugares en el mapa" %>
-<% content_for :eyebrow, "Agenda" %>
-<% back_to "Agenda", safe_return_to(agenda_path) %>
-<%= render PageComponent.new(width: :form) do |page| %>
+<% content_for :title, @location[:name] %>
+<% content_for :eyebrow, "Lugares en el mapa" %>
+<% back_to "Lugares", safe_return_to(agenda_places_path) %>
+<%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
-    Elige dónde queda cada lugar de la agenda. Vale para todas sus actividades, y al tocarlo se abre el mapa del hotel.
+    Toca el punto donde queda. Acerca el mapa para ser más exacto y vuelve a tocar para mover el pin.
   <% end %>
-  <% if @locations.empty? %>
-    <%= render EmptyStateComponent.new(title: "Ninguna actividad tiene lugar", icon: "map-pin", name: "agenda-places", text: "Escribe el lugar al editar una actividad y aparecerá aquí.") %>
-  <% else %>
-    <%= form_with url: agenda_places_path, method: :patch, class: "flex flex-col gap-5" do %>
-      <%= hidden_field_tag :volver, safe_return_to(nil), id: nil if params[:volver].present? %>
-      <section class="<%= card_classes("divide-y divide-line-soft") %>">
-        <% @locations.each do |location| %>
-          <div class="px-4 md:px-5 py-3.5 flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
-            <label for="lugar_<%= location[:key] %>" class="min-w-0 flex-1">
-              <span class="block text-body font-bold text-ink-900"><%= location[:name] %></span>
-              <span class="block text-label font-semibold text-ink-500"><%= pluralize(location[:activities], "actividad", plural: "actividades") %></span>
-            </label>
-            <div class="md:w-72 shrink-0">
-              <%= select_tag "lugares[#{location[:key]}]",
-                    grouped_options_for_select(@places.map { |kind, places| [ HotelMap::PLACE_KINDS.fetch(kind), places.map { |place| [ place.name, place.code ] } ] }, @codes[location[:key]]),
-                    include_blank: "Sin ubicar", id: "lugar_#{location[:key]}", class: field_select_classes, data: { blank: "Sin ubicar" } %>
-            </div>
-          </div>
-        <% end %>
-      </section>
-      <%= button_tag "Guardar lugares", type: "submit", class: button_classes(:primary, extra: "self-start max-md:w-full") %>
+  <% if @spot %>
+    <% page.with_actions do %>
+      <%= button_to "Quitar del mapa", agenda_place_path(@location[:key]), method: :delete, class: button_classes(:secondary) %>
     <% end %>
   <% end %>
+  <%= render "agenda_places/stage", map: @map, spot: @spot, location: @location %>
 <% end %>

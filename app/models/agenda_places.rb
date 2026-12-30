@@ -1,30 +1,43 @@
 module AgendaPlaces
   SETTING = "agenda_lugares".freeze
+  Spot = Data.define(:name, :x, :y, :code)
 
   def self.key(location)
     location.to_s.parameterize
   end
 
-  def self.codes
-    JSON.parse(AppSetting[SETTING].presence || "{}")
-  end
-
   def self.for(location)
-    HotelMap.current.place(codes[key(location)])
+    saved = stored[key(location)] or return
+
+    reference = HotelMap.current.place(saved["code"])
+    Spot.new(name: reference&.name || location.squish, x: saved["x"], y: saved["y"], code: reference&.code)
   end
 
   def self.locations
     Activity.where.not(location: [ nil, "" ]).order(:starts_at).pluck(:location).group_by { |location| key(location) }
-            .map { |key, names| { key: key, name: names.first, activities: names.size } }.sort_by { |place| -place[:activities] }
+            .map { |key, names| { key: key, name: names.first.squish, activities: names.size } }.sort_by { |place| -place[:activities] }
   end
 
-  def self.update(chosen)
-    before = codes
-    locations = self.locations.select { |place| chosen.key?(place[:key]) }
-    after = before.merge(locations.to_h { |place| [ place[:key], HotelMap.current.place(chosen[place[:key]])&.code ] }).compact
-    return [] if after == before
+  def self.locate(key, x:, y:, code: nil)
+    map = HotelMap.current
+    reference = map.place(code)
+    x, y = reference ? [ reference.x, reference.y ] : [ Float(x, exception: false), Float(y, exception: false) ]
+    return false unless x && y && map.cover?(x, y)
 
-    AppSetting[SETTING] = after.to_json
-    locations.reject { |place| after[place[:key]] == before[place[:key]] }.pluck(:name)
+    save(stored.merge(key => { "x" => x.round(1), "y" => y.round(1), "code" => reference&.code }.compact))
+    true
   end
+
+  def self.remove(key)
+    save(stored.except(key)) if stored.key?(key)
+  end
+
+  def self.stored
+    JSON.parse(AppSetting[SETTING].presence || "{}")
+  end
+
+  def self.save(places)
+    AppSetting[SETTING] = places.to_json
+  end
+  private_class_method :stored, :save
 end

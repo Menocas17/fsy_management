@@ -12,6 +12,7 @@ class ActivityLeadsTest < ApplicationSystemTestCase
     user = User.create!(email_address: "carla@example.com", password: "Prueba123!", participant: carla)
     page.current_window.resize_to(412, 892)
     sign_in_as(user, password: "Prueba123!")
+    reduce_motion
   end
 
   teardown { page.current_window.resize_to(1400, 1400) }

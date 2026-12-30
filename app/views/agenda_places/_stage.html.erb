@@ -1,41 +1,53 @@
-<%# locals: (map:, place:) -%>
+<%# locals: (map:, spot:, location: nil) -%>
 <div class="min-w-0" data-controller="hotel-map" data-hotel-map-full-value="<%= map.view_box.to_json %>" data-hotel-map-rooms-value="<%= map.rooms_box.to_json %>"
-     data-hotel-map-place-value="<%= place.code %>">
+     data-hotel-map-spot-value="true" data-hotel-map-place-value="<%= spot&.code %>">
   <section class="hotel-map-stage relative min-w-0 overflow-hidden bg-surface border-line-soft max-lg:-mx-4 max-lg:border-y md:max-lg:-mx-8 lg:rounded-card lg:border lg:shadow-sm"
-           aria-label="Mapa del hotel" data-agenda-place="<%= place.code %>" data-no-pull-refresh>
-    <div class="hotel-map relative h-[calc(100svh-15rem)] min-h-80 lg:h-[calc(100dvh-13rem)] touch-none select-none cursor-grab" data-hotel-map-target="viewport" data-zoom="mid">
-      <svg viewBox="<%= map.rooms_box.join(" ") %>" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 size-full"
-           role="group" aria-label="Plano del <%= map.name %>" data-hotel-map-target="svg">
-        <% cache [ "agenda-place-plan", map.version, 1 ] do %>
-          <%= render "room_maps/base", map: map %>
-          <g class="pointer-events-none">
-            <% map.rooms.each do |shape| %>
-              <polygon points="<%= shape.points %>" class="hotel-map-room" data-room="<%= shape.number %>" data-hallway="" data-state="empty" />
-            <% end %>
+           aria-label="Mapa del hotel" data-agenda-place="<%= spot&.code %>" data-no-pull-refresh>
+    <div class="relative">
+      <div class="hotel-map relative <%= location ? "h-[calc(100svh-21rem)] lg:h-[calc(100dvh-18rem)]" : "h-[calc(100svh-15rem)] lg:h-[calc(100dvh-13rem)]" %> min-h-72 touch-none select-none cursor-grab" data-hotel-map-target="viewport" data-zoom="mid">
+        <svg viewBox="<%= map.rooms_box.join(" ") %>" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 size-full"
+             role="group" aria-label="Plano del <%= map.name %>" data-hotel-map-target="svg" <%= tag.attributes(data: { action: "click->hotel-map#dropPin" }) if location %>>
+          <% cache [ "agenda-place-plan", map.version, 1 ] do %>
+            <%= render "room_maps/base", map: map %>
+            <g class="pointer-events-none">
+              <% map.rooms.each do |shape| %>
+                <polygon points="<%= shape.points %>" class="hotel-map-room" data-room="<%= shape.number %>" data-hallway="" data-state="empty" />
+              <% end %>
+            </g>
+            <g class="hotel-map-numbers" aria-hidden="true">
+              <% map.rooms.each do |shape| %>
+                <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="empty"><%= shape.number %></text>
+              <% end %>
+            </g>
+            <%= render "room_maps/markers", map: map %>
+          <% end %>
+          <g class="hotel-map-pin" data-marker data-hotel-map-target="pin" data-x="<%= spot&.x %>" data-y="<%= spot&.y %>" <%= spot ? %(transform="translate(#{spot.x} #{spot.y})").html_safe : "hidden" %>>
+            <g data-hotel-map-target="pinTip" transform="translate(0 <%= spot&.code ? -13 : 0 %>)">
+              <circle class="hotel-map-pin-ring" r="9" />
+              <path class="hotel-map-pin-drop" d="M0 0C-3-6.5-11-11.5-11-21.5a11 11 0 1 1 22 0C11-11.5 3-6.5 0 0Z" />
+              <circle class="hotel-map-pin-eye" cy="-21.5" r="4.2" />
+            </g>
           </g>
-          <g class="hotel-map-numbers" aria-hidden="true">
-            <% map.rooms.each do |shape| %>
-              <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="empty"><%= shape.number %></text>
-            <% end %>
-          </g>
-          <%= render "room_maps/markers", map: map %>
+        </svg>
+      </div>
+      <div class="absolute right-3 bottom-3 z-10 flex flex-col gap-1.5" data-hotel-map-controls>
+        <% [ [ "plus", "Acercar", "zoomIn" ], [ "minus", "Alejar", "zoomOut" ], [ "map-pin", "Volver al pin", "backToPin" ] ].each do |glyph, label, action| %>
+          <button type="button" aria-label="<%= label %>" title="<%= label %>" data-action="hotel-map#<%= action %>"
+                  class="size-11 grid place-items-center rounded-control bg-surface/95 border border-line-soft shadow-md text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition">
+            <%= icon glyph, class: "size-[18px]" %>
+          </button>
         <% end %>
-        <g class="hotel-map-pin" data-marker data-hotel-map-target="pin" data-x="<%= place.x %>" data-y="<%= place.y %>" transform="translate(<%= place.x %> <%= place.y %>)">
-          <g transform="translate(0 -13)">
-            <circle class="hotel-map-pin-ring" r="9" />
-            <path class="hotel-map-pin-drop" d="M0 0C-3-6.5-11-11.5-11-21.5a11 11 0 1 1 22 0C11-11.5 3-6.5 0 0Z" />
-            <circle class="hotel-map-pin-eye" cy="-21.5" r="4.2" />
-          </g>
-        </g>
-      </svg>
+      </div>
     </div>
-    <div class="absolute right-3 bottom-3 z-10 flex flex-col gap-1.5" data-hotel-map-controls>
-      <% [ [ "plus", "Acercar", "zoomIn" ], [ "minus", "Alejar", "zoomOut" ], [ "map-pin", "Volver al lugar", "backToPlace" ] ].each do |glyph, label, action| %>
-        <button type="button" aria-label="<%= label %>" title="<%= label %>" data-action="hotel-map#<%= action %>"
-                class="size-11 grid place-items-center rounded-control bg-surface/95 border border-line-soft shadow-md text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition">
-          <%= icon glyph, class: "size-[18px]" %>
-        </button>
+    <% if location %>
+      <%= form_with url: agenda_place_path(location[:key]), method: :patch, class: "flex items-center gap-3 border-t border-line-soft px-4 py-3" do %>
+        <%= hidden_field_tag :volver, params[:volver], id: nil if params[:volver].present? %>
+        <%= hidden_field_tag :x, spot&.x, id: nil, data: { hotel_map_target: "spotX" } %>
+        <%= hidden_field_tag :y, spot&.y, id: nil, data: { hotel_map_target: "spotY" } %>
+        <%= hidden_field_tag :referencia, spot&.code, id: nil, data: { hotel_map_target: "spotCode" } %>
+        <p class="min-w-0 flex-1 text-body font-bold text-ink-900" role="status" data-hotel-map-target="spotName"><%= spot ? (spot.code ? spot.name : "Punto marcado") : "Toca el mapa para poner el pin" %></p>
+        <%= button_tag "Guardar", type: "submit", disabled: true, class: button_classes(:primary, extra: "shrink-0 disabled:opacity-50"), data: { hotel_map_target: "spotSave" } %>
       <% end %>
-    </div>
+    <% end %>
   </section>
 </div>

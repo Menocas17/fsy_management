@@ -175,8 +175,10 @@ Rails.application.routes.draw do
   get "agenda/detalles-del-dia" => "agenda#day_details", as: :agenda_day_details
   get "agenda/actividades/:id" => "agenda#activity", as: :agenda_activity
   get "agenda/actividades/:id/mapa" => "agenda_places#show", as: :agenda_activity_map
-  get "agenda/lugares" => "agenda_places#edit", as: :agenda_places
-  patch "agenda/lugares" => "agenda_places#update"
+  get "agenda/lugares" => "agenda_places#index", as: :agenda_places
+  get "agenda/lugares/:key" => "agenda_places#edit", as: :agenda_place
+  patch "agenda/lugares/:key" => "agenda_places#update"
+  delete "agenda/lugares/:key" => "agenda_places#destroy"
   put "agenda/actividades/:activity_id/nota" => "activity_notes#update", as: :activity_note
   put "agenda/preparacion/:task_id" => "task_checks#update", as: :task_check
   get "agenda/quien-dirige" => "activity_leads#index", as: :activity_leads
