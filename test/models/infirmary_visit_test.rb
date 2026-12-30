@@ -72,15 +72,29 @@ class InfirmaryVisitTest < ActiveSupport::TestCase
   test "a counselor's stay is told to whoever stays with the company, never to the counselor" do
     partner = person("Ana", "consejero", "M")
     @company.memberships.create!(participant: partner)
+    coordinator = person("Celia", "coordinador", "M")
     visit = InfirmaryVisit.admit_directly(@counselor.reload, by: @nurse, reason: "fiebre")
 
     assert_difference -> { Alert.count }, 1 do
       assert visit.start
     end
-    assert_equal [ partner.id, @auxiliar.id ].sort, Alert.last.recipient_ids.sort
+    assert_equal [ partner.id, @auxiliar.id, coordinator.id ].sort, Alert.last.recipient_ids.sort
+    assert_equal Alert.last, visit.entry_alert
   end
 
-  test "the rest of the staff is admitted without alerting anyone" do
+  test "the rest of the staff is told to their own team and the coordinators" do
+    coordinator = person("Celia", "coordinador", "M")
+    director = person("Dario", "director_logistica", "H")
+    assistant = person("Rosa", "consejero_asistente", "M")
+    @branch.memberships.create!(participant: assistant)
+
+    { @auxiliar => [ assistant, coordinator ], @nurse => [ director, coordinator ] }.each do |member, told|
+      assert InfirmaryVisit.admit_directly(member, by: @nurse, reason: "fiebre").start
+      assert_equal told.map(&:id).sort, Alert.last.recipient_ids.sort
+    end
+  end
+
+  test "with nobody to tell, the staff is admitted without an alert" do
     visit = InfirmaryVisit.admit_directly(@auxiliar, by: @nurse, reason: "fiebre")
     assert_no_difference -> { Alert.count } do
       assert visit.start

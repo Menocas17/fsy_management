@@ -1,5 +1,8 @@
 import '@hotwired/turbo-rails';
 import 'controllers';
+import { watchKeyboard } from 'lib/keyboard_state';
+
+watchKeyboard();
 
 document.addEventListener('turbo:before-render', (event) => {
   if (event.detail.renderMethod === 'morph') return;

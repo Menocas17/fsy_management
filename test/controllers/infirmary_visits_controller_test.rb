@@ -229,6 +229,21 @@ class InfirmaryVisitsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Ansiedad"
   end
 
+  test "a counselor's entry says in the chart who got the notice and how" do
+    PushSubscription.register!(user: account(@auxiliar), endpoint: "https://push.example/1", p256dh: "k", auth: "a")
+    partner = person("Ana", "consejero", "M")
+    @company.memberships.create!(participant: partner)
+    account(person("Celia", "coordinador", "M"))
+    sign_in_as account(@nurse)
+
+    post infirmary_visits_path, params: { participant_id: @counselor.id, infirmary_visit: { reason: "fiebre" } }
+    follow_redirect!
+
+    assert_select "[data-infirmary-notified] p", text: /Se avisó al teléfono de:\s+Laura Prueba/
+    assert_select "[data-infirmary-notified] p", text: /Solo lo ven al abrir la app:\s+Celia Prueba/
+    assert_select "[data-infirmary-notified] p", text: /no tienen cuenta:\s+Ana Prueba/
+  end
+
   private
     def person(name, rol, gender, **attrs)
       Participant.create!(first_name: name, last_name: "Prueba", age: 30, stake: "bello_horizonte", ward: "la_rotonda",

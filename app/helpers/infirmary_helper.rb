@@ -28,6 +28,13 @@ module InfirmaryHelper
     participant.joven? ? "enfermería, sus consejeros, su coordinador auxiliar y la dirección" : "enfermería y la dirección"
   end
 
+  def infirmary_notice_reach(people)
+    without_account, with_account = people.partition { |person| person.user.nil? }
+    on_phone, in_app = with_account.partition { |person| person.user.push_subscriptions.any? }
+    { "Se avisó al teléfono de" => on_phone, "Solo lo ven al abrir la app" => in_app, "No les llegó, no tienen cuenta" => without_account }
+      .compact_blank.transform_values { |members| members.map(&:full_name).to_sentence(two_words_connector: " y ", last_word_connector: " y ") }
+  end
+
   def infirmary_medical_flags(participant)
     { medical_information: participant.medical_information }.select { |_, value| medical_note?(value) }
   end
