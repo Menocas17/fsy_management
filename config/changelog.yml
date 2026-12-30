@@ -1,12 +1,11 @@
 - id: 2026-12-30-agenda-y-tutoriales
   date: 2026-12-30
   title: Una agenda que te ayuda, videos para aprender la app y más 🎬
-  summary: Prepara tus actividades, mira dónde es cada una y lee los manuales sin señal. Y en Tutoriales, videos cortos te enseñan a usar la app. Ábrela para ver lo nuevo.
+  summary: Prepara tus actividades, toma tus notas y lee los manuales sin señal. Y en Tutoriales, videos cortos te enseñan a usar la app. Ábrela para ver lo nuevo.
   changes:
     - "Tutoriales: videos cortos que te enseñan paso a paso lo que te toca hacer en la app. Están en «Evento › Tutoriales» o en «Más»."
     - "Activa las notificaciones: si tu teléfono no las tiene, la app te ayuda a encenderlas, aunque las hayas bloqueado antes. Y si no la has instalado, te enseña cómo."
     - "«Primeros pasos» en el inicio del teléfono: lo que te falta para tener la app lista."
-    - "El lugar en el mapa: abre una actividad y mira en el plano del hotel dónde es. En las comidas te muestra el salón de tu compañía."
     - "Del horario al manual: si la actividad está enlazada, un toque te lleva a su página del manual."
     - "Los manuales sin internet: toca «Guardar para leer sin conexión» y léelos aunque no haya señal. Los detalles de las actividades del día también quedan guardados."
     - "«Mis notas»: escribe lo que quieras recordar de cada actividad. Solo tú las ves."
@@ -21,8 +20,6 @@
     - text: "Recuento rápido: en los almuerzos y en la reunión de testimonios ves qué compañías ya están completas y a quién le falta alguien."
       roles: [ director, coordinador, director_logistica, auxiliar, consejero_asistente ]
     - text: "«Correr horario»: si algo se atrasa, mueve el resto del día de una vez. A quienes les toca les llega una sola alerta con las horas nuevas."
-      roles: [ director, coordinador ]
-    - text: "«Lugares»: pon en el mapa dónde es cada actividad y qué compañías comen en cada salón."
       roles: [ director, coordinador ]
     - text: "En la preparación, el recuento y quién dirige, tú decides qué lleva cada actividad: está en su formulario, al editarla."
       roles: [ director, coordinador ]
@@ -59,10 +56,9 @@
   roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
 - id: 2026-12-30-jovenes-agenda-y-tutoriales
   date: 2026-12-30
-  title: Mira dónde es cada actividad y aprende a usar la app 🎬
-  summary: El mapa te dice a dónde ir, los manuales se leen sin señal y hay videos cortos para aprender la app. Ábrela para ver lo nuevo.
+  title: Videos para aprender la app y tu manual sin internet 🎬
+  summary: Hay videos cortos para aprender a usar la app, y tu manual se lee aunque no haya señal. Ábrela para ver lo nuevo.
   changes:
-    - "El lugar en el mapa: abre una actividad de la agenda y mira en el plano del hotel dónde es."
     - "Tutoriales: videos cortos que te enseñan a usar la app. Están en «Más»."
     - "Tu manual sin internet: toca «Guardar para leer sin conexión» y léelo aunque no haya señal."
     - "Si tus consejeros te eligen para dar un devocional, en tu agenda sale «Te toca» y la noche anterior te llega un aviso."
