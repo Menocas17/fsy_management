@@ -67,8 +67,27 @@ class NightAttendanceTest < ActiveSupport::TestCase
     assert_match "Compañía 3 · hombres: Pedro Prueba (Enfermería)", alert.body
     assert_match "Compañía 3 · mujeres: sin pasar", alert.body
     assert_match "Compañía 4 · mujeres: sin pasar", alert.body
-    assert_equal %w[auxiliar consejero_asistente coordinador director], alert.target_roles
+    assert_equal %w[coordinador director], alert.target_roles
     assert alert.source_asistencia?
+  end
+
+  test "the 10 pm alert reaches each auxiliar with only their branch, and whole whoever sees the general panel" do
+    branches = %w[Gama Delta].map { |name| AuxiliarCompany.create!(name: "Auxiliar #{name}") }
+    @company.update!(auxiliar_company: branches.first)
+    person("Lucía", "joven", "M", company: Company.create!(number: 4, auxiliar_company: branches.last))
+    laura, marta = %w[Laura Marta].zip(branches).map do |name, branch|
+      person(name, "auxiliar", "M").tap { |auxiliar| branch.memberships.create!(participant: auxiliar) }
+    end
+    User.create!(email_address: "marta@fsy.com", password: "Prueba123!", participant: marta, night_panel_access_granted: true)
+
+    NightAttendanceNotifier.nightly_check(@night)
+
+    own = Alert.where("recipient_ids @> ARRAY[?]::uuid[]", laura.id).sole
+    assert_match "Compañía 3", own.body
+    assert_no_match "Compañía 4", own.body
+    general = Alert.where("recipient_ids @> ARRAY[?]::uuid[]", marta.id).sole
+    assert_match "Compañía 3", general.body
+    assert_match "Compañía 4", general.body
   end
 
   test "no alert when every list is complete" do

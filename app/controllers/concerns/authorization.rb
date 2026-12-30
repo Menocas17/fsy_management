@@ -11,7 +11,7 @@ module Authorization
                   :can_view_inventory?, :can_adjust_inventory?, :can_manage_inventories?, :can_check_in?, :can_manage_logistics_areas?,
                   :can_view_finances?, :can_operate_finances?, :can_approve_expenses?, :can_configure_finances?,
                   :can_manage_accounts?, :can_create_account_for?, :can_reset_account_of?,
-                  :can_view_night_attendance?, :night_attendance_gender_for, :can_open_night_attendance?,
+                  :can_view_night_attendance?, :can_view_general_night_attendance?, :night_attendance_gender_for, :can_open_night_attendance?,
                   :can_take_night_attendance?, :own_night_attendance_lists,
                   :can_view_infirmary?, :can_operate_infirmary?, :can_announce_infirmary?, :can_read_infirmary_notes?,
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
@@ -130,6 +130,10 @@ module Authorization
     Current.user&.night_attendance_viewer? || false
   end
 
+  def can_view_general_night_attendance?
+    Current.user&.general_night_attendance_viewer? || false
+  end
+
   def night_attendance_gender_for(company)
     actor = Current.user&.participant
     return if actor.nil? || company.nil? || actor.gender.blank?
@@ -143,7 +147,9 @@ module Authorization
   end
 
   def can_open_night_attendance?(company)
-    can_view_night_attendance? || night_attendance_gender_for(company).present?
+    return true if can_view_general_night_attendance? || night_attendance_gender_for(company).present?
+
+    can_view_night_attendance? && Current.user.participant.care_company_ids.include?(company.id)
   end
 
   def can_take_night_attendance?(company, gender, night)
