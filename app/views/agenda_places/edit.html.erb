@@ -1,6 +1,6 @@
 <% content_for :title, @location[:name] %>
 <% content_for :eyebrow, "Lugares en el mapa" %>
-<% back_to "Lugares", safe_return_to(agenda_places_path) %>
+<% back_to params[:volver].present? ? "Atrás" : "Lugares", safe_return_to(agenda_places_path) %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro do %>
     Toca el punto donde queda. Acerca el mapa para ser más exacto y vuelve a tocar para mover el pin.

@@ -3,8 +3,8 @@
   <% back = agenda_path(date: activity.day, activity_id: activity.id) %>
   <% DiningHalls.for(Current.user).each do |hall| %>
     <% spot = hall.spot %>
-    <% whose = hall.own ? "el de tu compañía" : (hall.companies.present? ? "compañías #{hall.companies}" : nil) %>
-    <%= info_row "Comedor", "utensils", [ hall.name, whose ],
+    <% label = hall.own ? "Comedor de tu compañía" : (hall.companies.present? ? "Compañías #{hall.companies}" : "Comedor") %>
+    <%= info_row label, "utensils", hall.name,
           action: if spot
                     link_to("Ver en el mapa", agenda_activity_map_path(activity, salon: hall.key), class: button_classes(:secondary, size: :sm), data: { activity_map: true })
                   elsif manager
@@ -12,7 +12,7 @@
                   end %>
   <% end %>
   <% if manager %>
-    <%= link_to dining_halls_path, class: "self-start pb-3 text-label font-bold text-primary-700 dark:text-primary-300 hover:underline" do %>Cambiar qué compañías van a cada salón<% end %>
+    <%= link_to dining_halls_path(volver: back), class: "self-start pb-3 text-label font-bold text-primary-700 dark:text-primary-300 hover:underline" do %>Cambiar qué compañías van a cada salón<% end %>
   <% end %>
 <% else %>
   <% on_map = AgendaPlaces.for(activity.location) %>

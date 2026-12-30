@@ -15,14 +15,15 @@ class DiningHallsControllerTest < ActionDispatch::IntegrationTest
     assert_match "Salón Nicaragua, compañías 901 a 902", AuditLog.companias.recent.first.summary
 
     get agenda_activity_path(@lunch)
-    assert_select "p", text: "Salón Nicaragua · compañías 901 a 902"
-    assert_select "p", text: "Salón Las Américas · compañías 903 a 904"
+    assert_select "p", text: "Compañías 901 a 902"
+    assert_select "p", text: "Compañías 903 a 904"
 
     AgendaPlaces.locate("salon-las-americas", x: 420, y: 700)
     AppSetting[CompanyReveal::JOVENES_KEY] = "1"
     sign_in_joven(@companies[903])
     get agenda_activity_path(@lunch)
-    assert_select "p", text: "Salón Las Américas · el de tu compañía"
+    assert_select "p", text: "Comedor de tu compañía"
+    assert_select "p", text: "Salón Las Américas"
     assert_select "p", text: /Salón Nicaragua/, count: 0
     assert_select "a[data-activity-map]", 1
     get agenda_activity_map_path(@lunch)
@@ -35,7 +36,7 @@ class DiningHallsControllerTest < ActionDispatch::IntegrationTest
     get agenda_activity_path(@lunch)
     assert_select "p", text: "Salón Nicaragua"
     assert_select "p", text: "Salón Las Américas"
-    assert_select "p", text: /tu compañía|compañías 90/, count: 0
+    assert_select "p", text: /tu compañía|Compañías 90/, count: 0
     get dining_halls_path
     assert_redirected_to dashboard_path
   end

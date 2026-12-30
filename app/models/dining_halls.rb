@@ -57,7 +57,7 @@ class DiningHalls
     chosen = ranges.transform_values { |list| numbers.select { |number| list.any? { |range| range.cover?(number) } } }
     repeated = chosen.values.flatten.tally.select { |_, times| times > 1 }.keys
     if repeated.any?
-      errors << "Estas compañías están en los dos salones: #{self.class.compact(repeated)}."
+      errors << "En los dos salones: #{self.class.compact(repeated)}. Deja cada compañía en uno solo."
       return false
     end
 
