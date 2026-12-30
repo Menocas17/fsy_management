@@ -39,6 +39,34 @@ class HotelMapTest < ApplicationSystemTestCase
     shot("escritorio-busqueda")
   end
 
+  test "the room plan is looked over on the map before applying it: rooms, search and a filter that survives reordering" do
+    Room.where(number: "017").update_all(purpose: Room.purposes[:fuera_de_uso])
+    sign_in_as(@admin)
+    visit room_plan_path
+
+    find("[data-hotel-map-target='search']").fill_in(with: "bérta")
+    find("[data-hotel-map-target='results'] button", text: "Berta").click
+    assert_selector "[data-hotel-map-target='panel'][data-open] [data-plan-person]", count: 3
+    assert_selector "[data-hotel-map-target='pin']:not([hidden])", visible: :all
+
+    find("[data-room='017']").click
+    assert_selector "[data-hotel-map-target='panel']", text: "Está fuera de uso"
+    fill_in "Número de compañía", with: "4"
+    assert_selector "[data-map-filter-chip]", text: "Compañía 4"
+
+    find("[data-rooms-action='reordenar']").click
+    assert_current_path(/semilla=/)
+    assert_selector "[data-map-filter-chip]", text: "Compañía 4"
+    assert_equal "018", @girls.first.reload.room, "ver la propuesta no guarda nada"
+
+    emulate_phone(360)
+    visit room_plan_path
+    assert_no_selector "[data-hotel-map-target='stage'][data-fullscreen]"
+    assert_equal evaluate_script("window.innerWidth"), evaluate_script("document.documentElement.scrollWidth")
+    find("[data-map-expand]").click
+    assert_selector "[data-hotel-map-target='stage'][data-fullscreen]"
+  end
+
   test "on a phone, filtering by company or role highlights the rooms and the filter survives a reload" do
     other = Company.create!(number: 9)
     person("Nora", "M", company: other, room: "164")
