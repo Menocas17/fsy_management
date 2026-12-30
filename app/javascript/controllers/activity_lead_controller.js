@@ -6,7 +6,15 @@ export default class extends Controller {
   static values = { url: String, activity: String };
 
   connect() {
-    this.saved = this.hasSelectTarget ? this.selectTarget.value : this.radioTargets.find((radio) => radio.checked)?.value || '';
+    this.saved = this.initial;
+    // Tocado antes de que cargara el JavaScript: sin esto se ve elegido y nunca se guarda.
+    const chosen = this.hasSelectTarget ? this.selectTarget.value : this.radioTargets.find((radio) => radio.checked)?.value || '';
+    if (chosen !== this.saved) this.save(chosen);
+  }
+
+  get initial() {
+    if (this.hasSelectTarget) return [...this.selectTarget.options].find((option) => option.defaultSelected)?.value || '';
+    return this.radioTargets.find((radio) => radio.defaultChecked)?.value || '';
   }
 
   pick() {

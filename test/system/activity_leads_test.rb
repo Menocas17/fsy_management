@@ -23,12 +23,12 @@ class ActivityLeadsTest < ApplicationSystemTestCase
     find("[data-activity-lead] label", text: "Pedro").click
     assert_selector "[data-agenda-leads-target=badge][hidden]", visible: :all, minimum: 1
     assert_no_selector "[data-agenda-leads-target=badge]:not([hidden])", visible: :all
+    assert_eventually { ActivityLead.count == 1 }
     assert_equal @pedro.id, ActivityLead.sole.participant_id
 
     find("[data-activity-lead] label", text: "Pedro").click
     assert_no_selector "[data-activity-lead] input:checked", visible: :all
-    50.times { ActivityLead.none? ? break : sleep(0.1) }
-    assert_equal 0, ActivityLead.count
+    assert_eventually { ActivityLead.none? }
   end
 
   test "without signal the choice goes back and says so" do

@@ -40,6 +40,7 @@ class AgendaOnPhoneTest < ApplicationSystemTestCase
                                 date: day.to_s, start_time: "10:00", end_time: "12:30")
     Manual.for(:lideres).tap { |manual| manual.file.attach(io: StringIO.new(Prawn::Document.new.render), filename: "m.pdf", content_type: "application/pdf") }.save!
     sign_in_as(users(:one))
+    reduce_motion
     resize_to_mobile
 
     visit agenda_path(date: day, view: "dia")

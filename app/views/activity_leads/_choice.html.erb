@@ -5,7 +5,7 @@
   <% if activity.company_lead_joven? && leads.jovenes_hidden? %>
     <p class="text-label font-semibold text-ink-500">Podrás elegir al joven cuando dirección abra la lista de jóvenes.</p>
   <% elsif activity.company_lead_joven? %>
-    <%= select_tag field, options_for_select(leads.options_for(activity).map(&:reverse), chosen), include_blank: "Elegir joven", id: nil, disabled: Current.viewing_as?,
+    <%= select_tag field, options_for_select(leads.options_for(activity).map(&:reverse), chosen), include_blank: "Elegir joven", id: nil, autocomplete: "off", disabled: Current.viewing_as?,
           aria: { label: "Joven que da «#{activity.title}»" }, class: field_select_classes, data: { blank: "Elegir joven", activity_lead_target: "select", action: "activity-lead#pick" } %>
   <% else %>
     <fieldset class="flex flex-wrap gap-2">

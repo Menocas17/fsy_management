@@ -44,10 +44,4 @@ class ActivityPreparationTest < ApplicationSystemTestCase
     JS
     assert_eventually { TaskCheck.where(done: true).count == 1 }
   end
-
-  private
-    def assert_eventually
-      50.times { yield ? break : sleep(0.1) }
-      assert yield
-    end
 end
