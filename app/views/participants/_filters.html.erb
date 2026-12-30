@@ -52,7 +52,7 @@
     <% if pending.any? %>
       <%= filter_field "Pendientes", "pendiente" do %>
         <%= f.select :pendiente,
-              options_for_select(pending.map { |key, label| [ label, key ] }, params[:pendiente]),
+              pending_filter_options(pending, params[:pendiente]),
               { include_blank: "Pendientes" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por lo que falta" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
       <% end %>
     <% end %>

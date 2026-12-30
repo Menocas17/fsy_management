@@ -17,6 +17,13 @@ module ParticipantsHelper
     active
   end
 
+  def pending_filter_options(pending, selected)
+    documents, others = pending.partition { |key, _| Participant::DOCUMENT_PENDING_FILTERS.key?(key) }.map { |pairs| pairs.map { |key, label| [ label, key ] } }
+    return options_for_select(others, selected) if documents.empty?
+
+    grouped_options_for_select({ "Documentos y permisos" => documents, "Otros pendientes" => others }, selected)
+  end
+
   def medical_note?(value)
     value.to_s.strip.present? && !Participant::MEDICAL_NONE.include?(value.to_s.strip.downcase)
   end

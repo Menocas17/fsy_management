@@ -295,11 +295,14 @@ class Participant < ApplicationRecord
 
   scope :by_care, ->(field, emotional: false) { with_medical_note(field) if care_filters(emotional: emotional).key?(field.to_s) }
 
+  DOCUMENT_PENDING_FILTERS = {
+    "sin_documentos" => "Sin documentos o permisos completos", "sin_identificacion" => "Sin identificación",
+    "sin_formulario" => "Sin formulario de inscripción firmado", "sin_autorizacion" => "Sin autorización firmada"
+  }.freeze
   JOVEN_PENDING_FILTERS = {
     "sin_compania" => "Sin compañía", "sin_cuarto" => "Sin cuarto", "sin_emergencia" => "Sin contacto de emergencia",
     "sin_nacimiento" => "Sin fecha de nacimiento", "sin_talla" => "Sin talla de camisa",
-    "sin_documentos" => "Sin documentos o permisos completos",
-    "sin_asistencia" => "Sin asistencia confirmada", "no_asistira" => "No asistirán"
+    "sin_asistencia" => "Sin asistencia confirmada", "no_asistira" => "No asistirán", **DOCUMENT_PENDING_FILTERS
   }.freeze
   STAFF_PENDING_FILTERS = { "sin_cuenta" => "Sin cuenta", "sin_entrar" => "Con cuenta, sin entrar" }.freeze
 
@@ -312,11 +315,11 @@ class Participant < ApplicationRecord
         .where("btrim(coalesce(participants.contact_info ->> 'emergency_contact_2_number', '')) = ''")
     when "sin_nacimiento" then where(birth_date: nil)
     when "sin_talla" then where(shirt_number: nil)
-    when "sin_documentos"
-      where("btrim(coalesce(participants.identity_document, '')) = ''")
-        .where.not(id: DocumentTracking.attached("identity_document_photo"))
-        .or(where.not(id: DocumentTracking.attached("signed_registration_form")))
-        .or(where.not(id: DocumentTracking.attached("signed_authorization")))
+    when "sin_documentos" then by_pending("sin_identificacion").or(by_pending("sin_formulario")).or(by_pending("sin_autorizacion"))
+    when "sin_identificacion"
+      where("btrim(coalesce(participants.identity_document, '')) = ''").where.not(id: DocumentTracking.attached("identity_document_photo"))
+    when "sin_formulario" then where.not(id: DocumentTracking.attached("signed_registration_form"))
+    when "sin_autorizacion" then where.not(id: DocumentTracking.attached("signed_authorization"))
     when "sin_asistencia" then where(event_attendance: nil)
     when "no_asistira" then not_coming
     when "sin_cuenta" then where.missing(:user)
