@@ -64,7 +64,7 @@ class ManualsController < ApplicationController
     end
 
     def require_manual_uploader!
-      redirect_to manuals_path, alert: "Solo el acceso total sube los manuales." unless Current.user.full_access?
+      redirect_to manuals_path, alert: "Solo el acceso total sube los manuales." unless Current.user.content_manager?
     end
 
     def require_superadmin_for_links!

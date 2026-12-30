@@ -18,7 +18,7 @@ class RegistrationLink < ApplicationRecord
   def self.roles_for(user)
     return ROLES if user&.full_access?
     roles = []
-    roles << "joven" if user&.checkin_member?
+    roles << "joven" if user&.self_registrations_reviewer?
     roles << "logistica" if user&.participant&.director_logistica?
     roles
   end

@@ -1,0 +1,25 @@
+<%# locals: (item:, state:, note: nil) -%>
+<% on = state == :granted %>
+<%= tag.public_send(state == :role ? :div : :label, class: "flex items-center gap-3 py-3 first:pt-0 last:pb-0 #{"cursor-pointer" unless state == :role}",
+      data: { access_item: item.key, access_state: state }) do %>
+  <span class="min-w-0 flex-1">
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="text-body font-bold text-ink-900"><%= item.name %></span>
+      <% if state == :included %><%= render ChipComponent.new(label: "Ya viene en «#{note}»", tone: :green, wrap: true) %><% end %>
+      <% if state == :partial %><%= render ChipComponent.new(label: "Por su rol: #{note.downcase_first}", tone: :neutral, wrap: true) %><% end %>
+    </span>
+    <span id="acceso-<%= item.key %>-detalle" class="block mt-0.5 text-label leading-relaxed text-ink-500"><%= item.detail %></span>
+  </span>
+  <% if state == :role %>
+    <%= render ChipComponent.new(label: "Por su rol", tone: :green, icon: "check") %>
+  <% else %>
+    <span class="relative inline-flex items-center shrink-0">
+      <%= check_box_tag "accesos[]", item.key, on, id: "acceso-#{item.key}", role: "switch", class: "sr-only peer",
+            aria: { label: item.name, describedby: "acceso-#{item.key}-detalle" } %>
+      <span class="w-[42px] h-6 bg-line rounded-full transition-colors peer-checked:bg-primary-600
+                   peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-500
+                   after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:shadow-sm
+                   after:h-5 after:w-5 after:transition-transform peer-checked:after:translate-x-[18px]"></span>
+    </span>
+  <% end %>
+<% end %>
