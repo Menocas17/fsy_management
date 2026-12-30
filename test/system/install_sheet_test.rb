@@ -102,7 +102,8 @@ class InstallSheetTest < ApplicationSystemTestCase
         assert_text "Instala FSY en tu teléfono"
         click_on "Ahora no"
       end
-      assert_no_selector "dialog[open]", wait: 1.5
+      sleep 1.2
+      assert_no_selector "dialog[open]"
 
       visit dashboard_path
       within("dialog[data-push-prompt][open]") { assert_text "toca Permitir" }

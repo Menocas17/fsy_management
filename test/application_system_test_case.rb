@@ -30,6 +30,33 @@ module DetachedNodeIsStale
 end
 Selenium::WebDriver::Remote::Bridge.prepend(DetachedNodeIsStale)
 
+# Chrome calcula dónde hacer clic y lo hace después: si la hoja crece en medio (llega su detalle), el clic cae en otro lado.
+module ClickOnceStill
+  STILL = <<~JS.freeze
+    const element = arguments[0], done = arguments[arguments.length - 1], deadline = performance.now() + 1000;
+    let last = null;
+    const look = () => {
+      if (!element.isConnected || performance.now() > deadline) return done();
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const place = [x, y, width, height].join();
+      const loading = element.closest('dialog')?.querySelector('turbo-frame[busy]');
+      if (!loading && place === last) return done();
+      last = loading ? null : place;
+      requestAnimationFrame(look);
+    };
+    look();
+  JS
+
+  def click(...)
+    begin
+      driver.browser.execute_async_script(STILL, native)
+    rescue Selenium::WebDriver::Error::WebDriverError
+    end
+    super
+  end
+end
+Capybara::Selenium::ChromeNode.prepend(ClickOnceStill)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |options|
     options.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
