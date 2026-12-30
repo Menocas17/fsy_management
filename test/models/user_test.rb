@@ -17,7 +17,7 @@ class UserTest < ActiveSupport::TestCase
     participants(:maria).update!(rol: "director_logistica")
     user = User.new(participant: participants(:maria))
 
-    assert user.admin_or_staff_manager?
+    assert user.audit_log_viewer?
     assert_equal "Director de logística", user.role_label
     assert_equal "Superadmin", User.new.role_label
   end

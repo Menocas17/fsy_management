@@ -1,0 +1,68 @@
+<% content_for :title, "Accesos" %>
+<% content_for :eyebrow, "Seguimiento" %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { render "accesses/module_tabs", current: :people } %>
+  <p class="text-body font-medium text-ink-500">
+    Cada persona ya tiene los accesos de su rol. Aquí le das o le quitas otros, los que hagan falta, sin cambiarle el rol.
+  </p>
+
+  <%= form_with url: access_permissions_path, method: :get, data: { turbo_frame: "access_people", turbo_action: "advance", controller: "auto-submit" },
+        class: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_240px_280px] gap-2.5" do |f| %>
+    <div class="relative sm:col-span-2 lg:col-span-1">
+      <%= icon "search", class: "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500 pointer-events-none" %>
+      <%= f.search_field :query, value: params[:query], placeholder: "Buscar persona…", aria: { label: "Buscar persona" },
+            class: "#{field_input_classes} pl-10", data: { action: "input->auto-submit#typed" } %>
+    </div>
+    <%= f.select :rol, options_for_select(AccessesHelper::ACCESS_ROLES.map { |rol| [ Participant.role_label(rol), rol ] }, params[:rol]),
+          { include_blank: "Cualquier rol" }, aria: { label: "Filtrar por rol" }, data: { action: "change->auto-submit#changed" }, class: field_select_classes %>
+    <%= f.select :acceso, options_for_select(AccessCatalog::LENDABLE.map { |item| [ item.name, item.key ] }, params[:acceso]),
+          { include_blank: "Cualquier acceso dado" }, aria: { label: "Filtrar por acceso dado a dedo" }, data: { action: "change->auto-submit#changed" }, class: field_select_classes %>
+  <% end %>
+
+  <%= turbo_frame_tag "access_people" do %>
+    <div class="flex items-center justify-between gap-3 px-1 mb-3 min-h-6">
+      <p class="text-label font-medium text-ink-500" data-access-people-total>
+        <%= pluralize(@pagy.count, "cuenta de staff", plural: "cuentas de staff") %><% unless @filtered %> · <%= @granted_count %> con accesos dados a dedo<% end %>
+      </p>
+      <% if @filtered %>
+        <%= link_to "Quitar filtros", access_permissions_path, data: { turbo_frame: "_top" },
+              class: "text-label font-bold text-primary-600 dark:text-primary-300 hover:underline" %>
+      <% end %>
+    </div>
+    <% if @users.any? %>
+      <ul class="<%= card_classes("divide-y divide-line-soft overflow-hidden") %>">
+        <% @users.each do |user| %>
+          <li data-access-person="<%= user.id %>">
+            <%= link_to access_permission_path(user), data: { turbo_frame: "_top" },
+                  class: "flex items-center gap-3 px-4 py-3 md:px-5 hover:bg-muted transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500" do %>
+              <%= render AvatarComponent.new(participant: user.participant) %>
+              <span class="min-w-0 flex-1 flex flex-col lg:flex-row lg:items-center gap-x-4 gap-y-1.5">
+                <span class="min-w-0 lg:w-72 lg:shrink-0">
+                  <span class="block text-body font-bold text-ink-900 truncate"><%= user.participant.full_name %></span>
+                  <span class="block text-label font-semibold text-ink-500 truncate"><%= [ user.role_label, user.participant.logistics_area&.name ].compact.join(" · ") %></span>
+                </span>
+                <% if user.access_grants.any? %>
+                  <span class="flex flex-wrap gap-1.5">
+                    <% user.access_grants.each do |key| %>
+                      <% item = AccessCatalog.fetch(key) %>
+                      <%= render ChipComponent.new(label: item.name, tone: AccessCatalog::GROUPS.fetch(item.group).last, wrap: true) %>
+                    <% end %>
+                  </span>
+                <% else %>
+                  <span class="max-lg:hidden text-label text-ink-500">Solo lo de su rol</span>
+                <% end %>
+              </span>
+              <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if @pagy.last > 1 %>
+        <div class="mt-4 flex justify-center"><%== @pagy.series_nav(anchor_string: 'data-turbo-action="advance"') %></div>
+      <% end %>
+    <% else %>
+      <%= render EmptyStateComponent.new(title: "Nadie con esos filtros", icon: "user-search", tone: :neutral, name: "access-people",
+            text: "Solo sale el staff que ya tiene cuenta. Si falta alguien, créale la cuenta desde su ficha.") %>
+    <% end %>
+  <% end %>
+<% end %>

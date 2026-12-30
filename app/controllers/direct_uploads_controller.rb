@@ -15,10 +15,10 @@ class DirectUploadsController < ActiveStorage::DirectUploadsController
     end
 
     def event_video?(blob)
-      Current.user&.full_access? && Video::CONTENT_TYPES.include?(blob[:content_type]) && blob[:byte_size].to_i.between?(1, Video::MAX_BYTES)
+      Current.user&.content_manager? && Video::CONTENT_TYPES.include?(blob[:content_type]) && blob[:byte_size].to_i.between?(1, Video::MAX_BYTES)
     end
 
     def manual_pdf?(blob)
-      Current.user&.full_access? && blob[:content_type] == "application/pdf" && blob[:byte_size].to_i.between?(1, Manual::MAX_BYTES)
+      Current.user&.content_manager? && blob[:content_type] == "application/pdf" && blob[:byte_size].to_i.between?(1, Manual::MAX_BYTES)
     end
 end

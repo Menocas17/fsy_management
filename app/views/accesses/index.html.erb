@@ -2,6 +2,7 @@
 <% content_for :eyebrow, "Seguimiento" %>
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { render "accesses/module_tabs", current: :sessions } %>
   <% page.with_actions do %>
     <%= link_to page_visits_path, data: { page_visits_link: true }, class: button_classes(:secondary) do %>
       <%= icon "footprints", class: "w-4 h-4" %>
@@ -23,27 +24,6 @@
       </div>
     <% end %>
   </div>
-
-  <%= render "accesses/grants", id: "acceso-total", name: "full-access", title: "Acceso total a dedo", icon_name: "shield-check",
-        hint: "Para excepciones puntuales: la persona entra y edita todo, como el director o un coordinador. Queda en el Historial.",
-        access: "el acceso total", users: @granted, empty: "Nadie tiene acceso total fuera de su rol.",
-        candidates: @grant_candidates, blank: "Elige una cuenta de staff", submit: "Dar acceso total",
-        confirm_detail: "Podrá ver y editar todo en la app.",
-        create_path: access_full_access_grants_path, revoke_path: ->(user) { access_full_access_grant_path(user) } %>
-
-  <%= render "accesses/grants", id: "acceso-registro", name: "checkin", title: "Permisos de registro a dedo", icon_name: "scan-line",
-        hint: "Para quien apoya en la mesa de registro sin ser de ese comité: escanea llegadas, registra y edita jóvenes, y revisa y aprueba los Documentos de los obispos y el Autorregistro. Queda en el Historial.",
-        access: "los permisos de registro", users: @checkin_granted, empty: "Nadie tiene permisos de registro fuera de su comité.",
-        candidates: @checkin_candidates, blank: "Elige una cuenta de staff", submit: "Dar permisos de registro",
-        confirm_detail: "Podrá registrar y editar jóvenes como el comité de registro.",
-        create_path: access_checkin_grants_path, revoke_path: ->(user) { access_checkin_grant_path(user) } %>
-
-  <%= render "accesses/grants", id: "acceso-conteo", name: "night-panel", title: "Conteo general a dedo", icon_name: "moon-star",
-        hint: "Para ciertos coordinadores auxiliares: ven el panel del Conteo con todas las compañías, no solo las de su compañía auxiliar. Solo lo ven: siguen pasando nada más las listas que les tocan. Queda en el Historial.",
-        access: "el conteo general", users: @night_panel_granted, empty: "Ningún coordinador auxiliar ve el conteo general.",
-        candidates: @night_panel_candidates, blank: "Elige un coordinador auxiliar", submit: "Dar conteo general",
-        confirm_detail: "Verá el conteo de todas las compañías y recibirá el aviso completo de las 10 de la noche.",
-        create_path: access_night_panel_grants_path, revoke_path: ->(user) { access_night_panel_grant_path(user) } %>
 
   <section class="<%= card_classes("p-5 md:p-6") %>" data-online>
     <%= section_heading "En línea ahora", "radio" %>

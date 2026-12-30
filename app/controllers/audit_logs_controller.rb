@@ -1,5 +1,5 @@
 class AuditLogsController < ApplicationController
-  before_action :require_staff_manager!
+  before_action :require_audit_log_viewer!
 
   LINKABLE = %w[Participant Company AuxiliarCompany LogisticsArea Inventory InventoryItem Alert Expense Activity].freeze
   FILTERS = %i[query category kind period].freeze
