@@ -44,6 +44,10 @@ registry:
 
 builder:
   arch: amd64
+  # Sin ignore-error, un fallo al guardar la caché tumbaría el despliegue.
+  cache:
+    type: registry
+    options: mode=max,ignore-error=true
 
 ssh:
   user: deploy
