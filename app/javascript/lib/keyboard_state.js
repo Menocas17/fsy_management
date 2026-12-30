@@ -28,9 +28,16 @@ const covered = () => {
   return fullHeight - height > KEYBOARD_MIN_HEIGHT;
 };
 
+// Al cerrar el teclado Safari puede dejar corrida la página aunque no tenga a dónde deslizarse.
+const settle = () => {
+  if (root.scrollHeight <= root.clientHeight) window.scrollTo(0, 0);
+};
+
 const update = () => {
   clearTimeout(timer);
-  root.toggleAttribute('data-keyboard-open', covered() && typing());
+  const wasOpen = root.hasAttribute('data-keyboard-open');
+  const open = root.toggleAttribute('data-keyboard-open', covered() && typing());
+  if (wasOpen && !open) settle();
 };
 
 const updateIn = (delay) => {

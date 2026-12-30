@@ -1204,3 +1204,4 @@ input[type="file"].sr-only {
 }
 
 html[data-keyboard-open] [data-bottom-nav] { display: none; }
+html[data-keyboard-open] [data-form-save-bar] { position: static; }

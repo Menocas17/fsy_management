@@ -17,6 +17,25 @@ class PhoneKeyboardTest < ApplicationSystemTestCase
     assert_selector "[data-bottom-nav]"
   end
 
+  test "searching a medicine and closing the keyboard leaves the app in its place" do
+    pharmacy = Inventory.create!(name: "Medicamentos", icon: "pill", color: "rose", infirmary: true)
+    pharmacy.items.create!(name: "Loratadina 10 mg", unit: "tabletas").adjust!(delta: 4, participant: nil, reason: :inicial)
+    assert InfirmaryVisit.admit_directly(participants(:juan), by: nil, reason: "fiebre").start
+    emulate_phone(height: 844)
+    visit infirmary_chart_path(participants(:juan))
+    find("label", text: "Medicamento", match: :first).click
+
+    find("[data-infirmary-note-target=query]").click
+    emulate_phone(height: 480)
+    execute_script("window.scrollTo(0, 9999)")
+    find("[data-infirmary-note-target=query]").send_keys("lora")
+    emulate_phone(height: 844)
+
+    assert_selector "[data-bottom-nav]"
+    assert_equal 0, evaluate_script("document.scrollingElement.scrollTop")
+    assert_equal evaluate_script("innerHeight"), evaluate_script("Math.round(document.querySelector('[data-bottom-nav]').getBoundingClientRect().bottom)")
+  end
+
   test "the infirmary chart never stretches the page, so the keyboard can't push it" do
     visit_record = InfirmaryVisit.admit_directly(participants(:juan), by: nil, reason: "fiebre")
     assert visit_record.start
