@@ -1,0 +1,14 @@
+<% content_for :title, @location[:name] %>
+<% content_for :eyebrow, "Lugares en el mapa" %>
+<% back_to params[:volver].present? ? "Atrás" : "Lugares", safe_return_to(agenda_places_path) %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro do %>
+    Toca el punto donde queda. Acerca el mapa para ser más exacto y vuelve a tocar para mover el pin.
+  <% end %>
+  <% if AgendaPlaces.placed?(@location[:key]) %>
+    <% page.with_actions do %>
+      <%= button_to "Quitar del mapa", agenda_place_path(@location[:key]), method: :delete, class: button_classes(:secondary) %>
+    <% end %>
+  <% end %>
+  <%= render "agenda_places/stage", map: @map, spot: @spot, location: @location %>
+<% end %>

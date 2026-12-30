@@ -21,6 +21,7 @@
                     <span hidden data-agenda-now-badge class="mr-1 inline-flex items-center gap-1 h-5 px-2 rounded-full align-[2px] bg-cat-amber-solid text-white text-meta font-bold uppercase tracking-[.06em]">
                       <span class="size-1.5 rounded-full bg-white animate-pulse" aria-hidden="true"></span>Ahora
                     </span><%= activity.title %>
+                    <span hidden data-agenda-leads-target="badge" data-activity="<%= activity.id %>" class="ml-1 inline-flex items-center h-5 px-2 rounded-full align-[2px] bg-surface text-ink-900 text-meta font-bold">Te toca</span>
                   </span>
                   <span class="block text-label font-semibold text-ink-500">
                     <%= [ activity.location.presence, activity.time_range ].compact.join(" · ") %>

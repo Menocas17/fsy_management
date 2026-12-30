@@ -1,0 +1,19 @@
+<%# locals: (tasks:) -%>
+<% me = Current.user.participant %>
+<% checks = TaskCheck.kept_by(me).where(activity_task: tasks).includes(:participant).index_by(&:activity_task_id) %>
+<ul class="flex flex-col">
+  <% tasks.each do |task| %>
+    <% check = checks[task.id] %>
+    <% partner = check.participant if check&.done && check.participant_id != me.id && !Current.user.company_hidden? %>
+    <li>
+      <label class="group/task flex items-start gap-3 py-2 cursor-pointer">
+        <%= check_box_tag nil, "1", check&.done, id: nil, autocomplete: "off", disabled: Current.viewing_as?, class: "mt-0.5 size-5 shrink-0 accent-primary-600 cursor-pointer",
+              data: { preparation_target: "box", action: "preparation#mark", url: task_check_path(task), version: check&.version.to_s } %>
+        <span class="min-w-0 text-body font-semibold text-ink-900 group-has-checked/task:text-ink-500 group-has-checked/task:line-through">
+          <%= task.text %>
+          <% if partner %><span class="inline-block text-label font-medium text-ink-500">· <%= partner.first_name %></span><% end %>
+        </span>
+      </label>
+    </li>
+  <% end %>
+</ul>

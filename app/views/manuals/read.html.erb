@@ -7,9 +7,9 @@
 <% zoom_button = "size-9 rounded-inner text-ink-700 hover:bg-surface text-title font-bold cursor-pointer" %>
 <%= tag.div class: "h-full flex flex-col", data: {
       controller: "pdf-reader", manual_reader: @manual.kind, no_pull_refresh: true,
-      pdf_reader_url_value: @pdf_url, pdf_reader_worker_value: asset_path("pdfjs-worker.js"),
+      pdf_reader_manual_value: manual_copy_data(@manual), pdf_reader_keep_value: !Current.viewing_as?, pdf_reader_worker_value: asset_path("pdfjs-worker.js"),
       pdf_reader_storage_key_value: manual_progress_key(@manual),
-      pdf_reader_page_value: params[:pagina].to_i, pdf_reader_section_value: params[:seccion].to_s, action: "keydown@document->pdf-reader#shortcut" } do %>
+      action: "keydown@document->pdf-reader#shortcut" } do %>
   <div class="shrink-0 flex items-center gap-2 md:gap-3 px-4 md:px-6 py-2.5 bg-surface border-b border-line-soft">
     <div class="min-w-0 flex-1 flex items-center gap-1.5 whitespace-nowrap text-label font-semibold text-ink-500">
       <span class="max-[359px]:sr-only">Página</span>

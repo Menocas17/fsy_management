@@ -1,0 +1,43 @@
+<% content_for :title, "Recuento" %>
+<% content_for :eyebrow, @activity.title %>
+<% content_for :head do %>
+  <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% end %>
+<%= turbo_stream_from "headcounts" %>
+<% back_to "Agenda", agenda_path(date: @activity.day, activity_id: @activity.id) %>
+<% scope = " · solo tus compañías" unless can_view_general_night_attendance? %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { "#{spanish_date(@activity.day)} · #{@activity.time_range}#{" · prueba" if Headcount.testing?}#{scope}" } %>
+  <div class="grid grid-cols-3 gap-3 md:gap-4 mb-5">
+    <%= render StatTileComponent.new(value: "#{@board.tally.fetch(:completa, 0)}/#{@board.rows.size}", label: "Compañías completas", short_label: "Completas", icon: "circle-check", tone: :green, value_data: { figure: "completas" }) %>
+    <%= render StatTileComponent.new(value: @board.tally.fetch(:sin_reportar, 0), label: "Compañías sin reportar", short_label: "Sin reportar", icon: "clock", tone: :amber, value_data: { figure: "sin-reportar" }) %>
+    <%= render StatTileComponent.new(value: @board.missing, label: "Jóvenes que faltan", short_label: "Faltan", icon: "user-x", tone: :rose, value_data: { figure: "faltan" }) %>
+  </div>
+
+  <% if @board.rows.empty? %>
+    <div class="<%= card_classes("p-5 md:p-6") %>">
+      <%= render EmptyStateComponent.new(title: "Todavía no hay jóvenes en compañías", icon: "users", tone: :green, name: "headcount", text: "El recuento se pasa por compañía.") %>
+    </div>
+  <% else %>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
+      <% @board.rows.each do |row| %>
+        <% label, tone, chip_icon = case row.status
+             when :completa then [ "Completa", :green, "check" ]
+             when :faltan then [ "#{row.missing.one? ? "Falta" : "Faltan"} #{row.missing.size}", :rose, "user-x" ]
+             else [ "Sin reportar", :amber, "clock" ]
+             end %>
+        <%= link_to headcount_company_path(@activity, row.company), data: { headcount_company: row.company.number, status: row.status },
+              class: card_classes("px-5 py-4 flex items-center gap-3 hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition") do %>
+          <span class="min-w-0 flex-1">
+            <span class="block text-title font-extrabold text-ink-900 truncate"><%= row.company.name %></span>
+            <% if row.missing.any? %><span class="block text-label font-bold text-cat-rose-ink"><%= row.missing.map(&:full_name).to_sentence %></span><% end %>
+            <span class="block text-label font-semibold text-ink-500">
+              <%= row.count ? "#{row.count.taken_by_name} · #{SpanishDates.clock(row.count.taken_at)}" : "#{pluralize(row.total, "joven", plural: "jóvenes")} · nadie lo ha pasado" %>
+            </span>
+          </span>
+          <%= render ChipComponent.new(label: label, tone: tone, icon: chip_icon) %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

@@ -119,7 +119,7 @@ class ManualsControllerTest < ActionDispatch::IntegrationTest
     get read_manual_path(:joven)
     assert_response :success
     assert_select "[data-controller='pdf-reader'][data-manual-reader='joven']" do |reader|
-      assert_match %r{/rails/active_storage/blobs/proxy/}, reader.first["data-pdf-reader-url-value"]
+      assert_match %r{/rails/active_storage/blobs/proxy/}, JSON.parse(reader.first["data-pdf-reader-manual-value"])["pdf"]
       assert_match "pdfjs-worker", reader.first["data-pdf-reader-worker-value"]
     end
     assert_select "nav[data-bottom-nav]", false, "el lector lleva su propia barra"

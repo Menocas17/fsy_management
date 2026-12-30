@@ -74,8 +74,9 @@ class AgendaManualLinksControllerTest < ActionDispatch::IntegrationTest
     link_pages
     sign_in_as(@counselor)
     get agenda_activity_path(@activity)
-    get css_select("a[data-manual-section='lideres']").first["href"]
-    assert_select "[data-pdf-reader-page-value='12'][data-pdf-reader-section-value='Noche de hogar']"
+    link = css_select("a[data-manual-section='lideres']").first["href"]
+    assert_equal({ "pagina" => "12", "seccion" => "Noche de hogar" }, Rack::Utils.parse_query(URI(link).query).slice("pagina", "seccion"))
+    get link
     assert_select "a[href='#{agenda_path(date: @day, activity_id: @activity.id)}']"
   end
 

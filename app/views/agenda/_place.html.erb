@@ -1,0 +1,25 @@
+<%# locals: (activity:, manager:) -%>
+<% if DiningHalls.serve?(activity.location) %>
+  <% back = agenda_path(date: activity.day, activity_id: activity.id) %>
+  <% DiningHalls.for(Current.user).each do |hall| %>
+    <% spot = hall.spot %>
+    <% label = hall.own ? "Comedor de tu compañía" : (hall.companies.present? ? "Compañías #{hall.companies}" : "Comedor") %>
+    <%= info_row label, "utensils", hall.name,
+          action: if spot
+                    link_to("Ver en el mapa", agenda_activity_map_path(activity, salon: hall.key), class: button_classes(:secondary, size: :sm), data: { activity_map: true })
+                  elsif manager
+                    link_to("Ubicar en el mapa", agenda_place_path(hall.place_key, volver: back), class: button_classes(:secondary, size: :sm))
+                  end %>
+  <% end %>
+  <% if manager %>
+    <%= link_to dining_halls_path(volver: back), class: "self-start pb-3 text-label font-bold text-primary-700 dark:text-primary-300 hover:underline" do %>Cambiar qué compañías van a cada salón<% end %>
+  <% end %>
+<% else %>
+  <% on_map = AgendaPlaces.for(activity.location) %>
+  <%= info_row "Lugar", "map-pin", activity.location, href: (agenda_activity_map_path(activity) if on_map),
+        action: if on_map
+                  link_to("Ver en el mapa", agenda_activity_map_path(activity), class: button_classes(:secondary, size: :sm), data: { activity_map: true })
+                elsif manager && activity.location.present?
+                  link_to("Ubicar en el mapa", agenda_place_path(AgendaPlaces.key(activity.location), volver: agenda_path(date: activity.day, activity_id: activity.id)), class: button_classes(:secondary, size: :sm))
+                end %>
+<% end %>

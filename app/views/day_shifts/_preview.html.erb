@@ -1,0 +1,56 @@
+<%# locals: (shift:) -%>
+<%= hidden_field_tag :desde, shift.from.id, form: "day-shift-apply", id: nil %>
+<%= hidden_field_tag :minutos, shift.minutes, form: "day-shift-apply", id: nil %>
+<%= hidden_field_tag :sentido, shift.direction, form: "day-shift-apply", id: nil %>
+<%= hidden_field_tag :huella, shift.digest, form: "day-shift-apply", id: nil %>
+<% shift.fixed_ids.each do |id| %>
+  <%= hidden_field_tag "fijas[]", id, form: "day-shift-apply", id: nil %>
+<% end %>
+
+<section class="<%= card_classes("overflow-hidden") %>">
+  <div class="px-4 md:px-5 py-3 border-b border-line-soft">
+    <h2 class="text-body font-bold text-ink-900">Así quedaría</h2>
+    <p class="mt-0.5 text-label font-semibold text-ink-500">Marca lo que no se puede mover, como una comida con hora fija del hotel.</p>
+  </div>
+  <ul class="divide-y divide-line-soft">
+    <% shift.rows.each do |row| %>
+      <% first = row.activity.id == shift.from.id %>
+      <li class="px-4 md:px-5 py-3 flex items-center gap-3" data-shift-row="<%= row.moves? ? "corre" : "fija" %>">
+        <div class="min-w-0 flex-1">
+          <p class="text-body font-bold text-ink-900"><%= row.activity.title %></p>
+          <p class="text-label font-semibold tabular-nums">
+            <% if row.moves? %>
+              <s class="text-ink-500"><span class="sr-only">Antes: </span><%= row.activity.time_range %></s>
+              <span class="block sm:inline sm:ml-1.5 text-primary-700 dark:text-primary-300"><span class="sr-only">Ahora: </span><%= row.time_range %></span>
+            <% else %>
+              <span class="text-ink-500"><%= row.time_range %></span>
+            <% end %>
+          </p>
+          <% if first && shift.started? %>
+            <p class="text-label font-semibold text-ink-500">Ya empezó: solo cambia la hora en que termina.</p>
+          <% end %>
+          <% if row.clashes.any? %>
+            <p class="mt-1 flex items-start gap-1.5 text-label font-bold text-cat-amber-ink">
+              <%= icon "triangle-alert", class: "mt-0.5 size-3.5 shrink-0" %>
+              <span>Se cruza con <%= row.clashes.map { |other| "«#{other.title}»" }.to_sentence(two_words_connector: " y ", last_word_connector: " y ") %></span>
+            </p>
+          <% end %>
+        </div>
+        <% unless first %>
+          <label class="shrink-0 inline-flex items-center gap-2 min-h-11 text-label font-semibold text-ink-700 cursor-pointer">
+            <%= check_box_tag "fijas[]", row.activity.id, row.fixed, id: "fija_#{row.activity.id}", class: "size-[18px] accent-primary-600", aria: { label: "No mover #{row.activity.title}" } %>
+            No mover
+          </label>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
+
+<% if shift.problem %>
+  <p class="mt-4 rounded-tile bg-cat-rose/15 px-4 py-3 text-body font-semibold text-cat-rose-ink" role="alert"><%= shift.problem %> Elige menos minutos o deja esa actividad sin mover.</p>
+<% end %>
+<%= button_tag type: "submit", form: "day-shift-apply", disabled: shift.problem.present?, class: button_classes(:primary, extra: "mt-4 w-full disabled:opacity-50") do %>
+  <%= icon "megaphone", class: "size-4" %>
+  <%= shift.direction == "atrasar" ? "Atrasar" : "Adelantar" %> <%= shift.minutes %> minutos y avisar
+<% end %>

@@ -1,0 +1,20 @@
+<%# locals: (tasks:) -%>
+<%= tag.details class: card_classes("group shrink-0"), data: { day_preparation: true, **preparation_data } do %>
+  <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+    <%= render IconTileComponent.new(icon: "list-checks", tone: :green, size: :sm) %>
+    <span class="min-w-0 flex-1">
+      <span class="block text-body font-bold text-ink-900">Preparación del día</span>
+      <span class="block text-label font-semibold text-ink-500" data-preparation-target="count"></span>
+    </span>
+    <%= icon "chevron-down", class: "w-4 h-4 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
+  </summary>
+  <div class="px-4 pb-3 grid gap-x-6 gap-y-3 xl:grid-cols-3 xl:max-h-64 xl:overflow-y-auto">
+    <% tasks.group_by(&:activity).each do |activity, own| %>
+      <div class="pt-3 border-t border-line-soft">
+        <p class="text-label font-semibold text-ink-500"><%= SpanishDates.clock(activity.starts_at) %> · <%= activity.title %></p>
+        <%= render "agenda/task_boxes", tasks: own %>
+      </div>
+    <% end %>
+    <p class="xl:col-span-full text-meta font-semibold text-ink-500"><%= preparation_owner_label %></p>
+  </div>
+<% end %>

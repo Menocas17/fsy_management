@@ -12,7 +12,7 @@ module Authorization
                   :can_view_finances?, :can_operate_finances?, :can_approve_expenses?, :can_configure_finances?,
                   :can_manage_accounts?, :can_create_account_for?, :can_reset_account_of?,
                   :can_view_night_attendance?, :can_view_general_night_attendance?, :night_attendance_gender_for, :can_open_night_attendance?,
-                  :can_take_night_attendance?, :own_night_attendance_lists,
+                  :can_take_night_attendance?, :own_night_attendance_lists, :can_take_headcount?,
                   :can_view_infirmary?, :can_operate_infirmary?, :can_announce_infirmary?, :can_read_infirmary_notes?,
                   :can_cancel_infirmary_visit?, :can_read_emotional_information?, :can_filter_emotional_information?,
                   :can_import_staffing?, :can_view_rooms?, :can_manage_rooms?, :can_manage_bed_holds?, :can_suggest_company?,
@@ -157,6 +157,10 @@ module Authorization
     return true if full_company_access?
 
     night_attendance_gender_for(company) == gender.to_s
+  end
+
+  def can_take_headcount?(company)
+    full_company_access? || Current.user&.participant&.care_company_ids.to_a.include?(company.id)
   end
 
   def own_night_attendance_lists

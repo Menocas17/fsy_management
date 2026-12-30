@@ -28,7 +28,8 @@
           </div>
           <div>
             <%= form.label :location, "Lugar", class: field_label_classes %>
-            <%= form.text_field :location, placeholder: "Ej. Auditorio principal", class: field_input_classes %>
+            <%= form.text_field :location, placeholder: "Ej. Auditorio principal", class: field_input_classes, list: "agenda-locations", autocomplete: "off" %>
+            <datalist id="agenda-locations"><%= safe_join(AgendaPlaces.locations.map { |place| tag.option(value: place[:name]) }) %></datalist>
           </div>
           <div>
             <%= form.label :date, "Fecha", class: field_label_classes %>
@@ -66,6 +67,25 @@
             <%= form.text_area :youth_notes, rows: 5, placeholder: "Qué llevar, dónde presentarse…", class: field_textarea_classes %>
           </div>
         </div>
+      </section>
+
+      <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
+        <%= section_heading "Preparación", "list-checks" %>
+        <div class="mb-5">
+          <%= form.label :company_lead, "Quién la dirige en cada compañía", class: field_label_classes %>
+          <%= form.select :company_lead, Activity::COMPANY_LEAD_LABELS.map { |key, label| [ label, key ] }, {}, class: field_select_classes %>
+          <p class="<%= hint %>">Los consejeros se la reparten desde su agenda, o eligen al joven.</p>
+        </div>
+        <%= form.label :task_lines, "Qué deben tener listo los consejeros", class: field_label_classes %>
+        <%= form.text_area :task_lines, rows: 4, placeholder: "Una cosa por línea. Ej.\nElegir los juegos del manual\nInvitar a un joven a orar", class: field_textarea_classes %>
+        <p class="<%= hint %>">Los dos consejeros de cada compañía la marcan juntos, y la noche anterior se les avisa lo que falte. Cambiar solo esto no envía alerta.</p>
+        <label class="mt-5 flex items-start gap-3 px-4 py-3 rounded-tile border border-line cursor-pointer has-checked:border-primary-500 has-checked:bg-primary-50 dark:has-checked:bg-primary-700/20">
+          <%= form.check_box :headcount, class: "mt-0.5 size-5 shrink-0 accent-primary-600" %>
+          <span class="min-w-0">
+            <span class="block text-body font-bold text-ink-900">Pedir recuento</span>
+            <span class="block text-label font-medium text-ink-500">Cada consejero dice si su compañía está completa o quién falta.</span>
+          </span>
+        </label>
       </section>
     </div>
 
