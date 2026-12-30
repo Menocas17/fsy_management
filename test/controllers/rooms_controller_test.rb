@@ -12,13 +12,15 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     @logistics_director = person("Lore", "director_logistica", "M")
   end
 
-  test "the staff sees the board with each room colored by gender and what needs a look" do
+  test "the staff sees what the map doesn't show: figures, rooms to review and who has no room" do
     sign_in_as account(@counselor)
 
     get rooms_path
     assert_response :success
-    assert_select "[data-room-tile='018'][data-room-gender=M]", text: %r{3/4}
-    assert_select "[data-room-tile='021'][data-room-gender=H]"
+    assert_select "[data-figure=ocupadas]", text: "4/32"
+    assert_select "[data-room-tile]", 0
+    assert_select "[data-rooms-view=resumen][aria-current=page]"
+    assert_select "[data-rooms-view=mapa]"
     assert_select "[data-room-issues]", text: /Un joven solo/
     assert_select "[data-without-room]", text: /Carla/
     assert_select "nav a[href='#{rooms_path}']", text: /Cuartos/
@@ -29,13 +31,24 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-room-occupants] li", 3
   end
 
+  test "with everyone in a room and nothing to review the page says so" do
+    @boy.update!(room: nil, event_attendance: "no_asistira")
+    @counselor.update!(room: "017")
+    @director.update!(room: "022")
+    @logistics_director.update!(room: "022")
+    Participant.where(room: [ nil, "" ]).where.not(id: @boy.id).destroy_all
+    sign_in_as account(@counselor)
+
+    get rooms_path
+    assert_select "[data-room-issues], [data-without-room], [data-other-rooms]", 0
+    assert_select "[data-empty-state=rooms-settled]"
+  end
+
   test "an area couple's room counts as full everywhere and is flagged if someone from the app has it" do
     Room.find_by!(number: "020").update!(purpose: :matrimonio_area)
     sign_in_as account(@logistics_director)
 
     get rooms_path
-    assert_select "[data-room-tile='020']", text: %r{4/4}
-    assert_select "[data-hallway='A1']", text: %r{7/16 camas}
     assert_select "[data-figure=ocupadas]", text: "8/32"
     assert_select "[data-room-issues]", text: /020/, count: 0
     get room_path("020")
@@ -46,7 +59,7 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     get edit_hallway_path(Hallway.find_by!(name: "A1"))
     assert_select "[data-room-row='020'] option[selected]", text: "Matrimonio área"
     get room_plan_path
-    assert_select "[data-room-tile='020']", text: %r{4/4}
+    assert_select "polygon[data-room='020'][data-state=staff][aria-label*='4 de 4 camas']"
 
     Room.find_by!(number: "018").update!(purpose: :matrimonio_area)
     get rooms_path
@@ -99,7 +112,7 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     get room_plan_path
     assert_response :success
     assert_select "[data-rooms-action=reordenar]"
-    assert_select "[data-hallway=A1] [data-room-tile]", 4
+    assert_select "[data-hotel-map-preview-value=true] polygon[data-hallway=A1]", 4
     fingerprint = css_select("input[name=huella]").first["value"]
 
     assert_difference -> { AuditLog.where(category: "cuartos").count } do
@@ -109,6 +122,26 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert @girls.map { |girl| girl.reload.room }.uniq.one?, "las tres juntas"
     assert_not_equal @boy.reload.room, @girls.first.room
     assert @counselor.reload.room.present?
+  end
+
+  test "the preview paints the proposal on the hotel map, with who would sleep in each room and the filters" do
+    @counselor.update!(company: @company)
+    sign_in_as account(@director)
+
+    get room_plan_path(filtro: "compania-#{@company.number}")
+    planned = css_select("template[data-plan-room]").to_h { |room| [ room["data-plan-room"], room.css("[data-plan-person]").map { |item| item["data-plan-person"] } ] }
+    girls = planned.find { |_, people| people.include?(@girls.first.id) }.first
+    assert_equal @girls.map(&:id).sort, planned[girls].sort
+    counselor = planned.find { |_, people| people.include?(@counselor.id) }.first
+
+    assert_select "polygon[data-room='#{girls}'][data-state=M]"
+    assert_select "polygon[data-room='#{counselor}'][data-state=staff]"
+    highlighted = css_select("polygon[data-filters~='compania-#{@company.number}']").map { |room| room["data-room"] }
+    assert_includes highlighted, girls
+    assert_includes highlighted, counselor
+    assert_select "[data-hotel-map-filter-value='compania-#{@company.number}']"
+    assert_select "[data-hotel-map-target=filterRole] option[value='rol-consejero']"
+    assert_select "[data-room-tile]", 0
   end
 
   test "with «Staff en sus cuartos» the plan moves only the jovenes and keeps every staff room" do

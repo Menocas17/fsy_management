@@ -11,6 +11,11 @@ module InventoryHelper
              class: "inline-flex items-center px-2.5 py-1 rounded-full text-meta font-bold #{STATUS_CHIPS.fetch(item.status)}")
   end
 
+  def inventory_adjust_data(item, sign:)
+    { action: "inventory-adjust#open", adjust_item: item.name, adjust_code: item.code, adjust_inventory: item.inventory.name,
+      adjust_stock: item.quantity, adjust_unit: item.unit, adjust_sign: sign, adjust_url: inventory_item_movements_path(item) }
+  end
+
   def inventory_tile_class(inventory)
     inventory_color_class(inventory.color)
   end

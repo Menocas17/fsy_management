@@ -1,0 +1,18 @@
+<%# locals: (item:) -%>
+<li class="relative flex items-center gap-3 pl-4 pr-3 py-3 active:bg-canvas" data-item-row="<%= item.code %>">
+  <div class="min-w-0 flex-1">
+    <%= link_to item.name, item, class: "text-body font-bold text-ink-900 [overflow-wrap:anywhere] focus:outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500" %>
+    <p class="mt-0.5 text-label font-semibold text-ink-500"><span class="font-mono"><%= item.code %></span><%= " · #{item.location}" if item.location.present? %></p>
+    <% unless item.status == :ok %>
+      <div class="mt-1.5"><%= inventory_status_chip(item) %></div>
+    <% end %>
+  </div>
+  <p class="shrink-0 text-right leading-tight" data-row-quantity>
+    <span class="block text-title font-extrabold tabular-nums text-ink-900"><%= item.quantity %></span>
+    <span class="block text-label font-semibold text-ink-500"><%= item.unit %></span>
+  </p>
+  <%= tag.button type: "button", aria: { label: "Ajustar #{item.name}" }, data: inventory_adjust_data(item, sign: item.out? ? 1 : -1),
+        class: "relative z-10 size-11 shrink-0 rounded-control border border-line bg-surface flex items-center justify-center text-ink-700 active:bg-muted cursor-pointer" do %>
+    <%= icon "diff", class: "w-[18px] h-[18px]" %>
+  <% end %>
+</li>

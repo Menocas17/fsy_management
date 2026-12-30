@@ -85,38 +85,54 @@ class BishopLink < ApplicationRecord
     Participant.jovenes.where(stake: stake, ward: ward).order(:first_name, :last_name)
   end
 
-  def identity_approved_ids
-    submissions.approved.left_joins(:portrait_attachment)
-               .where("document_submissions.includes_document OR active_storage_attachments.id IS NOT NULL")
-               .distinct.pluck(:participant_id).compact.to_set
-  end
+  JOVEN_PARTS = {
+    "document" => { label: "Identificación", chip: "Identificación", short: "documento" },
+    "portrait" => { label: "Foto del joven", chip: "Foto", short: "foto" },
+    "registration_form" => { label: "Formulario de inscripción", chip: "Inscripción", short: "formulario" },
+    "authorization" => { label: "Autorización", chip: "Autorización", short: "autorización" }
+  }.freeze
+  MISSING_STATES = %i[falta reenviar].freeze
 
-  def missing_parts_for(participant, identity_approved)
-    parts = []
-    if identity_needed_for?(participant) && !identity_approved.include?(participant.id)
-      parts << (document_needed_for?(participant) ? "documento" : "foto")
-    end
-    parts + permits_needed_for(participant).map { |kind| SignedPermits::KINDS.fetch(kind)[:short] }
+  def joven_parts(jovenes)
+    sent = submissions.where(participant_id: jovenes.map(&:id)).with_attached_portrait.with_attached_registration_form.with_attached_authorization
+                      .group_by(&:participant_id)
+    jovenes.to_h { |joven| [ joven.id, parts_for(joven, sent.fetch(joven.id, [])) ] }
   end
 
   JOVEN_STATUS_LABELS = { listo: "Listo", revision: "En revisión", reenviar: "Volver a enviar", falta: "Falta", completo: "Ya está", asistencia: "Falta asistencia", asistira: "Asistirá", no_asistira: "No asistirá" }.freeze
-
-  def joven_statuses
-    found = submissions.where.not(participant_id: nil).distinct.pluck(:participant_id, :status).group_by(&:first)
-    found.transform_values do |pairs|
-      statuses = pairs.map(&:last)
-      if statuses.include?("pending") then :revision
-      elsif statuses.include?("approved") then :listo
-      else :reenviar
-      end
-    end
-  end
 
   def typed_submissions_count
     submissions.where(participant_id: nil).where.not(status: :discarded).count
   end
 
   private
+    def parts_for(joven, sent)
+      parts = {}
+      identity = sent_state(sent, "identity")
+      needs_document = document_needed_for?(joven)
+      parts["document"] = needs_document ? identity || :falta : :listo if asks_document?
+      if asks_portrait? && !needs_document
+        without_portrait = identity.in?(%i[revision listo]) && sent.none? { |submission| !submission.discarded? && submission.portrait.attached? }
+        parts["portrait"] = identity || :falta unless without_portrait
+      end
+      return parts unless asks_permits?
+
+      needed = permits_needed_for(joven)
+      SignedPermits::KINDS.each_key do |kind|
+        state = sent_state(sent, kind)
+        parts[kind] = needed.exclude?(kind) ? :listo : state.in?(%i[revision reenviar]) ? state : :falta
+      end
+      parts
+    end
+
+    def sent_state(sent, part)
+      statuses = sent.select { |submission| submission.parts.include?(part) }.map(&:status)
+      if statuses.include?("pending") then :revision
+      elsif statuses.include?("approved") then :listo
+      elsif statuses.any? then :reenviar
+      end
+    end
+
     def ward_in_stake
       return if stake.blank? || ward.blank?
 

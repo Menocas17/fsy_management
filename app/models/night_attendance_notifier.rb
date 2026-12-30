@@ -1,7 +1,5 @@
 module NightAttendanceNotifier
-  RECIPIENT_ROLES = %w[auxiliar consejero_asistente coordinador director].freeze
-
-  CORRECTION_RECIPIENT_ROLES = %w[coordinador director].freeze
+  RECIPIENT_ROLES = %w[coordinador director].freeze
 
   module_function
 
@@ -11,7 +9,7 @@ module NightAttendanceNotifier
              ("Ausentes: #{absent.join(', ')}" if absent.any?) ].compact.join("\n")
 
     Alert.create!(title: "Conteo modificado: #{attendance.label}".truncate(120), body: body,
-                  audience: :por_roles, target_roles: CORRECTION_RECIPIENT_ROLES, priority: :importante, source: :asistencia,
+                  audience: :por_roles, target_roles: RECIPIENT_ROLES, priority: :importante, source: :asistencia,
                   sender_name: "Conteo",
                   link_path: url_helpers.company_night_attendance_path(attendance.company, genero: attendance.gender))
   end
@@ -33,13 +31,26 @@ module NightAttendanceNotifier
     report = issues(night)
     return if report.empty?
 
+    send_report(night, report, audience: :por_roles, target_roles: RECIPIENT_ROLES)
+    branch_staff = Membership.where(associable_type: "AuxiliarCompany", role: Membership::BRANCH_ROLES)
+                             .joins(:participant).includes(participant: :user)
+    general, own_branch = branch_staff.partition { |membership| membership.participant.user&.general_night_attendance_viewer? }
+    send_report(night, report, audience: :personas, recipient_ids: general.map(&:participant_id))
+    own_branch.group_by(&:associable_id).each do |branch_id, memberships|
+      send_report(night, report.select { |line| line[:branch_id] == branch_id }, audience: :personas, recipient_ids: memberships.map(&:participant_id))
+    end
+  end
+
+  def send_report(night, report, **recipients)
+    return if report.empty? || recipients[:recipient_ids] == []
+
     pending = report.count { |line| line[:pending] }
     absent = report.sum { |line| line[:absent].size }
     title = [ (pluralize(pending, "lista sin pasar", "listas sin pasar") if pending.positive?),
               (pluralize(absent, "joven ausente", "jóvenes ausentes") if absent.positive?) ].compact.join(" y ")
 
     Alert.create!(title: "Conteo: #{title}".truncate(120), body: report.map { |line| line[:text] }.join("\n"),
-                  audience: :por_roles, target_roles: RECIPIENT_ROLES, priority: :importante, source: :asistencia,
+                  **recipients, priority: :importante, source: :asistencia,
                   sender_name: "Conteo", link_path: url_helpers.night_attendances_path(noche: night.iso8601))
   end
 
@@ -52,7 +63,8 @@ module NightAttendanceNotifier
     expected.sort_by { |company_id, gender, _| [ companies[company_id].number.to_i, gender.to_s ] }.filter_map do |company_id, gender, ids|
       label = "#{companies[company_id].name} · #{NightAttendance.gender_label(gender).downcase}"
       attendance = attendances[[ company_id, gender ]]
-      next { text: "#{label}: sin pasar", pending: true, absent: [] } if attendance.nil?
+      branch_id = companies[company_id].auxiliar_company_id
+      next { text: "#{label}: sin pasar", pending: true, absent: [], branch_id: branch_id } if attendance.nil?
 
       missing = attendance.missing_ids(ids)
       next if missing.empty?
@@ -62,7 +74,7 @@ module NightAttendanceNotifier
         mark = attendance.marks.find { |m| m.participant_id == id }
         mark ? "#{mark.participant.full_name} (#{mark.reason_label})" : "#{unmarked[id].full_name} (sin marcar)"
       end
-      { text: "#{label}: #{names.join(', ')}", pending: false, absent: missing }
+      { text: "#{label}: #{names.join(', ')}", pending: false, absent: missing, branch_id: branch_id }
     end
   end
 

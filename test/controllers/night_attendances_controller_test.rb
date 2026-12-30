@@ -122,7 +122,38 @@ class NightAttendancesControllerTest < ActionDispatch::IntegrationTest
     assert NightAttendance.find_by!(company: @company, gender: "M").mark_for(@ana).ausente?
 
     get night_attendances_path
-    assert_response :success, "auxiliares see every company in the panel"
+    assert_response :success
+  end
+
+  test "an auxiliar's panel has only their branch, unless they were given the general one, which only looks" do
+    outside = Company.create!(number: 9, auxiliar_company: AuxiliarCompany.create!(name: "Auxiliar Beta"))
+    person("Lucía", "joven", "M", company: outside)
+    auxiliar = person("Laura", "auxiliar", "M")
+    @branch.memberships.create!(participant: auxiliar)
+    user = account(auxiliar)
+    sign_in_as user
+
+    get night_attendances_path
+    assert_select "[data-night-company='3']"
+    assert_select "[data-night-company='9']", 0
+    assert_select "[data-figure=pendientes]", text: "2"
+    get company_night_attendance_path(@company, genero: "H")
+    assert_response :success, "the men's list of their own branch opens to look"
+    assert_select "[data-night-toggle]", 0
+    get company_night_attendance_path(outside)
+    assert_redirected_to dashboard_path
+
+    user.update!(night_panel_access_granted: true)
+    get night_attendances_path
+    assert_select "[data-night-company='3']"
+    assert_select "[data-night-company='9']"
+    assert_select "[data-figure=pendientes]", text: "3"
+    get company_night_attendance_path(outside, genero: "M")
+    assert_response :success
+    assert_select "[data-night-toggle]", 0
+
+    auxiliar.update!(rol: "logistica")
+    refute user.reload.general_night_attendance_viewer?, "the permission is only for a coordinador auxiliar"
   end
 
   test "a list can't be confirmed with someone unmarked or an absence without its reason" do

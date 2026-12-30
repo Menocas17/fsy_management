@@ -77,11 +77,13 @@ class BishopFormsController < ApplicationController
     if @submission.save
       kept = replace_earlier(@submission)
       load_form
-      following = @missing.first
+      following = next_missing(@submission.participant_id)
       notice = if kept
         "Recibido: #{@submission.name}. Otra persona también lo mandó hace poco: el equipo revisa los dos."
       elsif following
-        "Recibido: #{@submission.name}. Sigue #{following.full_name}, ya está elegido."
+        still = helpers.bishop_missing_parts(@submission.participant_id).to_sentence
+        [ "Recibido: #{@submission.name}.", ("Todavía falta su #{still}." if still.present?),
+          ("Sigue #{following.full_name}, ya está elegido." if following.id != @submission.participant_id) ].compact.join(" ")
       elsif @jovenes.any?
         "Recibido: #{@submission.name}. ¡Ya mandaste a todos los jóvenes de la lista!#{attendance_reminder}"
       else
@@ -143,6 +145,23 @@ class BishopFormsController < ApplicationController
         only_attendance: @link.asks_solo_asistencia? }
     end
 
+    def joven_status(joven)
+      states = @parts[joven.id].values
+      if joven.event_attendance_no_asistira? then :no_asistira
+      elsif states.include?(:reenviar) then :reenviar
+      elsif states.include?(:falta) then :falta
+      elsif states.include?(:revision) then :revision
+      elsif @attendances[joven.id].nil? then :asistencia
+      elsif @link.asks_solo_asistencia? then :asistira
+      else @link.nothing_needed_for?(joven) ? :completo : :listo
+      end
+    end
+
+    def next_missing(sent_id)
+      others = @missing.reject { |joven| joven.id == sent_id }
+      others.find { |joven| @parts[joven.id].values.exclude?(:revision) } || others.first || @missing.first
+    end
+
     def load_form
       @seen_at = seen_at
       @progress_version = progress_version
@@ -150,21 +169,9 @@ class BishopFormsController < ApplicationController
       jovenes = @link.jovenes.select(:id, :first_name, :last_name, :identity_document, :event_attendance)
       jovenes = jovenes.with_attached_signed_registration_form.with_attached_signed_authorization if @link.asks_permits?
       @jovenes = jovenes.to_a
-      found = @link.asks_solo_asistencia? ? {} : @link.joven_statuses
-      identity_approved = @link.identity_approved_ids
-      @missing_parts = @jovenes.to_h { |joven| [ joven.id, @link.missing_parts_for(joven, identity_approved) ] }
+      @parts = @link.joven_parts(@jovenes)
       @attendances = @jovenes.to_h { |joven| [ joven.id, joven.event_attendance ] }
-      @statuses = @jovenes.to_h do |joven|
-        status = if joven.event_attendance_no_asistira? then :no_asistira
-        elsif found[joven.id] == :revision then :revision
-        elsif @missing_parts[joven.id].empty? && @attendances[joven.id].nil? then :asistencia
-        elsif @link.asks_solo_asistencia? then :asistira
-        elsif @missing_parts[joven.id].empty? then found[joven.id] == :listo ? :listo : :completo
-        elsif found[joven.id] == :reenviar then :reenviar
-        else :falta
-        end
-        [ joven.id, status ]
-      end
+      @statuses = @jovenes.to_h { |joven| [ joven.id, joven_status(joven) ] }
       @needs_document = @jovenes.to_h { |joven| [ joven.id, @link.document_needed_for?(joven) ] }
       @needs_nothing = @jovenes.to_h { |joven| [ joven.id, @link.nothing_needed_for?(joven) ] }
       @needs_permits = @jovenes.to_h { |joven| [ joven.id, @link.permits_needed_for(joven) ] }

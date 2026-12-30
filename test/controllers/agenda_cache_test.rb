@@ -26,6 +26,7 @@ class AgendaCacheTest < ActionDispatch::IntegrationTest
     get agenda_path(date: @day)
     assert_select "[data-activity-id='#{@activity.id}']", text: /Devocional matutino/
 
+    travel 2.seconds
     other = Activity.create!(title: "Taller", category: :clase, date: @day.to_s, start_time: "11:00", end_time: "12:00")
     get agenda_path(date: @day)
     assert_select "[data-activity-id='#{other.id}']"

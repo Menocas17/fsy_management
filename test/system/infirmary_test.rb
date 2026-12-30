@@ -24,6 +24,19 @@ class InfirmaryTest < ApplicationSystemTestCase
     assert_current_path infirmary_chart_path(@joven)
   end
 
+  test "the search shows who matches while typing, without Enter" do
+    Participant.create!(first_name: "Valentín", last_name: "Rojas", age: 30, stake: "bello_horizonte", ward: "la_rotonda",
+                        shirt_number: "m", gender: "H", rol: "logistica")
+
+    visit new_infirmary_visit_path
+    fill_in "Buscar por nombre", with: "vale"
+    assert_selector "[data-infirmary-result]", count: 2
+    fill_in "Buscar por nombre", with: "valentin"
+    assert_selector "[data-infirmary-result]", count: 1, text: "Valentín Rojas"
+    find("[data-infirmary-result]").click
+    assert_selector "[data-infirmary-form]"
+  end
+
   test "a medicine is picked from the infirmary inventory with its quantity and discounted" do
     pharmacy = Inventory.create!(name: "Medicamentos", infirmary: true, icon: "package", color: "primary")
     paracetamol = pharmacy.items.create!(name: "Acetaminofén 500 mg", unit: "tabletas")
@@ -49,7 +62,7 @@ class InfirmaryTest < ApplicationSystemTestCase
     find("label", text: "Medicamento").click
     fill_in "Nota", with: "Acetaminofén 500 mg"
     find("summary", text: "Signos vitales").click
-    fill_in "Temperatura (°C)", with: "38.6"
+    fill_in "Temperatura °C", with: "38.6"
     click_on "Agregar a la ficha"
 
     assert_selector "[data-infirmary-note=medicamento]", text: "Acetaminofén 500 mg"

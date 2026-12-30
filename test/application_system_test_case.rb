@@ -18,6 +18,18 @@ module ClearStorageForEachOrigin
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ClearStorageForEachOrigin)
 
+# Chrome responde «unknown error» si el elemento se reemplaza justo al leerlo, y Capybara solo reintenta con el error de elemento viejo.
+module DetachedNodeIsStale
+  def execute(...)
+    super
+  rescue Selenium::WebDriver::Error::UnknownError => error
+    raise unless error.message.include?("does not belong to the document")
+
+    raise Selenium::WebDriver::Error::StaleElementReferenceError, error.message
+  end
+end
+Selenium::WebDriver::Remote::Bridge.prepend(DetachedNodeIsStale)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |options|
     options.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
@@ -50,6 +62,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       flunk(message || "No pasó en #{wait} s") if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       sleep 0.05
     end
+  end
+
+  def emulate_phone(width: 390, height: 844)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 2, mobile: true)
+  end
+
+  def stop_emulating_phone
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   def resize_to_mobile

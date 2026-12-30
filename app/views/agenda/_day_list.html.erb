@@ -11,9 +11,10 @@
       <% if activities.any? %>
         <div class="divide-y divide-line-soft">
           <% activities.each do |activity| %>
-            <details class="group agenda-details data-[agenda-past]:opacity-60" data-activity-id="<%= activity.id %>" <%= "open" if @activity&.id == activity.id && params[:activity_id].present? %>
-                     data-agenda-now-target="activity" data-starts-at="<%= activity.starts_at.iso8601 %>" data-ends-at="<%= activity.ends_at.iso8601 %>">
-              <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden border-l-[3px] <%= activity.styles[:block] %>">
+            <button type="button" aria-haspopup="dialog" class="w-full text-left flex items-center gap-3 px-4 py-3 cursor-pointer border-l-[3px] data-[agenda-past]:opacity-60 <%= activity.styles[:block] %>"
+                    data-action="agenda-sheet#open" data-agenda-sheet-target="activity" data-activity-id="<%= activity.id %>" data-title="<%= activity.title %>"
+                    data-frame="<%= dom_id(activity, :details) %>" data-src="<%= agenda_activity_path(activity) %>"
+                    data-agenda-now-target="activity" data-starts-at="<%= activity.starts_at.iso8601 %>" data-ends-at="<%= activity.ends_at.iso8601 %>">
                 <span class="w-16 shrink-0 text-label font-extrabold tabular-nums text-ink-700 whitespace-nowrap"><%= SpanishDates.clock(activity.starts_at) %></span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-body font-bold text-ink-900">
@@ -25,15 +26,8 @@
                     <%= [ activity.location.presence, activity.time_range ].compact.join(" · ") %>
                   </span>
                 </span>
-                <%= icon "chevron-down", class: "w-4 h-4 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
-              </summary>
-              <div class="px-4 pt-4 pb-5 bg-surface border-t border-line-soft">
-                <%# target _top: dentro del frame, Editar buscaba este frame en la otra página y mostraba «Content missing». %>
-                <%= turbo_frame_tag dom_id(activity, :details), src: agenda_activity_path(activity), loading: :lazy, target: "_top" do %>
-                  <%= render SkeletonComponent.new(variant: :details, count: 3, label: "Cargando la actividad…") %>
-                <% end %>
-              </div>
-            </details>
+                <%= icon "chevron-right", class: "w-4 h-4 shrink-0 text-ink-500" %>
+            </button>
           <% end %>
         </div>
       <% else %>

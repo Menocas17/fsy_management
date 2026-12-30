@@ -3,5 +3,7 @@
 <% content_for :heading, "Editar actividad" %>
 <% back_to "Agenda", agenda_path %>
 <%= render PageComponent.new(width: :page) do %>
-  <%= render "activities/form", activity: @activity %>
+  <%= turbo_frame_tag "activity-form-frame", target: "_top" do %>
+    <%= render "activities/form", activity: @activity %>
+  <% end %>
 <% end %>

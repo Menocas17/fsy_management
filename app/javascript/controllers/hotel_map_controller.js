@@ -9,13 +9,15 @@ const FOCUS_SCALE = 2.2;
 const PHONE_START = 0.5; // en un teléfono parado, la vista inicial toma este tanto del ancho de los cuartos
 const HEADER_GAP = 80; // lo que deja arriba scroll-mt-20 al subir el mapa bajo la barra superior
 const FILTER_MARGIN = { top: 124, bottom: 96, side: 36 }; // px que tapan el buscador y la leyenda al encuadrar un filtro
+const PLAN_RESULTS = 8;
+const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const EASE = (t) => 1 - Math.pow(1 - t, 3);
 
 export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
     'search', 'searchBox', 'results', 'stage', 'filterButton', 'filterScrim',
-    'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount'];
-  static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, roomUrl: String, searchUrl: String };
+    'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount', 'legend', 'legendButton'];
+  static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, preview: Boolean, roomUrl: String, searchUrl: String };
 
   connect() {
     this.pointers = new Map();
@@ -32,7 +34,7 @@ export default class extends Controller {
     this.viewportTarget.addEventListener('pointercancel', this.onUp);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.viewportTarget);
-    if (this.sheetCovers) this.enterFullscreen();
+    if (this.sheetCovers && !this.previewValue) this.enterFullscreen();
 
     const focus = this.focusValue && this.roomNode(this.focusValue);
     if (focus) {
@@ -41,6 +43,7 @@ export default class extends Controller {
       this.view = this.boxAround(focus, false);
     }
     const matches = this.paintFilter();
+    this.keepFilterInLinks();
     if (matches.length && !focus) this.view = this.boxAroundAll(matches);
     this.render();
   }
@@ -440,10 +443,19 @@ export default class extends Controller {
   }
 
   rememberFilter() {
-    const url = new URL(window.location.href);
+    window.history.replaceState(window.history.state, '', this.withFilter(window.location.href));
+    this.keepFilterInLinks();
+  }
+
+  withFilter(href) {
+    const url = new URL(href);
     url.searchParams.delete('filtro');
     if (this.filterValue) url.searchParams.set('filtro', this.filterValue);
-    window.history.replaceState(window.history.state, '', url);
+    return url;
+  }
+
+  keepFilterInLinks() {
+    document.querySelectorAll('a[data-keeps-map-filter]').forEach((link) => (link.href = this.withFilter(link.href)));
   }
 
   roomNode(number) {
@@ -497,10 +509,19 @@ export default class extends Controller {
   loadDetail(number, persona) {
     this.placeTarget.hidden = true;
     this.frameTarget.hidden = false;
+    if (this.previewValue) {
+      this.frameTarget.replaceChildren(this.plannedRoom(number).content.cloneNode(true));
+      return this.openPanel();
+    }
+
     let url = this.roomUrlValue.replace('__ID__', encodeURIComponent(number));
     if (persona) url += `?persona=${encodeURIComponent(persona)}`;
     if (this.frameTarget.getAttribute('src') !== url) this.frameTarget.src = url;
     this.openPanel();
+  }
+
+  plannedRoom(number) {
+    return document.querySelector(`template[data-plan-room="${CSS.escape(number)}"]`) || document.querySelector('template[data-plan-room=""]');
   }
 
   selectPlace(event) {
@@ -539,6 +560,8 @@ export default class extends Controller {
   }
 
   remember(number, persona) {
+    if (this.previewValue) return;
+
     const url = new URL(window.location.href);
     url.searchParams.delete('cuarto');
     url.searchParams.delete('persona');
@@ -552,14 +575,50 @@ export default class extends Controller {
     const query = this.searchTarget.value.trim();
     if (!query) return this.hideResults();
 
+    if (this.previewValue) return this.searchPlan(query);
+
     this.searchTimer = setTimeout(() => {
       this.resultsTarget.src = `${this.searchUrlValue}?q=${encodeURIComponent(query)}`;
       this.resultsTarget.hidden = false;
     }, 220);
   }
 
+  get planEntries() {
+    this.entries ||= [...document.querySelectorAll('template[data-plan-room]:not([data-plan-room=""])')].flatMap((template) => {
+      const room = template.dataset.planRoom;
+      const people = [...template.content.querySelectorAll('[data-plan-person]')].map(({ dataset }) => (
+        { room, name: dataset.name, detail: dataset.detail, label: `Cuarto ${room}`, words: plain(dataset.name) }
+      ));
+      return [...people, { room, name: `Cuarto ${room}`, detail: `Pasillo ${template.dataset.hallway}`, label: '', words: room }];
+    });
+    return this.entries;
+  }
+
+  searchPlan(query) {
+    const words = plain(query).split(/\s+/);
+    const found = this.planEntries.filter((entry) => words.every((word) => entry.words.includes(word))).slice(0, PLAN_RESULTS);
+    const list = document.createElement('ul');
+    list.className = 'py-1';
+    list.append(...found.map((entry) => this.planResult(entry)));
+    if (!found.length) {
+      list.className = 'px-4 py-3 text-body text-ink-500';
+      list.textContent = 'Nadie con cuarto en esta propuesta ni cuarto que coincida.';
+    }
+    this.resultsTarget.replaceChildren(list);
+    this.resultsTarget.hidden = false;
+  }
+
+  planResult({ room, name, detail, label }) {
+    const item = document.querySelector('template[data-plan-result]').content.cloneNode(true);
+    item.querySelector('button').dataset.room = room;
+    item.querySelector('[data-result-name]').textContent = name;
+    item.querySelector('[data-result-detail]').textContent = detail;
+    item.querySelector('[data-result-room]').textContent = label;
+    return item;
+  }
+
   showResults() {
-    if (this.searchTarget.value.trim() && this.resultsTarget.getAttribute('src')) this.resultsTarget.hidden = false;
+    if (this.searchTarget.value.trim() && (this.previewValue || this.resultsTarget.getAttribute('src'))) this.resultsTarget.hidden = false;
   }
 
   hideResults() {
@@ -578,13 +637,24 @@ export default class extends Controller {
     this.resultsTarget.querySelector('[data-action~="hotel-map#pick"]')?.click();
   }
 
+  toggleLegend() {
+    this.showLegend(!this.legendTarget.hasAttribute('data-open'));
+  }
+
+  showLegend(open) {
+    this.legendTarget.toggleAttribute('data-open', open);
+    this.legendButtonTarget.setAttribute('aria-expanded', open);
+  }
+
   escape() {
+    if (this.legendTarget.hasAttribute('data-open')) return this.showLegend(false);
     if (!this.resultsTarget.hidden) return this.hideResults();
     if (this.panelTarget.hasAttribute('data-open')) this.closePanel();
   }
 
   clickOutside(event) {
     if (!this.searchBoxTarget.contains(event.target)) this.hideResults();
+    if (!this.legendTarget.contains(event.target)) this.showLegend(false);
   }
 
   get reducedMotion() {

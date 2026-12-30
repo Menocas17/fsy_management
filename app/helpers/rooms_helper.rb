@@ -1,5 +1,5 @@
 module RoomsHelper
-  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :roles, :spill, :issue, :holds, keyword_init: true) do
+  RoomTile = Struct.new(:room, :count, :gender, :kind, :companies, :roles, :spill, :issue, :holds, :counselor_companies, keyword_init: true) do
     def held? = room.purpose_matrimonio_area?
     def named = holds.to_a
     def taken = held? ? [ count, room.capacity ].max : count + named.size
@@ -15,9 +15,7 @@ module RoomsHelper
   TILE_TONES = {
     "M" => "bg-cat-indigo/15 text-cat-indigo-ink border-cat-indigo/30",
     "H" => "bg-cat-blue/15 text-cat-blue-ink border-cat-blue/30",
-    mixed: "bg-cat-teal/15 text-cat-teal-ink border-cat-teal/30",
-    empty: "bg-surface text-ink-700 border-line",
-    off: "bg-canvas text-ink-300 border-dashed border-line"
+    mixed: "bg-cat-teal/15 text-cat-teal-ink border-cat-teal/30"
   }.freeze
   GENDER_TONES = { "M" => :indigo, "H" => :blue }.freeze
 
@@ -35,10 +33,12 @@ module RoomsHelper
     rooms.to_h do |room|
       slot = plan.slot_for(room)
       tile = if slot
+        people = slot.occupants.reject(&:held_bed)
         RoomTile.new(room: room, count: slot.occupants.size, gender: slot.gender || single_gender(slot.occupants),
-                     kind: slot.kind, companies: company_numbers(slot.occupants), spill: slot.spill)
+                     kind: slot.kind, companies: company_numbers(slot.occupants), roles: people.map(&:rol).uniq, spill: slot.spill,
+                     counselor_companies: company_numbers(people, :consejero?))
       else
-        RoomTile.new(room: room, count: 0)
+        RoomTile.new(room: room, count: 0, companies: [], roles: [])
       end
       [ room.id, tile ]
     end
@@ -82,22 +82,6 @@ module RoomsHelper
     end.sort_by(&:first)
   end
 
-  def room_tile_classes(tile)
-    tone = if tile.taken.zero? then tile.room.purpose_fuera_de_uso? ? :off : :empty
-    else tile.gender || :mixed
-    end
-    ring = " ring-2 ring-cat-amber-solid" if tile.issue || tile.spill
-    "#{TILE_TONES.fetch(tone)}#{ring}"
-  end
-
-  def room_tile_icon(tile)
-    return "triangle-alert" if tile.issue || tile.spill
-    return "ban" if tile.room.purpose_fuera_de_uso? && tile.count.zero?
-    return "heart-handshake" if tile.held?
-
-    KIND_ICONS[tile.kind]
-  end
-
   def room_tile_title(tile)
     parts = [ "Cuarto #{tile.room.number}", "#{tile.taken} de #{tile.room.capacity} camas" ]
     parts << (tile.gender ? Hallway::GENDER_LABELS[tile.gender] : "Hombres y mujeres") if tile.count.positive?
@@ -108,15 +92,6 @@ module RoomsHelper
     parts << "En un pasillo del otro género" if tile.spill
     parts << tile.issue if tile.issue
     parts.join(" · ")
-  end
-
-  def hallway_gender(hallway, tiles)
-    genders = hallway.rooms.filter_map { |room| tiles[room.id] }
-                     .select { |tile| tile.count.positive? && %i[jovenes consejeros].include?(tile.kind) }
-                     .map(&:gender).uniq
-    return hallway.gender if genders.empty?
-
-    genders.size == 1 ? genders.first : :mixed
   end
 
   # Cómo se pinta un cuarto en el mapa del hotel (data-state; los colores, en .hotel-map de application.css):
@@ -137,6 +112,20 @@ module RoomsHelper
     "unused" => "No se usa", "mixed" => "Mixto", "pending" => "Por confirmar"
   }.freeze
 
+  ROOM_SYMBOLS = {
+    "shield-user" => "Consejeros", "users-round" => "Coordinación", "heart-handshake" => "Matrimonio",
+    "boxes" => "Logística", "user-check" => "Staff combinado", "triangle-alert" => "Revisar", "ban" => "Fuera de uso"
+  }.freeze
+
+  def room_symbol(tile)
+    return unless tile
+    return "triangle-alert" if tile.issue || tile.spill
+    return "ban" if tile.room.purpose_fuera_de_uso? && tile.count.zero?
+    return "heart-handshake" if tile.held?
+
+    KIND_ICONS[tile.kind]
+  end
+
   MapFilter = Data.define(:key, :label)
 
   def map_company_filters(tiles)
@@ -155,7 +144,7 @@ module RoomsHelper
   def map_filter_keys(tile)
     return if tile.nil? || tile.count.zero?
 
-    (tile.companies.map { |number| "compania-#{number}" } + tile.roles.map { |rol| "rol-#{rol}" }).join(" ")
+    (tile.companies.union(tile.counselor_companies.to_a).map { |number| "compania-#{number}" } + tile.roles.map { |rol| "rol-#{rol}" }).join(" ")
   end
 
   MAP_KEY_PLACES = %w[01 02 04 10 S4 S5].freeze
@@ -163,14 +152,6 @@ module RoomsHelper
   # Ancho de la píldora de una referencia: su nombre medido en 12 px de Onest.
   def map_place_chip_width(name)
     (30 + name.length * 6.7).round
-  end
-
-  def hallway_gender_chip(gender)
-    case gender
-    when "M", "H" then render(ChipComponent.new(label: Hallway::GENDER_LABELS[gender], tone: GENDER_TONES[gender]))
-    when :mixed then render(ChipComponent.new(label: "Mixto", tone: :amber, icon: "triangle-alert"))
-    else render(ChipComponent.new(label: "Libre"))
-    end
   end
 
   def hold_names(holds)
@@ -198,6 +179,12 @@ module RoomsHelper
     [ person.role_label, company_label_for(person) ].compact.join(" · ")
   end
 
+  def planned_room_change(person, number)
+    return "Sigue en su cuarto" if person.room == number
+
+    person.room.present? ? "Hoy en el #{person.room}" : "Hoy sin cuarto"
+  end
+
   def room_change_link(person, text: "Cambiar", extra: nil)
     link_to room_change_path(person), class: button_classes(:secondary, size: :sm, extra: [ "relative shrink-0 whitespace-nowrap max-md:h-11", extra ].compact.join(" ")),
             aria: { label: "Cambiar de cuarto a #{person.full_name}" }, title: "Cambiar de cuarto",
@@ -222,10 +209,11 @@ module RoomsHelper
       genders.first if genders.size == 1
     end
 
-    def company_numbers(people)
-      return [] if company_number_hidden?(people.find(&:joven?))
+    def company_numbers(people, belongs = :joven?)
+      people = people.select(&belongs)
+      return [] if company_number_hidden?(people.first)
 
-      people.select(&:joven?).filter_map { |person| person.company&.number }.uniq.sort
+      people.filter_map { |person| person.company&.number }.uniq.sort
     end
 
     def room_kind(people)

@@ -22,6 +22,27 @@ class InventoryTest < ApplicationSystemTestCase
     assert_equal 2, @item.movements.count
   end
 
+  test "en el teléfono la lista cabe sin deslizarse de lado y ajusta desde la fila" do
+    @item.update!(name: "Manillas de tela para las compañías de la mañana")
+    [ 320, 360, 390 ].each do |width|
+      emulate_phone(width: width, height: 800)
+      visit inventory_path(@inventory)
+      assert_selector "[data-item-row='MAT-0001']"
+      assert_no_selector "[data-item-code='MAT-0001']"
+      assert_empty evaluate_script("[...document.querySelectorAll('main, main *')].filter((e) => e.clientWidth > 1 && e.scrollWidth > e.clientWidth && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX)).map((e) => e.className)")
+    end
+
+    find("[data-item-row='MAT-0001'] button").click
+    fill_in "Cantidad", with: "2"
+    click_on "Guardar ajuste"
+    assert_selector "[data-item-row='MAT-0001'] [data-row-quantity]", text: "60"
+
+    click_on @item.name
+    assert_current_path inventory_item_path(@item)
+  ensure
+    stop_emulating_phone
+  end
+
   test "restar baja la existencia" do
     visit inventory_path(@inventory)
 

@@ -183,7 +183,7 @@ class Participant < ApplicationRecord
       update_columns(reserved_at: Time.current, company_id: nil, room: nil, updated_at: Time.current)
       if user
         user.sessions.destroy_all
-        user.update_columns(full_access_granted: false, checkin_access_granted: false)
+        user.update_columns(full_access_granted: false, checkin_access_granted: false, night_panel_access_granted: false)
       end
     end
   end
@@ -313,6 +313,7 @@ class Participant < ApplicationRecord
     when "sin_talla" then where(shirt_number: nil)
     when "sin_documentos"
       where("btrim(coalesce(participants.identity_document, '')) = ''")
+        .where.not(id: DocumentTracking.attached("identity_document_photo"))
         .or(where.not(id: DocumentTracking.attached("signed_registration_form")))
         .or(where.not(id: DocumentTracking.attached("signed_authorization")))
     when "sin_asistencia" then where(event_attendance: nil)

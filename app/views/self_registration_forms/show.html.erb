@@ -31,7 +31,7 @@
     <% end %>
 
     <%= fields_for :self_registration, @registration do |photo_form| %>
-      <%= render "bishop_forms/photo_field", form: photo_form, attribute: :photo, label: "Tu foto", required: true, mark_required: true, id_prefix: "self_registration",
+      <%= render "bishop_forms/photo_field", form: photo_form, attribute: :photo, label: "Tu foto", required: true, mark_required: true, id_prefix: "self_registration", camera: "user",
                  icon_name: "user-round", max_size: 1600, hint: "De frente y con buena luz: será la foto de tu ficha." %>
     <% end %>
 

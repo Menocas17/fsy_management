@@ -5,8 +5,8 @@ class InfirmaryNote < ApplicationRecord
 
   VITALS = {
     "temperature" => { label: "Temperatura", unit: "°C", format: "%s °C" },
-    "heart_rate" => { label: "Frecuencia cardiaca", unit: "lpm", format: "FC %s" },
-    "blood_pressure" => { label: "Presión arterial", unit: "mmHg", format: "PA %s" },
+    "heart_rate" => { label: "Pulso", unit: "lpm", format: "FC %s" },
+    "blood_pressure" => { label: "Presión", unit: "mmHg", format: "PA %s" },
     "oxygen" => { label: "Saturación", unit: "%", format: "SpO₂ %s %%" }
   }.freeze
   FEVER_FROM = 38.0

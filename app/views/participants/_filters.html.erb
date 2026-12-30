@@ -24,36 +24,36 @@
     <%= filter_field "Estaca / Distrito", "stake" do %>
       <%= f.select :stake,
             options_for_select(Participant.stake_options, params[:stake]),
-            { include_blank: "Estaca / Distrito" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por estaca o distrito" }, data: { action: "change->auto-submit#changed" } %>
+            { include_blank: "Estaca / Distrito" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por estaca o distrito" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
     <% end %>
     <%= filter_field "Barrio / Rama", "ward" do %>
       <%= f.select :ward,
             grouped_options_for_select(Participant::WARDS_BY_STAKE.map { |stake, wards| [ Participant::STAKE_LABELS[stake], wards.map { |ward| [ Participant.ward_label(ward), ward ] } ] }, params[:ward]),
-            { include_blank: "Barrio / Rama" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por barrio o rama" }, data: { action: "change->auto-submit#changed" } %>
+            { include_blank: "Barrio / Rama" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por barrio o rama" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
     <% end %>
     <%= filter_field "Género", "gender" do %>
       <%= f.select :gender,
             options_for_select(Participant::GENDER_LABELS.map { |key, label| [ label, key ] }, params[:gender]),
-            { include_blank: "Género" }, class: "#{chip_classes} lg:w-28", aria: { label: "Filtrar por género" }, data: { action: "change->auto-submit#changed" } %>
+            { include_blank: "Género" }, class: "#{chip_classes} lg:w-28", aria: { label: "Filtrar por género" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
     <% end %>
     <% if show_role %>
       <%= filter_field "Rol", "rol" do %>
         <%= f.select :rol,
               options_for_select(roles.map { |key| [ Participant.role_label(key), key ] }, params[:rol]),
-              { include_blank: "Rol" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por rol" }, data: { action: "change->auto-submit#changed" } %>
+              { include_blank: "Rol" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por rol" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
       <% end %>
     <% else %>
       <%= filter_field "Cocina y salud", "care" do %>
         <%= f.select :care,
               options_for_select(Participant.care_filters(emotional: can_filter_emotional_information?).map { |key, label| [ label, key ] }, params[:care]),
-              { include_blank: "Cocina y salud" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por cocina y salud" }, data: { action: "change->auto-submit#changed" } %>
+              { include_blank: "Cocina y salud" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por cocina y salud" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
       <% end %>
     <% end %>
     <% if pending.any? %>
       <%= filter_field "Pendientes", "pendiente" do %>
         <%= f.select :pendiente,
               options_for_select(pending.map { |key, label| [ label, key ] }, params[:pendiente]),
-              { include_blank: "Pendientes" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por lo que falta" }, data: { action: "change->auto-submit#changed" } %>
+              { include_blank: "Pendientes" }, class: "#{chip_classes} lg:w-40", aria: { label: "Filtrar por lo que falta" }, data: { blank: "Cualquiera", action: "change->auto-submit#changed" } %>
       <% end %>
     <% end %>
     <% unless reserve %>

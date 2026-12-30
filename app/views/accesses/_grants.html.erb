@@ -1,0 +1,35 @@
+<%# locals: (id:, title:, icon_name:, hint:, name:, access:, users:, empty:, candidates:, blank:, create_path:, revoke_path:, submit:, confirm_detail:) -%>
+<section id="<%= id %>" class="<%= card_classes("p-5 md:p-6") %>" data-<%= name %>-grants>
+  <%= section_heading title, icon_name %>
+  <p class="-mt-2 mb-4 text-label text-ink-500"><%= hint %></p>
+  <% if users.any? %>
+    <ul class="divide-y divide-line-soft mb-5">
+      <% users.each do |user| %>
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 first:pt-0" data-<%= name %>-grant="<%= user.id %>">
+          <span class="min-w-0 flex-1">
+            <span class="block text-body font-bold text-ink-900 truncate"><%= user.participant&.full_name || user.email_address %></span>
+            <span class="block text-label font-semibold text-ink-500"><%= account_label(user) %> · <%= user.email_address %></span>
+          </span>
+          <%= button_to revoke_path.call(user), method: :delete,
+                form: { data: { turbo_confirm: "¿Quitarle #{access} a #{user.participant&.full_name || user.email_address}?",
+                                turbo_confirm_button: "Sí, quitar" } },
+                class: button_classes(:secondary, size: :sm) do %>
+            Quitar
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mb-4 text-body text-ink-500"><%= empty %></p>
+  <% end %>
+  <% if candidates.any? %>
+    <%= form_with url: create_path, method: :post, class: "flex flex-col sm:flex-row gap-2.5" do %>
+      <%= select_tag :user_id, options_for_select(candidates.map { |user| [ "#{user.participant.full_name} · #{user.role_label}", user.id ] }),
+            include_blank: blank, required: true, aria: { label: "Cuenta a la que dar #{access}" },
+            class: "#{field_select_classes} sm:flex-1" %>
+      <%= tag.button submit, type: "submit", class: button_classes(:primary),
+            data: { turbo_confirm: "¿Darle #{access} a esta cuenta?", turbo_confirm_detail: confirm_detail,
+                    turbo_confirm_button: "Sí, dar acceso" } %>
+    <% end %>
+  <% end %>
+</section>

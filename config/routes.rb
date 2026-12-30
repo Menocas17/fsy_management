@@ -48,6 +48,8 @@ Rails.application.routes.draw do
   delete "accesos/acceso-total/:id" => "accesses#revoke_full_access", as: :access_full_access_grant
   post "accesos/registro" => "accesses#grant_checkin_access", as: :access_checkin_grants
   delete "accesos/registro/:id" => "accesses#revoke_checkin_access", as: :access_checkin_grant
+  post "accesos/conteo" => "accesses#grant_night_panel_access", as: :access_night_panel_grants
+  delete "accesos/conteo/:id" => "accesses#revoke_night_panel_access", as: :access_night_panel_grant
   # Finanzas: el panel y su configuración, las categorías y los gastos con sus tres etapas (docs/finanzas.md).
   resource :finances, only: %i[show edit update], path: "finanzas", path_names: { edit: "configurar" }
   resources :expense_categories, only: %i[new create edit update destroy], path: "finanzas/categorias",
@@ -111,6 +113,7 @@ Rails.application.routes.draw do
     collection do
       get :participants, path: "participantes"
       get :rooms, path: "cuartos"
+      get :rooms_workbook, path: "cuartos-excel"
       get :agenda
       get :badges, path: "gafetes"
       get :birthdays, path: "cumpleaneros"
@@ -170,6 +173,8 @@ Rails.application.routes.draw do
   resource :agenda, only: [ :show ], controller: "agenda"
   # El detalle de una actividad en el acordeón del teléfono: se pide al abrirlo (AgendaController#activity).
   get "agenda/actividades/:id" => "agenda#activity", as: :agenda_activity
+  # A qué página de cada manual lleva cada actividad.
+  resource :agenda_manual_links, only: %i[show update], path: "agenda/manual"
   resources :activities, only: [ :new, :create, :edit, :update, :destroy ], path: "actividades"
   get "novedades" => "changelog#index", as: :changelog
   # Manuales: los PDF del FSY (subirlos o quitarlos, por clase) y los enlaces a la Biblioteca del Evangelio.
