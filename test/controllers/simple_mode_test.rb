@@ -19,7 +19,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
       assert_select "a[data-bottom-nav-item='Agenda'][href='#{agenda_path}']"
       assert_select "[data-bottom-nav-item='Buscar']", false
     end
-    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Manuales", "Videos", "Cuartos", "Mapa del hotel" ],
+    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Manuales", "Videos", "Tutoriales", "Cuartos", "Mapa del hotel" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_select "button[aria-label='Abrir menú']", false
     assert_select "#mobile-menu", false
@@ -73,7 +73,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     assert_select "a[data-bottom-nav-item='Compañías'][href='#{companies_path}']"
     assert_select "[data-bottom-nav-item='Mi QR']", false
     assert_select "dialog[data-dialog-name='mas'] button[data-dialog-name='qr']", text: /Mi QR/
-    assert_equal [ "Mi QR", "Escanear gafete", "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos", "Alertas", "Manuales", "Videos", "Cuartos", "Mapa del hotel" ],
+    assert_equal [ "Mi QR", "Escanear gafete", "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos", "Alertas", "Manuales", "Videos", "Tutoriales", "Cuartos", "Mapa del hotel" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_select "[data-simple-kpi='Jóvenes']"
     assert_select "[data-simple-kpi='Staff']"
@@ -102,7 +102,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     member = participants(:maria).dup
     member.update!(rol: :logistica, first_name: "Rita", logistics_area: area)
     sign_in_as(User.create!(email_address: "rita@fsy.com", password: "Registro1!", participant: member))
-    everything = [ "Compañías", "Cuartos", "Enfermería", "Escanear gafete", "Inventario", "Jóvenes", "Manuales", "Mapa del hotel", "Organigrama", "Staff", "Videos" ]
+    everything = [ "Compañías", "Cuartos", "Enfermería", "Escanear gafete", "Inventario", "Jóvenes", "Manuales", "Mapa del hotel", "Organigrama", "Staff", "Tutoriales", "Videos" ]
     more = -> { css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }.sort }
 
     get dashboard_path
@@ -154,7 +154,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
       assert_select "a[data-bottom-nav-item='Mi compañía'][href='#{my_company_path}']"
       assert_select "button[data-bottom-nav-item='Mi QR']"
     end
-    assert_equal [ "Mi perfil", "Manuales", "Videos", "Configuración" ],
+    assert_equal [ "Mi perfil", "Manuales", "Videos", "Tutoriales", "Configuración" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_select "dialog[data-dialog-name='mas'] form[action='#{session_path}'][data-turbo-confirm='¿Cerrar sesión?'] button[data-more-sign-out]", text: /Cerrar sesión/
     assert_select "[data-joven-home] [data-joven-company][href='#{my_company_path}']", text: /Compañía 7/

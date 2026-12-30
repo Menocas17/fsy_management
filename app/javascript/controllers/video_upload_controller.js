@@ -6,7 +6,7 @@ const TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm
 // Sin respaldo por el formulario si la subida directa falla: cientos de MB ahogarían al servidor.
 export default class extends Controller {
   static targets = ['input', 'picker', 'status', 'bar', 'fill', 'message', 'submit', 'preview'];
-  static values = { directUploadUrl: String, maxBytes: Number, required: Boolean };
+  static values = { directUploadUrl: String, maxBytes: Number, required: Boolean, param: { type: String, default: 'video' } };
 
   connect() {
     this.uploading = false;
@@ -125,7 +125,7 @@ export default class extends Controller {
   }
 
   #hidden(field, value) {
-    const name = `video[${field}]`;
+    const name = `${this.paramValue}[${field}]`;
     let input = this.element.querySelector(`input[type=hidden][name="${name}"]`);
     if (!input) {
       input = Object.assign(document.createElement('input'), { type: 'hidden', name });
@@ -147,11 +147,11 @@ export default class extends Controller {
 
   #error(text) {
     this.inputTarget.value = '';
-    this.inputTarget.name = 'video[file]';
+    this.inputTarget.name = `${this.paramValue}[file]`;
     this.statusTarget.hidden = false;
     this.barTarget.hidden = true;
     this.messageTarget.textContent = text;
     this.messageTarget.classList.add('text-cat-rose-ink');
-    this.#lockSubmit(this.requiredValue && !this.element.querySelector('input[type=hidden][name="video[file]"]'));
+    this.#lockSubmit(this.requiredValue && !this.element.querySelector(`input[type=hidden][name="${this.paramValue}[file]"]`));
   }
 }

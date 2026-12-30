@@ -17,13 +17,7 @@
   <% end %>
 
   <div class="<%= card_classes("overflow-hidden") %>">
-    <%# Un .mov anunciado como mp4: Chrome lo intenta en vez de rendirse. %>
-    <% source_type = @video.file.blob.content_type == "video/quicktime" ? "video/mp4" : @video.file.blob.content_type %>
-    <%= tag.video controls: true, playsinline: true, preload: "metadata", class: "block w-full aspect-video bg-black",
-          poster: (url_for(storage_url(@video.poster)) if @video.poster.attached?), data: { video_player: true } do %>
-      <%= tag.source src: url_for(storage_url(@video.file)), type: source_type %>
-      Tu navegador no puede reproducir este video.
-    <% end %>
+    <%= render "videos/player", video: @video, extra: "w-full aspect-video" %>
     <div class="p-5 md:p-6 flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <% if @video.audience_staff? %>

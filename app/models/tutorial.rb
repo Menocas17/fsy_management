@@ -55,6 +55,14 @@ class Tutorial
     ]
   end
 
+  def welcome_steps
+    [
+      step(:short_welcome, dashboard_path, target: "[data-bottom-nav]"),
+      step(@participant.joven? ? :joven_center_qr : center_key, dashboard_path, target: "[data-tour='center']"),
+      step(:short_tutorials, dashboard_path, target: "[data-tour='more']")
+    ]
+  end
+
   def joven_steps
     [
       step(:joven_welcome, dashboard_path),

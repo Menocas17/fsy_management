@@ -202,10 +202,12 @@ Rails.application.routes.draw do
   end
   # Videos del FSY (los bailes): los ve todos o solo el staff; los sube el acceso total, directo a R2.
   resources :videos, path_names: { new: "nuevo", edit: "editar" }
+  resources :video_tutorials, path: "tutoriales", path_names: { new: "nuevo", edit: "editar" }
   # «Mi compañía» del joven; al consejero y al auxiliar los lleva a la suya (DashboardHelper#my_company_link).
   get "mi-compania" => "my_companies#show", as: :my_company
   get "instalar-app" => "install_sheets#show", as: :install_sheet
   patch "tema" => "themes#update", as: :theme
+  resource :getting_started, only: :update, controller: "getting_started", path: "primeros-pasos"
   resource :settings, only: [ :show ] do
     patch :scan_windows
     patch :simple_mode

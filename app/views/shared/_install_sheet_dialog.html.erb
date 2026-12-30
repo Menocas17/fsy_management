@@ -1,4 +1,4 @@
-<%# locals: () -%>
+<%# locals: (videos: {}) -%>
 <% benefit = ->(icon_name, text) do %>
   <li class="flex items-center gap-3">
     <span class="size-9 shrink-0 rounded-tile bg-sun/15 text-sun-ink flex items-center justify-center"><%= icon icon_name, class: "size-[18px]" %></span>
@@ -18,6 +18,14 @@
     <% benefit.("maximize", "A pantalla completa, sin la barra del navegador.") %>
     <% benefit.("bell-ring", "Te llegan las alertas aunque la tengas cerrada.") %>
   </ul>
+<% end %>
+<% video_button = ->(platform) do %>
+  <% if (video = videos[platform]) %>
+    <button type="button" data-action="install#watch" data-install-platform-param="<%= platform %>" class="<%= button_classes(:secondary, size: :lg, extra: "mt-2 w-full") %>">
+      <%= icon "play", class: "size-[18px]" %>
+      <%= [ "Ver video", video.duration_label ].compact.join(" · ") %>
+    </button>
+  <% end %>
 <% end %>
 <% step_badge = ->(number) do %>
   <span class="text-meta font-bold tracking-[.08em] uppercase text-sun-ink">Paso <%= number %> de 3</span>
@@ -45,6 +53,7 @@
         <%= icon "download", class: "size-[18px]" %>
         Instalar
       </button>
+      <% video_button.("android") %>
       <button type="button" data-action="install#later" class="<%= button_classes(:ghost, size: :lg, extra: "mt-2 w-full") %>">Ahora no</button>
     </div>
 
@@ -63,6 +72,7 @@
         </ol>
       </div>
       <button type="button" data-action="install#done" class="<%= button_classes(:primary, size: :lg, extra: "mt-6 w-full") %>">Entendido</button>
+      <% video_button.("android") %>
     </div>
 
     <div data-install-panel="ios" hidden>
@@ -159,6 +169,7 @@
       <button type="button" data-install-target="next" data-action="install#next" class="<%= button_classes(:primary, size: :lg, extra: "mt-5 w-full") %>">
         Ver cómo
       </button>
+      <% video_button.("ios") %>
       <button type="button" data-install-target="secondary" data-action="install#later" class="<%= button_classes(:ghost, size: :lg, extra: "mt-2 w-full") %>">Ahora no</button>
       <button type="button" data-action="install#installed" class="mt-1 w-full h-9 text-label font-semibold text-ink-500 cursor-pointer">Ya la tengo instalada</button>
     </div>
@@ -186,6 +197,15 @@
         <span data-only="ios">Safari</span><span data-only="android">Chrome</span>.
       </p>
       <button type="button" data-action="install#later" class="<%= button_classes(:ghost, size: :lg, extra: "mt-3 w-full") %>">Ahora no</button>
+    </div>
+
+    <div data-install-panel="video" hidden>
+      <% videos.each do |platform, video| %>
+        <video controls playsinline preload="none" hidden data-install-target="video" data-platform="<%= platform %>" aria-label="<%= video.title %>"
+               <% if video.poster.attached? %>poster="<%= url_for(storage_url(video.poster)) %>"<% end %>
+               class="block mx-auto h-[min(64dvh,34rem)] max-w-full rounded-tile bg-black" src="<%= url_for(storage_url(video.file)) %>"></video>
+      <% end %>
+      <button type="button" data-action="install#leaveVideo" class="<%= button_classes(:primary, size: :lg, extra: "mt-4 w-full") %>">Ya lo vi, seguir</button>
     </div>
 
     <div data-install-panel="installed" hidden>

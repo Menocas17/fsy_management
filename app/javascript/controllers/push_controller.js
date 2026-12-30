@@ -18,7 +18,7 @@ export default class extends Controller {
       return this.paint("no-soportado", "Este navegador no admite notificaciones. En iPhone hay que agregar la app a la pantalla de inicio primero.")
     }
     if (Notification.permission === "denied") {
-      return this.paint("bloqueado", "Las notificaciones están bloqueadas para este sitio; hay que permitirlas desde los ajustes del navegador.")
+      return this.paint("bloqueado", "Las notificaciones están bloqueadas para este sitio; hay que permitirlas desde los ajustes del teléfono o del navegador.")
     }
 
     const subscription = await this.healed(await this.currentSubscription())
@@ -165,6 +165,7 @@ export default class extends Controller {
 
   paint(state, message) {
     this.element.dataset.pushState = state
+    this.dispatch("changed", { detail: { state } })
     if (this.hasStatusTarget) this.statusTarget.textContent = message
     if (!this.hasButtonTarget) return
 
