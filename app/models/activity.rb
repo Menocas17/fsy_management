@@ -21,14 +21,21 @@ class Activity < ApplicationRecord
 
   MANUAL_PAGE_COLUMNS = { "lideres" => "lideres_manual_page", "joven" => "joven_manual_page" }.freeze
 
+  COMPANY_LEAD_LABELS = {
+    "nadie" => "No se reparte", "consejeros" => "Uno de los consejeros, o los dos", "joven" => "Un joven de la compañía"
+  }.freeze
+
   has_many :activity_responsibles, dependent: :destroy
   has_many :responsibles, through: :activity_responsibles, source: :participant
   has_many :alerts, dependent: :nullify
   has_many :activity_notes, dependent: :delete_all
+  has_many :leads, class_name: "ActivityLead", dependent: :delete_all
   has_many :tasks, class_name: "ActivityTask", inverse_of: :activity, dependent: :destroy
 
   enum :category, { devocional: 0, comida: 1, clase: 2, actividad: 3, especial: 5, traslado: 6 }, prefix: true
   enum :audience, { todos: 0, por_roles: 1 }, prefix: true
+
+  enum :company_lead, { nadie: 0, consejeros: 1, joven: 2 }, prefix: true
 
   attr_accessor :date, :start_time, :end_time
 

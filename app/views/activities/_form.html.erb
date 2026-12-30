@@ -70,9 +70,14 @@
 
       <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
         <%= section_heading "Preparación", "list-checks" %>
+        <div class="mb-5">
+          <%= form.label :company_lead, "Quién la dirige en cada compañía", class: field_label_classes %>
+          <%= form.select :company_lead, Activity::COMPANY_LEAD_LABELS.map { |key, label| [ label, key ] }, {}, class: field_select_classes %>
+          <p class="<%= hint %>">Los consejeros se la reparten desde su agenda, o eligen al joven.</p>
+        </div>
         <%= form.label :task_lines, "Qué deben tener listo los consejeros", class: field_label_classes %>
         <%= form.text_area :task_lines, rows: 4, placeholder: "Una cosa por línea. Ej.\nElegir los juegos del manual\nInvitar a un joven a orar", class: field_textarea_classes %>
-        <p class="<%= hint %>">Los dos consejeros de cada compañía la marcan juntos, y la noche anterior se les avisa lo que falte. Cambiar solo esta lista no envía alerta.</p>
+        <p class="<%= hint %>">Los dos consejeros de cada compañía la marcan juntos, y la noche anterior se les avisa lo que falte. Cambiar solo esto no envía alerta.</p>
       </section>
     </div>
 

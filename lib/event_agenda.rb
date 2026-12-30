@@ -329,12 +329,26 @@ class EventAgenda
     "Análisis sobre la reverencia y el testimonio" => [ "Elegir el himno y leer Doctrina y Convenios 88:67–68" ]
   }.freeze
 
+  COMPANY_LEADS = {
+    "joven" => [ "Devocional matutino del participante" ],
+    "consejeros" => [
+      "Reúnete con tu consejero", "Reúnete con tu compañía", "Nombre y verso cantado de la compañía", "Juegos de la noche de hogar",
+      "Establecimiento de metas", "Estudio del Evangelio", "Amar, compartir e invitar", "Preparación del estandarte y versos cantados",
+      "Pautas para los bailes FSY", "Actividad de Hombres y Mujeres Jóvenes", "Análisis sobre la reverencia y el testimonio",
+      "Repaso del establecimiento de metas", "Actividad de la guía Para la Fortaleza de la Juventud", "Mensaje «Llévatelo a casa» de la compañía"
+    ]
+  }.freeze
+
   HOSTED = %i[devocional especial].freeze
 
   def self.load_preparation
     Activity.where(title: PREPARATION.keys).where.missing(:tasks).to_a.each do |activity|
       PREPARATION.fetch(activity.title).each_with_index { |text, position| activity.tasks.create!(text: text, position: position) }
     end.size
+  end
+
+  def self.load_company_leads
+    COMPANY_LEADS.sum { |lead, titles| Activity.company_lead_nadie.where(title: titles).update_all(company_lead: lead, updated_at: Time.current) }
   end
 
   def initialize(hosts: [])
@@ -358,7 +372,8 @@ class EventAgenda
       audience = STAFF_ONLY.include?(title) ? { audience: :por_roles, target_roles: STAFF_ROLES } : {}
       record = Activity.create!(title: title, category: category, location: location, date: day.to_s,
                                 start_time: start_time, end_time: end_time,
-                                task_lines: PREPARATION.fetch(title, []).join("\n"), **notes, **audience)
+                                task_lines: PREPARATION.fetch(title, []).join("\n"),
+                                company_lead: COMPANY_LEADS.keys.find { |lead| COMPANY_LEADS[lead].include?(title) } || "nadie", **notes, **audience)
       record.responsibles << @hosts if HOSTED.include?(category)
       record
     end

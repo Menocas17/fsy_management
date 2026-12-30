@@ -34,6 +34,19 @@ class PreparationReminderTest < ActiveSupport::TestCase
     assert_empty PreparationReminder.send_for_tomorrow(@day - 1)
   end
 
+  test "the joven who gives tomorrow's devotional is told, unless they left the company" do
+    company = @carla.company
+    juan = person("Juan", "joven", "H", company_id: company.id)
+    devotional = Activity.create!(title: "Devocional matutino", category: :devocional, date: @day.to_s, start_time: "05:45", end_time: "06:00", company_lead: :joven)
+    CompanyLeads.new(company).choose(devotional, juan.id)
+
+    alert = PreparationReminder.new(@day).alerts.find { |sent| sent.recipient_ids == [ juan.id ] }
+    assert_equal "Mañana te toca: Devocional matutino", alert.title
+
+    juan.update!(company_id: nil)
+    assert_empty PreparationReminder.new(@day).alerts.select { |sent| sent.recipient_ids == [ juan.id ] }
+  end
+
   test "outside the event there's nothing to say" do
     assert_empty PreparationReminder.send_for_tomorrow(@day - 30)
   end
@@ -43,6 +56,9 @@ class PreparationReminderTest < ActiveSupport::TestCase
     games = Activity.find_by!(title: "Juegos de la noche de hogar")
     assert_equal EventAgenda::PREPARATION["Juegos de la noche de hogar"], games.tasks.map(&:text)
     assert_equal 0, EventAgenda.load_preparation
+    assert games.company_lead_consejeros?
+    assert Activity.where(title: "Devocional matutino del participante").all?(&:company_lead_joven?)
+    assert_empty EventAgenda::COMPANY_LEADS.values.flatten - Activity.pluck(:title)
   end
 
   private

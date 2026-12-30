@@ -28,10 +28,10 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     get offline_pages_path, as: :json
 
     pages = response.parsed_body["pages"]
-    assert_equal [ "agenda", "qr", "conteo-#{@company.id}-H" ], pages.pluck("key")
+    assert_equal [ "agenda", "qr", "quien-dirige", "conteo-#{@company.id}-H" ], pages.pluck("key")
     assert_equal participant_qr_path(@counselor), pages.second["url"]
-    assert_equal company_night_attendance_path(@company, genero: "H"), pages.third["url"]
-    assert_equal "Conteo · Compañía 3 · hombres", pages.third["label"]
+    assert_equal company_night_attendance_path(@company, genero: "H"), pages.fourth["url"]
+    assert_equal "Conteo · Compañía 3 · hombres", pages.fourth["label"]
   end
 
   test "whoever takes no list saves only the agenda and the QR" do

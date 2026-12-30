@@ -50,6 +50,8 @@
   </div>
 <% end %>
 
+<%= render "activity_leads/details", activity: activity %>
+
 <%= render "agenda/preparation", activity: activity if Current.user.activity_preparer? || manager %>
 
 <%= render "agenda/own_note", activity: activity if Current.user.activity_notes_writer? && !Current.viewing_as? %>

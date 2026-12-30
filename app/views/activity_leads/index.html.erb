@@ -1,0 +1,31 @@
+<% content_for :title, "Quién dirige" %>
+<% content_for :eyebrow, "Agenda" %>
+<% back_to "Agenda", agenda_path %>
+<%= render PageComponent.new(width: :form) do |page| %>
+  <% page.with_intro do %>
+    Repártanse las actividades de la semana y elijan qué joven da cada devocional. Lo que marques lo ve también tu compañero.
+  <% end %>
+  <% if @activities_by_day.empty? %>
+    <%= render EmptyStateComponent.new(title: "Nada que repartir todavía", icon: "user-check", name: "activity-leads",
+          text: "Coordinación marca en la agenda las actividades que dirige cada compañía.") %>
+  <% else %>
+    <div class="flex flex-col gap-5">
+      <% @activities_by_day.each do |day, activities| %>
+        <section class="<%= card_classes("overflow-hidden") %>">
+          <h2 class="px-4 md:px-5 py-3 border-b border-line-soft text-body font-bold text-ink-900"><%= spanish_date(day) %></h2>
+          <div class="divide-y divide-line-soft">
+            <% activities.each do |activity| %>
+              <div class="px-4 md:px-5 py-3.5 flex flex-col md:flex-row md:items-center gap-2.5 md:gap-4">
+                <div class="min-w-0 flex-1">
+                  <p class="text-body font-bold text-ink-900"><%= activity.title %></p>
+                  <p class="text-label font-semibold text-ink-500 tabular-nums"><%= activity.time_range %></p>
+                </div>
+                <div class="md:w-72 shrink-0"><%= render "activity_leads/choice", activity: activity, leads: company_leads %></div>
+              </div>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

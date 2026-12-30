@@ -8,6 +8,7 @@ class AgendaController < ApplicationController
     @next_day = @selected_day + 1 if @selected_day < @days.last
     @visible_days = @view == "semana" ? @days : [ @selected_day ]
     @agenda_version = event_activities.unscope(:order).pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)"))
+    @my_leads = Current.user.company_hidden? ? [] : CompanyLeads.mine(Current.user.participant).pluck(:activity_id)
     @day_tasks = ActivityTask.for_day(@selected_day, Current.user.participant) if @view == "dia" && Current.user.activity_preparer?
     allow_offline_copy
   end

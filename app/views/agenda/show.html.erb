@@ -3,8 +3,8 @@
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 <%= render PageComponent.new(width: :page) do %>
   <div class="agenda-stage relative flex flex-col gap-5 xl:gap-3 xl:h-[calc(100dvh-9rem)] xl:min-h-[34rem]"
-       data-controller="agenda-now agenda-sheet activity-dialog" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>"
-       data-action="keydown.esc@window->agenda-sheet#escape click->agenda-sheet#clickAway resize@window->agenda-sheet#place">
+       data-controller="agenda-now agenda-sheet agenda-leads activity-dialog" data-agenda-leads-mine-value="<%= @my_leads.to_json %>" data-agenda-now-scroll-value="<%= params[:activity_id].blank? %>"
+       data-action="fsy:activity-lead@window->agenda-leads#changed keydown.esc@window->agenda-sheet#escape click->agenda-sheet#clickAway resize@window->agenda-sheet#place">
     <div class="shrink-0 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <% if @view == "dia" %>
@@ -31,6 +31,12 @@
               { text: "Día", icon: "list", href: agenda_path(date: @selected_day, view: "dia"), active: @view == "dia", data: { agenda_view: "dia" } },
               ({ text: "Capacitaciones", icon: "graduation-cap", href: agenda_trainings_path, data: { agenda_view: "capacitaciones" } } unless Current.user.participant&.joven? || Current.user.counselor_company_hidden?)
             ].compact) %>
+        <% if company_leads %>
+          <%= link_to activity_leads_path, class: button_classes(:secondary) do %>
+            <%= icon "user-check", class: "w-4 h-4" %>
+            Quién dirige
+          <% end %>
+        <% end %>
         <% if can_manage_agenda? %>
           <%= link_to agenda_manual_links_path, class: button_classes(:secondary), data: { agenda_manual_links: true } do %>
             <%= icon "book-open", class: "w-4 h-4" %>
@@ -79,7 +85,7 @@
         </div>
       </details>
 
-      <% cache [ "agenda", 2, @agenda_version, @days.first, @view, @selected_day, can_manage_agenda? ] do %>
+      <% cache [ "agenda", 3, @agenda_version, @days.first, @view, @selected_day, can_manage_agenda? ] do %>
         <div class="hidden xl:flex min-h-0 flex-col"><%= render "agenda/week", days: @visible_days %></div>
         <div class="xl:hidden"><%= render "agenda/day_list", days: @visible_days %></div>
       <% end %>

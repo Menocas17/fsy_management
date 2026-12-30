@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_060100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -59,7 +59,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_060100) do
     t.datetime "reminder_sent_at"
     t.integer "lideres_manual_page"
     t.integer "joven_manual_page"
+    t.integer "company_lead", default: 0, null: false
     t.index ["starts_at"], name: "index_activities_on_starts_at"
+  end
+
+  create_table "activity_leads", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "activity_id", null: false
+    t.uuid "company_id", null: false
+    t.uuid "participant_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "company_id"], name: "index_activity_leads_on_activity_id_and_company_id", unique: true
+    t.index ["company_id"], name: "index_activity_leads_on_company_id"
+    t.index ["participant_id"], name: "index_activity_leads_on_participant_id"
   end
 
   create_table "activity_notes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -752,6 +764,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_060100) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "activity_leads", "activities", on_delete: :cascade
+  add_foreign_key "activity_leads", "companies", on_delete: :cascade
+  add_foreign_key "activity_leads", "participants", on_delete: :cascade
   add_foreign_key "activity_notes", "activities", on_delete: :cascade
   add_foreign_key "activity_notes", "participants", on_delete: :cascade
   add_foreign_key "activity_responsibles", "activities"

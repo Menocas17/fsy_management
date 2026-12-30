@@ -18,6 +18,7 @@ class OfflineController < ApplicationController
       me = Current.user.participant
       pages = [ { key: "agenda", label: "Agenda de hoy", url: agenda_path, details_url: agenda_day_details_path } ]
       pages << { key: "qr", label: "Mi QR", url: participant_qr_path(me) } if me
+      pages << { key: "quien-dirige", label: "Quién dirige", url: activity_leads_path } if helpers.company_leads
       pages + night_attendance_pages + manual_pages
     end
 
