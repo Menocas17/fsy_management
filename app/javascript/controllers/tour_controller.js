@@ -43,15 +43,23 @@ export default class extends Controller {
     } else if (this.state) {
       this.show();
     } else if (this.autostartValue && this.onPhone && location.pathname === this.homeValue && !this.dismissed) {
-      if (!document.documentElement.dataset.installPrompt) return this.start();
-
-      this.onInstallSettled = () => !this.dismissed && this.start();
-      document.addEventListener('install:settled', this.onInstallSettled, { once: true });
+      this.startAfterInstall();
     }
   }
 
+  // Los controladores se cargan por separado: el de instalar puede llegar después que este.
+  startAfterInstall() {
+    const sheet = document.querySelector('[data-install-url-value]');
+    const pending = sheet && !this.application.getControllerForElementAndIdentifier(sheet, 'install');
+    if (!pending && !document.documentElement.dataset.installPrompt) return this.start();
+
+    this.installEvent = pending ? 'install:ready' : 'install:settled';
+    this.onInstall = () => !this.dismissed && this.startAfterInstall();
+    document.addEventListener(this.installEvent, this.onInstall, { once: true });
+  }
+
   disconnect() {
-    document.removeEventListener('install:settled', this.onInstallSettled);
+    document.removeEventListener(this.installEvent, this.onInstall);
     window.removeEventListener('click', this.onClick, true);
     window.removeEventListener('submit', this.onSubmit, true);
     document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
