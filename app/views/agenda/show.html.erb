@@ -38,6 +38,12 @@
           <% end %>
         <% end %>
         <% if can_manage_agenda? %>
+          <% if @view == "dia" && @selected_day >= Date.current %>
+            <%= link_to day_shift_path(date: @selected_day), class: button_classes(:secondary) do %>
+              <%= icon "clock", class: "w-4 h-4" %>
+              Correr horario
+            <% end %>
+          <% end %>
           <%= link_to agenda_manual_links_path, class: button_classes(:secondary), data: { agenda_manual_links: true } do %>
             <%= icon "book-open", class: "w-4 h-4" %>
             Enlazar al manual

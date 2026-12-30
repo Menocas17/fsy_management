@@ -178,6 +178,8 @@ Rails.application.routes.draw do
   put "agenda/preparacion/:task_id" => "task_checks#update", as: :task_check
   get "agenda/quien-dirige" => "activity_leads#index", as: :activity_leads
   put "agenda/quien-dirige/:activity_id" => "activity_leads#update", as: :activity_lead
+  get "agenda/correr" => "day_shifts#show", as: :day_shift
+  post "agenda/correr" => "day_shifts#create"
   get "agenda/recuento/:activity_id" => "headcounts#show", as: :headcount
   get "agenda/recuento/:activity_id/:company_id" => "headcounts#edit", as: :headcount_company
   post "agenda/recuento/:activity_id/:company_id" => "headcounts#update"
