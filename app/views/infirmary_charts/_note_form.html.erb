@@ -35,7 +35,7 @@
                     data-medicine-option="<%= item.code %>"
                     class="w-full flex items-center gap-3 px-3 py-2.5 text-left cursor-pointer hover:bg-canvas transition-colors disabled:cursor-not-allowed disabled:opacity-55 focus:outline-none focus-visible:bg-canvas">
               <span class="min-w-0 flex-1">
-                <span class="block text-body font-bold text-ink-900 truncate"><%= item.name %></span>
+                <span class="block text-body font-bold text-ink-900"><%= item.name %></span>
                 <span class="block text-meta font-semibold text-ink-500 truncate"><%= [ item.code, item.location.presence ].compact.join(" · ") %></span>
               </span>
               <% if item.out? %>

@@ -29,7 +29,7 @@
     </div>
   <% end %>
 
-  <% if participant.joven? && can_view_infirmary? %>
+  <% if participant.joven? ? can_view_infirmary? : can_operate_infirmary? %>
     <% visits = participant.infirmary_visits.to_a %>
     <% ongoing = visits.find { |visit| visit.discharged_at.nil? } %>
     <%= link_to infirmary_chart_path(participant, **practice_link_params(participant)), data: { profile_infirmary: ongoing&.status || "ninguna" },

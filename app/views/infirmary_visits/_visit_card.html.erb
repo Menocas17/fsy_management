@@ -9,7 +9,7 @@
     <div class="min-w-0 flex-1">
       <%= link_to joven.full_name, infirmary_chart_path(joven), data: { card_link: true },
             class: "block text-title font-bold text-ink-900 truncate focus:outline-none after:absolute after:inset-0 after:rounded-card" %>
-      <p class="text-label font-semibold text-ink-500 truncate"><%= joven.company&.name || "Sin compañía" %></p>
+      <p class="text-label font-semibold text-ink-500 truncate"><%= infirmary_person_meta(joven) %></p>
     </div>
     <div class="shrink-0 text-right">
       <p class="text-title font-extrabold tabular-nums <%= arriving ? "text-cat-amber-ink" : "text-ink-900" %>"

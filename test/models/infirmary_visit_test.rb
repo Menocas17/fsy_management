@@ -69,9 +69,24 @@ class InfirmaryVisitTest < ActiveSupport::TestCase
     assert_includes visit.errors[:disposition], "elige cómo salió"
   end
 
-  test "only jovenes go to the infirmary" do
-    visit = InfirmaryVisit.admit_directly(@counselor, by: @nurse, reason: "fiebre")
-    assert_not visit.start
+  test "a counselor's stay is told to whoever stays with the company, never to the counselor" do
+    partner = person("Ana", "consejero", "M")
+    @company.memberships.create!(participant: partner)
+    visit = InfirmaryVisit.admit_directly(@counselor.reload, by: @nurse, reason: "fiebre")
+
+    assert_difference -> { Alert.count }, 1 do
+      assert visit.start
+    end
+    assert_equal [ partner.id, @auxiliar.id ].sort, Alert.last.recipient_ids.sort
+  end
+
+  test "the rest of the staff is admitted without alerting anyone" do
+    visit = InfirmaryVisit.admit_directly(@auxiliar, by: @nurse, reason: "fiebre")
+    assert_no_difference -> { Alert.count } do
+      assert visit.start
+      assert visit.discharge(by: @nurse, disposition: "regreso")
+    end
+    assert_equal "Volvió a sus actividades", visit.disposition_label
   end
 
   test "notes can't change once written and flag a fever" do

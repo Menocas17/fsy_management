@@ -18,6 +18,16 @@ module InfirmaryHelper
     render ChipComponent.new(label: visit.disposition_label || "Alta", tone: tone, icon: icon_name, data: { disposition: visit.disposition })
   end
 
+  def infirmary_person_meta(participant)
+    return participant.company&.name || "Sin compañía" if participant.joven?
+
+    [ participant.role_label, company_label_for(participant) ].compact.join(" · ")
+  end
+
+  def infirmary_readers(participant)
+    participant.joven? ? "enfermería, sus consejeros, su coordinador auxiliar y la dirección" : "enfermería y la dirección"
+  end
+
   def infirmary_medical_flags(participant)
     { medical_information: participant.medical_information }.select { |_, value| medical_note?(value) }
   end

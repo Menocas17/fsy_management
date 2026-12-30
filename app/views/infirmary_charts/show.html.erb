@@ -14,7 +14,7 @@
       <div class="min-w-0">
         <h1 class="text-display font-extrabold tracking-tight text-ink-900 truncate"><%= @participant.full_name %></h1>
         <p class="text-label font-semibold text-ink-500">
-          <%= [ "#{@participant.age} años", @company&.name, @participant.stake_name ].compact.join(" · ") %>
+          <%= [ "#{@participant.age} años", (infirmary_person_meta(@participant) if @company || !@participant.joven?), @participant.stake_name ].compact.join(" · ") %>
         </p>
       </div>
     </div>
@@ -67,7 +67,7 @@
         <%= info_row "Contacto de emergencia", "phone",
               [ @participant.emergency_contact_name, @participant.emergency_contact_relation.presence&.then { "(#{_1})" }, @participant.emergency_contact_number ].compact_blank.join(" "),
               href: tel_href(@participant.emergency_contact_number) %>
-        <%= info_row "Consejeros", "users", @company&.counselor_names %>
+        <%= info_row "Consejeros", "users", @company&.counselor_names if @participant.joven? %>
         <%= link_to "Ver su ficha completa", participant_path(@participant, **practice_link_params(@participant)), class: button_classes(:secondary, size: :sm, extra: "mt-4 w-full") %>
       </section>
     </aside>
@@ -162,7 +162,7 @@
           <% else %>
             <p class="flex items-center gap-2.5 px-5 py-4 text-label font-semibold text-ink-500" data-infirmary-notes-locked>
               <%= icon "lock", class: "w-4 h-4 shrink-0" %>
-              Las notas clínicas las leen enfermería, sus consejeros, su coordinador auxiliar y la dirección.
+              Las notas clínicas las leen <%= infirmary_readers(@participant) %>.
             </p>
           <% end %>
         </article>
