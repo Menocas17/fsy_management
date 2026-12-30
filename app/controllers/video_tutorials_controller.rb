@@ -13,6 +13,9 @@ class VideoTutorialsController < ApplicationController
   def show
     @tutorial = VideoTutorial.visible_to(Current.user).find_by(id: params[:id])
     redirect_to video_tutorials_path, alert: "Ese tutorial no está disponible para ti." unless @tutorial
+    return unless @tutorial && @tutorial.install_platform.nil? && !Current.viewing_as?
+
+    Current.user.update_columns(video_tutorial_seen_at: Time.current) if Current.user.video_tutorial_seen_at.nil?
   end
 
   def new
@@ -58,7 +61,7 @@ class VideoTutorialsController < ApplicationController
     end
 
     def tutorial_params
-      params.expect(video_tutorial: [ :title, :description, :category, :permission, :file, :poster, :duration_seconds, roles: [] ])
+      params.expect(video_tutorial: [ :title, :description, :category, :permission, :install_platform, :file, :poster, :duration_seconds, roles: [] ])
     end
 
     def require_tutorials_manager!

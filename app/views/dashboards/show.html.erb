@@ -74,6 +74,8 @@
   </section>
   <% end %>
 
+  <%= render "getting_started", getting_started: @getting_started if @getting_started %>
+
   <% only_full = @simple ? "max-md:hidden md:contents" : "contents" %>
   <% if Current.user.participant&.joven? %>
     <%= render "joven_home" %>

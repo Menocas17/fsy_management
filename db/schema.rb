@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -703,6 +703,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_040000) do
     t.datetime "theme_greeted_at"
     t.boolean "checkin_access_granted", default: false, null: false
     t.boolean "night_panel_access_granted", default: false, null: false
+    t.datetime "app_installed_at"
+    t.datetime "video_tutorial_seen_at"
+    t.datetime "getting_started_hidden_at"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["participant_id"], name: "index_users_on_participant_id", unique: true
   end
@@ -717,7 +720,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_040000) do
     t.string "uploaded_by_name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "install_platform"
     t.index ["category", "created_at"], name: "index_video_tutorials_on_category_and_created_at"
+    t.index ["install_platform"], name: "index_video_tutorials_on_install_platform", unique: true
   end
 
   create_table "videos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

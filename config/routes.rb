@@ -194,6 +194,7 @@ Rails.application.routes.draw do
   get "mi-compania" => "my_companies#show", as: :my_company
   get "instalar-app" => "install_sheets#show", as: :install_sheet
   patch "tema" => "themes#update", as: :theme
+  resource :getting_started, only: :update, controller: "getting_started", path: "primeros-pasos"
   resource :settings, only: [ :show ] do
     patch :scan_windows
     patch :simple_mode

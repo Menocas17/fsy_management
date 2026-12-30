@@ -45,6 +45,11 @@
         <%= form.select :permission, VideoTutorial::PERMISSIONS.map { |key, (label, _)| [ label, key ] }, { include_blank: "Cualquiera de esos roles" }, class: field_select_classes %>
         <p class="<%= hint %>">Por ejemplo, para que en logística solo lo vea quien está en el subcomité de registro.</p>
       </div>
+      <div>
+        <%= form.label :install_platform, "Mostrarlo al instalar la app (opcional)", class: field_label_classes %>
+        <%= form.select :install_platform, VideoTutorial::INSTALL_PLATFORMS.map { |key, label| [ "En #{label}", key ] }, { include_blank: "No" }, class: field_select_classes %>
+        <p class="<%= hint %>">Sale en la ventana de instalar como «Ver video», también antes de iniciar sesión.</p>
+      </div>
     </div>
   </section>
 

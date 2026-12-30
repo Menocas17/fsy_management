@@ -51,7 +51,7 @@ export default class extends Controller {
   startAfterInstall() {
     const sheet = document.querySelector('[data-install-url-value]');
     const pending = sheet && !this.application.getControllerForElementAndIdentifier(sheet, 'install');
-    if (!pending && !document.documentElement.dataset.installPrompt) return this.start();
+    if (!pending && !document.documentElement.dataset.installPrompt) return this.start({ short: true });
 
     this.installEvent = pending ? 'install:ready' : 'install:settled';
     this.onInstall = () => !this.dismissed && this.startAfterInstall();
@@ -72,14 +72,14 @@ export default class extends Controller {
     this.overlay?.remove();
   }
 
-  async start() {
+  async start({ short = false } = {}) {
     if (!this.onPhone || !document.querySelector('[data-bottom-nav]')) return;
 
-    const response = await fetch(this.urlValue, { method: 'POST', headers: this.headers });
+    const response = await fetch(this.urlValue, { method: 'POST', headers: { ...this.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ short }) });
     if (!response.ok) return;
 
     const { steps } = await response.json();
-    this.state = { steps, index: 0, result: false, owner: this.ownerValue };
+    this.state = { steps, index: 0, result: false, short, owner: this.ownerValue };
     this.write();
     this.show();
   }
@@ -118,6 +118,7 @@ export default class extends Controller {
     }
     this.overlay?.remove();
     this.overlay = null;
+    document.dispatchEvent(new CustomEvent('tour:finished'));
   }
 
   click(event) {
@@ -249,8 +250,10 @@ export default class extends Controller {
     const waits = !result && ['tap', 'practice', 'real'].includes(step.action);
     const hint = !result && HINTS[step.action] ? `<p class="mt-2.5 inline-flex px-2.5 py-1 rounded-full bg-primary-50 dark:bg-muted text-label font-bold text-primary-700 dark:text-primary-100">${HINTS[step.action]}</p>` : '';
     const progress = Math.round((this.state.index / (steps.length - 1)) * 100);
+    const { short, index } = this.state;
+    const place = short ? `Bienvenida · ${index + 1} de ${steps.length}` : index === 0 ? 'Tutorial · 5 min' : last ? 'Terminado' : `Paso ${index} de ${steps.length - 2}`;
     return `
-      <p class="text-meta font-extrabold tracking-[.08em] uppercase text-sun-ink">${this.state.index === 0 ? 'Tutorial · 5 min' : last ? 'Terminado' : `Paso ${this.state.index} de ${steps.length - 2}`}${tag}</p>
+      <p class="text-meta font-extrabold tracking-[.08em] uppercase text-sun-ink">${place}${tag}</p>
       <h2 id="tour-title" class="mt-1.5 text-title font-extrabold text-ink-900 text-balance">${title}</h2>
       <p class="mt-1 text-body text-ink-700">${text}</p>
       ${result ? `<p class="mt-3 flex items-start gap-2 rounded-tile border-2 border-dashed ${step.action === 'real' ? 'border-cat-green/60 bg-cat-green/15' : 'border-cat-amber/60 bg-cat-amber/15'} px-3 py-2 text-label font-semibold text-ink-700">${step.action === 'real' ? 'Borrada de verdad: era solo tuya.' : 'No se guardó nada: así se ve en la semana.'}</p>` : ''}
@@ -261,8 +264,8 @@ export default class extends Controller {
         <span class="flex gap-1.5">
           ${this.state.index > 0 && !last ? '<button type="button" data-tour-act="back" class="h-9 px-3 rounded-control text-label font-bold text-ink-500 hover:bg-muted cursor-pointer">Atrás</button>' : ''}
           ${last ? '' : '<button type="button" data-tour-act="skip" class="h-9 px-3 rounded-control text-label font-bold text-ink-500 hover:bg-muted cursor-pointer">Saltar</button>'}
-          ${last ? '<button type="button" data-tour-act="close" data-tour-go class="h-9 px-4 rounded-control bg-primary-700 text-white text-label font-bold cursor-pointer">Cerrar</button>'
-            : waits ? '' : `<button type="button" data-tour-act="next" data-tour-go class="h-9 px-4 rounded-control bg-primary-700 text-white text-label font-bold cursor-pointer">${this.state.index === 0 ? 'Empezar' : 'Siguiente'}</button>`}
+          ${last ? `<button type="button" data-tour-act="close" data-tour-go class="h-9 px-4 rounded-control bg-primary-700 text-white text-label font-bold cursor-pointer">${short ? 'Entendido' : 'Cerrar'}</button>`
+            : waits ? '' : `<button type="button" data-tour-act="next" data-tour-go class="h-9 px-4 rounded-control bg-primary-700 text-white text-label font-bold cursor-pointer">${index === 0 && !short ? 'Empezar' : 'Siguiente'}</button>`}
         </span>
       </div>`;
   }

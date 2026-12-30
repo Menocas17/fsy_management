@@ -59,6 +59,38 @@ class InstallSheetTest < ApplicationSystemTestCase
     assert_no_selector "dialog.install-sheet[open]"
   end
 
+  test "the install video opens inside the sheet and comes back to where it was" do
+    VideoTutorial.create!(title: "Instalar en iPhone", category: :primeros_pasos, roles: %w[consejero], install_platform: "ios",
+                          file: { io: StringIO.new("video"), filename: "v.mp4", content_type: "video/mp4", identify: false })
+    phone(IPHONE_SAFARI_26)
+    visit new_session_path
+
+    within_sheet do
+      click_on "Ver video"
+      assert_selector "video[data-platform=ios]"
+      assert_no_text "Instala FSY en tu iPhone"
+      click_on "Ya lo vi, seguir"
+      assert_text "Instala FSY en tu iPhone"
+    end
+  end
+
+  test "the installed app offers the notifications once and «Ahora no» snoozes it" do
+    installed = cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)["identifier"]
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      Object.defineProperty(Notification, 'permission', { get: () => 'default' });
+    JS
+    phone(IPHONE_SAFARI_26)
+    sign_in_as(User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: participants(:maria)), password: "Consejera1!")
+
+    within("dialog[data-push-prompt][open]") { click_on "Ahora no" }
+    assert_no_selector "dialog[data-push-prompt][open]"
+    assert_selector "[data-step=install][data-done=true]"
+    visit dashboard_path
+    assert_no_selector "dialog[data-push-prompt][open]", wait: 1.5
+  ensure
+    cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: installed) if installed
+  end
+
   test "Chrome on an iPhone points to its own share button" do
     phone(IPHONE_CHROME)
     visit new_session_path
