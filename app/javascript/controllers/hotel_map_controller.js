@@ -6,6 +6,7 @@ const MIN_WIDTH = 90; // lo más cerca: 90 unidades del plano a lo ancho
 const NEAR = 1.5; // desde esta escala (px por unidad) se leen los números de los cuartos
 const FAR = 0.75; // por debajo solo se leen las referencias principales; las demás quedan como puntos
 const FOCUS_SCALE = 2.2;
+const PLACE_SCALE = 0.9; // un lugar se busca por lo que tiene alrededor: se ve más plano que al ir a un cuarto
 const PHONE_START = 0.5; // en un teléfono parado, la vista inicial toma este tanto del ancho de los cuartos
 const HEADER_GAP = 80; // lo que deja arriba scroll-mt-20 al subir el mapa bajo la barra superior
 const FILTER_MARGIN = { top: 124, bottom: 96, side: 36 }; // px que tapan el buscador y la leyenda al encuadrar un filtro
@@ -17,7 +18,7 @@ export default class extends Controller {
   static targets = ['viewport', 'svg', 'pin', 'panel', 'frame', 'place', 'placeBadge', 'placeName', 'placeKind',
     'search', 'searchBox', 'results', 'stage', 'filterButton', 'filterScrim',
     'filterCompany', 'filterRole', 'filterSubmit', 'filterChip', 'filterLabel', 'filterCount', 'legend', 'legendButton'];
-  static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, preview: Boolean, roomUrl: String, searchUrl: String };
+  static values = { full: Array, rooms: Array, focus: String, persona: String, filter: String, place: String, preview: Boolean, roomUrl: String, searchUrl: String };
 
   connect() {
     this.pointers = new Map();
@@ -34,13 +35,19 @@ export default class extends Controller {
     this.viewportTarget.addEventListener('pointercancel', this.onUp);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.viewportTarget);
-    if (this.sheetCovers && !this.previewValue) this.enterFullscreen();
+    if (this.sheetCovers && !this.previewValue && !this.placeValue) this.enterFullscreen();
 
     const focus = this.focusValue && this.roomNode(this.focusValue);
     if (focus) {
       this.selected = focus;
       this.reveal('auto');
       this.view = this.boxAround(focus, false);
+    }
+    if (this.placeNode) {
+      const node = this.placeNode;
+      node.classList.add('is-selected');
+      node.parentNode.append(node); // en SVG va encima lo último: así no lo tapan los letreros vecinos
+      this.view = this.boxAround(this.placeNode, false, PLACE_SCALE);
     }
     const matches = this.paintFilter();
     this.keepFilterInLinks();
@@ -157,10 +164,18 @@ export default class extends Controller {
     return { x: this.view.x + ((clientX - rect.left) / rect.width) * this.view.w, y: this.view.y + ((clientY - rect.top) / rect.height) * this.view.h };
   }
 
-  boxAround(node, keepCloser = true) {
+  get placeNode() {
+    return this.placeValue && this.svgTarget.querySelector(`.hotel-map-place[data-place="${CSS.escape(this.placeValue)}"]`);
+  }
+
+  backToPlace() {
+    this.animateTo(this.boxAround(this.placeNode, false, PLACE_SCALE));
+  }
+
+  boxAround(node, keepCloser = true, scale = FOCUS_SCALE) {
     const x = parseFloat(node.dataset.x);
     const y = parseFloat(node.dataset.y);
-    let w = Math.max(this.width / FOCUS_SCALE, 220);
+    let w = Math.max(this.width / scale, 220);
     if (keepCloser) w = Math.min(w, Math.max(this.view.w, MIN_WIDTH));
     const h = w / (this.width / this.height);
     const offset = (this.coveredHeight() / 2) * (h / this.height);
@@ -169,7 +184,7 @@ export default class extends Controller {
   }
 
   coveredWidth() {
-    if (this.sheetCovers) return 0;
+    if (this.sheetCovers || !this.hasPanelTarget) return 0;
 
     const left = this.viewportTarget.getBoundingClientRect().left;
     const right = this.panelTarget.getBoundingClientRect().right;
@@ -177,7 +192,7 @@ export default class extends Controller {
   }
 
   coveredHeight() {
-    if (!this.sheetCovers || !this.panelTarget.hasAttribute('data-open')) return 0;
+    if (!this.sheetCovers || !this.hasPanelTarget || !this.panelTarget.hasAttribute('data-open')) return 0;
 
     const top = this.revealedTop ?? this.viewportTarget.getBoundingClientRect().top;
     const sheetTop = window.innerHeight - Math.min(this.panelTarget.offsetHeight, window.innerHeight * 0.46);
@@ -525,7 +540,7 @@ export default class extends Controller {
   }
 
   selectPlace(event) {
-    if (this.swallowClick) return;
+    if (this.swallowClick || !this.hasPanelTarget) return;
 
     const code = event.currentTarget.dataset.place;
     const node = this.svgTarget.querySelector(`.hotel-map-place[data-place="${CSS.escape(code)}"]`);

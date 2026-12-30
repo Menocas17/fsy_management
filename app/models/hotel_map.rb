@@ -45,6 +45,10 @@ class HotelMap
     @rooms_by_number.key?(number.to_s)
   end
 
+  def place(code)
+    places.find { |place| place.code == code.to_s }
+  end
+
   def block(code)
     blocks.find { |block| block.code == code.to_s }
   end

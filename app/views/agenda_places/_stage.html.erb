@@ -1,0 +1,41 @@
+<%# locals: (map:, place:) -%>
+<div class="min-w-0" data-controller="hotel-map" data-hotel-map-full-value="<%= map.view_box.to_json %>" data-hotel-map-rooms-value="<%= map.rooms_box.to_json %>"
+     data-hotel-map-place-value="<%= place.code %>">
+  <section class="hotel-map-stage relative min-w-0 overflow-hidden bg-surface border-line-soft max-lg:-mx-4 max-lg:border-y md:max-lg:-mx-8 lg:rounded-card lg:border lg:shadow-sm"
+           aria-label="Mapa del hotel" data-agenda-place="<%= place.code %>" data-no-pull-refresh>
+    <div class="hotel-map relative h-[calc(100svh-15rem)] min-h-80 lg:h-[calc(100dvh-13rem)] touch-none select-none cursor-grab" data-hotel-map-target="viewport" data-zoom="mid">
+      <svg viewBox="<%= map.rooms_box.join(" ") %>" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 size-full"
+           role="group" aria-label="Plano del <%= map.name %>" data-hotel-map-target="svg">
+        <% cache [ "agenda-place-plan", map.version, 1 ] do %>
+          <%= render "room_maps/base", map: map %>
+          <g class="pointer-events-none">
+            <% map.rooms.each do |shape| %>
+              <polygon points="<%= shape.points %>" class="hotel-map-room" data-room="<%= shape.number %>" data-hallway="" data-state="empty" />
+            <% end %>
+          </g>
+          <g class="hotel-map-numbers" aria-hidden="true">
+            <% map.rooms.each do |shape| %>
+              <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="empty"><%= shape.number %></text>
+            <% end %>
+          </g>
+          <%= render "room_maps/markers", map: map %>
+        <% end %>
+        <g class="hotel-map-pin" data-marker data-hotel-map-target="pin" data-x="<%= place.x %>" data-y="<%= place.y %>" transform="translate(<%= place.x %> <%= place.y %>)">
+          <g transform="translate(0 -13)">
+            <circle class="hotel-map-pin-ring" r="9" />
+            <path class="hotel-map-pin-drop" d="M0 0C-3-6.5-11-11.5-11-21.5a11 11 0 1 1 22 0C11-11.5 3-6.5 0 0Z" />
+            <circle class="hotel-map-pin-eye" cy="-21.5" r="4.2" />
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="absolute right-3 bottom-3 z-10 flex flex-col gap-1.5" data-hotel-map-controls>
+      <% [ [ "plus", "Acercar", "zoomIn" ], [ "minus", "Alejar", "zoomOut" ], [ "map-pin", "Volver al lugar", "backToPlace" ] ].each do |glyph, label, action| %>
+        <button type="button" aria-label="<%= label %>" title="<%= label %>" data-action="hotel-map#<%= action %>"
+                class="size-11 grid place-items-center rounded-control bg-surface/95 border border-line-soft shadow-md text-ink-700 hover:bg-muted active:scale-[0.97] cursor-pointer transition">
+          <%= icon glyph, class: "size-[18px]" %>
+        </button>
+      <% end %>
+    </div>
+  </section>
+</div>

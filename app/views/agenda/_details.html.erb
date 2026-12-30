@@ -23,7 +23,13 @@
 
 <div class="flex flex-col">
   <%= info_row "Horario", "clock", "#{spanish_date(activity.day)} · #{activity.time_range}" %>
-  <%= info_row "Lugar", "map-pin", activity.location %>
+  <% on_map = AgendaPlaces.for(activity.location) %>
+  <%= info_row "Lugar", "map-pin", activity.location, href: (agenda_activity_map_path(activity) if on_map),
+        action: if on_map
+                  link_to("Ver en el mapa", agenda_activity_map_path(activity), class: button_classes(:secondary, size: :sm), data: { activity_map: true })
+                elsif manager && activity.location.present?
+                  link_to("Ubicar en el mapa", agenda_places_path(volver: agenda_path(date: activity.day, activity_id: activity.id)), class: button_classes(:secondary, size: :sm))
+                end %>
   <%= info_row "Responsables", "user-check", activity.responsible_names.presence %>
   <%= info_row "Alerta enviada a", "megaphone", activity.audience_label if manager %>
 </div>

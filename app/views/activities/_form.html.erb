@@ -28,7 +28,8 @@
           </div>
           <div>
             <%= form.label :location, "Lugar", class: field_label_classes %>
-            <%= form.text_field :location, placeholder: "Ej. Auditorio principal", class: field_input_classes %>
+            <%= form.text_field :location, placeholder: "Ej. Auditorio principal", class: field_input_classes, list: "agenda-locations", autocomplete: "off" %>
+            <datalist id="agenda-locations"><%= safe_join(AgendaPlaces.locations.map { |place| tag.option(value: place[:name]) }) %></datalist>
           </div>
           <div>
             <%= form.label :date, "Fecha", class: field_label_classes %>
