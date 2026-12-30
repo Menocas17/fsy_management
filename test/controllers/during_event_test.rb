@@ -41,6 +41,31 @@ class DuringEventTest < ActionDispatch::IntegrationTest
     assert_equal %w[agenda qr], response.parsed_body["pages"].pluck("key")
   end
 
+  test "the details of the whole day come together, each as its own frame and only with what that person may see" do
+    today, tomorrow = [ 0, 1 ].map do |days|
+      starts_at = Date.current.in_time_zone.change(hour: 9) + days.days
+      Activity.create!(title: "Actividad #{days}", category: :actividad, starts_at: starts_at, ends_at: starts_at + 1.hour,
+                       lideres_manual_page: 12, joven_manual_page: 5)
+    end
+    %w[joven lideres].each do |kind|
+      Manual.for(kind).tap { |manual| manual.file.attach(io: file_fixture("manual.pdf").open, filename: "m.pdf", content_type: "application/pdf") }.save!
+    end
+    get offline_pages_path, as: :json
+    details = response.parsed_body["pages"].first["details_url"]
+
+    get details, as: :json
+    pages = response.parsed_body["pages"]
+    assert_includes pages.keys, agenda_activity_path(today)
+    assert_not_includes pages.keys, agenda_activity_path(tomorrow)
+    get agenda_activity_path(today)
+    assert_equal response.body, pages[agenda_activity_path(today)]
+    assert_includes response.body, "Manual de líderes"
+
+    sign_in_as account(person("Joven", "joven", "H"))
+    get details, as: :json
+    assert_not_includes response.parsed_body["pages"][agenda_activity_path(today)], "Manual de líderes"
+  end
+
   test "the manuals each one may read are offered to the phone, and their reader is saved only in the background" do
     %w[joven lideres].each do |kind|
       Manual.for(kind).tap { |manual| manual.file.attach(io: file_fixture("manual.pdf").open, filename: "m.pdf", content_type: "application/pdf") }.save!

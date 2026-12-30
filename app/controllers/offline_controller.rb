@@ -16,7 +16,7 @@ class OfflineController < ApplicationController
   private
     def offline_pages
       me = Current.user.participant
-      pages = [ { key: "agenda", label: "Agenda de hoy", url: agenda_path } ]
+      pages = [ { key: "agenda", label: "Agenda de hoy", url: agenda_path, details_url: agenda_day_details_path } ]
       pages << { key: "qr", label: "Mi QR", url: participant_qr_path(me) } if me
       pages + night_attendance_pages + manual_pages
     end

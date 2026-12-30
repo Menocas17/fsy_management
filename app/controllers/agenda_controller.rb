@@ -1,5 +1,5 @@
 class AgendaController < ApplicationController
-  allow_jovenes only: %i[show activity]
+  allow_jovenes only: %i[show activity day_details]
   def show
     @view = params[:view].presence_in(%w[dia semana]) || (helpers.phone_hint? ? "dia" : "semana")
     @days = event_days
@@ -17,9 +17,19 @@ class AgendaController < ApplicationController
     render partial: "agenda/details_frame", locals: { activity: activity }
   end
 
+  def day_details
+    @days = event_days
+    activities = Activity.for_day(default_day).includes(responsibles: Participant::AVATAR_PRELOAD)
+    render json: { pages: activities.to_h { |activity| [ agenda_activity_path(activity), details_html(activity) ] } }
+  end
+
   helper_method :activities_by_day, :day_activities, :agenda_hours
 
   private
+    def details_html(activity)
+      render_to_string(partial: "agenda/details_frame", formats: :html, locals: { activity: activity })
+    end
+
     def activities_by_day
       @activities_by_day ||= event_activities.group_by(&:day)
     end
