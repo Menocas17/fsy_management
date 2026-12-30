@@ -50,7 +50,7 @@ class JovenPickerTest < ApplicationSystemTestCase
     fill_in "Número del documento", with: "C123456"
     within("[data-attendance-question]") { click_on "Asistirá", exact: true }
     assert_text "Guardado: Ana López asistirá."
-    assert_selector "[data-unanswered-count='2']"
+    assert_selector "[data-unanswered-count='2']", visible: :all
     assert_selector "[data-attendance-question] button[value=confirmada][aria-pressed=true]"
     assert_field "Número del documento", with: "C123456"
 
@@ -92,6 +92,8 @@ class JovenPickerTest < ApplicationSystemTestCase
     sent.document_photo.attach(io: file_fixture("tiny.png").open, filename: "d.png", content_type: "image/png")
     sent.save!
     visit bishop_form_path(@link.token)
+    assert_no_selector "[data-part-progress]"
+    find("[data-progress-details] summary").click
     within("[data-part-progress=document]") { assert_text "Ya llegó de 2 de 3 jóvenes" }
     within("[data-part-progress=authorization]") { assert_text "Faltan 3" }
 
@@ -105,6 +107,9 @@ class JovenPickerTest < ApplicationSystemTestCase
     end
 
     assert_selector "[data-joven-picker-open] [data-part-state=falta]", text: "Autorización"
+    within("[data-attendance-question]") { click_on "Asistirá", exact: true }
+    assert_selector "[data-unanswered-count='2']"
+    assert_selector "[data-part-progress=document]", text: "Ya llegó de 2 de 3 jóvenes"
     assert_selector "[data-held-note]", text: "Ya enviado y en revisión: Identificación"
     assert_no_field "Número del documento"
     assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth")

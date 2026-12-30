@@ -74,7 +74,9 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     @juan.answer_event_attendance!("confirmada", by: "Admin")
     get bishop_form_path(@link.token)
     assert_select "select[data-joven-select] option[data-status='listo']", text: /listo/
-    assert_select "[data-missing-count='0']", text: "No falta nadie"
+    assert_select "[data-missing-count='0']"
+    assert_select "[data-progress-percent]", text: "100 %"
+    assert_select "[data-progress-pending]", text: "No falta nada"
   end
 
   test "a joven from another ward can't be chosen through the link" do
@@ -273,6 +275,8 @@ class BishopFormsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#notice", text: "Recibido: Juan Pérez. Todavía falta su formulario y autorización."
     assert_select "[data-missing-count='1']"
+    assert_select "[data-progress-percent]", text: "25 %"
+    assert_select "[data-progress-pending]", text: "Falta inscripción, autorización y asistencia"
     assert_select "[data-part-progress='document']", text: /Ya llegó de 1 de 1.*No falta nadie/m
     assert_select "[data-part-progress='registration_form']", text: /Todavía no llega de nadie.*Falta 1/m
     option = css_select("select[data-joven-select] option[data-status='falta'][value='#{@juan.id}']").first

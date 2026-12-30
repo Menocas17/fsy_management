@@ -7,34 +7,12 @@
 <% content_for :title, "#{headline.sub(" de los jóvenes", "")} · #{@link.ward_label}" %>
 <%= render layout: "shared/auth_screen",
            locals: { headline: headline, meta_icon: "map-pin", meta_text: @link.place_label, stacked: true } do %>
-  <% if only_attendance %>
-    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Confirmar la asistencia</h1>
-    <p class="mt-1.5 text-body leading-snug text-ink-500">Elige a cada joven y marca si asistirá al FSY.</p>
-  <% elsif @link.asks_ninguno? %>
-    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar los permisos de un joven</h1>
-    <p class="mt-1.5 text-body leading-snug text-ink-500">
-      Un joven por envío: elige a quién corresponde y sube su formulario de inscripción y su autorización firmados, en foto o PDF.
-      Si todavía no tienes los dos, manda el que tengas y el otro después. El equipo del evento los revisa antes de pasarlos a su ficha.
-    </p>
-  <% elsif @link.asks_solo_foto? %>
-    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar la foto de un joven</h1>
-    <p class="mt-1.5 text-body leading-snug text-ink-500">
-      Un joven por envío: elige a quién corresponde y sube una foto suya, de frente y con buena luz. Será la foto de su ficha.
-      El equipo del evento la revisa antes de pasarla.
-    </p>
-  <% else %>
-    <h1 class="text-display font-extrabold tracking-tight text-ink-900">Enviar un documento</h1>
-    <p class="mt-1.5 text-body leading-snug text-ink-500">
-      Un joven por envío: elige a quién corresponde, escribe el número de su documento y sube una foto clara del documento.
-      <% if @link.asks_ambos? %>De los jóvenes cuyo documento ya tenemos, solo se pide la foto.<% end %>
-      El equipo del evento lo revisa antes de pasarlo a su ficha.
-    </p>
-  <% end %>
-  <% if @link.asks_permits? && !@link.asks_ninguno? %>
-    <p class="mt-1.5 text-body leading-snug text-ink-500" data-permits-intro>
-      También se piden los permisos firmados (formulario de inscripción y autorización), en foto o PDF. Puedes mandarlos junto con lo demás o en otro envío.
-    </p>
-  <% end %>
+  <% title = if only_attendance then "Confirmar la asistencia"
+             elsif @link.asks_ninguno? then "Enviar los permisos de un joven"
+             elsif @link.asks_solo_foto? then "Enviar la foto de un joven"
+             else "Enviar un documento"
+             end %>
+  <h1 class="text-display font-extrabold tracking-tight text-ink-900"><%= title %></h1>
 
   <% if @jovenes.any? %>
     <div data-controller="bishop-progress" data-bishop-progress-url-value="<%= bishop_form_progress_path(@link.token) %>"

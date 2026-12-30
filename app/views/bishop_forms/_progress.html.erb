@@ -4,7 +4,12 @@
 <% confirmed = attendances.values.count("confirmada") %>
 <% unanswered = attendances.values.count(nil) %>
 <% parts = only_attendance ? [] : bishop_parts_summary(jovenes) %>
-<section class="mt-5 rounded-tile border border-line-soft bg-canvas p-4" data-bishop-progress data-bishop-progress-target="section"
+<% needed = parts.sum { |row| row[:total] } + total %>
+<% received = parts.sum { |row| row[:sent] } + confirmed %>
+<% percent = needed.zero? ? 100 : (received * 100 / needed) %>
+<% pending = parts.reject { |row| row[:missing].zero? }.map { |row| BishopLink::JOVEN_PARTS.fetch(row[:part])[:chip].downcase } %>
+<% pending << "asistencia" if unanswered.positive? %>
+<section class="mt-4 rounded-tile border border-line-soft bg-canvas p-4" data-bishop-progress data-bishop-progress-target="section"
          data-version="<%= version %>">
   <% if only_attendance %>
     <% answered = jovenes.size - unanswered %>
@@ -20,18 +25,26 @@
     </div>
     <p class="mt-2 text-label font-semibold text-ink-500">Asistirán <%= confirmed %> · No asistirán <%= answered - confirmed %></p>
   <% else %>
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <p class="text-body font-bold text-ink-900"><span class="tabular-nums" data-sent-count><%= done %></span> de <%= total %> jóvenes <%= parts.many? ? "con todo enviado" : "enviados" %></p>
-      <p class="text-label font-semibold <%= missing.empty? ? "text-cat-green-ink" : "text-ink-500" %>" data-missing-count="<%= missing.size %>">
-        <%= missing.empty? ? "No falta nadie" : (missing.size == 1 ? "Falta 1" : "Faltan #{missing.size}") %>
+    <details class="group" data-progress-details>
+      <summary class="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span class="flex items-center gap-2">
+          <span class="min-w-0 flex-1 text-body font-bold text-ink-900">Avance del barrio</span>
+          <span class="text-body font-bold tabular-nums text-ink-900" data-progress-percent><%= percent %> %</span>
+          <%= icon "chevron-down", class: "size-5 shrink-0 text-ink-500 transition-transform group-open:rotate-180" %>
+        </span>
+        <span class="block mt-2 h-2 rounded-full bg-line-soft overflow-hidden" role="progressbar" aria-label="Avance del barrio"
+              aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= percent %>">
+          <span class="block h-full rounded-full bg-cat-green-solid transition-all" style="width: <%= percent %>%"></span>
+        </span>
+        <span class="mt-2.5 flex items-start gap-1.5 text-label font-semibold leading-snug <%= pending.any? ? "text-cat-rose-ink" : "text-cat-green-ink" %>" data-progress-pending>
+          <%= icon pending.any? ? "circle-alert" : "circle-check", class: "size-4 shrink-0" %>
+          <span><%= pending.any? ? "Falta #{pending.to_sentence}" : "No falta nada" %></span>
+        </span>
+      </summary>
+      <p class="mt-3 pt-3 border-t border-line-soft text-label font-semibold text-ink-700" data-missing-count="<%= missing.size %>">
+        <span class="tabular-nums" data-sent-count><%= done %></span> de <%= total %> jóvenes con todos sus documentos enviados
       </p>
-    </div>
-    <div class="mt-2 h-2 rounded-full bg-line-soft overflow-hidden" role="progressbar" aria-label="Jóvenes enviados"
-         aria-valuemin="0" aria-valuemax="<%= total %>" aria-valuenow="<%= done %>">
-      <div class="h-full rounded-full bg-cat-green-solid transition-all" style="width: <%= total.zero? ? 0 : (done * 100.0 / total).round %>%"></div>
-    </div>
-    <ul class="mt-3 divide-y divide-line-soft border-t border-line-soft">
-      <% if parts.many? %>
+      <ul class="mt-1 divide-y divide-line-soft">
         <% parts.each do |row| %>
           <li class="flex items-center gap-2.5 py-2.5" data-part-progress="<%= row[:part] %>">
             <%= icon row[:missing].zero? ? "circle-check" : "circle-x", class: "size-5 shrink-0 #{row[:missing].zero? ? "text-cat-green-ink" : "text-cat-rose-ink"}" %>
@@ -44,21 +57,21 @@
             </span>
           </li>
         <% end %>
+        <li class="flex items-center gap-2.5 pt-2.5">
+          <%= icon unanswered.zero? ? "circle-check" : "circle-x", class: "size-5 shrink-0 #{unanswered.zero? ? "text-cat-green-ink" : "text-cat-rose-ink"}" %>
+          <span class="min-w-0 flex-1">
+            <span class="block text-body font-bold text-ink-900">Asistencia</span>
+            <span class="block text-label text-ink-500"><span class="tabular-nums" data-confirmed-count><%= confirmed %></span> de <%= total %> confirmados</span>
+          </span>
+          <span class="shrink-0 text-label font-bold <%= unanswered.zero? ? "text-cat-green-ink" : "text-cat-rose-ink" %>" data-unanswered-count="<%= unanswered %>">
+            <%= unanswered.zero? ? "Todos respondidos" : (unanswered == 1 ? "Falta 1" : "Faltan #{unanswered}") %>
+          </span>
+        </li>
+      </ul>
+      <% if typed_count.positive? %>
+        <p class="mt-2 text-label text-ink-500">Además mandaste <%= pluralize(typed_count, "joven que no estaba", plural: "jóvenes que no estaban") %> en la lista.</p>
       <% end %>
-      <li class="flex items-center gap-2.5 pt-2.5">
-        <%= icon unanswered.zero? ? "circle-check" : "circle-x", class: "size-5 shrink-0 #{unanswered.zero? ? "text-cat-green-ink" : "text-cat-rose-ink"}" %>
-        <span class="min-w-0 flex-1">
-          <span class="block text-body font-bold text-ink-900">Asistencia</span>
-          <span class="block text-label text-ink-500"><span class="tabular-nums" data-confirmed-count><%= confirmed %></span> de <%= total %> confirmados</span>
-        </span>
-        <span class="shrink-0 text-label font-bold <%= unanswered.zero? ? "text-cat-green-ink" : "text-cat-rose-ink" %>" data-unanswered-count="<%= unanswered %>">
-          <%= unanswered.zero? ? "Todos respondidos" : (unanswered == 1 ? "Falta 1" : "Faltan #{unanswered}") %>
-        </span>
-      </li>
-    </ul>
-    <% if typed_count.positive? %>
-      <p class="mt-2 text-label text-ink-500">Además mandaste <%= pluralize(typed_count, "joven que no estaba", plural: "jóvenes que no estaban") %> en la lista.</p>
-    <% end %>
+    </details>
   <% end %>
   <template data-joven-options><%= bishop_joven_options %></template>
 </section>
