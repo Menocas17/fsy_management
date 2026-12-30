@@ -109,6 +109,7 @@ Rails.application.routes.draw do
     collection do
       get :participants, path: "participantes"
       get :rooms, path: "cuartos"
+      get :rooms_workbook, path: "cuartos-excel"
       get :agenda
       get :badges, path: "gafetes"
       get :birthdays, path: "cumpleaneros"

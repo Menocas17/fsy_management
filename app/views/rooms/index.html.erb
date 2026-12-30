@@ -11,6 +11,10 @@
           <%= icon "printer", class: "size-4" %>
           Imprimir
         <% end %>
+        <%= link_to rooms_workbook_reports_path, class: button_classes(:secondary, extra: "max-md:hidden"), data: { turbo: false } do %>
+          <%= icon "sheet", class: "size-4" %>
+          Excel
+        <% end %>
       <% end %>
       <% if can_manage_rooms? %>
         <%= link_to hallways_path, class: button_classes(:secondary, extra: "grow sm:grow-0") do %>
