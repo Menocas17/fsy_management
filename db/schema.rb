@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_060100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_050000) do
     t.index ["activity_id", "participant_id"], name: "index_activity_responsibles_on_activity_id_and_participant_id", unique: true
     t.index ["activity_id"], name: "index_activity_responsibles_on_activity_id"
     t.index ["participant_id"], name: "index_activity_responsibles_on_participant_id"
+  end
+
+  create_table "activity_tasks", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "activity_id", null: false
+    t.string "text", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_activity_tasks_on_activity_id"
   end
 
   create_table "alert_dismissals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -669,6 +678,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_050000) do
     t.index ["status"], name: "index_surveys_on_status"
   end
 
+  create_table "task_checks", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "activity_task_id", null: false
+    t.uuid "company_id"
+    t.uuid "participant_id"
+    t.boolean "done", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_task_id", "company_id"], name: "index_task_checks_on_activity_task_id_and_company_id", unique: true, where: "(company_id IS NOT NULL)"
+    t.index ["activity_task_id", "participant_id"], name: "index_task_checks_on_activity_task_id_and_participant_id", unique: true, where: "(company_id IS NULL)"
+    t.index ["company_id"], name: "index_task_checks_on_company_id"
+    t.index ["participant_id"], name: "index_task_checks_on_participant_id"
+  end
+
   create_table "training_attendances", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "training_id", null: false
     t.uuid "participant_id", null: false
@@ -734,6 +756,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_050000) do
   add_foreign_key "activity_notes", "participants", on_delete: :cascade
   add_foreign_key "activity_responsibles", "activities"
   add_foreign_key "activity_responsibles", "participants", on_delete: :cascade
+  add_foreign_key "activity_tasks", "activities", on_delete: :cascade
   add_foreign_key "alert_dismissals", "alerts", on_delete: :cascade
   add_foreign_key "alert_dismissals", "users", on_delete: :cascade
   add_foreign_key "alerts", "activities", on_delete: :nullify
@@ -791,6 +814,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_050000) do
   add_foreign_key "survey_responses", "participants", on_delete: :cascade
   add_foreign_key "survey_responses", "surveys", on_delete: :cascade
   add_foreign_key "surveys", "participants", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "task_checks", "activity_tasks", on_delete: :cascade
+  add_foreign_key "task_checks", "companies", on_delete: :cascade
+  add_foreign_key "task_checks", "participants", on_delete: :nullify
   add_foreign_key "training_attendances", "participants"
   add_foreign_key "training_attendances", "participants", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "training_attendances", "trainings"

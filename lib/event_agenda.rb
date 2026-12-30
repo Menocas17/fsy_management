@@ -312,7 +312,30 @@ class EventAgenda
     }
   }.freeze
 
+  PREPARATION = {
+    "Devocional del matrimonio director de sesión" => [ "Ropa de domingo y cuaderno para tomar notas" ],
+    STAFF_MEETING => [ "Llevar el horario, un lápiz y el manual de líderes" ],
+    "Reúnete con tu consejero" => [ "Decidir qué joven da cada devocional matutino", "Acordar las expectativas de la semana" ],
+    "Juegos de la noche de hogar" => [ "Elegir los juegos del manual", "Pensar qué principio del Evangelio enseña cada juego" ],
+    "Devocional matutino del participante" => [ "Recordarle su mensaje al joven que le toca" ],
+    MORNING_DEVOTIONAL => [ "Avisar a los jóvenes invitados a orar o cantar que entran primero" ],
+    "Vivir el Evangelio" => [ "Preguntar quién trajo un recuerdo o una historia de un antepasado" ],
+    "Estandarte personal" => [ "Tener las hojas de «Estandarte personal»" ],
+    "Preparación del estandarte y versos cantados" => [ "Recoger el estandarte y los materiales con el coordinador auxiliar" ],
+    "Fiesta FSY" => [ "Recordar a los jóvenes: ropa modesta y zapatos cómodos" ],
+    "Actividad deportiva" => [ "Saber a qué cancha va la estaca asignada", "Recordar a los jóvenes: ropa deportiva, gorra y bloqueador" ],
+    "Noche de juegos, estandartes y versos cantados" => [ "Repasar los juegos y elegir quién ayuda a mostrarlos" ],
+    "Actividad de Hombres y Mujeres Jóvenes" => [ "Repasar la actividad del Manual para el participante" ],
+    "Análisis sobre la reverencia y el testimonio" => [ "Elegir el himno y leer Doctrina y Convenios 88:67–68" ]
+  }.freeze
+
   HOSTED = %i[devocional especial].freeze
+
+  def self.load_preparation
+    Activity.where(title: PREPARATION.keys).where.missing(:tasks).to_a.each do |activity|
+      PREPARATION.fetch(activity.title).each_with_index { |text, position| activity.tasks.create!(text: text, position: position) }
+    end.size
+  end
 
   def initialize(hosts: [])
     @hosts = hosts.compact
@@ -334,7 +357,8 @@ class EventAgenda
       notes = notes.merge(description: [ notes[:description], "Se apagan las luces a las #{end_time}." ].compact.join(" ")) if LIGHTS_OUT.include?(title)
       audience = STAFF_ONLY.include?(title) ? { audience: :por_roles, target_roles: STAFF_ROLES } : {}
       record = Activity.create!(title: title, category: category, location: location, date: day.to_s,
-                                start_time: start_time, end_time: end_time, **notes, **audience)
+                                start_time: start_time, end_time: end_time,
+                                task_lines: PREPARATION.fetch(title, []).join("\n"), **notes, **audience)
       record.responsibles << @hosts if HOSTED.include?(category)
       record
     end

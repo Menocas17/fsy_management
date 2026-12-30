@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { readQueue, flushQueue, showToast } from "lib/conteo_queue"
 import { flushNotes, forgetSentNotes } from "lib/activity_notes"
+import { flushChecks, forgetSentChecks } from "lib/task_checks"
 import { downloadManual, dropCopiesExcept, findAnyCopy, findCopy, storeCopy, KEPT_EVENT } from "lib/manual_copies"
 
 const WARM_EVERY = 20 * 60 * 1000
@@ -25,6 +26,7 @@ export default class extends Controller {
     if (this.pagesUrlValue) this.claimed = this.claimPhone().catch(() => {})
     if (navigator.onLine) {
       flushNotes(this.ownerValue)
+      flushChecks(this.ownerValue)
       this.flush()
       this.timer = setTimeout(() => this.warm(), 2000)
     }
@@ -43,6 +45,7 @@ export default class extends Controller {
     this.update()
     this.flush()
     flushNotes(this.ownerValue)
+    flushChecks(this.ownerValue)
   }
 
   update() {
@@ -105,6 +108,7 @@ export default class extends Controller {
     localStorage.removeItem("fsy:offline-warmed-at")
     localStorage.removeItem("fsy:offline-pages")
     forgetSentNotes()
+    forgetSentChecks()
     localStorage.setItem("fsy:offline-owner", this.ownerValue)
     await Promise.all([caches.delete("fsy-pages"), dropCopiesExcept([])])
   }

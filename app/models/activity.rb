@@ -25,6 +25,7 @@ class Activity < ApplicationRecord
   has_many :responsibles, through: :activity_responsibles, source: :participant
   has_many :alerts, dependent: :nullify
   has_many :activity_notes, dependent: :delete_all
+  has_many :tasks, class_name: "ActivityTask", inverse_of: :activity, dependent: :destroy
 
   enum :category, { devocional: 0, comida: 1, clase: 2, actividad: 3, especial: 5, traslado: 6 }, prefix: true
   enum :audience, { todos: 0, por_roles: 1 }, prefix: true
@@ -33,6 +34,7 @@ class Activity < ApplicationRecord
 
   before_validation :compose_schedule
   before_validation :keep_staff_days_for_staff
+  after_save :replace_tasks, if: -> { @task_lines }
   before_save -> { self.reminder_sent_at = nil }, if: :will_save_change_to_ends_at?
 
   validates :title, presence: true, length: { maximum: 120 }
@@ -40,6 +42,7 @@ class Activity < ApplicationRecord
   validate :ends_after_it_starts
   validate :within_the_event_days
   validate :roles_listed_for_role_activities
+  validate :task_lines_fit
 
   STAFF_ROLES = (Participant.rols.keys - %w[joven]).freeze
 
@@ -96,6 +99,22 @@ class Activity < ApplicationRecord
     responsibles.map(&:full_name).to_sentence(two_words_connector: " y ", last_word_connector: " y ")
   end
 
+  def for_role?(role)
+    audience_todos? || target_roles.include?(role.to_s)
+  end
+
+  def task_lines
+    (@task_lines || tasks.map(&:text)).join("\n")
+  end
+
+  def task_lines=(text)
+    @task_lines = text.to_s.lines.map { |line| line.sub(/\A\s*[-•*]\s+/, "").squish }.compact_blank.uniq
+  end
+
+  def tasks_replaced?
+    @tasks_replaced || false
+  end
+
   def notes_for(participant)
     ROLE_NOTES.filter_map do |field, meta|
       text = public_send(field)
@@ -128,6 +147,25 @@ class Activity < ApplicationRecord
   end
 
   private
+    def task_lines_fit
+      return unless @task_lines
+
+      errors.add(:base, "La lista de preparación admite hasta #{ActivityTask::MAX_PER_ACTIVITY} cosas.") if @task_lines.size > ActivityTask::MAX_PER_ACTIVITY
+      errors.add(:base, "Cada cosa por preparar admite hasta #{ActivityTask::MAX_LENGTH} letras.") if @task_lines.any? { |line| line.length > ActivityTask::MAX_LENGTH }
+    end
+
+    # Una línea que no cambió conserva su registro, y con él lo que ya marcó cada compañía.
+    def replace_tasks
+      lines, @task_lines = @task_lines, nil
+      @tasks_replaced = tasks.reload.map(&:text) != lines
+      return unless @tasks_replaced
+
+      current = tasks.index_by(&:text)
+      tasks.where.not(text: lines).destroy_all
+      lines.each_with_index { |line, position| (current[line] || tasks.build(text: line)).update!(position: position) }
+      tasks.reset
+    end
+
     def manager_role?(participant)
       %w[director coordinador].include?(participant.rol.to_s)
     end

@@ -139,6 +139,12 @@ class User < ApplicationRecord
     participant&.director? || participant&.coordinador? || participant&.director_logistica?
   end
 
+  PREPARER_ROLES = %w[consejero consejero_asistente auxiliar].freeze
+
+  def activity_preparer?
+    PREPARER_ROLES.include?(participant&.rol)
+  end
+
   def activity_notes_writer?
     participant.present? && !participant.joven?
   end
