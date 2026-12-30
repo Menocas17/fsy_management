@@ -45,6 +45,9 @@ class ActivitiesController < ApplicationController
       elsif @activity.saved_change_to_company_lead?
         record_audit!(category: :agenda, action: "updated", target: @activity,
                       summary: "Cambió quién dirige «#{@activity.title}» en cada compañía")
+      elsif @activity.saved_change_to_headcount?
+        record_audit!(category: :agenda, action: "updated", target: @activity,
+                      summary: "#{@activity.headcount? ? "Pidió" : "Quitó"} el recuento de «#{@activity.title}»")
       end
       back_to_agenda notice_for(fields)
     else
@@ -79,12 +82,12 @@ class ActivitiesController < ApplicationController
     def notice_for(fields)
       return "Actividad actualizada. Se envió la alerta del cambio." if fields.any?
 
-      @activity.tasks_replaced? || @activity.saved_change_to_company_lead? ? "Cambios guardados, sin enviar alerta." : "No hubo cambios que avisar."
+      @activity.tasks_replaced? || @activity.saved_change_to_company_lead? || @activity.saved_change_to_headcount? ? "Cambios guardados, sin enviar alerta." : "No hubo cambios que avisar."
     end
 
     def activity_params
       params.expect(activity: [ :title, :category, :date, :start_time, :end_time, :location, :description,
-                                :audience, :logistics_notes, :counselors_notes, :youth_notes, :task_lines, :company_lead,
+                                :audience, :logistics_notes, :counselors_notes, :youth_notes, :task_lines, :company_lead, :headcount,
                                 { target_roles: [], responsible_ids: [] } ])
     end
 end

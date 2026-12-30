@@ -339,6 +339,11 @@ class EventAgenda
     ]
   }.freeze
 
+  HEADCOUNTS = [
+    "Almuerzo / Ensayo del programa musical", "Almuerzo / Ensayo del espectáculo de variedades",
+    "Aseo personal / Almuerzo / Ensayo del programa musical / Preparación de versos cantados", "Reunión de testimonios"
+  ].freeze
+
   HOSTED = %i[devocional especial].freeze
 
   def self.load_preparation
@@ -349,6 +354,10 @@ class EventAgenda
 
   def self.load_company_leads
     COMPANY_LEADS.sum { |lead, titles| Activity.company_lead_nadie.where(title: titles).update_all(company_lead: lead, updated_at: Time.current) }
+  end
+
+  def self.load_headcounts
+    Activity.where(title: HEADCOUNTS, headcount: false).update_all(headcount: true, updated_at: Time.current)
   end
 
   def initialize(hosts: [])
@@ -373,7 +382,8 @@ class EventAgenda
       record = Activity.create!(title: title, category: category, location: location, date: day.to_s,
                                 start_time: start_time, end_time: end_time,
                                 task_lines: PREPARATION.fetch(title, []).join("\n"),
-                                company_lead: COMPANY_LEADS.keys.find { |lead| COMPANY_LEADS[lead].include?(title) } || "nadie", **notes, **audience)
+                                company_lead: COMPANY_LEADS.keys.find { |lead| COMPANY_LEADS[lead].include?(title) } || "nadie",
+                                headcount: HEADCOUNTS.include?(title), **notes, **audience)
       record.responsibles << @hosts if HOSTED.include?(category)
       record
     end

@@ -50,6 +50,8 @@
   </div>
 <% end %>
 
+<%= render "headcounts/details", activity: activity %>
+
 <%= render "activity_leads/details", activity: activity %>
 
 <%= render "agenda/preparation", activity: activity if Current.user.activity_preparer? || manager %>

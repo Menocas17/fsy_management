@@ -29,6 +29,7 @@ class Activity < ApplicationRecord
   has_many :responsibles, through: :activity_responsibles, source: :participant
   has_many :alerts, dependent: :nullify
   has_many :activity_notes, dependent: :delete_all
+  has_many :headcounts, dependent: :delete_all
   has_many :leads, class_name: "ActivityLead", dependent: :delete_all
   has_many :tasks, class_name: "ActivityTask", inverse_of: :activity, dependent: :destroy
 

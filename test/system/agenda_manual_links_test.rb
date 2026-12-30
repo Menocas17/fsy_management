@@ -40,6 +40,7 @@ class AgendaManualLinksTest < ApplicationSystemTestCase
     click_button "Guardar enlaces"
     assert_text "Enlaces guardados"
 
+    reduce_motion
     visit agenda_path(date: @activities[1].day, activity_id: @activities[1].id)
     find("a[data-manual-section='lideres']", visible: true).click
     assert_selector "[data-pdf-reader-target='current']", text: "3"

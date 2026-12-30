@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -60,6 +60,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
     t.integer "lideres_manual_page"
     t.integer "joven_manual_page"
     t.integer "company_lead", default: 0, null: false
+    t.boolean "headcount", default: false, null: false
     t.index ["starts_at"], name: "index_activities_on_starts_at"
   end
 
@@ -315,6 +316,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_hallways_on_name", unique: true
+  end
+
+  create_table "headcounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "activity_id", null: false
+    t.uuid "company_id", null: false
+    t.uuid "missing_ids", default: [], null: false, array: true
+    t.string "taken_by_name", null: false
+    t.datetime "taken_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "company_id"], name: "index_headcounts_on_activity_id_and_company_id", unique: true
+    t.index ["company_id"], name: "index_headcounts_on_company_id"
   end
 
   create_table "infirmary_notes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -794,6 +807,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
   add_foreign_key "expenses", "participants", column: "justified_by_id", on_delete: :nullify
   add_foreign_key "expenses", "participants", column: "presented_by_id", on_delete: :nullify
   add_foreign_key "expenses", "participants", column: "rejected_by_id", on_delete: :nullify
+  add_foreign_key "headcounts", "activities", on_delete: :cascade
+  add_foreign_key "headcounts", "companies", on_delete: :cascade
   add_foreign_key "infirmary_notes", "infirmary_visits"
   add_foreign_key "infirmary_notes", "participants", column: "author_id", on_delete: :nullify
   add_foreign_key "infirmary_visits", "participants"
