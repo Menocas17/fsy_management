@@ -87,6 +87,7 @@ class ParticipantsController < ApplicationController
                .by_care(params[:care], emotional: can_filter_emotional_information?)
                .then { |scope| pending_filter_scope(scope, staff: false) }
                .order(:first_name, :last_name, :id)
+               .then { |scope| helpers.added_since_filter ? scope.added_since(helpers.added_since_filter) : scope }
   end
 
   def filtered_staff
