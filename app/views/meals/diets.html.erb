@@ -30,14 +30,10 @@
                 <p class="text-label font-semibold text-ink-500"><%= row.group %></p>
                 <p class="mt-1 text-body font-semibold text-cat-amber-ink [overflow-wrap:anywhere]"><%= row.participant.diet %></p>
               </div>
-              <% if can_edit_participant?(row.participant) %>
-                <%= link_to edit_participant_path(row.participant, from: "dietas", volver: return_here, anchor: "participant_diet"),
-                      title: "Editar la dieta", aria: { label: "Editar la dieta de #{row.participant.full_name}" },
-                      class: "relative z-10 shrink-0 inline-flex size-11 items-center justify-center rounded-control border border-line bg-surface text-ink-700 hover:bg-muted transition-colors" do %>
-                  <%= icon "square-pen", class: "size-4" %>
-                <% end %>
-              <% else %>
-                <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+              <%= link_to meal_diet_path(row.participant, volver: return_here),
+                    title: "Corregir la dieta", aria: { label: "Corregir la dieta de #{row.participant.full_name}" },
+                    class: "relative z-10 shrink-0 inline-flex size-11 items-center justify-center rounded-control border border-line bg-surface text-ink-700 hover:bg-muted transition-colors" do %>
+                <%= icon "square-pen", class: "size-4" %>
               <% end %>
             </li>
           <% end %>

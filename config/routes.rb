@@ -95,6 +95,8 @@ Rails.application.routes.draw do
   get "comidas" => "meals#index", as: :meals
   get "comidas/reporte" => "meals#report", as: :meals_report, constraints: { format: /pdf|xlsx/ }
   get "comidas/dietas" => "meals#diets", as: :meal_diets
+  get "comidas/dietas/:participant_id" => "meal_diets#edit", as: :meal_diet
+  patch "comidas/dietas/:participant_id" => "meal_diets#update"
   scope "comidas/:activity_id" do
     get "/" => "meals#show", as: :meal
     patch "/" => "meals#plan"

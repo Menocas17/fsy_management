@@ -2,7 +2,7 @@ module Authorization
   extend ActiveSupport::Concern
 
   included do
-    helper_method :can_view_companies?, :full_company_access?, :can_edit_auxiliar_company?, :can_edit_company?,
+    helper_method :can_view_companies?, :can_edit_diet?, :full_company_access?, :can_edit_auxiliar_company?, :can_edit_company?,
                   :can_edit_company_staffing?, :can_edit_auxiliar_company_staffing?, :company_edit_level,
                   :auxiliar_company_edit_level,
                   :can_manage_staff?, :can_manage_alerts?, :can_manage_agenda?, :can_assign_to?,
@@ -44,6 +44,10 @@ module Authorization
     when "consejero"          then participant.joven? && actor.counselor_scope.map(&:id).include?(participant.company_id)
     else false
     end
+  end
+
+  def can_edit_diet?(participant)
+    Current.user&.meals_manager? && !participant.practice?
   end
 
   def can_create_participants?

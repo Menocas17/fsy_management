@@ -10,7 +10,7 @@ paths:
 
 **Reporte:** «Excel» and «PDF» in Comidas (`meals#report`, `MealsWorkbook`/`MealsReport`) share their rows and totals through `MealFigures`: expected, prepared, delivered, leftover and unexplained per meal, never a name.
 
-**Dietas** (`meals#diets`): each person opens their ficha, and whoever may edit it (`can_edit_participant?`, not Alimentación by itself) gets a pencil straight to the diet field (`from=dietas`), which saves back to the list in the same place.
+**Dietas** (`meals#diets`): each person opens their ficha, and the pencil opens `MealDietsController` (`/comidas/dietas/:participant_id`), which writes only `diet` — skipping the ficha's other validations — for whoever handles the meals (`Authorization#can_edit_diet?`), also from the ficha's «Corregir» when they can't edit the rest. It's the only thing Alimentación writes on a ficha: never widen `can_edit_participant?` for them. It saves back to the list in the same place and logs `AuditLog` category `participantes`, never the diet's text.
 
 **Doble escaneo** (`MealDesk`, shared by `MealScansController` at `/comidas/:id/escaner`, station `food`, the start of the line, and `Hotel::MealScansController` at `/hotel/comidas/:id/escaner`, station `hotel`, the end): a plate is delivered only when both scanned that person (`Meal#scans`: the smaller of the two counts per person; plates without a ficha are compared as one group). A single scan never counts: `_figures` shows how many and from which side, and Alimentación's page who (`single_scan_people`); the hotel only gets the number. The hotel's roster carries the badge's code and the diet, never a name, photo, role nor company: don't add a field there. Whoever has no badge is found by name at the start and says their code at the end.
 

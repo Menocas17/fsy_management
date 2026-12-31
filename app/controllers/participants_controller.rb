@@ -55,9 +55,7 @@ class ParticipantsController < ApplicationController
 
     if @participant.save
       audit_participant_update
-      if params[:from] == "dietas" && Current.user.meals_manager?
-        redirect_to meal_diets_path, notice: "#{@participant.full_name}: actualizado."
-      elsif own_ficha_address?(helpers.safe_return_to(nil))
+      if own_ficha_address?(helpers.safe_return_to(nil))
         redirect_to helpers.safe_return_to(nil), notice: "Actualizado exitosamente."
       elsif params[:from] == "myprofile"
         redirect_to myprofile_participants_path(from: params[:from]), notice: "Actualizado exitosamente."

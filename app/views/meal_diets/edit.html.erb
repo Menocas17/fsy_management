@@ -1,0 +1,24 @@
+<% content_for :title, "Corregir dieta" %>
+<% content_for :eyebrow, "Comidas" %>
+<% back_to_origin "Dietas", meal_diets_path %>
+<%= render PageComponent.new(width: :form) do %>
+  <%= form_with url: meal_diet_path(@participant), method: :patch, class: card_classes("p-5 md:p-6"), data: { scroll_restore: true } do %>
+    <%= hidden_field_tag :volver, safe_return_to(nil), id: nil %>
+    <%= section_heading @participant.full_name, "salad", tone: :green %>
+    <%= label_tag :diet, "Dieta", class: field_label_classes %>
+    <%= text_area_tag :diet, @participant.diet, rows: 3, class: field_textarea_classes, placeholder: "Ej. vegetariana, sin gluten. Déjalo vacío si no tiene." %>
+    <p class="mt-2 text-label font-medium text-ink-500">Solo cambia la dieta. Lo demás de su ficha queda igual.</p>
+    <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+      <% if @participant.diet.present? %>
+        <button type="submit" name="quitar" value="1" class="<%= button_classes(:secondary) %>">
+          <%= icon "eraser", class: "size-4" %>
+          No tiene dieta especial
+        </button>
+      <% end %>
+      <button type="submit" class="<%= button_classes(:primary) %>">
+        <%= icon "check", class: "size-4" %>
+        Guardar
+      </button>
+    </div>
+  <% end %>
+<% end %>
