@@ -9,7 +9,7 @@
       </div>
 
       <% if activities.any? %>
-        <div class="divide-y divide-line-soft">
+        <div class="flex flex-col gap-px">
           <% activities.each do |activity| %>
             <button type="button" aria-haspopup="dialog" class="w-full text-left flex items-center gap-3 px-4 py-3 cursor-pointer border-l-[3px] data-[agenda-past]:opacity-60 <%= activity.styles[:block] %>"
                     data-action="agenda-sheet#open" data-agenda-sheet-target="activity" data-activity-id="<%= activity.id %>" data-title="<%= activity.title %>"
