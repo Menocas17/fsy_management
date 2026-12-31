@@ -327,6 +327,20 @@ class Participant < ApplicationRecord
     end
   }
 
+  ADDED_FILTERS = { "hoy" => "Hoy", "7" => "Últimos 7 días", "30" => "Últimos 30 días", "fecha" => "Desde una fecha…" }.freeze
+
+  def self.added_since_date(key, from = nil)
+    case key.to_s
+    when "hoy" then Date.current
+    when "7", "30" then Date.current - key.to_i
+    when "fecha" then Date.strptime(from.to_s, "%d/%m/%Y")
+    end
+  rescue Date::Error
+    nil
+  end
+
+  scope :added_since, ->(date) { where(created_at: date.beginning_of_day..).reorder(created_at: :desc, id: :desc) }
+
   scope :with_medical_note, ->(field) {
     where("btrim(coalesce(medical_info ->> :field, '')) <> ''", field: field.to_s)
       .where("lower(btrim(medical_info ->> :field)) <> ALL (ARRAY[:none]::text[])", field: field.to_s, none: MEDICAL_NONE)

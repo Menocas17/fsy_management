@@ -55,13 +55,13 @@ module UiHelper
     INPUT_CLASSES
   end
 
-  def date_input(name, value, id: nil, required: false, min: nil, max: nil)
+  def date_input(name, value, id: nil, required: false, min: nil, max: nil, label: nil, disabled: false)
     date = value.is_a?(String) ? (Date.strptime(value, "%Y-%m-%d") rescue nil) : value
     text = date ? date.strftime("%d/%m/%Y") : value.presence
 
     tag.div(class: "relative", data: { controller: "date-input", date_input_min_value: min&.iso8601, date_input_max_value: max&.iso8601 }) do
       safe_join([
-        text_field_tag(name, text, id: id, required: required, placeholder: "dd/mm/aaaa", inputmode: "numeric",
+        text_field_tag(name, text, id: id, required: required, disabled: disabled, aria: { label: label }, placeholder: "dd/mm/aaaa", inputmode: "numeric",
                        autocomplete: "off", maxlength: 10, pattern: '\d{1,2}/\d{1,2}/\d{4}', title: "Día/mes/año, por ejemplo 14/03/2010",
                        class: "#{field_input_classes} pr-12 tabular-nums", data: { date_input_target: "text", action: "input->date-input#typed blur->date-input#check" }),
         tag.button(type: "button", aria: { label: "Elegir en el calendario" }, data: { action: "date-input#openPicker" },
