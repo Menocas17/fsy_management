@@ -1,7 +1,6 @@
 <% content_for :title, "Acceso del hotel" %>
 <% content_for :eyebrow, "Logística" %>
 <%= render PageComponent.new(width: :form) do |page| %>
-  <% page.with_intro { "El personal del hotel ve toda la agenda con sus propias notas, el mapa con las camas en uso, cuántos comen y la lista de jóvenes con su número de documento y su cuarto. Nada más de sus fichas." } %>
   <% if Current.real_user.view_as_allowed? %>
     <% page.with_actions do %>
       <%= button_to view_as_path, params: { hotel: 1 }, class: button_classes(:secondary) do %>
