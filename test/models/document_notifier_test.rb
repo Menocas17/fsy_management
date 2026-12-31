@@ -2,6 +2,8 @@ require "test_helper"
 require "fugit"
 
 class DocumentNotifierTest < ActiveSupport::TestCase
+  include ActionMailer::TestHelper
+
   setup do
     @juan = participants(:juan)
     @rosa = Participant.create!(first_name: "Rosa", last_name: "Prueba", age: 30, stake: "bello_horizonte", ward: "la_rotonda",
@@ -18,7 +20,8 @@ class DocumentNotifierTest < ActiveSupport::TestCase
     alert = alerts.first
     assert_equal [ @rosa.id ], alert.recipient_ids
     assert alert.source_documentos?
-    assert alert.priority_importante?
+    assert alert.priority_critica?
+    assert_empty alert.email_recipients, "nunca sale por correo"
     assert_match(/Faltan 3 días/, alert.body)
     assert_equal "/documentos-obispos/avance/bello_horizonte", alert.link_path
 
@@ -27,6 +30,19 @@ class DocumentNotifierTest < ActiveSupport::TestCase
     assert_empty DocumentNotifier.send_reminder(at(3, 20))
     assert_equal 1, DocumentNotifier.send_reminder(at(2, 8)).size
     assert_empty DocumentNotifier.send_reminder(at(0, 8))
+  end
+
+  test "the reminder is important until the last three days, when it turns critical" do
+    assert DocumentNotifier.send_reminder(at(14, 8)).first.priority_importante?
+    assert DocumentNotifier.send_reminder(at(4, 20)).first.priority_importante?
+    assert DocumentNotifier.send_reminder(at(3, 8)).first.priority_critica?
+  end
+
+  test "the reminder reaches the phones of whoever follows the stake, and no mail goes out" do
+    account = User.create!(participant: @rosa, email_address: "rosa@example.com", password: "Clave-de-prueba-123")
+    alert = nil
+    assert_enqueued_with(job: PushNotificationJob) { assert_no_enqueued_emails { alert = DocumentNotifier.send_reminder(at(10, 8)).first } }
+    assert_equal [ account.id ], alert.push_recipients.ids
   end
 
   test "a stake with everything ready gets no reminder" do

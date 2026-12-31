@@ -2,6 +2,7 @@ module DocumentNotifier
   module_function
 
   REMINDER_DAYS = 14
+  CRITICAL_DAYS = 3
   SENDER = "Avance de documentos".freeze
   COMPLETE_WARDS_KEY = "documentos_barrios_completos".freeze
   LAST_REMINDER_KEY = "documentos_recordatorio_dia".freeze
@@ -29,7 +30,7 @@ module DocumentNotifier
         title: "Faltan documentos en #{Participant::STAKE_LABELS.fetch(summary.stake)}",
         body: "#{summary.pending} de #{summary.total} jóvenes todavía no tienen su identificación, formulario, autorización y asistencia confirmada. " \
               "#{days_left == 1 ? "Falta 1 día" : "Faltan #{days_left} días"} para el FSY.",
-        audience: :personas, recipient_ids: followers[summary.stake], priority: days_left <= 3 ? :importante : :informativa,
+        audience: :personas, recipient_ids: followers[summary.stake], priority: days_left <= CRITICAL_DAYS ? :critica : :importante,
         source: :documentos, sender_name: SENDER, link_path: routes.document_tracking_path(summary.stake)
       )
     end
