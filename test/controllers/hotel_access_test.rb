@@ -116,8 +116,14 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
 
   test "the superadmin looks at the app as the hotel, and only looks" do
     sign_in_as users(:one)
+    get dashboard_path
+    assert_select "[data-view-as-roles] form", text: "Hotel" do
+      assert_select "input[name=hotel]"
+    end
     post view_as_path, params: { hotel: 1 }
     assert_redirected_to agenda_path
+    get agenda_activity_path(@party)
+    assert_select "[data-hotel-notes-preview]"
     get hotel_guests_path
     assert_select "[data-view-as-banner]", text: /Hotel/
     get participants_path

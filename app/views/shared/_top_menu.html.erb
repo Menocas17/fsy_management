@@ -112,11 +112,11 @@
             <% end %>
             <p class="mx-1.5 px-3 pt-1.5 pb-1 text-meta font-bold tracking-[.07em] uppercase text-ink-500">Ver como</p>
             <div data-view-as-roles>
-              <% Participant::VIEW_AS_ROLES.each do |rol| %>
-                <%= button_to view_as_path, params: { rol: rol }, form_class: "mx-1.5",
+              <% [ *Participant::VIEW_AS_ROLES.map { |rol| [ rol, Participant.role_label(rol), { rol: rol } ] }, [ "hotel", "Hotel", { hotel: 1 } ] ].each do |rol, label, choice| %>
+                <%= button_to view_as_path, params: choice, form_class: "mx-1.5",
                       class: "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-inner text-left text-body font-medium cursor-pointer transition #{Current.user.rol.to_s == rol ? "bg-primary-50 text-primary-700 dark:bg-muted dark:text-ink-900" : "text-ink-700 hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-muted dark:hover:text-ink-900"}" do %>
                   <%= icon "eye", class: "w-4 h-4" %>
-                  <%= Participant.role_label(rol) %>
+                  <%= label %>
                 <% end %>
               <% end %>
             </div>
