@@ -178,7 +178,7 @@ module NavigationHelper
   end
 
   FULL_ACCESS_MORE_ITEMS = [ "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos",
-                             "Alertas", "Manuales", "Videos", "Tutoriales", "Cuartos" ].freeze
+                             "Alertas", "Manuales", "Videos", "Tutoriales", "Cuartos", "Acceso del hotel" ].freeze
   COUNSELOR_MORE_ITEMS = [ "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Documentos",
                           "Manuales", "Videos", "Tutoriales", "Cuartos" ].freeze
 
