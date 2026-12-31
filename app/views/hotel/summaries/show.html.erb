@@ -24,6 +24,9 @@
                     <div class="min-w-0 flex-1">
                       <p class="text-body font-bold text-ink-900"><%= meal.activity.title %></p>
                       <p class="text-label font-semibold text-ink-500"><%= meal.activity.time_range %></p>
+                      <% if meal.activity.only_staff_eats? %>
+                        <p class="text-label font-semibold text-ink-500">Solo staff</p>
+                      <% end %>
                     </div>
                     <div class="shrink-0 text-right">
                       <p class="text-title font-extrabold tabular-nums text-ink-900"><%= meal.people %></p>
