@@ -2,7 +2,9 @@ class ActivityNote < ApplicationRecord
   MAX_LENGTH = 5000
 
   belongs_to :activity
-  belongs_to :participant
+  belongs_to :participant, optional: true
+
+  scope :of_the_hotel, -> { where(participant_id: nil) }
 
   validates :body, length: { maximum: MAX_LENGTH * 4 }
 

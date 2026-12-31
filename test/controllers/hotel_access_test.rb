@@ -32,7 +32,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
   test "every controller stays closed to the hotel unless it is listed here" do
     Rails.application.eager_load!
     open = ApplicationController.descendants.select { |controller| controller.hotel_actions == :all || controller.hotel_actions.any? }
-    assert_equal %w[AgendaController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::SummariesController PageVisitsController SessionsController ViewAsController], open.map(&:name).sort
+    assert_equal %w[ActivityNotesController AgendaController AgendaPlacesController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::SummariesController PageVisitsController SessionsController ViewAsController], open.map(&:name).sort
   end
 
   test "the hotel sees the whole agenda in the app's own menu, with only its notes" do
@@ -42,16 +42,54 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     [ @lunch, @party, @class ].each { |shown| assert_select "[data-activity-id='#{shown.id}']" }
-    assert_select "[data-role-note]", 1
-    assert_select "[data-role-note=hotel]", text: /200 sillas/
     assert_select "[data-hotel-mark]"
     assert_no_match(/Nota interna|Solo jóvenes|Rosa Encargada|Capacitaciones/, response.body)
     assert_select "[data-bottom-nav] a", 4
     assert_select "a[href='#{settings_path}'], a[href='#{notifications_path}'], meta[name=push-subscription-url], [data-controller=offline]", 0
 
+    @party.update!(description: "Texto del manual", headcount: true, company_lead: :consejeros)
     get agenda_activity_path(@party), headers: { "Turbo-Frame" => "x" }
-    assert_match "200 sillas", response.body
-    assert_no_match(/Nota interna|Solo jóvenes|Rosa Encargada/, response.body)
+    assert_select "[data-role-note]", 1
+    assert_select "[data-role-note=hotel]", text: /200 sillas/
+    assert_select "[data-manual-sections], [data-headcount], [data-activity-lead]", 0
+    assert_no_match(/Nota interna|Solo jóvenes|Rosa Encargada|Texto del manual|Alerta enviada/, response.body)
+  end
+
+  test "the hotel's own notes are shared by its accounts and nobody else reads them" do
+    kitchen = User.create!(hotel_name: "Cocina", email_address: "cocina@hotel.test", password: User.random_password)
+    sign_in_as @hotel
+    assert_no_difference -> { AuditLog.count } do
+      put activity_note_path(@party), params: { note_text: "Poner el salón a las 5", base: "" }, as: :json
+    end
+    assert_response :success
+    version = response.parsed_body["version"]
+
+    sign_in_as kitchen
+    get agenda_activity_path(@party)
+    assert_select "[data-own-note] textarea", text: "Poner el salón a las 5"
+    put activity_note_path(@party), params: { note_text: "Cambiado", base: version }, as: :json
+    put activity_note_path(@party), params: { note_text: "Desde otro turno", base: version }, as: :json
+    assert_equal "Cambiado\n\nDesde otro turno", ActivityNote.of_the_hotel.sole.body
+
+    [ kitchen, @hotel ].each(&:destroy!)
+    assert_equal 1, ActivityNote.of_the_hotel.count
+
+    sign_in_as users(:one)
+    get agenda_activity_path(@party)
+    assert_no_match "Cambiado", response.body
+    post view_as_path, params: { hotel: 1 }
+    get agenda_activity_path(@party)
+    assert_no_match "Cambiado", response.body
+    assert_select "[data-own-note]", 0
+  end
+
+  test "the hotel opens an activity's place on the map" do
+    @party.update!(location: "Salón Nicaragua")
+    sign_in_as @hotel
+    get agenda_activity_map_path(@party)
+    assert_response :success
+    get agenda_places_path
+    assert_redirected_to agenda_path
   end
 
   test "the agenda says how long each activity lasts" do

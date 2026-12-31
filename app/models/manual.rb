@@ -16,6 +16,8 @@ class Manual < ApplicationRecord
   end
 
   def self.kinds_for(user)
+    return [] if user&.hotel?
+
     user&.participant&.joven? ? %w[joven] : kinds.keys
   end
 

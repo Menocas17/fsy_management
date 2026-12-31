@@ -176,7 +176,7 @@ class User < ApplicationRecord
   end
 
   def activity_notes_writer?
-    participant.present? && !participant.joven?
+    hotel? || participant.present? && !participant.joven?
   end
 
   def account_manager?
