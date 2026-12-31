@@ -23,6 +23,16 @@ class MealsController < ApplicationController
     end
   end
 
+  def report
+    if params[:format] == "xlsx"
+      workbook = MealsWorkbook.new
+      send_data workbook.render, filename: workbook.filename, type: MealsWorkbook::CONTENT_TYPE, disposition: "attachment"
+    else
+      report = MealsReport.new
+      send_data report.render, filename: report.filename, type: "application/pdf", disposition: "inline"
+    end
+  end
+
   def plan
     reset = params[:restablecer].present?
     before = @meal.expected

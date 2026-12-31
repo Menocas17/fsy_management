@@ -227,6 +227,29 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "application/pdf", response.media_type
   end
 
+  test "the week's figures come out as an Excel and a PDF" do
+    Meal.for!(@lunch).update!(planned: 709, prepared: 709, served_by_hand: 652, leftover: 50, closing_note: "Se cayó una bandeja")
+    sign_in_as @cook
+    get meals_path
+    assert_select "a[href='#{meals_report_path(format: :xlsx)}'], a[href='#{meals_report_path(format: :pdf)}']", 2
+
+    travel_to(at(13, 0)) do
+      sign_in_as @cook
+      get meals_report_path(format: :xlsx)
+      assert_equal MealsWorkbook::CONTENT_TYPE, response.media_type
+      file = Tempfile.new([ "comidas", ".xlsx" ], binmode: true).tap { |temp| temp.write(response.body); temp.flush }
+      sheet = Roo::Spreadsheet.open(file.path).sheet("Comidas")
+      assert_equal [ @day, "Almuerzo", 709, 709, 652, 50, 7, "Por cerrar", "Se cayó una bandeja" ], sheet.row(2).values_at(0, 1, 4, 5, 6, 7, 8, 9, 10)
+      assert_equal [ "Total de 1 comida con todas las cifras", 709, 709, 652, 50, 7 ], sheet.row(sheet.last_row).values_at(0, 4, 5, 6, 7, 8)
+      get meals_report_path(format: :pdf)
+      assert_equal "application/pdf", response.media_type
+    end
+
+    sign_in_as account(person("logistica", "Luis"))
+    get meals_report_path(format: :xlsx)
+    assert_redirected_to dashboard_path
+  end
+
   private
     def at(hour, minute) = @day.in_time_zone.change(hour: hour, min: minute)
 

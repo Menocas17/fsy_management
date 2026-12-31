@@ -32,7 +32,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
   test "every controller stays closed to the hotel unless it is listed here" do
     Rails.application.eager_load!
     open = ApplicationController.descendants.select { |controller| controller.hotel_actions == :all || controller.hotel_actions.any? }
-    assert_equal %w[ActivityNotesController AgendaController AgendaPlacesController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::MealScansController Hotel::MealsController Hotel::SummariesController PageVisitsController SessionsController ViewAsController], open.map(&:name).sort
+    assert_equal %w[ActivityNotesController AgendaController AgendaPlacesController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::MealScansController Hotel::MealsController Hotel::SummariesController PageVisitsController SessionsController VideoTutorialsController ViewAsController], open.map(&:name).sort
   end
 
   test "the hotel sees the whole agenda in the app's own menu, with only its notes" do
@@ -44,7 +44,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     [ @lunch, @party, @class ].each { |shown| assert_select "[data-activity-id='#{shown.id}']" }
     assert_select "[data-hotel-mark]"
     assert_no_match(/Nota interna|Solo jóvenes|Rosa Encargada|Capacitaciones/, response.body)
-    assert_select "[data-bottom-nav] a", 4
+    assert_select "[data-bottom-nav] a", 5
     assert_select "a[href='#{settings_path}'], a[href='#{notifications_path}'], meta[name=push-subscription-url], [data-controller=offline]", 0
 
     @party.update!(description: "Texto del manual", headcount: true, company_lead: :consejeros)

@@ -2,7 +2,18 @@
 <% content_for :eyebrow, "Logística" %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% page.with_intro { render "meals/tabs", active: :meals } %>
-  <% if @meals.empty? %>
+  <% if @meals.any? %>
+    <% page.with_actions do %>
+      <%= link_to meals_report_path(format: :xlsx), class: button_classes(:secondary, extra: "flex-1 sm:flex-none"), data: { turbo: false } do %>
+        <%= icon "sheet", class: "size-4" %>
+        Excel
+      <% end %>
+      <%= link_to meals_report_path(format: :pdf), target: "_blank", rel: "noopener", class: button_classes(:secondary, extra: "flex-1 sm:flex-none") do %>
+        <%= icon "printer", class: "size-4" %>
+        PDF
+      <% end %>
+    <% end %>
+  <% else %>
     <%= render EmptyStateComponent.new(title: "Todavía no hay comidas", text: "Aparecen aquí cuando la agenda tiene actividades de tipo Comida.", icon: "utensils", tone: :amber, name: "meals") %>
   <% end %>
   <% if @current %>

@@ -45,7 +45,8 @@ module NavigationHelper
         { text: "Agenda", url: agenda_path, lucide_icon: "calendar-days", active_paths: [ agenda_path ] },
         { text: "Mapa", url: hotel_map_path, lucide_icon: "map", active_paths: [ hotel_map_path ] },
         { text: "Jóvenes", url: hotel_guests_path, lucide_icon: "users", active_paths: [ hotel_guests_path ] },
-        { text: "Resumen", url: hotel_summary_path, lucide_icon: "chart-column", active_paths: [ hotel_summary_path ] }
+        { text: "Resumen", url: hotel_summary_path, lucide_icon: "chart-column", active_paths: [ hotel_summary_path ] },
+        { text: "Tutoriales", url: video_tutorials_path, lucide_icon: "graduation-cap", active_paths: [ video_tutorials_path ] }
       ] }
     ]
   end
