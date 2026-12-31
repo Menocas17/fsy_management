@@ -17,7 +17,8 @@ module DocumentNotifier
     today = now.to_date
     return [] unless reminder_window?(today)
 
-    turn = "#{today.iso8601} #{now.hour < EVENING_FROM ? "mañana" : "noche"}"
+    morning = now.hour < EVENING_FROM
+    turn = "#{today.iso8601} #{morning ? "mañana" : "noche"}"
     return [] if AppSetting[LAST_REMINDER_KEY] == turn
 
     AppSetting[LAST_REMINDER_KEY] = turn
@@ -25,7 +26,7 @@ module DocumentNotifier
     return [] if followers.empty?
 
     days_left = (Rails.configuration.x.event_start_on - today).to_i
-    DocumentTracking.summaries(followers.keys).select { |summary| summary.pending.positive? }.map do |summary|
+    alerts = DocumentTracking.summaries(followers.keys).select { |summary| summary.pending.positive? }.map do |summary|
       Alert.create!(
         title: "Faltan documentos en #{Participant::STAKE_LABELS.fetch(summary.stake)}",
         body: "#{summary.pending} de #{summary.total} jóvenes todavía no tienen su identificación, formulario, autorización y asistencia confirmada. " \
@@ -33,6 +34,14 @@ module DocumentNotifier
         audience: :personas, recipient_ids: followers[summary.stake], priority: days_left <= CRITICAL_DAYS ? :critica : :importante,
         source: :documentos, sender_name: SENDER, link_path: routes.document_tracking_path(summary.stake)
       )
+    end
+    email_reminder(alerts) if morning
+    alerts
+  end
+
+  def email_reminder(alerts)
+    User.where(participant_id: alerts.flat_map(&:recipient_ids)).find_each do |user|
+      DocumentsMailer.reminder(user, alerts.select { |alert| alert.recipient_ids.include?(user.participant_id) }).deliver_later
     end
   end
 
