@@ -8,6 +8,9 @@ document.addEventListener('turbo:visit', (event) => {
 document.addEventListener('click', (event) => {
   if (event.target.closest?.('a[data-scroll-restore]')) restoreNext = true;
 });
+document.addEventListener('submit', (event) => {
+  if (event.target.matches?.('form[data-scroll-restore]')) restoreNext = true;
+});
 document.addEventListener('turbo:load', () => {
   queueMicrotask(() => (restoreNext = false));
 });

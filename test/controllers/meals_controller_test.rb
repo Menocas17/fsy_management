@@ -218,6 +218,56 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "whoever handles the meals corrects the diet and nothing else of the ficha" do
+    @joven.update_columns(medical_info: { diet: "Puede comer de todo", medical_information: "Asma" }, shirt_number: nil)
+    sign_in_as @cook
+    get meal_diets_path
+    ficha = participant_path(@joven, volver: meal_diets_path)
+    assert_select "[data-diet='#{@joven.id}'] a[href='#{ficha}']", text: @joven.full_name
+    assert_select "[data-diet='#{@joven.id}'] a[href='#{meal_diet_path(@joven, volver: meal_diets_path)}']"
+    get ficha
+    assert_select "[data-correct-diet][href='#{meal_diet_path(@joven, volver: ficha)}']"
+    get meal_diet_path(@joven, volver: meal_diets_path)
+    assert_select "textarea[name=diet]", text: "Puede comer de todo"
+
+    assert_no_difference("AuditLog.count") { patch meal_diet_path(@joven), params: { diet: " Puede comer de todo " } }
+    assert_difference("AuditLog.participantes.count", 1) do
+      patch meal_diet_path(@joven), params: { volver: meal_diets_path, quitar: "1", diet: "x", first_name: "Otro", participant: { first_name: "Otro", medical_information: "Nada" } }
+    end
+    assert_redirected_to meal_diets_path
+    assert_equal [ nil, "Asma", "Juan" ], [ @joven.reload.diet, @joven.medical_information, @joven.first_name ]
+    assert_no_match(/comer de todo/, AuditLog.participantes.last.summary)
+
+    patch participant_path(@joven), params: { participant: { diet: "Vegana" } }
+    assert_nil @joven.reload.diet
+    get edit_participant_path(@joven)
+    assert_response :redirect
+  end
+
+  test "nobody else corrects a diet, nor anyone a closed joven's" do
+    @joven.update_columns(medical_info: { diet: "Celíaca" })
+    [ account(person("logistica", "Luis")), account(person("consejero", "Coco")), @hotel, account(@joven) ].each do |user|
+      sign_in_as user
+      patch meal_diet_path(@joven), params: { quitar: "1" }
+      assert_response :redirect
+      get participant_path(@joven)
+      assert_select "[data-correct-diet]", false
+    end
+    CompanyReveal.close_jovenes!
+    sign_in_as @cook
+    patch meal_diet_path(@joven), params: { quitar: "1" }
+    assert_equal "Celíaca", @joven.reload.diet
+  end
+
+  test "editing from the ficha keeps the way back to the diets" do
+    sign_in_as users(:one)
+    ficha = participant_path(@joven, volver: meal_diets_path)
+    get edit_participant_path(@joven, volver: ficha)
+    assert_select "input[name=volver][value='#{ficha}']", visible: false
+    patch participant_path(@joven), params: { volver: ficha, participant: { diet: "Vegetariana" } }
+    assert_redirected_to ficha
+  end
+
   test "the diets print for the kitchen" do
     @joven.update_columns(medical_info: { diet: "Celíaca" })
     sign_in_as @cook
