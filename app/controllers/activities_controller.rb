@@ -5,7 +5,8 @@ class ActivitiesController < ApplicationController
   FIELD_LABELS = {
     "title" => "título", "category" => "tipo", "starts_at" => "hora de inicio", "ends_at" => "hora de fin",
     "location" => "lugar", "description" => "descripción", "audience" => "destinatarios",
-    "logistics_notes" => "notas de logística", "counselors_notes" => "notas de consejeros", "youth_notes" => "notas de jóvenes"
+    "logistics_notes" => "notas de logística", "counselors_notes" => "notas de consejeros", "youth_notes" => "notas de jóvenes",
+    "hotel_notes" => "necesidades del hotel"
   }.freeze
 
   def new
@@ -36,7 +37,8 @@ class ActivitiesController < ApplicationController
     if @activity.update(activity_params)
       fields = changed_field_labels(@activity, FIELD_LABELS)
       if fields.any?
-        Alert.announce(@activity, action: :updated, user: Current.user, detail: "Cambió #{spanish_list(fields)}.")
+        announced = fields - [ FIELD_LABELS["hotel_notes"] ]
+        Alert.announce(@activity, action: :updated, user: Current.user, detail: "Cambió #{spanish_list(announced)}.") if announced.any?
         record_audit!(category: :agenda, action: "updated", target: @activity,
                       summary: "Actualizó #{spanish_list(fields)} de «#{@activity.title}»")
       elsif @activity.tasks_replaced?
@@ -49,7 +51,7 @@ class ActivitiesController < ApplicationController
         record_audit!(category: :agenda, action: "updated", target: @activity,
                       summary: "#{@activity.headcount? ? "Pidió" : "Quitó"} el recuento de «#{@activity.title}»")
       end
-      back_to_agenda notice_for(fields)
+      back_to_agenda notice_for(fields, announced)
     else
       render :edit, status: :unprocessable_entity
     end
@@ -79,15 +81,16 @@ class ActivitiesController < ApplicationController
       head :no_content, location: url
     end
 
-    def notice_for(fields)
-      return "Actividad actualizada. Se envió la alerta del cambio." if fields.any?
+    def notice_for(fields, announced)
+      return "Actividad actualizada. Se envió la alerta del cambio." if fields.any? && announced.any?
+      return "Se guardaron las necesidades del hotel." if fields.any?
 
       @activity.tasks_replaced? || @activity.saved_change_to_company_lead? || @activity.saved_change_to_headcount? ? "Cambios guardados, sin enviar alerta." : "No hubo cambios que avisar."
     end
 
     def activity_params
       params.expect(activity: [ :title, :category, :date, :start_time, :end_time, :location, :description,
-                                :audience, :logistics_notes, :counselors_notes, :youth_notes, :task_lines, :company_lead, :headcount,
+                                :audience, :logistics_notes, :counselors_notes, :youth_notes, :hotel_notes, :task_lines, :company_lead, :headcount,
                                 { target_roles: [], responsible_ids: [] } ])
     end
 end

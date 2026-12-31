@@ -1,0 +1,35 @@
+<%# locals: (guests:, pagy:) -%>
+<% if guests.any? %>
+  <% if render_desktop_layout? %>
+    <div class="hidden md:block">
+      <%= render HotelGuestsTableComponent.new(participants: guests) %>
+      <div class="flex items-center justify-between gap-4 mt-4 px-1">
+        <p class="text-label font-medium text-ink-500">Mostrando <%= pagy.from %>–<%= pagy.to %> de <%= pagy.count %></p>
+        <% if pagy.last > 1 %><%== pagy.series_nav(anchor_string: 'data-turbo-action="advance"') %><% end %>
+      </div>
+    </div>
+  <% end %>
+  <div class="<%= layout_split("md:hidden") %>" data-hotel-guest-cards>
+    <%= turbo_frame_tag "hotel_guests_page_#{pagy.page}" do %>
+      <% guests.each do |guest| %>
+        <div class="<%= card_classes("flex items-center gap-3 p-3.5 mb-2.5") %>">
+          <%= initials_tile(guest.initials, seed: guest.full_name) %>
+          <div class="min-w-0 flex-1">
+            <p class="text-body font-bold text-ink-900 [overflow-wrap:anywhere]"><%= guest.full_name %></p>
+            <p class="mt-1 text-label font-semibold tabular-nums text-ink-500"><%= guest.formatted_identity_document || "Sin número todavía" %></p>
+          </div>
+          <p class="shrink-0 text-label font-bold text-ink-900"><%= guest.room.present? ? "Cuarto #{guest.room}" : "Sin cuarto" %></p>
+        </div>
+      <% end %>
+      <% if pagy.next %>
+        <%= turbo_frame_tag "hotel_guests_page_#{pagy.next}", src: pagy.page_url(:next), loading: :lazy do %>
+          <p class="py-3 text-center text-label font-semibold text-ink-500">Cargando más…</p>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+<% else %>
+  <div class="<%= card_classes("p-5 md:p-6") %>">
+    <%= render EmptyStateComponent.new(title: "No hay jóvenes que coincidan con la búsqueda.", icon: "search-x", name: "hotel-guests", text: "Prueba con otro nombre, cuarto o número.") %>
+  </div>
+<% end %>

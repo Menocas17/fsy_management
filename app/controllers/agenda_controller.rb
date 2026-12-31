@@ -1,5 +1,7 @@
 class AgendaController < ApplicationController
   allow_jovenes only: %i[show activity day_details]
+  allow_hotel only: %i[show activity]
+
   def show
     @view = params[:view].presence_in(%w[dia semana]) || (helpers.phone_hint? ? "dia" : "semana")
     @days = event_days

@@ -1,6 +1,8 @@
 module Authentication
   extend ActiveSupport::Concern
 
+  HOTEL = "hotel".freeze
+
   included do
     before_action :require_authentication
     helper_method :authenticated?, :password_reset_emails?
@@ -38,6 +40,8 @@ module Authentication
       return if participant_id.blank?
 
       real_user = Current.session.user
+      return User.hotel_stand_in if participant_id == HOTEL && real_user.view_as_allowed?
+
       participant = Participant.find_by(id: participant_id) if real_user.view_as_allowed?
       stand_in = User.stand_in_for(participant) if participant
       return stand_in if stand_in && (real_user.superadmin? || !stand_in.superadmin?)

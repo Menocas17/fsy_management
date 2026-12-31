@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -57,6 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "reminder_sent_at"
+    t.text "hotel_notes"
     t.integer "lideres_manual_page"
     t.integer "joven_manual_page"
     t.integer "company_lead", default: 0, null: false
@@ -77,11 +78,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
 
   create_table "activity_notes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "activity_id", null: false
-    t.uuid "participant_id", null: false
+    t.uuid "participant_id"
     t.text "body", default: "", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["activity_id", "participant_id"], name: "index_activity_notes_on_activity_id_and_participant_id", unique: true
+    t.index ["activity_id"], name: "index_activity_notes_on_activity_id_for_the_hotel", unique: true, where: "(participant_id IS NULL)"
     t.index ["participant_id"], name: "index_activity_notes_on_participant_id"
   end
 
@@ -759,6 +761,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
     t.string "theme"
     t.datetime "theme_greeted_at"
     t.boolean "checkin_access_granted", default: false, null: false
+    t.string "hotel_name"
     t.boolean "night_panel_access_granted", default: false, null: false
     t.string "access_grants", default: [], null: false, array: true
     t.datetime "app_installed_at"

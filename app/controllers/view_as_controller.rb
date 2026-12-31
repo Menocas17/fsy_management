@@ -1,9 +1,15 @@
 class ViewAsController < ApplicationController
   allow_jovenes
+  allow_hotel
   before_action :require_view_as_allowed
   skip_before_action :block_writes_while_viewing_as
 
   def create
+    if params[:hotel].present?
+      session[:view_as_participant_id] = HOTEL
+      return redirect_to(agenda_path, notice: "Ahora ves la app como el personal del hotel.")
+    end
+
     participant = if params[:participant_id].present?
       Participant.where.not(rol: :joven).find_by(id: params[:participant_id])
     elsif Participant::VIEW_AS_ROLES.include?(params[:rol])

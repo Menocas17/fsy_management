@@ -22,7 +22,7 @@ class DiningHalls
 
       halls = all
       halls = halls.select { |hall| hall.companies.present? }.presence || halls
-      user.company_hidden? || user.company_coming_soon? ? halls.map { |hall| hall.with(companies: "") } : halls
+      user.hotel? || user.company_hidden? || user.company_coming_soon? ? halls.map { |hall| hall.with(companies: "") } : halls
     end
 
     def without_hall

@@ -1,5 +1,6 @@
 class AgendaPlacesController < ApplicationController
   allow_jovenes only: %i[show]
+  allow_hotel only: %i[show]
   before_action :require_agenda_manager!, except: :show
   before_action :set_location, only: %i[edit update destroy]
 

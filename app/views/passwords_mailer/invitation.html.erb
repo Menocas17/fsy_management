@@ -1,4 +1,4 @@
-<% name = @user.participant&.first_name || @user.email_address %>
+<% name = @user.participant&.first_name || @user.hotel_name || @user.email_address %>
 <% event = Rails.configuration.x.event_name %>
 <% valid_for = "#{User::INVITATION_VALID_FOR.in_days.to_i} días" %>
 <% if @reason == :new %>

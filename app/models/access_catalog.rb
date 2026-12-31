@@ -62,7 +62,7 @@ module AccessCatalog
              detail: "Ve quién hizo cada cambio en la app."),
     Item.new(key: "preparacion", group: "seguimiento", name: "Preparación del evento", icon: "list-checks", check: :event_readiness_viewer?,
              detail: "Ve en su inicio lo que falta antes del evento y a quiénes les falta."),
-    Item.new(key: "cuentas", group: "seguimiento", name: "Cuentas del staff y jóvenes", icon: "key-round", check: :account_manager?,
+    Item.new(key: "cuentas", group: "seguimiento", name: "Cuentas del staff y jóvenes", icon: "key-round", check: :account_manager?, menu: [ "Acceso del hotel" ],
              detail: "Crea cuentas y restablece contraseñas, menos las de dirección, coordinación y de quien tenga accesos a dedo."),
     Item.new(key: "enfermeria", group: "seguimiento", name: "Atender en enfermería", icon: "heart-pulse", check: :infirmary_operator?, lendable: false,
              detail: "Ingresa, da de alta y lee las notas clínicas. Viene del área de Enfermería o del acceso total."),
