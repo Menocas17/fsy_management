@@ -1,4 +1,8 @@
 module AgendaHelper
+  def hotel_needs_visible?
+    !Current.user.participant&.joven?
+  end
+
   def spanish_date(date)
     SpanishDates.long(date)
   end

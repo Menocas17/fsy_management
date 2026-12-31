@@ -1,0 +1,19 @@
+<%# locals: () -%>
+<% if @number %>
+  <% room, state = @occupancy.room(@number), @occupancy.state(@number) %>
+  <div data-map-detail="<%= @number %>">
+    <h2 class="pr-10 text-title font-bold text-ink-900">Cuarto <%= @number %></h2>
+    <% if room %><p class="text-label font-semibold text-ink-500">Pasillo <%= room.hallway.name %></p><% end %>
+    <div class="mt-3"><%= render ChipComponent.new(label: HotelOccupancy::STATE_LABELS.fetch(state), tone: { "staff" => :indigo, "empty" => :green }.fetch(state, :neutral)) %></div>
+    <% if room && state != "off" %>
+      <p class="mt-3 text-body text-ink-700" data-map-beds><span class="font-bold text-ink-900"><%= @occupancy.taken(@number) %> de <%= pluralize(room.capacity, "cama") %></span> en uso</p>
+    <% elsif room.nil? %>
+      <p class="mt-3 text-body text-ink-700">El evento no usa este cuarto.</p>
+    <% end %>
+  </div>
+<% else %>
+  <div class="py-2 text-center" data-map-detail-empty>
+    <p class="text-title font-bold text-ink-900">Toca un cuarto</p>
+    <p class="mt-1 text-body text-ink-500">Para ver su pasillo y cuántas camas se usan.</p>
+  </div>
+<% end %>

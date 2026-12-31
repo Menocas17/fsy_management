@@ -590,6 +590,10 @@ export default class extends Controller {
     this.animateTo(this.boxAround(node));
   }
 
+  revealOpened({ currentTarget }) {
+    if (currentTarget.open) currentTarget.scrollIntoView({ block: 'nearest' });
+  }
+
   openPanel() {
     this.panelTarget.toggleAttribute('data-open', true);
   }

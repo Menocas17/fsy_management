@@ -21,10 +21,11 @@
                     <span hidden data-agenda-now-badge class="mr-1 inline-flex items-center gap-1 h-5 px-2 rounded-full align-[2px] bg-cat-amber-solid text-white text-meta font-bold uppercase tracking-[.06em]">
                       <span class="size-1.5 rounded-full bg-white animate-pulse" aria-hidden="true"></span>Ahora
                     </span><%= activity.title %>
+                    <% if activity.hotel_notes.present? && hotel_needs_visible? %><span data-hotel-mark class="ml-1 inline-flex align-[-2px] text-cat-teal-ink" title="Con necesidades del hotel"><%= icon "concierge-bell", class: "size-4" %><span class="sr-only">Con necesidades del hotel</span></span><% end %>
                     <span hidden data-agenda-leads-target="badge" data-activity="<%= activity.id %>" class="ml-1 inline-flex items-center h-5 px-2 rounded-full align-[2px] bg-surface text-ink-900 text-meta font-bold">Te toca</span>
                   </span>
                   <span class="block text-label font-semibold text-ink-500">
-                    <%= [ activity.location.presence, activity.time_range ].compact.join(" · ") %>
+                    <%= [ activity.location.presence, activity.time_range, activity.duration_label ].compact.join(" · ") %>
                   </span>
                 </span>
                 <%= icon "chevron-right", class: "w-4 h-4 shrink-0 text-ink-500" %>

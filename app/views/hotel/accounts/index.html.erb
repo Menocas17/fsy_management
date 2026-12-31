@@ -1,0 +1,59 @@
+<% content_for :title, "Acceso del hotel" %>
+<% content_for :eyebrow, "Logística" %>
+<%= render PageComponent.new(width: :form) do |page| %>
+  <% if Current.real_user.view_as_allowed? %>
+    <% page.with_actions do %>
+      <%= button_to view_as_path, params: { hotel: 1 }, class: button_classes(:secondary) do %>
+        <%= icon "eye", class: "size-4" %>
+        Ver como el hotel
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <%= section_heading "Dar acceso", "key-round" %>
+    <%= form_with model: @account, url: hotel_accounts_path, method: :post, scope: :user, class: "grid grid-cols-1 sm:grid-cols-2 gap-4" do |form| %>
+      <% if @account.errors.any? %>
+        <div class="sm:col-span-2 rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-4 py-3 text-body font-semibold text-cat-rose-ink" role="alert">
+          <% @account.errors.full_messages.each do |message| %><p><%= message %></p><% end %>
+        </div>
+      <% end %>
+      <div>
+        <%= form.label :hotel_name, "Nombre y puesto", class: field_label_classes %>
+        <%= form.text_field :hotel_name, required: true, maxlength: 80, autocomplete: "off", placeholder: "Ej. Recepción · turno de día", class: field_input_classes %>
+      </div>
+      <div>
+        <%= form.label :email_address, "Correo", class: field_label_classes %>
+        <%= form.email_field :email_address, required: true, autocomplete: "off", placeholder: "nombre@hotel.com", class: field_input_classes %>
+      </div>
+      <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
+        <p class="min-w-0 flex-1 basis-60 text-label text-ink-500">Le llega un enlace para elegir su contraseña; vale <%= User::INVITATION_VALID_FOR.in_days.to_i %> días.</p>
+        <%= form.button "Crear cuenta", type: "submit", class: button_classes(:primary, extra: "max-sm:w-full") %>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>">
+    <%= section_heading "Quiénes tienen acceso", "users", tone: :teal %>
+    <% if @accounts.any? %>
+      <ul class="divide-y divide-line-soft">
+        <% @accounts.each do |account| %>
+          <li class="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3 first:pt-0 last:pb-0" data-hotel-account="<%= account.id %>">
+            <div class="min-w-0 flex-1 basis-52">
+              <p class="text-body font-bold text-ink-900 [overflow-wrap:anywhere]"><%= account.hotel_name %></p>
+              <p class="text-label font-semibold text-ink-500 [overflow-wrap:anywhere]"><%= account.email_address %> · <%= account.signed_in_before? ? "Ya entró" : "Todavía no entra" %></p>
+            </div>
+            <div class="flex gap-2">
+              <%= button_to "Enlace nuevo", hotel_account_path(account), method: :patch, class: button_classes(:secondary, size: :sm),
+                    form: { data: { turbo_confirm: "¿Mandarle un enlace nuevo a #{account.hotel_name}?", turbo_confirm_detail: "Su contraseña deja de servir y se cierran sus sesiones.", turbo_confirm_button: "Sí, mandarlo" } } %>
+              <%= button_to "Quitar", hotel_account_path(account), method: :delete, class: button_classes(:secondary, size: :sm),
+                    form: { data: { turbo_confirm: "¿Quitarle el acceso a #{account.hotel_name}?", turbo_confirm_detail: "Se cierran sus sesiones y se borra su cuenta.", turbo_confirm_button: "Sí, quitar" } } %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-body text-ink-500">Todavía nadie del hotel tiene cuenta.</p>
+    <% end %>
+  </section>
+<% end %>

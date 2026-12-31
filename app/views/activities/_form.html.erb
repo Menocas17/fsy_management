@@ -70,6 +70,13 @@
       </section>
 
       <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
+        <%= section_heading "Necesidades del hotel", "concierge-bell", tone: :teal %>
+        <%= form.label :hotel_notes, "Qué debe tener listo el hotel", class: field_label_classes %>
+        <%= form.text_area :hotel_notes, rows: 4, placeholder: "Sillas y mesas, sonido, comida, limpieza, a qué hora debe estar listo…", class: field_textarea_classes %>
+        <p class="<%= hint %>">Lo ven el staff y el personal del hotel, nunca los jóvenes. No escribas nombres ni datos de participantes. Si solo cambias esto, no se envía alerta.</p>
+      </section>
+
+      <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
         <%= section_heading "Preparación", "list-checks" %>
         <div class="mb-5">
           <%= form.label :company_lead, "Quién la dirige en cada compañía", class: field_label_classes %>

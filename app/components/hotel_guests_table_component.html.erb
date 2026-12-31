@@ -1,0 +1,33 @@
+<div class="bg-surface border border-line-soft rounded-card shadow-md overflow-hidden">
+  <div class="relative overflow-x-auto px-7">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-line-soft">
+          <th scope="col" class="<%= header_cell_classes %>">Nombre completo</th>
+          <th scope="col" class="<%= header_cell_classes %>">Documento</th>
+          <th scope="col" class="<%= header_cell_classes %>">Cuarto</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-line-soft">
+        <% @participants.each do |participant| %>
+          <tr class="hover:bg-primary-50/60 dark:hover:bg-muted/40 transition-colors" data-hotel-guest>
+            <td class="<%= cell_classes %>">
+              <div class="flex items-center gap-3">
+                <%= helpers.initials_tile(participant.initials, seed: participant.full_name, size: :sm) %>
+                <span class="font-semibold text-ink-900"><%= participant.full_name %></span>
+              </div>
+            </td>
+            <td class="<%= cell_classes %> tabular-nums"><%= participant.formatted_identity_document || "Sin número todavía" %></td>
+            <td class="<%= cell_classes %>">
+              <% if participant.room.present? %>
+                <span class="inline-flex px-2.5 py-0.5 rounded-inner bg-muted border border-line text-label font-semibold"><%= participant.room %></span>
+              <% else %>
+                —
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

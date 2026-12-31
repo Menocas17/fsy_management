@@ -5,7 +5,7 @@ const PAUSE = 800;
 
 export default class extends Controller {
   static targets = ['text', 'status'];
-  static values = { url: String, owner: String, version: String };
+  static values = { url: String, owner: String, version: String, readers: String };
 
   connect() {
     this.saved = ({ detail }) => detail.url === this.urlValue && this.showSaved();
@@ -50,6 +50,6 @@ export default class extends Controller {
     if (!note || note.pending) return;
 
     if (this.textTarget.value !== note.text) this.textTarget.value = note.text;
-    this.statusTarget.textContent = 'Guardado · solo tú las ves';
+    this.statusTarget.textContent = `Guardado · ${this.readersValue}`;
   }
 }

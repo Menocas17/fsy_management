@@ -131,6 +131,8 @@
       </section>
     <% end %>
 
+    <%= render "rooms/free_beds", groups: @free_beds if @free_beds.any? %>
+
     <% if @other_rooms.any? %>
       <section class="<%= card_classes("p-5 md:p-6") %>" data-other-rooms>
         <%= section_heading "Fuera de los pasillos", "door-open", tone: :neutral %>

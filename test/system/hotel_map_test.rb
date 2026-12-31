@@ -167,7 +167,57 @@ class HotelMapTest < ApplicationSystemTestCase
     assert_no_selector "[data-hotel-map-target='panel'][data-open]"
   end
 
+  test "a held bed is given to someone of the staff from the room's detail, on a computer and on a phone" do
+    room = Room.find_by!(number: "020")
+    room.update!(capacity: 4)
+    first, second = [ "Marcos por confirmar", "Tomás por confirmar" ].map { |name| room.bed_holds.create!(name: name, note: "Logística", gender: "H") }
+    marcos, tomas = %w[Marcos Tomás].map { |name| person(name, "H", company: nil, room: nil, rol: "logistica") }
+    tomas.update!(room: "164")
+    sign_in_as(@admin)
+    reduce_motion
+
+    visit room_map_path(cuarto: "020")
+    shot("dar-escritorio-cerrado")
+    give_bed(first, marcos, "dar-escritorio")
+    assert_selector "[data-map-detail='020'] [data-map-occupants] li", text: "Marcos Prueba"
+    assert_selector "[data-bed-hold]", count: 1
+    shot("dar-escritorio-listo")
+
+    emulate_phone(390)
+    visit rooms_path
+    assert_equal evaluate_script("window.innerWidth"), evaluate_script("document.documentElement.scrollWidth")
+    find("[data-free-room='018']").click
+    assert_current_path room_map_path(cuarto: "018")
+    visit room_map_path(cuarto: "020")
+    shot("dar-telefono-cerrado")
+    give_bed(second, tomas, "dar-telefono")
+    assert_selector "[data-map-detail='020'] [data-map-occupants] li", text: "Tomás Prueba"
+    assert_no_selector "[data-bed-hold]"
+    shot("dar-telefono-listo")
+    assert_equal %w[020 020], [ marcos, tomas ].map { |member| member.reload.room }
+  end
+
   private
+    def give_bed(hold, member, name)
+      within("[data-bed-hold='#{hold.id}']") do
+        find("summary").click
+        assert_button "Darle la cama"
+        sleep 0.3
+        assert evaluate_script("document.querySelector('[data-bed-hold=\"#{hold.id}\"] form').getBoundingClientRect().bottom <= document.querySelector('[data-map-detail-scroll]').getBoundingClientRect().bottom"),
+               "el formulario queda tapado al abrirlo"
+        shot("#{name}-abierto")
+        find("select").click
+      end
+      within("dialog[data-controller~='select-sheet']") do
+        assert_text member.full_name
+        shot("#{name}-lista")
+        find("li button", text: member.full_name).click
+      end
+      click_on "Darle la cama"
+      assert_text "#{member.full_name} ya está en el cuarto 020."
+      assert_current_path room_map_path(cuarto: "020")
+    end
+
     def highlighted_rooms
       evaluate_script("[...document.querySelectorAll('.hotel-map-room.is-match')].map((room) => room.dataset.room).sort()")
     end
@@ -193,9 +243,9 @@ class HotelMapTest < ApplicationSystemTestCase
       sleep 0.5
     end
 
-    def person(name, gender, company:, room:)
+    def person(name, gender, company:, room:, rol: "joven")
       Participant.create!(first_name: name, last_name: "Prueba", age: 15, stake: "bello_horizonte", ward: "la_rotonda",
-                          shirt_number: "m", rol: "joven", gender: gender, company: company, room: room)
+                          shirt_number: "m", rol: rol, gender: gender, company: company, room: room)
     end
 
     def emulate_phone(width, height: 844)

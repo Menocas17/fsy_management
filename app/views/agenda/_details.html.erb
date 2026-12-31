@@ -1,5 +1,5 @@
 <%# locals: (activity:) -%>
-<% notes = activity.notes_for(Current.user&.participant) %>
+<% notes = activity.notes_for(Current.user&.participant, hotel: Current.user&.hotel?) %>
 <%# Depende de can_manage_agenda?, que ya va en la llave de la caché de la agenda. %>
 <% manager = can_manage_agenda? %>
 <% last_alert = activity.alerts.recent.first if manager %>
@@ -23,12 +23,13 @@
 
 <div class="flex flex-col">
   <%= info_row "Horario", "clock", "#{spanish_date(activity.day)} · #{activity.time_range}" %>
+  <%= info_row "Duración", "timer", activity.duration_label %>
   <%= render "agenda/place", activity: activity, manager: manager %>
-  <%= info_row "Responsables", "user-check", activity.responsible_names.presence %>
+  <%= info_row "Responsables", "user-check", activity.responsible_names.presence unless Current.user&.hotel? %>
   <%= info_row "Alerta enviada a", "megaphone", activity.audience_label if manager %>
 </div>
 
-<% if activity.description.present? %>
+<% if activity.description.present? && !Current.user&.hotel? %>
   <div class="mt-4 pt-4 border-t border-line-soft">
     <p class="text-label font-semibold text-ink-500">Descripción</p>
     <p class="mt-1 text-label leading-relaxed text-ink-700"><%= activity.description %></p>
@@ -37,7 +38,7 @@
 
 <% if notes.any? %>
   <div class="mt-4 pt-4 border-t border-line-soft flex flex-col gap-2.5">
-    <p class="text-meta font-bold tracking-[.07em] uppercase text-ink-500">Notas por rol</p>
+    <p class="text-meta font-bold tracking-[.07em] uppercase text-ink-500"><%= Current.user&.hotel? ? "Lo que pide el evento" : "Notas por rol" %></p>
     <% notes.each do |note| %>
       <div class="rounded-tile px-3.5 py-3 bg-sunken" data-role-note="<%= note[:label].parameterize %>">
         <p class="flex items-center gap-1.5 text-meta font-bold tracking-[.07em] uppercase text-ink-500">
@@ -56,7 +57,17 @@
 
 <%= render "agenda/preparation", activity: activity if Current.user.activity_preparer? || manager %>
 
-<%= render "agenda/own_note", activity: activity if Current.user.activity_notes_writer? && !Current.viewing_as? %>
+<% if Current.viewing_as? && Current.user.hotel? %>
+  <div class="mt-4 pt-4 border-t border-line-soft" data-hotel-notes-preview>
+    <p class="flex items-center gap-1.5 text-meta font-bold tracking-[.07em] uppercase text-ink-500">
+      <%= icon "notebook-pen", class: "w-3.5 h-3.5" %>
+      Nuestras notas
+    </p>
+    <p class="mt-2 rounded-tile border border-dashed border-line px-3.5 py-3 text-label font-semibold text-ink-500">Aquí escribe el hotel sus propias notas. Solo ellos las leen.</p>
+  </div>
+<% elsif Current.user.activity_notes_writer? && !Current.viewing_as? %>
+  <%= render "agenda/own_note", activity: activity %>
+<% end %>
 
 <% if last_alert %>
   <div class="mt-4 pt-4 border-t border-line-soft flex flex-wrap items-center gap-2">

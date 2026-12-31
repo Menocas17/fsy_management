@@ -60,7 +60,7 @@
           <% end %>
         </ul>
         <% end %>
-        <% if tile.named.any? %><div class="<%= "mt-4" if @detail_occupants.empty? %>"><%= render "bed_holds/names", holds: tile.named %></div><% end %>
+        <% if tile.named.any? %><div class="<%= "mt-4" if @detail_occupants.empty? %>"><%= render "bed_holds/names", holds: tile.named, staff: @hold_staff, volver: room_map_path(cuarto: room.number) %></div><% end %>
       <% else %>
         <p class="mt-4 text-body text-ink-500"><%= empty_room_text(room) %></p>
       <% end %>
