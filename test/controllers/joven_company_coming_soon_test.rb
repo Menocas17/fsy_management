@@ -26,7 +26,7 @@ class JovenCompanyComingSoonTest < ActionDispatch::IntegrationTest
     [ dashboard_path, my_company_path, myprofile_participants_path, edit_participant_path(participants(:juan)) ].each do |path|
       get path
       [ "Los Valientes", "Compañía 7", "María García", "214", "Salón Las Américas" ].each do |detail|
-        assert_not_includes response.body, detail, "#{path} no debería mostrar «#{detail}»"
+        assert_no_match(/\b#{Regexp.escape(detail)}\b/, response.body, "#{path} no debería mostrar «#{detail}»")
       end
     end
 

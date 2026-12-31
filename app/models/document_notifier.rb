@@ -4,18 +4,22 @@ module DocumentNotifier
   REMINDER_DAYS = 14
   SENDER = "Avance de documentos".freeze
   COMPLETE_WARDS_KEY = "documentos_barrios_completos".freeze
-  REMINDER_DAY_KEY = "documentos_recordatorio_dia".freeze
+  LAST_REMINDER_KEY = "documentos_recordatorio_dia".freeze
+  EVENING_FROM = 14
 
   def reminder_window?(today = Date.current)
     start = Rails.configuration.x.event_start_on
     (start - REMINDER_DAYS...start).cover?(today)
   end
 
-  def daily_reminder(today = Date.current)
+  def send_reminder(now = Time.current)
+    today = now.to_date
     return [] unless reminder_window?(today)
-    return [] if AppSetting[REMINDER_DAY_KEY] == today.iso8601
 
-    AppSetting[REMINDER_DAY_KEY] = today.iso8601
+    turn = "#{today.iso8601} #{now.hour < EVENING_FROM ? "mañana" : "noche"}"
+    return [] if AppSetting[LAST_REMINDER_KEY] == turn
+
+    AppSetting[LAST_REMINDER_KEY] = turn
     followers = StakeFollower.group(:stake).pluck(:stake, Arel.sql("array_agg(participant_id)")).to_h
     return [] if followers.empty?
 

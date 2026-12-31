@@ -1,15 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
 
-const SENT = ['revision', 'listo', 'asistencia'];
 const SAVED_ON_TAP = 'Se guarda al tocar y puedes cambiarlo.';
 
 export default class extends Controller {
   static targets = ['joven', 'typed', 'typedName', 'document', 'permit', 'seenAt', 'replace', 'dialog', 'dialogText', 'conflict', 'submit', 'rest', 'hint',
-    'attendance', 'answer', 'answerStatus', 'next'];
-  static values = { linkDocument: Boolean, linkPortrait: Boolean, linkPermits: String, statusUrl: String, attendanceUrl: String };
+    'attendance', 'answer', 'answerStatus', 'next', 'portrait', 'held', 'heldText'];
+  static values = { linkDocument: Boolean, linkPortrait: Boolean, linkPermits: String, sendAgain: Boolean, statusUrl: String, attendanceUrl: String };
 
   connect() {
-    this.statusAtLoad = this.statusesNow();
+    this.sentAtLoad = this.sentNow();
     this.#showJoven();
   }
 
@@ -17,6 +16,7 @@ export default class extends Controller {
     if (event?.target === this.jovenTarget) window.dispatchEvent(new CustomEvent('bishop-form:joven-changed'));
     this.answerStatusTarget.textContent = SAVED_ON_TAP;
     this.nextTarget.classList.add('hidden');
+    if (event?.target === this.jovenTarget) this.sendAgainValue = false;
     this.#showJoven();
   }
 
@@ -43,9 +43,32 @@ export default class extends Controller {
     if (this.hasRestTarget) this.#show(this.restTarget, nothing !== '1' && attendance !== 'no_asistira');
 
     const permits = (option?.value ? option.dataset.permits : this.linkPermitsValue) || '';
-    this.permitTargets.forEach((fieldset) => this.#show(fieldset, permits.split(',').includes(fieldset.dataset.kind)));
+    this.permitTargets.forEach((fieldset) => {
+      this.#show(fieldset, permits.split(',').includes(fieldset.dataset.kind) && !this.#held(fieldset.dataset.kind));
+    });
+    this.#showHeld();
     this.#applyRequired();
     this.progressChanged();
+  }
+
+  #held(part) {
+    return !this.sendAgainValue && (this.selectedOption?.dataset.held || '').split(',').includes(part);
+  }
+
+  #showHeld() {
+    if (!this.hasHeldTarget) return;
+
+    const held = !this.sendAgainValue && this.selectedOption?.dataset.held;
+    this.heldTarget.hidden = !held;
+    if (!held) return;
+
+    const labels = JSON.parse(this.selectedOption.dataset.parts).filter(({ state }) => state === 'revision').map(({ label }) => label);
+    this.heldTextTarget.textContent = `Ya enviado y en revisión: ${labels.join(', ')}. Aquí abajo solo se pide lo que falta.`;
+  }
+
+  sendAgain() {
+    this.sendAgainValue = true;
+    this.#showJoven();
   }
 
   async answer({ currentTarget: button }) {
@@ -111,8 +134,15 @@ export default class extends Controller {
     const needsDocument = option?.value ? option.dataset.document === '1' : this.linkDocumentValue;
     const permitChosen = this.permitTargets.some((fieldset) => !fieldset.disabled && fieldset.querySelector('input[type=file]')?.files.length);
 
+    const identityHeld = this.#held('identity');
+    if (this.hasPortraitTarget) this.#show(this.portraitTarget, !identityHeld);
+    // Con la identificación ya enviada, el envío lleva al menos un permiso: vacío, el servidor lo rechaza.
+    this.permitTargets.forEach((fieldset) => {
+      fieldset.querySelector('input[type=file]').required = identityHeld && !permitChosen;
+    });
+
     if (this.hasDocumentTarget) {
-      this.#show(this.documentTarget, needsDocument);
+      this.#show(this.documentTarget, needsDocument && !identityHeld);
       this.documentTarget.querySelectorAll('input[name="submission[document_number]"], input[type=file]').forEach((input) => {
         input.required = !permitChosen;
       });
@@ -183,18 +213,19 @@ export default class extends Controller {
     if (!this.hasConflictTarget || !this.hasRestTarget) return;
 
     const id = this.selectedOption?.value;
-    const now = id && this.statusesNow()[id];
-    const sentMeanwhile = now && SENT.includes(now) && !SENT.includes(this.statusAtLoad?.[id]);
+    const before = this.sentAtLoad?.[id] || [];
+    const sentMeanwhile = id && (this.sentNow()[id] || []).some((label) => !before.includes(label));
     this.conflictTarget.textContent = sentMeanwhile
       ? `Otra persona acaba de mandar a ${this.jovenName}. Si lo mandas igual, te preguntamos si reemplazar su envío.`
       : '';
     this.conflictTarget.classList.toggle('hidden', !sentMeanwhile);
   }
 
-  statusesNow() {
-    const statuses = {};
-    [...this.jovenTarget.options].forEach((option) => { statuses[option.value] = option.dataset.status; });
-    return statuses;
+  sentNow() {
+    return Object.fromEntries([...this.jovenTarget.options].map((option) => [
+      option.value,
+      JSON.parse(option.dataset.parts || '[]').filter(({ label, state }) => label !== 'Asistencia' && ['revision', 'listo'].includes(state)).map(({ label }) => label),
+    ]));
   }
 
   get selectedOption() {

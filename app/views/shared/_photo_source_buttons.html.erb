@@ -1,0 +1,11 @@
+<%# locals: (input_id:, library_label: "Elegir foto", columns: nil, extra: nil) -%>
+<div class="<%= class_names("hidden pointer-coarse:grid gap-2", columns || "grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))]", extra) %>" data-photo-source>
+  <button type="button" class="<%= button_classes(:secondary, extra: "px-1 gap-1.5 whitespace-nowrap") %>" data-action="avatar-preview#takePhoto">
+    <%= icon "camera", class: "w-4 h-4 shrink-0" %>
+    Tomar foto
+  </button>
+  <label for="<%= input_id %>" class="<%= button_classes(:secondary, extra: "px-1 gap-1.5 whitespace-nowrap cursor-pointer") %>">
+    <%= icon "image", class: "w-4 h-4 shrink-0" %>
+    <%= library_label %>
+  </label>
+</div>

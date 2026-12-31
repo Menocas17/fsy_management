@@ -34,7 +34,7 @@
       <% end %>
       <div class="min-w-0 flex-1 lg:contents">
         <label for="map-filter-role" class="lg:hidden mb-1 block text-label font-semibold text-ink-500">Rol</label>
-        <select id="map-filter-role" aria-label="Filtrar por rol" class="<%= field_classes %> pr-9 lg:w-44" data-hotel-map-target="filterRole" data-action="hotel-map#pickRole">
+        <select id="map-filter-role" aria-label="Filtrar por rol" class="<%= field_classes %> pr-9 lg:w-44" data-blank="Cualquiera" data-hotel-map-target="filterRole" data-action="hotel-map#pickRole">
           <option value="">Rol</option>
           <%= options_for_select(role_filters.map { |filter| [ filter.label, filter.key ] }) %>
         </select>

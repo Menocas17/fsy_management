@@ -6,7 +6,7 @@ class StakeFollower < ApplicationRecord
   validate :participant_can_follow
 
   def self.candidates
-    checkin = User.where(checkin_access_granted: true).select(:participant_id)
+    checkin = User.with_grant(:registro).select(:participant_id)
     Participant.where(rol: :auxiliar)
                .or(Participant.where(id: checkin))
                .or(Participant.where(rol: :logistica, logistics_area_id: LogisticsArea.where(checkin: true).select(:id)))

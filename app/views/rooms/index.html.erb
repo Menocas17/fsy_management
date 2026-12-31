@@ -11,6 +11,10 @@
           <%= icon "printer", class: "size-4" %>
           Imprimir
         <% end %>
+        <%= link_to rooms_workbook_reports_path, class: button_classes(:secondary, extra: "max-md:hidden"), data: { turbo: false } do %>
+          <%= icon "sheet", class: "size-4" %>
+          Excel
+        <% end %>
       <% end %>
       <% if can_manage_rooms? %>
         <%= link_to hallways_path, class: button_classes(:secondary, extra: "grow sm:grow-0") do %>
@@ -80,9 +84,6 @@
       </section>
     <% end %>
 
-    <%= render "rooms/legend" %>
-    <%= render "rooms/hallways", hallways: @hallways, tiles: @tiles, link_rooms: true %>
-
     <% if @without_room.any? %>
       <section id="sin-cuarto" class="<%= card_classes("p-5 md:p-6 scroll-mt-24") %>" data-without-room>
         <%= section_heading "Sin cuarto · #{@without_room.size}", "user-x", tone: :amber %>
@@ -130,6 +131,8 @@
       </section>
     <% end %>
 
+    <%= render "rooms/free_beds", groups: @free_beds if @free_beds.any? %>
+
     <% if @other_rooms.any? %>
       <section class="<%= card_classes("p-5 md:p-6") %>" data-other-rooms>
         <%= section_heading "Fuera de los pasillos", "door-open", tone: :neutral %>
@@ -145,6 +148,13 @@
           <% end %>
         </ul>
       </section>
+    <% end %>
+
+    <% if @issues.empty? && @without_room.empty? && @other_rooms.empty? %>
+      <div class="<%= card_classes("p-5 md:p-6") %>">
+        <%= render EmptyStateComponent.new(title: "Nada pendiente", icon: "circle-check", tone: :green, name: "rooms-settled",
+              text: "Todos tienen cuarto y ninguno está por revisar. Quién duerme en cada uno está en el mapa del hotel.") %>
+      </div>
     <% end %>
   <% end %>
 

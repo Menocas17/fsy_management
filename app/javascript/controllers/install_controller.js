@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { runningInstalled } from 'lib/installed_app';
 
 const SNOOZE_KEY = 'fsy:install-snooze';
 const SHOWN_KEY = 'fsy:install-shown';
@@ -17,7 +18,7 @@ const storage = (store, action, key, value) => {
 };
 
 export default class extends Controller {
-  static targets = ['sheet', 'track', 'dot', 'next', 'secondary', 'external', 'copyLabel'];
+  static targets = ['sheet', 'track', 'dot', 'next', 'secondary', 'external', 'copyLabel', 'video'];
   static values = { url: String, demo: Boolean, owner: String };
 
   connect() {
@@ -33,6 +34,7 @@ export default class extends Controller {
     this.platform = this.detect();
     if (this.demoValue && !this.platform) this.setPlatform('ios');
     if (this.shouldAutoOpen) this.autoOpen();
+    document.dispatchEvent(new CustomEvent('install:ready'));
   }
 
   disconnect() {
@@ -44,7 +46,7 @@ export default class extends Controller {
   }
 
   get standalone() {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    return runningInstalled();
   }
 
   get shownKey() {
@@ -120,9 +122,7 @@ export default class extends Controller {
     switcher.querySelectorAll('button').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.installPlatformParam === this.os));
     });
-    this.sheetTarget.querySelectorAll('[data-install-panel]').forEach((section) => {
-      section.hidden = section.dataset.installPanel !== panel;
-    });
+    this.showPanel(panel);
     this.sheetTarget.querySelectorAll('[data-only]').forEach((element) => {
       const only = element.dataset.only.split(' ');
       element.hidden = !only.includes(this.variant) && !only.includes(this.os);
@@ -165,6 +165,28 @@ export default class extends Controller {
     this.open('installed');
   }
 
+  watch({ params: { platform } }) {
+    this.videoFrom = this.sheetTarget.querySelector('[data-install-panel]:not([hidden])').dataset.installPanel;
+    this.showPanel('video');
+    this.videoTargets.forEach((video) => (video.hidden = video.dataset.platform !== platform));
+    this.videoTargets.find((video) => !video.hidden)?.play().catch(() => {});
+  }
+
+  leaveVideo() {
+    this.pauseVideos();
+    this.showPanel(this.videoFrom);
+  }
+
+  pauseVideos() {
+    this.videoTargets.forEach((video) => video.pause());
+  }
+
+  showPanel(panel) {
+    this.sheetTarget.querySelectorAll('[data-install-panel]').forEach((section) => {
+      section.hidden = section.dataset.installPanel !== panel;
+    });
+  }
+
   later() {
     if (this.demoValue) return this.close();
     storage(localStorage, 'set', SNOOZE_KEY, String(Date.now() + DAY));
@@ -183,6 +205,7 @@ export default class extends Controller {
   }
 
   close() {
+    this.pauseVideos();
     if (this.sheetTarget.open) this.sheetTarget.close();
     this.settle();
   }
@@ -197,10 +220,11 @@ export default class extends Controller {
   }
 
   settle() {
-    if (!document.documentElement.dataset.installPrompt) return;
+    const state = document.documentElement.dataset.installPrompt;
+    if (!state) return;
 
     delete document.documentElement.dataset.installPrompt;
-    document.dispatchEvent(new CustomEvent('install:settled'));
+    document.dispatchEvent(new CustomEvent('install:settled', { detail: { shown: state === 'open' } }));
   }
 
   skipTutorialHere() {

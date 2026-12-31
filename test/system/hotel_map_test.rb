@@ -39,6 +39,35 @@ class HotelMapTest < ApplicationSystemTestCase
     shot("escritorio-busqueda")
   end
 
+  test "the room plan is looked over on the map before applying it: rooms, search and a filter that survives reordering" do
+    Room.where(number: "017").update_all(purpose: Room.purposes[:fuera_de_uso])
+    sign_in_as(@admin)
+    reduce_motion
+    visit room_plan_path
+
+    find("[data-hotel-map-target='search']").fill_in(with: "bérta")
+    find("[data-hotel-map-target='results'] button", text: "Berta").click
+    assert_selector "[data-hotel-map-target='panel'][data-open] [data-plan-person]", count: 3
+    assert_selector "[data-hotel-map-target='pin']:not([hidden])", visible: :all
+
+    find("[data-room='017']").click
+    assert_selector "[data-hotel-map-target='panel']", text: "Está fuera de uso"
+    fill_in "Número de compañía", with: "4"
+    assert_selector "[data-map-filter-chip]", text: "Compañía 4"
+
+    find("[data-rooms-action='reordenar']").click
+    assert_current_path(/semilla=/)
+    assert_selector "[data-map-filter-chip]", text: "Compañía 4"
+    assert_equal "018", @girls.first.reload.room, "ver la propuesta no guarda nada"
+
+    emulate_phone(360)
+    visit room_plan_path
+    assert_no_selector "[data-hotel-map-target='stage'][data-fullscreen]"
+    assert_equal evaluate_script("window.innerWidth"), evaluate_script("document.documentElement.scrollWidth")
+    find("[data-map-expand]").click
+    assert_selector "[data-hotel-map-target='stage'][data-fullscreen]"
+  end
+
   test "on a phone, filtering by company or role highlights the rooms and the filter survives a reload" do
     other = Company.create!(number: 9)
     person("Nora", "M", company: other, room: "164")
@@ -72,6 +101,24 @@ class HotelMapTest < ApplicationSystemTestCase
     assert_no_selector "[data-map-filter-chip]"
     assert_empty highlighted_rooms
     assert_not_includes current_url, "filtro="
+  end
+
+  test "on a phone, the legend opens whole from its button and closes when the map is tapped" do
+    Room.where(number: "017").update_all(purpose: Room.purposes[:fuera_de_uso])
+    person("Rita", "M", company: nil, room: "019").update_columns(rol: Participant.rols[:consejero])
+    sign_in_as(@admin)
+    emulate_phone(320)
+    visit room_map_path
+
+    assert_no_selector "[data-map-legend-state]"
+    click_on "Leyenda"
+    assert_selector "[data-map-legend-state='off']", text: "Fuera de uso"
+    assert_selector "[data-map-legend-symbol='shield-user']", text: "Consejeros"
+    assert evaluate_script("document.querySelector('#map-legend').getBoundingClientRect().right <= window.innerWidth")
+    shot("telefono-leyenda")
+
+    find("[data-room='061']").click
+    assert_no_selector "[data-map-legend-state]"
   end
 
   test "the profile opens the map on the person's room, and on a phone the detail is a sheet" do
@@ -120,7 +167,57 @@ class HotelMapTest < ApplicationSystemTestCase
     assert_no_selector "[data-hotel-map-target='panel'][data-open]"
   end
 
+  test "a held bed is given to someone of the staff from the room's detail, on a computer and on a phone" do
+    room = Room.find_by!(number: "020")
+    room.update!(capacity: 4)
+    first, second = [ "Marcos por confirmar", "Tomás por confirmar" ].map { |name| room.bed_holds.create!(name: name, note: "Logística", gender: "H") }
+    marcos, tomas = %w[Marcos Tomás].map { |name| person(name, "H", company: nil, room: nil, rol: "logistica") }
+    tomas.update!(room: "164")
+    sign_in_as(@admin)
+    reduce_motion
+
+    visit room_map_path(cuarto: "020")
+    shot("dar-escritorio-cerrado")
+    give_bed(first, marcos, "dar-escritorio")
+    assert_selector "[data-map-detail='020'] [data-map-occupants] li", text: "Marcos Prueba"
+    assert_selector "[data-bed-hold]", count: 1
+    shot("dar-escritorio-listo")
+
+    emulate_phone(390)
+    visit rooms_path
+    assert_equal evaluate_script("window.innerWidth"), evaluate_script("document.documentElement.scrollWidth")
+    find("[data-free-room='018']").click
+    assert_current_path room_map_path(cuarto: "018")
+    visit room_map_path(cuarto: "020")
+    shot("dar-telefono-cerrado")
+    give_bed(second, tomas, "dar-telefono")
+    assert_selector "[data-map-detail='020'] [data-map-occupants] li", text: "Tomás Prueba"
+    assert_no_selector "[data-bed-hold]"
+    shot("dar-telefono-listo")
+    assert_equal %w[020 020], [ marcos, tomas ].map { |member| member.reload.room }
+  end
+
   private
+    def give_bed(hold, member, name)
+      within("[data-bed-hold='#{hold.id}']") do
+        find("summary").click
+        assert_button "Darle la cama"
+        sleep 0.3
+        assert evaluate_script("document.querySelector('[data-bed-hold=\"#{hold.id}\"] form').getBoundingClientRect().bottom <= document.querySelector('[data-map-detail-scroll]').getBoundingClientRect().bottom"),
+               "el formulario queda tapado al abrirlo"
+        shot("#{name}-abierto")
+        find("select").click
+      end
+      within("dialog[data-controller~='select-sheet']") do
+        assert_text member.full_name
+        shot("#{name}-lista")
+        find("li button", text: member.full_name).click
+      end
+      click_on "Darle la cama"
+      assert_text "#{member.full_name} ya está en el cuarto 020."
+      assert_current_path room_map_path(cuarto: "020")
+    end
+
     def highlighted_rooms
       evaluate_script("[...document.querySelectorAll('.hotel-map-room.is-match')].map((room) => room.dataset.room).sort()")
     end
@@ -146,9 +243,9 @@ class HotelMapTest < ApplicationSystemTestCase
       sleep 0.5
     end
 
-    def person(name, gender, company:, room:)
+    def person(name, gender, company:, room:, rol: "joven")
       Participant.create!(first_name: name, last_name: "Prueba", age: 15, stake: "bello_horizonte", ward: "la_rotonda",
-                          shirt_number: "m", rol: "joven", gender: gender, company: company, room: room)
+                          shirt_number: "m", rol: rol, gender: gender, company: company, room: room)
     end
 
     def emulate_phone(width, height: 844)

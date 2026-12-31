@@ -1,0 +1,22 @@
+<%# locals: (activity:, leads:) -%>
+<% chosen = leads.chosen(activity) %>
+<% field = "lead-#{activity.id}" %>
+<%= tag.div data: { controller: "activity-lead", activity_lead_url_value: activity_lead_path(activity), activity_lead_activity_value: activity.id } do %>
+  <% if activity.company_lead_joven? && leads.jovenes_hidden? %>
+    <p class="text-label font-semibold text-ink-500">Podrás elegir al joven cuando dirección abra la lista de jóvenes.</p>
+  <% elsif activity.company_lead_joven? %>
+    <%= select_tag field, options_for_select(leads.options_for(activity).map(&:reverse), chosen), include_blank: "Elegir joven", id: nil, autocomplete: "off", disabled: Current.viewing_as?,
+          aria: { label: "Joven que da «#{activity.title}»" }, class: field_select_classes, data: { blank: "Elegir joven", activity_lead_target: "select", action: "activity-lead#pick" } %>
+  <% else %>
+    <fieldset class="flex flex-wrap gap-2">
+      <legend class="sr-only">Quién dirige «<%= activity.title %>»</legend>
+      <% leads.options_for(activity).each do |value, label| %>
+        <label class="inline-flex items-center h-10 px-3.5 rounded-control border border-line text-body font-semibold text-ink-700 cursor-pointer transition hover:bg-muted has-checked:border-primary-500 has-checked:bg-primary-50 has-checked:text-primary-800 dark:has-checked:bg-primary-700/40 dark:has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-primary-500">
+          <%= radio_button_tag field, value, value == chosen, id: nil, autocomplete: "off", disabled: Current.viewing_as?, class: "sr-only",
+                data: { activity_lead_target: "radio", action: "click->activity-lead#toggle" } %>
+          <%= label %>
+        </label>
+      <% end %>
+    </fieldset>
+  <% end %>
+<% end %>

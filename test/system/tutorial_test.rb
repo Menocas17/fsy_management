@@ -19,7 +19,7 @@ class TutorialTest < ApplicationSystemTestCase
 
   test "a counselor walks the whole tutorial and nothing practiced is saved" do
     emulate_phone
-    sign_in_as(@counselor, password: "Consejera1!")
+    watch_whole_tutorial(@counselor, password: "Consejera1!")
 
     expect "Hola, María"
     go_on
@@ -47,7 +47,7 @@ class TutorialTest < ApplicationSystemTestCase
     go_on
     expect "La agenda"
     tap_target
-    expect "Despliega una actividad"
+    expect "Abre una actividad"
     tap_target
     expect "Todo lo de esa actividad"
     go_on
@@ -113,7 +113,7 @@ class TutorialTest < ApplicationSystemTestCase
                                    shirt_number: "m", gender: "M", rol: :director)
     User.create!(email_address: "ana@fsy.com", password: "Directora1!", participant: director)
     emulate_phone
-    sign_in_as(director.user, password: "Directora1!")
+    watch_whole_tutorial(director.user, password: "Directora1!")
 
     expect "Hola, Ana"
     go_on
@@ -125,7 +125,7 @@ class TutorialTest < ApplicationSystemTestCase
     go_on
     expect "La agenda"
     tap_target
-    expect "Despliega una actividad"
+    expect "Abre una actividad"
     tap_target
     expect "Todo lo de esa actividad"
     go_on
@@ -170,7 +170,7 @@ class TutorialTest < ApplicationSystemTestCase
   test "a joven walks their own short tutorial, with Próximamente while their company is closed" do
     joven = User.create!(email_address: "juan@fsy.com", password: "Joven1234!", participant: participants(:juan))
     emulate_phone
-    sign_in_as(joven, password: "Joven1234!")
+    watch_whole_tutorial(joven, password: "Joven1234!")
 
     expect "Hola, Juan"
     go_on
@@ -183,7 +183,7 @@ class TutorialTest < ApplicationSystemTestCase
     go_on
     expect "La agenda"
     tap_target
-    expect "Despliega una actividad"
+    expect "Abre una actividad"
     tap_target
     expect "Todo lo de esa actividad"
     go_on
@@ -214,6 +214,22 @@ class TutorialTest < ApplicationSystemTestCase
     assert_eventually("queda como visto") { joven.reload.tutorial_completed_at.present? }
   end
 
+  test "the first time it shows only three screens, and never starts again" do
+    emulate_phone
+    sign_in_as(@counselor, password: "Consejera1!")
+
+    expect "Hola, María"
+    within(".tour-coach") { assert_text(/bienvenida · 1 de 3/i) }
+    go_on
+    expect "Tu código QR"
+    go_on
+    expect "¿No sabes cómo se hace algo?"
+    within(".tour-coach") { click_on "Entendido" }
+    assert_no_selector ".tour-coach"
+    assert_eventually("queda como visto") { @counselor.reload.tutorial_completed_at.present? }
+    assert_not Alert.source_tutorial.exists?
+  end
+
   test "skipping closes it for good" do
     emulate_phone
     sign_in_as(@counselor, password: "Consejera1!")
@@ -227,6 +243,12 @@ class TutorialTest < ApplicationSystemTestCase
   end
 
   private
+    def watch_whole_tutorial(user, password:)
+      user.update!(tutorial_completed_at: Time.current)
+      sign_in_as(user, password: password)
+      visit dashboard_path(tutorial: "ver")
+    end
+
     def expect(title)
       within(".tour-coach") { assert_selector "h2", text: title }
       settle

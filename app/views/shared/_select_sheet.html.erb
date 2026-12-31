@@ -1,0 +1,47 @@
+<%# locals: () -%>
+<dialog data-controller="select-sheet dialog" data-no-pull-refresh aria-labelledby="select-sheet-title"
+        data-action="click->dialog#clickOutside close->select-sheet#closed keydown->select-sheet#navigate turbo:before-morph-element->select-sheet#hold"
+        class="group/select app-dialog p-0 w-full max-w-none mt-auto mb-0 mx-0 bg-transparent text-ink-900 overflow-visible backdrop:bg-transparent data-[sheet]:backdrop:bg-black/50 data-[sheet]:backdrop:backdrop-blur-[2px]
+               data-[nested]:m-auto data-[nested]:w-[calc(100%-2rem)]">
+  <template data-select-sheet-target="row">
+    <li class="group-data-[short]/list:[&[data-blank]]:col-span-full">
+      <button type="button" data-action="select-sheet#pick"
+              class="group w-full flex items-center gap-3 text-left cursor-pointer outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 aria-[current=true]:bg-primary-500/10
+                     group-data-[sheet]/select:min-h-12 group-data-[sheet]/select:px-3.5 group-data-[sheet]/select:py-2.5 group-data-[sheet]/select:rounded-tile group-data-[sheet]/select:border group-data-[sheet]/select:border-line-soft group-data-[sheet]/select:bg-surface group-data-[sheet]/select:aria-[current=true]:border-primary-500
+                     min-h-9 pointer-coarse:min-h-11 px-2.5 py-1.5 rounded-control hover:bg-muted
+                     group-data-[short]/list:justify-center group-data-[short]/list:tabular-nums">
+        <span class="min-w-0 group-data-[short]/list:flex-none flex-1">
+          <span class="block text-body font-semibold group-aria-[current=true]:font-bold text-ink-900" data-name></span>
+          <span class="block text-label font-medium text-ink-500 empty:hidden" data-note></span>
+        </span>
+        <%= icon "check", class: "hidden group-aria-[current=true]:block group-data-[short]/list:hidden! size-4 shrink-0 text-primary-700 dark:text-primary-300" %>
+      </button>
+    </li>
+  </template>
+
+  <div data-select-sheet-target="panel" tabindex="-1" autofocus
+       data-controller="sheet-drag" data-action="sheet-drag:dismiss->dialog#close"
+       class="flex flex-col max-h-[85dvh] overflow-hidden outline-none bg-surface shadow-lg rounded-tile border border-line group-data-[sheet]/select:rounded-t-panel group-data-[sheet]/select:rounded-b-none group-data-[sheet]/select:border-0
+              group-data-[nested]/select:max-h-[75dvh] group-data-[nested]/select:rounded-card!">
+    <div class="hidden group-data-[sheet]/select:block shrink-0 px-[18px] pt-2.5 pb-3">
+      <div class="w-10 h-1 mx-auto mb-3.5 rounded-full bg-line group-data-[nested]/select:invisible group-data-[nested]/select:mb-0" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="select-sheet-title" data-select-sheet-target="title" class="min-w-0 text-title font-bold text-ink-900"></h2>
+        <button type="button" data-action="dialog#close" aria-label="Cerrar"
+                class="size-11 -my-1 -mr-2 shrink-0 rounded-control flex items-center justify-center text-ink-500 hover:bg-muted cursor-pointer">
+          <%= icon "x", class: "size-5" %>
+        </button>
+      </div>
+    </div>
+    <label class="shrink-0 relative block group-data-[sheet]/select:mx-[18px] group-data-[sheet]/select:mb-3 group-data-[sheet]/select:mt-0 m-1.5 [&[hidden]]:hidden" data-select-sheet-target="searchBox">
+      <span class="sr-only">Buscar en la lista</span>
+      <%= icon "search", class: "absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500 pointer-events-none" %>
+      <input type="search" placeholder="Buscar…" autocomplete="off" data-select-sheet-target="search" data-action="input->select-sheet#filter"
+             class="<%= field_input_classes %> pl-9">
+    </label>
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 group-data-[sheet]/select:border-t group-data-[sheet]/select:border-line-soft group-data-[sheet]/select:px-[18px] group-data-[sheet]/select:pt-4 group-data-[sheet]/select:pb-[max(env(safe-area-inset-bottom),20px)] group-data-[nested]/select:pb-4!">
+      <div class="flex flex-col gap-2 group-data-[sheet]/select:gap-5" data-select-sheet-target="list"></div>
+      <p hidden data-select-sheet-target="noMatches" class="py-6 text-center text-body font-semibold text-ink-500">Nada con ese nombre en la lista</p>
+    </div>
+  </div>
+</dialog>

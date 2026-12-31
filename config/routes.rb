@@ -44,10 +44,8 @@ Rails.application.routes.draw do
   # «Ver como» otra persona (su menú y sus permisos): solo el superadmin.
   resource :view_as, only: %i[create destroy], controller: "view_as", path: "ver-como"
   delete "accesos/sesiones/:id" => "accesses#destroy_session", as: :access_session
-  post "accesos/acceso-total" => "accesses#grant_full_access", as: :access_full_access_grants
-  delete "accesos/acceso-total/:id" => "accesses#revoke_full_access", as: :access_full_access_grant
-  post "accesos/registro" => "accesses#grant_checkin_access", as: :access_checkin_grants
-  delete "accesos/registro/:id" => "accesses#revoke_checkin_access", as: :access_checkin_grant
+  get "accesos/roles" => "access_permissions#roles", as: :access_roles
+  resources :access_permissions, only: %i[index show update], path: "accesos/permisos"
   # Finanzas: el panel y su configuración, las categorías y los gastos con sus tres etapas (docs/finanzas.md).
   resource :finances, only: %i[show edit update], path: "finanzas", path_names: { edit: "configurar" }
   resources :expense_categories, only: %i[new create edit update destroy], path: "finanzas/categorias",
@@ -111,6 +109,7 @@ Rails.application.routes.draw do
     collection do
       get :participants, path: "participantes"
       get :rooms, path: "cuartos"
+      get :rooms_workbook, path: "cuartos-excel"
       get :agenda
       get :badges, path: "gafetes"
       get :birthdays, path: "cumpleaneros"
@@ -169,7 +168,26 @@ Rails.application.routes.draw do
   resources :alerts, only: [ :index, :show, :new, :create, :destroy ], path: "alertas"
   resource :agenda, only: [ :show ], controller: "agenda"
   # El detalle de una actividad en el acordeón del teléfono: se pide al abrirlo (AgendaController#activity).
+  get "agenda/detalles-del-dia" => "agenda#day_details", as: :agenda_day_details
   get "agenda/actividades/:id" => "agenda#activity", as: :agenda_activity
+  get "agenda/actividades/:id/mapa" => "agenda_places#show", as: :agenda_activity_map
+  get "agenda/comedor" => "dining_halls#show", as: :dining_halls
+  patch "agenda/comedor" => "dining_halls#update"
+  get "agenda/lugares" => "agenda_places#index", as: :agenda_places
+  get "agenda/lugares/:key" => "agenda_places#edit", as: :agenda_place
+  patch "agenda/lugares/:key" => "agenda_places#update"
+  delete "agenda/lugares/:key" => "agenda_places#destroy"
+  put "agenda/actividades/:activity_id/nota" => "activity_notes#update", as: :activity_note
+  put "agenda/preparacion/:task_id" => "task_checks#update", as: :task_check
+  get "agenda/quien-dirige" => "activity_leads#index", as: :activity_leads
+  put "agenda/quien-dirige/:activity_id" => "activity_leads#update", as: :activity_lead
+  get "agenda/correr" => "day_shifts#show", as: :day_shift
+  post "agenda/correr" => "day_shifts#create"
+  get "agenda/recuento/:activity_id" => "headcounts#show", as: :headcount
+  get "agenda/recuento/:activity_id/:company_id" => "headcounts#edit", as: :headcount_company
+  post "agenda/recuento/:activity_id/:company_id" => "headcounts#update"
+  # A qué página de cada manual lleva cada actividad.
+  resource :agenda_manual_links, only: %i[show update], path: "agenda/manual"
   resources :activities, only: [ :new, :create, :edit, :update, :destroy ], path: "actividades"
   get "novedades" => "changelog#index", as: :changelog
   # Manuales: los PDF del FSY (subirlos o quitarlos, por clase) y los enlaces a la Biblioteca del Evangelio.
@@ -184,10 +202,12 @@ Rails.application.routes.draw do
   end
   # Videos del FSY (los bailes): los ve todos o solo el staff; los sube el acceso total, directo a R2.
   resources :videos, path_names: { new: "nuevo", edit: "editar" }
+  resources :video_tutorials, path: "tutoriales", path_names: { new: "nuevo", edit: "editar" }
   # «Mi compañía» del joven; al consejero y al auxiliar los lleva a la suya (DashboardHelper#my_company_link).
   get "mi-compania" => "my_companies#show", as: :my_company
   get "instalar-app" => "install_sheets#show", as: :install_sheet
   patch "tema" => "themes#update", as: :theme
+  resource :getting_started, only: :update, controller: "getting_started", path: "primeros-pasos"
   resource :settings, only: [ :show ] do
     patch :scan_windows
     patch :simple_mode

@@ -1,0 +1,34 @@
+<% content_for :title, "Comedor" %>
+<% content_for :eyebrow, "Lugares en el mapa" %>
+<% back_to params[:volver].present? ? "Atrás" : "Lugares", safe_return_to(agenda_places_path) %>
+<%= render PageComponent.new(width: :form) do |page| %>
+  <% page.with_intro do %>
+    Di qué compañías comen en cada salón. En cada comida, los consejeros y los jóvenes ven el suyo.
+  <% end %>
+  <%= form_with url: dining_halls_path, method: :patch, class: "flex flex-col gap-4" do %>
+    <% if @form.errors.any? %>
+      <div role="alert" class="rounded-tile px-4 py-3 bg-cat-rose/15 text-cat-rose-ink text-body font-semibold">
+        <% @form.errors.each do |error| %><p><%= error %></p><% end %>
+      </div>
+    <% end %>
+    <% @halls.each do |hall| %>
+      <% spot = hall.spot %>
+      <section class="<%= card_classes("p-4 md:p-5") %>" data-dining-hall="<%= hall.key %>">
+        <div class="flex items-center gap-3">
+          <%= render IconTileComponent.new(icon: "utensils", tone: :amber, size: :sm) %>
+          <h2 class="min-w-0 flex-1 text-body font-bold text-ink-900"><%= hall.name %></h2>
+          <%= link_to spot ? "Mover el pin" : "Ubicar en el mapa", agenda_place_path(hall.place_key, volver: dining_halls_path), class: button_classes(:secondary, size: :sm) %>
+        </div>
+        <div class="mt-4">
+          <%= label_tag "salon_#{hall.key}", "Compañías", class: field_label_classes %>
+          <%= text_field_tag "salones[#{hall.key}]", @form.text(hall.key), id: "salon_#{hall.key}", placeholder: "Ej. 1 a 15", autocomplete: "off", class: field_input_classes %>
+        </div>
+      </section>
+    <% end %>
+    <p class="text-label font-semibold text-ink-500">Escribe un rango, como 1 a 15, o varios separados por comas: 1 a 15, 20.</p>
+    <% if @without_hall.present? %>
+      <p class="text-label font-bold text-cat-amber-ink" data-without-hall>Sin salón: <%= @without_hall %></p>
+    <% end %>
+    <%= button_tag "Guardar", type: "submit", class: button_classes(:primary, extra: "w-full sm:w-auto sm:self-end") %>
+  <% end %>
+<% end %>

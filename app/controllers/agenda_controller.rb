@@ -1,6 +1,6 @@
 class AgendaController < ApplicationController
-  allow_jovenes only: %i[show activity]
-  allow_hotel
+  allow_jovenes only: %i[show activity day_details]
+  allow_hotel only: %i[show activity]
 
   def show
     @view = params[:view].presence_in(%w[dia semana]) || (helpers.phone_hint? ? "dia" : "semana")
@@ -10,7 +10,8 @@ class AgendaController < ApplicationController
     @next_day = @selected_day + 1 if @selected_day < @days.last
     @visible_days = @view == "semana" ? @days : [ @selected_day ]
     @agenda_version = event_activities.unscope(:order).pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)"))
-    @activity = selected_activity
+    @my_leads = Current.user.company_hidden? ? [] : CompanyLeads.mine(Current.user.participant).pluck(:activity_id)
+    @day_tasks = ActivityTask.for_day(@selected_day, Current.user.participant) if @view == "dia" && Current.user.activity_preparer?
     allow_offline_copy
   end
 
@@ -20,9 +21,19 @@ class AgendaController < ApplicationController
     render partial: "agenda/details_frame", locals: { activity: activity }
   end
 
+  def day_details
+    @days = event_days
+    activities = Activity.for_day(default_day).includes(responsibles: Participant::AVATAR_PRELOAD)
+    render json: { pages: activities.to_h { |activity| [ agenda_activity_path(activity), details_html(activity) ] } }
+  end
+
   helper_method :activities_by_day, :day_activities, :agenda_hours
 
   private
+    def details_html(activity)
+      render_to_string(partial: "agenda/details_frame", formats: :html, locals: { activity: activity })
+    end
+
     def activities_by_day
       @activities_by_day ||= event_activities.group_by(&:day)
     end
@@ -45,13 +56,6 @@ class AgendaController < ApplicationController
 
     def default_day
       @days.include?(Date.current) ? Date.current : @days.first
-    end
-
-    def selected_activity
-      activities = Activity.visible_to(Current.user.participant).includes(responsibles: Participant::AVATAR_PRELOAD)
-      return activities.find_by(id: params[:activity_id]) if params[:activity_id].present?
-
-      activities.between(@selected_day, @selected_day).first || activities.between(@days.first, @days.last).first
     end
 
     def parse_date(value)

@@ -1,5 +1,6 @@
 class Manual < ApplicationRecord
   MAX_BYTES = 25.megabytes
+  MAX_PAGE = 2000
 
   enum :kind, { joven: 0, lideres: 1 }, validate: true
 

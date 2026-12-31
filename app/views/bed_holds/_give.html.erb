@@ -1,0 +1,10 @@
+<%# locals: (hold:, staff:, volver: nil) -%>
+<%= form_with url: assign_bed_hold_path(hold), method: :patch, class: "@container" do %>
+  <div class="flex flex-col @sm:flex-row gap-2">
+    <%= hidden_field_tag :volver, volver, id: nil if volver %>
+    <%= select_tag :participant_id, options_for_select(bed_hold_candidates(staff)),
+          include_blank: "Elegir quién es", required: true, id: "ficha_#{hold.id}", aria: { label: "Ficha de #{hold.name}" }, class: field_select_classes %>
+    <%= tag.button "Darle la cama", type: "submit", class: button_classes(:secondary, extra: "shrink-0 max-md:h-11") %>
+  </div>
+<% end %>
+<% if hold.room.purpose_matrimonio_area? %><p class="mt-1.5 text-label text-ink-500">El cuarto deja de ser «Matrimonio área» y pasa a usarse como los demás.</p><% end %>

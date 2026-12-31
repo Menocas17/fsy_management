@@ -40,10 +40,10 @@
         </p>
       <% elsif window == :cerrada %>
         <p class="text-body font-bold text-ink-900">No se pasó</p>
-        <p class="text-label font-semibold text-ink-700">Nadie pasó la lista de los <%= NightAttendance.gender_label(@gender).downcase %> esa noche.</p>
+        <p class="text-label font-semibold text-ink-700">Nadie pasó la lista de <%= @gender == "H" ? "los hombres" : "las mujeres" %> esa noche.</p>
       <% else %>
         <p class="text-body font-bold text-ink-900">Todavía no se ha pasado</p>
-        <p class="text-label font-semibold text-ink-700">La lista de los <%= NightAttendance.gender_label(@gender).downcase %> de esta noche está pendiente.</p>
+        <p class="text-label font-semibold text-ink-700">La lista de <%= @gender == "H" ? "los hombres" : "las mujeres" %> de esta noche está pendiente.</p>
       <% end %>
     </div>
   </div>

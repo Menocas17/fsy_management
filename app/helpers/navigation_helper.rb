@@ -57,7 +57,8 @@ module NavigationHelper
         ({ text: "Mi compañía", url: my_company_path, lucide_icon: "building-2" } if Current.user.participant.company_id),
         { text: "Agenda", url: agenda_path, lucide_icon: "calendar-days", active_paths: [ agenda_path ] },
         { text: "Manuales", url: manuals_path, lucide_icon: "book-open", active_paths: [ manuals_path ] },
-        { text: "Videos", url: videos_path, lucide_icon: "clapperboard", active_paths: [ videos_path ] }
+        { text: "Videos", url: videos_path, lucide_icon: "clapperboard", active_paths: [ videos_path ] },
+        { text: "Tutoriales", url: video_tutorials_path, lucide_icon: "graduation-cap", active_paths: [ video_tutorials_path ] }
       ] },
       { id: "cuenta", label: "Mi cuenta", items: [
         { text: "Mi perfil", url: myprofile_participants_path, lucide_icon: "id-card" },
@@ -88,6 +89,7 @@ module NavigationHelper
         { text: "Agenda", url: agenda_path, lucide_icon: "calendar-days", active_paths: [ agenda_path, activities_path ] },
         { text: "Manuales", url: manuals_path, lucide_icon: "book-open", active_paths: [ manuals_path ] },
         { text: "Videos", url: videos_path, lucide_icon: "clapperboard", active_paths: [ videos_path ] },
+        { text: "Tutoriales", url: video_tutorials_path, lucide_icon: "graduation-cap", active_paths: [ video_tutorials_path ] },
         ({ text: "Registro", url: checkins_path, lucide_icon: "scan-line", active_paths: [ checkins_path ] } if Current.user&.checkin_registrar?),
         ({ text: "Alertas", url: alerts_path, lucide_icon: "megaphone", active_paths: [ alerts_path ] } if Current.user&.alert_manager?)
       ] },
@@ -108,7 +110,7 @@ module NavigationHelper
            active_paths: [ assignments_path ] } if Current.user&.assignment_delegator?),
         ({ text: "Enfermería", url: infirmary_visits_path, lucide_icon: "heart-pulse",
            active_paths: [ infirmary_visits_path ] } if Current.user&.infirmary_viewer?),
-        ({ text: "Historial", url: audit_logs_path, lucide_icon: "clipboard-clock" } if Current.user&.admin_or_staff_manager?)
+        ({ text: "Historial", url: audit_logs_path, lucide_icon: "clipboard-clock" } if Current.user&.audit_log_viewer?)
       ] }
     ]
   end
@@ -176,9 +178,9 @@ module NavigationHelper
   end
 
   FULL_ACCESS_MORE_ITEMS = [ "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos",
-                             "Alertas", "Manuales", "Videos", "Cuartos" ].freeze
+                             "Alertas", "Manuales", "Videos", "Tutoriales", "Cuartos" ].freeze
   COUNSELOR_MORE_ITEMS = [ "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Documentos",
-                          "Manuales", "Videos", "Cuartos" ].freeze
+                          "Manuales", "Videos", "Tutoriales", "Cuartos" ].freeze
 
   def simple_more_items
     return joven_more_items if Current.user.participant&.joven?
@@ -191,6 +193,7 @@ module NavigationHelper
     only = if Current.user.full_access? then FULL_ACCESS_MORE_ITEMS
     elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
     end
+    only = (only | AccessCatalog.menu_for(Current.user)) if only
     items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
     items.reject! { |item| item[:text] == "Mapa del hotel" }
     if in_bar.exclude?(room_map_path) && (rooms = items.index { |item| item[:text] == "Cuartos" })
@@ -222,6 +225,7 @@ module NavigationHelper
       ({ text: "Mi perfil", url: myprofile_participants_path, icon: "id-card" } if Current.user.participant.company_id),
       { text: "Manuales", url: manuals_path, icon: "book-open" },
       { text: "Videos", url: videos_path, icon: "clapperboard" },
+      { text: "Tutoriales", url: video_tutorials_path, icon: "graduation-cap" },
       { text: "Configuración", url: settings_path, icon: "settings" }
     ].compact
   end

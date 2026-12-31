@@ -1,0 +1,46 @@
+<% content_for :title, "Correr el horario" %>
+<% content_for :eyebrow, spanish_date(@day) %>
+<% back_to "Agenda", agenda_path(date: @day) %>
+<% option = "flex items-center justify-center text-center min-h-11 px-3.5 rounded-control border border-line text-body font-semibold text-ink-700 cursor-pointer transition hover:bg-muted has-checked:border-primary-500 has-checked:bg-primary-50 has-checked:text-primary-800 dark:has-checked:bg-primary-700/40 dark:has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-primary-500" %>
+<%= render PageComponent.new(width: :form) do |page| %>
+  <% page.with_intro do %>
+    Mueve lo que queda del día de una vez. A quienes participan les llega una sola alerta con las horas nuevas.
+  <% end %>
+  <% if @shift.nil? %>
+    <%= render EmptyStateComponent.new(title: "No queda nada que correr", icon: "clock", name: "day-shift", text: "Las actividades de este día ya terminaron.") %>
+  <% else %>
+    <%= form_with url: day_shift_path, id: "day-shift-apply" do %><% end %>
+    <%= form_with url: day_shift_path, method: :get, class: "flex flex-col gap-5", data: { turbo_frame: "day_shift", controller: "auto-submit", auto_submit_delay_value: 0, auto_submit_catch_up_value: true } do %>
+      <div class="<%= card_classes %> p-4 md:p-5 flex flex-col gap-4">
+        <div data-action="change->auto-submit#typed">
+          <%= label_tag :desde, "Desde", class: "block mb-1.5 text-label font-semibold text-ink-700" %>
+          <%= select_tag :desde, options_for_select(@activities.map { |activity| [ "#{SpanishDates.clock(activity.starts_at)} · #{activity.title}", activity.id ] }, @shift.from.id), class: field_select_classes %>
+        </div>
+        <fieldset data-action="change->auto-submit#typed">
+          <legend class="mb-1.5 text-label font-semibold text-ink-700">Qué pasó</legend>
+          <div class="grid grid-cols-2 gap-2">
+            <% { "atrasar" => "Vamos tarde", "adelantar" => "Vamos adelantados" }.each do |value, text| %>
+              <label class="<%= option %>"><%= radio_button_tag :sentido, value, @shift.direction == value, class: "sr-only" %><%= text %></label>
+            <% end %>
+          </div>
+        </fieldset>
+        <fieldset data-action="change->auto-submit#typed">
+          <legend class="mb-1.5 text-label font-semibold text-ink-700">Minutos</legend>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <% DayShift::MINUTES.each do |minutes| %>
+              <label class="<%= option %> tabular-nums"><%= radio_button_tag :minutos, minutes, @shift.minutes == minutes, class: "sr-only" %><%= minutes %></label>
+            <% end %>
+          </div>
+        </fieldset>
+        <div>
+          <%= label_tag :motivo, "Motivo (opcional, va en la alerta)", class: "block mb-1.5 text-label font-semibold text-ink-700" %>
+          <%= text_field_tag :motivo, nil, form: "day-shift-apply", maxlength: 200, placeholder: "Ej.: el almuerzo se alargó", class: field_input_classes, autocomplete: "off" %>
+        </div>
+      </div>
+
+      <%= turbo_frame_tag "day_shift", target: "_top", data: { action: "change->auto-submit#typed" } do %>
+        <%= render "day_shifts/preview", shift: @shift %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

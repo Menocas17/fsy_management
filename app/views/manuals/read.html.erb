@@ -1,14 +1,15 @@
 <% content_for :title, @manual.title %>
 <% content_for :eyebrow, "Manuales" %>
 <% content_for :hide_bottom_nav, true %>
-<% back_to "Manuales", manuals_path %>
+<% back_to_origin "Manuales", manuals_path %>
 <% tool = "size-10 shrink-0 rounded-control border border-line bg-surface text-ink-700 hover:bg-muted flex items-center justify-center cursor-pointer transition disabled:opacity-40 disabled:cursor-default" %>
 <% field = "rounded-control border border-line bg-surface text-ink-900 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30" %>
 <% zoom_button = "size-9 rounded-inner text-ink-700 hover:bg-surface text-title font-bold cursor-pointer" %>
 <%= tag.div class: "h-full flex flex-col", data: {
       controller: "pdf-reader", manual_reader: @manual.kind, no_pull_refresh: true,
-      pdf_reader_url_value: @pdf_url, pdf_reader_worker_value: asset_path("pdfjs-worker.js"),
-      pdf_reader_storage_key_value: manual_progress_key(@manual), action: "keydown@document->pdf-reader#shortcut" } do %>
+      pdf_reader_manual_value: manual_copy_data(@manual), pdf_reader_keep_value: !Current.viewing_as?, pdf_reader_worker_value: asset_path("pdfjs-worker.js"),
+      pdf_reader_storage_key_value: manual_progress_key(@manual),
+      action: "keydown@document->pdf-reader#shortcut" } do %>
   <div class="shrink-0 flex items-center gap-2 md:gap-3 px-4 md:px-6 py-2.5 bg-surface border-b border-line-soft">
     <div class="min-w-0 flex-1 flex items-center gap-1.5 whitespace-nowrap text-label font-semibold text-ink-500">
       <span class="max-[359px]:sr-only">Página</span>

@@ -1,5 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 import { readQueue, flushQueue, showToast } from "lib/conteo_queue"
+import { flushNotes, forgetSentNotes } from "lib/activity_notes"
+import { flushChecks, forgetSentChecks } from "lib/task_checks"
+import { downloadManual, dropCopiesExcept, findAnyCopy, findCopy, storeCopy, KEPT_EVENT } from "lib/manual_copies"
 
 const WARM_EVERY = 20 * 60 * 1000
 const RETRY_EVERY = 30 * 1000
@@ -14,11 +17,16 @@ export default class extends Controller {
     window.addEventListener("offline", this.update)
     window.addEventListener("online", this.wentOnline)
     window.addEventListener("fsy:conteo-queued", this.update)
+    this.warmNow = this.warmNow.bind(this)
+    window.addEventListener(KEPT_EVENT, this.warmNow)
     this.update()
 
     if (!("serviceWorker" in navigator)) return
     navigator.serviceWorker.register("/service-worker", { scope: "/" }).catch(() => {})
+    if (this.pagesUrlValue) this.claimed = this.claimPhone().catch(() => {})
     if (navigator.onLine) {
+      flushNotes(this.ownerValue)
+      flushChecks(this.ownerValue)
       this.flush()
       this.timer = setTimeout(() => this.warm(), 2000)
     }
@@ -28,6 +36,7 @@ export default class extends Controller {
     window.removeEventListener("offline", this.update)
     window.removeEventListener("online", this.wentOnline)
     window.removeEventListener("fsy:conteo-queued", this.update)
+    window.removeEventListener(KEPT_EVENT, this.warmNow)
     clearTimeout(this.timer)
     clearInterval(this.retry)
   }
@@ -35,6 +44,8 @@ export default class extends Controller {
   wentOnline() {
     this.update()
     this.flush()
+    flushNotes(this.ownerValue)
+    flushChecks(this.ownerValue)
   }
 
   update() {
@@ -68,15 +79,17 @@ export default class extends Controller {
     this.update()
   }
 
+  warmNow() {
+    localStorage.removeItem("fsy:offline-warmed-at")
+    this.warm()
+  }
+
   async warm() {
+    if (!this.pagesUrlValue) return
     try {
-      if (localStorage.getItem("fsy:offline-owner") !== this.ownerValue) {
-        localStorage.removeItem("fsy:offline-warmed-at")
-        localStorage.removeItem("fsy:offline-pages")
-        localStorage.setItem("fsy:offline-owner", this.ownerValue)
-        await this.post({ type: "clear" })
-      }
-      if (Date.now() - Number(localStorage.getItem("fsy:offline-warmed-at") || 0) < WARM_EVERY) return
+      await this.claimed
+      const recent = Date.now() - Number(localStorage.getItem("fsy:offline-warmed-at") || 0) < WARM_EVERY
+      if (recent && await this.stillSaved()) return
 
       const response = await fetch(this.pagesUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
       if (!response.ok) return
@@ -84,7 +97,34 @@ export default class extends Controller {
       localStorage.setItem("fsy:offline-pages", JSON.stringify(pages))
       localStorage.setItem("fsy:offline-warmed-at", String(Date.now()))
       await this.post({ type: "warm", pages })
+      await this.refreshManuals(pages.flatMap((page) => page.manual || []))
     } catch (error) {
+    }
+  }
+
+  async claimPhone() {
+    if (localStorage.getItem("fsy:offline-owner") === this.ownerValue) return
+
+    localStorage.removeItem("fsy:offline-warmed-at")
+    localStorage.removeItem("fsy:offline-pages")
+    forgetSentNotes()
+    forgetSentChecks()
+    localStorage.setItem("fsy:offline-owner", this.ownerValue)
+    await Promise.all([caches.delete("fsy-pages"), dropCopiesExcept([])])
+  }
+
+  async stillSaved() {
+    const [first] = JSON.parse(localStorage.getItem("fsy:offline-pages")) || []
+    return Boolean(first && await caches.match(first.url, { ignoreVary: true }))
+  }
+
+  async refreshManuals(manuals) {
+    await dropCopiesExcept(manuals.map((manual) => manual.kind))
+    if (navigator.connection?.saveData) return
+
+    for (const manual of manuals) {
+      if (await findCopy(manual) || !(await findAnyCopy(manual.kind))) continue
+      await storeCopy(manual, await downloadManual(manual))
     }
   }
 

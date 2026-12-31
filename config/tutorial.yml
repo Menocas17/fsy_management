@@ -1,6 +1,12 @@
 welcome:
   title: "Hola, %{name}"
   text: "En 5 minutos te mostramos lo que vas a usar en la semana, sobre la app de verdad, y lo practicas. Lo que practiques no se guarda. Puedes saltarlo y verlo después desde Configuración."
+short_welcome:
+  title: "Hola, %{name}"
+  text: "Con esta barra te mueves por toda la app: Inicio, lo que más usas, la agenda y «Más», con todo lo demás."
+short_tutorials:
+  title: ¿No sabes cómo se hace algo?
+  text: "Toca «Más» y entra a «Tutoriales»: hay videos cortos con los pasos de cada cosa. Si prefieres practicar, el recorrido completo está en Configuración."
 kpis:
   title: Tus cifras de un vistazo
   text: Lo más importante de tu rol, siempre al día. Toca cualquiera para ir al detalle.
@@ -46,14 +52,14 @@ agenda_tab:
   title: La agenda
   text: "Toca «Agenda» para ver qué sigue."
 activity:
-  title: Despliega una actividad
+  title: Abre una actividad
   text: Toca una actividad para ver su detalle.
 activity_detail:
   title: Todo lo de esa actividad
   text: "Horario, lugar, responsables y la nota para %{role_notes}. Si algo cambia, te llega una alerta."
 agenda_empty:
   title: La agenda todavía está vacía
-  text: Cuando la dirección cargue las actividades, aparecen aquí día por día. Tocas una y se despliega su horario, lugar y la nota para tu rol.
+  text: Cuando la dirección cargue las actividades, aparecen aquí día por día. Tocas una y se abre su horario, lugar y la nota para tu rol.
 trainings_tab:
   title: Capacitaciones
   text: "Al lado de la agenda están las capacitaciones del staff. Tócalo."

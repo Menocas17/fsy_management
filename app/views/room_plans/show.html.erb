@@ -1,6 +1,9 @@
 <% content_for :title, "Ordenar cuartos" %>
 <% content_for :eyebrow, "Cuartos" %>
 <% back_to "Cuartos", rooms_path %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-preview">
+<% end %>
 <%= render PageComponent.new(width: :page) do |page| %>
   <% if @hallways.empty? %>
     <div class="<%= card_classes("p-5 md:p-6") %>">
@@ -18,7 +21,7 @@
           Reglas
         <% end %>
         <%= link_to room_plan_path(plan_options(semilla: rand(1..999_999))),
-              class: button_classes(:secondary, extra: "grow sm:grow-0"), data: { turbo_action: "replace", rooms_action: "reordenar" } do %>
+              class: button_classes(:secondary, extra: "grow sm:grow-0"), data: { turbo_action: "replace", rooms_action: "reordenar", keeps_map_filter: true } do %>
           <%= icon "shuffle", class: "size-4" %>
           Reordenar
         <% end %>
@@ -54,6 +57,8 @@
             icon: "layers-2", tone: :amber, hint: "Solo cuando no sobran camas para separarlas.", value_data: { figure: "mezclados" }) %>
     </section>
 
+    <%= render "room_plans/map", plan: @plan, tiles: @tiles.values.index_by { |tile| tile.room.number } %>
+
     <% if @plan.condition_results.any? %>
       <%= render "room_plans/condition_results", results: @plan.condition_results, keep_staff: @keep_staff %>
     <% end %>
@@ -75,7 +80,7 @@
         <ul class="space-y-2 text-body text-ink-700">
           <% if @plan.spill_rooms.positive? %>
             <li class="flex gap-2"><%= icon "triangle-alert", class: "size-4 mt-0.5 shrink-0 text-cat-amber-ink" %>
-              <span><%= pluralize(@plan.spill_rooms, "cuarto queda", plural: "cuartos quedan") %> en el extremo de un pasillo del otro género (marcados en la cuadrícula): no alcanzaron los suyos.</span></li>
+              <span><%= pluralize(@plan.spill_rooms, "cuarto queda", plural: "cuartos quedan") %> en el extremo de un pasillo del otro género (marcados en el mapa): no alcanzaron los suyos.</span></li>
           <% end %>
           <% @plan.warnings.uniq.each do |warning| %>
             <li class="flex gap-2"><%= icon "triangle-alert", class: "size-4 mt-0.5 shrink-0 text-cat-amber-ink" %><span><%= warning %></span></li>
@@ -88,8 +93,5 @@
     <% end %>
 
     <%= render "room_plans/headcount", plan: @plan, rooms: @hallways.flat_map(&:rooms) %>
-
-    <%= render "rooms/legend" %>
-    <%= render "rooms/hallways", hallways: @hallways, tiles: @tiles, link_rooms: false %>
   <% end %>
 <% end %>

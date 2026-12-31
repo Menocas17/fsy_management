@@ -4,8 +4,11 @@ class TutorialsController < ApplicationController
   skip_before_action :block_writes_while_viewing_as
 
   def create
+    tutorial = Tutorial.new(Current.user, preview: Current.viewing_as?)
+    return render json: { steps: tutorial.welcome_steps } if params[:short]
+
     Tutorial.welcome_alert_for(Current.user) unless Current.viewing_as?
-    render json: { steps: Tutorial.new(Current.user, preview: Current.viewing_as?).steps }
+    render json: { steps: tutorial.steps }
   end
 
   def update

@@ -22,10 +22,15 @@
             <td class="<%= cell_classes %>">
               <div class="flex items-center gap-3">
                 <%= render(AvatarComponent.new(participant: participant)) %>
-                <%= link_to participant.full_name,
-                      participant_path(participant, from: from_path, volver: request.fullpath),
-                      data: { turbo_frame: "_top" },
-                      class: "font-semibold text-ink-900 hover:text-primary-600 dark:hover:text-primary-300" %>
+                <div>
+                  <%= link_to participant.full_name,
+                        participant_path(participant, from: from_path, volver: request.fullpath),
+                        data: { turbo_frame: "_top" },
+                        class: "font-semibold text-ink-900 hover:text-primary-600 dark:hover:text-primary-300" %>
+                  <% if @show_added %>
+                    <p class="text-label text-ink-500"><%= helpers.added_on_text(participant) %></p>
+                  <% end %>
+                </div>
               </div>
             </td>
             <td class="<%= cell_classes %>">

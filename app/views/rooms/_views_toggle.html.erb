@@ -1,5 +1,5 @@
 <%# locals: () -%>
 <%= render SegmentedToggleComponent.new(label: "Ver los cuartos", items: [
-      { text: "Pasillos", href: rooms_path, active: current_page?(rooms_path), icon: "rows-3", data: { rooms_view: "pasillos" } },
+      { text: "Resumen", href: rooms_path, active: current_page?(rooms_path), icon: "list-checks", data: { rooms_view: "resumen" } },
       { text: "Mapa del hotel", href: room_map_path, active: current_page?(room_map_path), icon: "map", data: { rooms_view: "mapa" } }
     ]) %>

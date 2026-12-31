@@ -1,4 +1,5 @@
 require "test_helper"
+require "fugit"
 
 class DocumentNotifierTest < ActiveSupport::TestCase
   setup do
@@ -9,10 +10,10 @@ class DocumentNotifierTest < ActiveSupport::TestCase
     @start = Rails.configuration.x.event_start_on
   end
 
-  test "the last two weeks before the event, once a day, whoever follows a stake hears what's missing" do
-    assert_empty DocumentNotifier.daily_reminder(@start - 15)
+  test "the last two weeks before the event, every morning and evening, whoever follows a stake hears what's missing" do
+    assert_empty DocumentNotifier.send_reminder(at(15, 8))
 
-    alerts = DocumentNotifier.daily_reminder(@start - 3)
+    alerts = DocumentNotifier.send_reminder(at(3, 8))
     assert_equal 1, alerts.size
     alert = alerts.first
     assert_equal [ @rosa.id ], alert.recipient_ids
@@ -21,16 +22,18 @@ class DocumentNotifierTest < ActiveSupport::TestCase
     assert_match(/Faltan 3 días/, alert.body)
     assert_equal "/documentos-obispos/avance/bello_horizonte", alert.link_path
 
-    assert_empty DocumentNotifier.daily_reminder(@start - 3), "una sola vez por día"
-    assert_equal 1, DocumentNotifier.daily_reminder(@start - 2).size
-    assert_empty DocumentNotifier.daily_reminder(@start)
+    assert_empty DocumentNotifier.send_reminder(at(3, 8)), "una sola vez por turno"
+    assert_equal 1, DocumentNotifier.send_reminder(at(3, 20)).size
+    assert_empty DocumentNotifier.send_reminder(at(3, 20))
+    assert_equal 1, DocumentNotifier.send_reminder(at(2, 8)).size
+    assert_empty DocumentNotifier.send_reminder(at(0, 8))
   end
 
   test "a stake with everything ready gets no reminder" do
     Participant.jovenes.where.not(stake: "bello_horizonte").delete_all
     Participant.jovenes.where(stake: "bello_horizonte").find_each { |joven| complete!(joven) }
 
-    assert_empty DocumentNotifier.daily_reminder(@start - 5)
+    assert_empty DocumentNotifier.send_reminder(at(5, 8))
   end
 
   test "a ward that completes its documents is announced once to whoever follows its stake" do
@@ -53,7 +56,18 @@ class DocumentNotifierTest < ActiveSupport::TestCase
     assert_equal 1, DocumentNotifier.ward_completions.size, "si vuelve a quedar completo se avisa de nuevo"
   end
 
+  test "the reminder goes out at 8:00 in the morning and at 8:00 in the evening, Nicaragua time" do
+    schedule = Rails.application.config_for(:recurring, env: "production")[:document_reminder][:schedule]
+    cron = Fugit.parse_cron(schedule)
+    first = cron.next_time(at(3, 0).to_s)
+    second = cron.next_time(first)
+
+    assert_equal [ at(3, 8), at(3, 20) ], [ first, second ].map { |time| Time.zone.at(time.to_i) }
+  end
+
   private
+    def at(days_before, hour) = (@start - days_before).in_time_zone.change(hour: hour)
+
     def complete!(joven)
       joven.update_columns(identity_document: "C#{SecureRandom.hex(3)}", event_attendance: :confirmada)
       joven.signed_registration_form.attach(io: file_fixture("manual.pdf").open, filename: "f.pdf", content_type: "application/pdf")

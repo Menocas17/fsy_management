@@ -1,38 +1,13 @@
 import { Controller } from '@hotwired/stimulus';
-
-let loadingPdfjs;
-const loadPdfjs = () => (loadingPdfjs ||= import('pdfjs-dist'));
+import { foldQuery, indexPage, loadPdfjs } from 'lib/pdf_text';
+import { findSection } from 'lib/manual_sections';
+import { findAnyCopy, findCopy, keepCopy } from 'lib/manual_copies';
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const THUMB_WIDTH = 120;
 const MAX_MATCHES = 5000;
 const HIT_CLASS = 'absolute rounded-sm bg-cat-amber/40 mix-blend-multiply';
 const CURRENT_CLASS = 'absolute rounded-sm bg-cat-amber-solid/45 mix-blend-multiply ring-2 ring-cat-amber-solid';
-
-// NFKD también abre ligaduras como «ﬁ».
-const fold = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const foldQuery = (text) => fold(text).replace(/\s+/g, ' ').trim();
-
-function indexPage(items) {
-  let text = '';
-  const map = [];
-  const add = (char, item, offset) => {
-    if (/\s/.test(char)) {
-      if (text === '' || text.endsWith(' ')) return;
-      char = ' ';
-    }
-    text += char;
-    map.push([item, offset]);
-  };
-  items.forEach((item, index) => {
-    if (typeof item.str !== 'string') return;
-    for (let offset = 0; offset < item.str.length; offset++) {
-      for (const char of fold(item.str[offset])) add(char, index, offset);
-    }
-    if (item.hasEOL) add(' ', index, item.str.length);
-  });
-  return { items, text, map };
-}
 
 let measurer;
 const measure = (text) => {
@@ -47,7 +22,7 @@ export default class extends Controller {
     'prev', 'next', 'outline', 'outlineButton', 'outlinePanel', 'outlineList',
     'searchBar', 'searchInput', 'searchCount', 'searchStep',
   ];
-  static values = { url: String, worker: String, storageKey: String };
+  static values = { manual: Object, keep: Boolean, worker: String, storageKey: String };
 
   async connect() {
     this.zoomIndex = ZOOMS.indexOf(1);
@@ -57,12 +32,14 @@ export default class extends Controller {
     this.matches = [];
     this.matchesByPage = new Map();
     this.matchIndex = -1;
+    const params = new URLSearchParams(location.search);
+    this.linkedPage = parseInt(params.get('pagina'), 10) || 0;
+    this.linkedSection = params.get('seccion') || '';
     try {
       const pdfjs = await loadPdfjs();
       this.Util = pdfjs.Util;
       pdfjs.GlobalWorkerOptions.workerSrc = this.workerValue;
-      this.task = pdfjs.getDocument({ url: this.urlValue, isEvalSupported: false });
-      this.pdf = await this.task.promise;
+      this.pdf = await this.openPdf(pdfjs);
       if (!this.element.isConnected) return;
       const first = await this.pdf.getPage(1);
       this.baseSize = first.getViewport({ scale: 1 });
@@ -85,8 +62,41 @@ export default class extends Controller {
       if (!this.outlineTarget.contains(event.target)) this.hideOutline();
     };
     document.addEventListener('click', this.closeOutline);
-    this.goTo(this.savedPage(), 'instant');
+    this.goTo(this.linkedPage || this.savedPage(), 'instant');
     this.updateIndicators();
+    if (this.linkedPage && this.linkedSection) this.goToSection();
+    if (this.keepValue && !this.fromCopy) this.keepOnDevice();
+  }
+
+  async openPdf(pdfjs) {
+    const open = (source) => {
+      this.task = pdfjs.getDocument({ ...source, isEvalSupported: false });
+      return this.task.promise;
+    };
+    const openCopy = async (copy) => {
+      const pdf = await open({ data: await copy.arrayBuffer() });
+      this.fromCopy = true;
+      return pdf;
+    };
+
+    const copy = await findCopy(this.manualValue).catch(() => undefined);
+    if (copy) return openCopy(copy);
+    try {
+      return await open({ url: this.manualValue.pdf });
+    } catch (error) {
+      const older = await findAnyCopy(this.manualValue.kind).catch(() => undefined);
+      if (!older) throw error;
+      return openCopy(older);
+    }
+  }
+
+  async keepOnDevice() {
+    try {
+      const data = await this.pdf.getData();
+      if (data.length === this.manualValue.size) await keepCopy(this.manualValue, data);
+    } catch (error) {
+      if (this.element.isConnected) console.warn('No se pudo guardar el manual sin conexión', error);
+    }
   }
 
   disconnect() {
@@ -241,6 +251,22 @@ export default class extends Controller {
     };
     outline.forEach((item) => add(item, 0));
     this.outlineTarget.hidden = false;
+  }
+
+  async goToSection() {
+    const number = this.currentPage;
+    const start = this.viewportTarget.scrollTop;
+    try {
+      const page = await this.pdf.getPage(number);
+      const section = findSection((await page.getTextContent()).items, this.linkedSection);
+      if (!section || !this.element.isConnected || this.viewportTarget.scrollTop !== start) return;
+      const viewport = page.getViewport({ scale: this.scale });
+      const [, , , , , baseline] = this.Util.transform(viewport.transform, section.item.transform);
+      const top = this.shells[number - 1].offsetTop + baseline - section.size * viewport.scale - 24;
+      if (top > start) this.viewportTarget.scrollTo({ top, behavior: 'instant' });
+    } catch (error) {
+      console.warn('No se pudo ubicar la sección', error);
+    }
   }
 
   async openDestination(dest) {

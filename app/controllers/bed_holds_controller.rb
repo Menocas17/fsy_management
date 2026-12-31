@@ -18,14 +18,15 @@ class BedHoldsController < ApplicationController
   end
 
   def assign
-    person = Participant.where.not(rol: :joven).find_by(id: params[:participant_id])
-    return redirect_to(room_path(@room), alert: "Elige a alguien del staff.") unless person
+    back = helpers.safe_return_to(room_path(@room))
+    person = BedHold.candidates.find_by(id: params[:participant_id])
+    return redirect_to(back, alert: "Elige a alguien del staff.") unless person
 
     from = person.room.presence
     @hold.give_to!(person)
     record_audit!(category: :cuartos, action: "updated", target: person,
                   summary: "Le dio a #{person.full_name} la cama apartada para #{@hold.name} en el cuarto #{@room.number}#{" (estaba en el #{from})" if from && from != @room.number}")
-    redirect_to room_path(@room), status: :see_other, notice: "#{person.full_name} ya está en el cuarto #{@room.number}."
+    redirect_to back, status: :see_other, notice: "#{person.full_name} ya está en el cuarto #{@room.number}."
   end
 
   def destroy

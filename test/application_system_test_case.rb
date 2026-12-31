@@ -18,6 +18,45 @@ module ClearStorageForEachOrigin
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ClearStorageForEachOrigin)
 
+# Chrome responde «unknown error» si el elemento se reemplaza justo al leerlo, y Capybara solo reintenta con el error de elemento viejo.
+module DetachedNodeIsStale
+  def execute(...)
+    super
+  rescue Selenium::WebDriver::Error::UnknownError => error
+    raise unless error.message.include?("does not belong to the document")
+
+    raise Selenium::WebDriver::Error::StaleElementReferenceError, error.message
+  end
+end
+Selenium::WebDriver::Remote::Bridge.prepend(DetachedNodeIsStale)
+
+# Chrome calcula dónde hacer clic y lo hace después: si la hoja crece en medio (llega su detalle), el clic cae en otro lado.
+module ClickOnceStill
+  STILL = <<~JS.freeze
+    const element = arguments[0], done = arguments[arguments.length - 1], deadline = performance.now() + 1000;
+    let last = null;
+    const look = () => {
+      if (!element.isConnected || performance.now() > deadline) return done();
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const place = [x, y, width, height].join();
+      const loading = element.closest('dialog')?.querySelector('turbo-frame[busy]');
+      if (!loading && place === last) return done();
+      last = loading ? null : place;
+      requestAnimationFrame(look);
+    };
+    look();
+  JS
+
+  def click(...)
+    begin
+      driver.browser.execute_async_script(STILL, native)
+    rescue Selenium::WebDriver::Error::WebDriverError
+    end
+    super
+  end
+end
+Capybara::Selenium::ChromeNode.prepend(ClickOnceStill)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |options|
     options.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
@@ -28,6 +67,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   setup do
     page.driver.browser.manage.window.resize_to(1400, 1000)
   end
+
+  teardown { emulate_motion("") }
 
   def sign_in_as(user, password: "password")
     visit new_session_path
@@ -50,6 +91,23 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       flunk(message || "No pasó en #{wait} s") if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       sleep 0.05
     end
+  end
+
+  def emulate_phone(width: 390, height: 844)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 2, mobile: true)
+  end
+
+  # Con la hoja o el mapa todavía moviéndose, el clic cae donde el elemento ya no está.
+  def reduce_motion
+    emulate_motion("reduce")
+  end
+
+  def emulate_motion(value)
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-reduced-motion", value: value } ])
+  end
+
+  def stop_emulating_phone
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   def resize_to_mobile

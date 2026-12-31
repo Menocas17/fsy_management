@@ -1,0 +1,25 @@
+<%# locals: (activity:) -%>
+<% tasks = activity.tasks.to_a %>
+<% if tasks.any? %>
+  <% preparer = Current.user.activity_preparer? %>
+  <%= tag.div class: "mt-4 pt-4 border-t border-line-soft", data: { preparation_list: true, **(preparer ? preparation_data : {}) } do %>
+    <div class="flex items-center justify-between gap-3">
+      <p class="shrink-0 flex items-center gap-1.5 text-meta font-bold tracking-[.07em] uppercase text-ink-500">
+        <%= icon "list-checks", class: "w-3.5 h-3.5" %>
+        Preparación
+      </p>
+      <span class="text-right text-meta font-semibold text-ink-500"><%= preparer ? preparation_owner_label : "La marca cada compañía" %></span>
+    </div>
+    <div class="mt-1">
+      <% if preparer %>
+        <%= render "agenda/task_boxes", tasks: tasks %>
+      <% else %>
+        <ul class="flex flex-col gap-1.5 pt-1">
+          <% tasks.each do |task| %>
+            <li class="flex items-start gap-2.5 text-body font-semibold text-ink-700"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-ink-500" aria-hidden="true"></span><%= task.text %></li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

@@ -109,4 +109,16 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
     def create_activity
       Activity.create!(activity_params.except(:audience).merge(audience: :todos))
     end
+
+  test "saving from the calendar's window answers where to go back, and keeps the notice" do
+    activity = Activity.create!(title: "Taller", category: :clase, date: Activity.event_days.last.to_s, start_time: "10:00", end_time: "11:00")
+    back = agenda_path(date: activity.day, activity_id: activity.id)
+
+    patch activity_path(activity), params: { activity: { title: "Taller nuevo" } }, headers: { "Turbo-Frame" => "activity-form-frame" }
+    assert_response :no_content
+    assert_equal back, response.headers["Location"]
+
+    get back
+    assert_match "Actividad actualizada", response.body
+  end
 end

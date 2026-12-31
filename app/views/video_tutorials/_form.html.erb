@@ -1,0 +1,64 @@
+<%# locals: (tutorial:) -%>
+<% hint = "mt-1.5 text-label font-medium text-ink-500" %>
+<%= form_with model: tutorial, id: "video-tutorial-form", class: "flex flex-col gap-5",
+      data: { controller: "video-upload", video_upload_direct_upload_url_value: direct_uploads_path, video_upload_param_value: "video_tutorial",
+              video_upload_max_bytes_value: Video::MAX_BYTES, video_upload_required_value: tutorial.new_record? } do |form| %>
+  <%= render "videos/errors", video: tutorial %>
+  <%= render "videos/file_section", form: form, video: tutorial %>
+
+  <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
+    <%= section_heading "Datos", "file-text" %>
+    <div class="flex flex-col gap-5">
+      <div>
+        <%= form.label :title, "Título", class: field_label_classes %>
+        <%= form.text_field :title, required: true, maxlength: 120, placeholder: "Ej. Cambiar a alguien de cuarto", class: field_input_classes %>
+      </div>
+      <div>
+        <%= form.label :category, "¿Para qué sirve?", class: field_label_classes %>
+        <%= form.select :category, VideoTutorial::CATEGORY_LABELS.invert, {}, class: field_select_classes %>
+      </div>
+      <div>
+        <%= form.label :description, "Pasos (opcional)", class: field_label_classes %>
+        <%= form.text_area :description, rows: 6, maxlength: 2000, placeholder: "1. Toca «Buscar» y escribe el nombre.\n2. Abre su ficha.", class: field_textarea_classes %>
+        <p class="<%= hint %>">Se leen junto al video, para quien no puede escucharlo.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="<%= card_classes("px-5 py-6 md:px-7") %>">
+    <%= section_heading "¿Quién lo ve?", "users" %>
+    <div class="flex flex-col gap-5">
+      <fieldset>
+        <legend class="<%= field_label_classes %>">Roles</legend>
+        <%= hidden_field_tag "video_tutorial[roles][]", "", id: nil %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <% Participant::ROLE_LABELS.each do |rol, label| %>
+            <label class="flex items-center gap-3 min-h-11 px-4 py-2 rounded-tile border border-line cursor-pointer has-checked:border-primary-500 has-checked:bg-primary-50 dark:has-checked:bg-primary-700/20">
+              <%= check_box_tag "video_tutorial[roles][]", rol, tutorial.roles.include?(rol), id: "video_tutorial_roles_#{rol}", class: "size-4 accent-primary-700" %>
+              <span class="text-body font-bold text-ink-900"><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <div>
+        <%= form.label :permission, "Solo si además puede usar (opcional)", class: field_label_classes %>
+        <%= form.select :permission, VideoTutorial::PERMISSIONS.map { |key, (label, _)| [ label, key ] }, { include_blank: "Cualquiera de esos roles" }, class: field_select_classes %>
+        <p class="<%= hint %>">Por ejemplo, para que en logística solo lo vea quien está en el subcomité de registro.</p>
+      </div>
+      <div>
+        <%= form.label :install_platform, "Mostrarlo al instalar la app (opcional)", class: field_label_classes %>
+        <%= form.select :install_platform, VideoTutorial::INSTALL_PLATFORMS.map { |key, label| [ "En #{label}", key ] }, { include_blank: "No" }, class: field_select_classes %>
+        <p class="<%= hint %>">Sale en la ventana de instalar como «Ver video», también antes de iniciar sesión.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+    <%= link_to "Cancelar", tutorial.new_record? ? video_tutorials_path : video_tutorial_path(tutorial), class: button_classes(:secondary, extra: "sm:flex-none") %>
+    <button type="submit" data-video-upload-target="submit" data-turbo-submits-with="Guardando…"
+            class="<%= button_classes(:primary, extra: "sm:flex-none whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed") %>">
+      <%= icon "check", class: "w-4 h-4" %>
+      Guardar
+    </button>
+  </div>
+<% end %>

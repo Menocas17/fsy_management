@@ -1,6 +1,6 @@
 <% content_for :title, "Manuales" %>
 <% content_for :eyebrow, "Evento" %>
-<% uploader = Current.user.full_access? %>
+<% uploader = Current.user.content_manager? %>
 <% joven = Current.user.participant&.joven? %>
 <% card_link = card_classes("p-4 md:p-5 flex items-center gap-3.5 transition-transform active:scale-[0.98] hover:border-primary-300 dark:hover:border-primary-300") %>
 <% section_title = "text-meta font-bold tracking-[.07em] uppercase text-ink-500" %>
@@ -44,6 +44,21 @@
               <span class="block text-label font-semibold text-ink-500">Todavía no está disponible</span>
             </span>
           </div>
+        <% end %>
+        <% if manual.available? && !Current.viewing_as? %>
+          <%= tag.div hidden: true, class: "flex flex-wrap items-center gap-x-3 gap-y-2 px-1", data: { controller: "manual-copy", manual_copy_manual_value: manual_copy_data(manual) } do %>
+            <button type="button" class="<%= button_classes(:secondary, size: :sm) %>" data-manual-copy-target="button" data-action="manual-copy#save">
+              <%= icon "cloud-download", class: "w-4 h-4" %>
+              Guardar para leer sin conexión · <%= number_to_human_size(manual.file.blob.byte_size, precision: 2) %>
+            </button>
+            <div hidden data-manual-copy-target="progress" class="basis-full flex flex-col gap-1.5" role="status" aria-live="polite">
+              <p data-manual-copy-target="message" class="text-label font-semibold text-ink-700"></p>
+              <span data-manual-copy-target="bar" class="block h-1.5 rounded-full bg-sunken overflow-hidden">
+                <span data-manual-copy-target="fill" class="block h-full rounded-full bg-primary-600 transition-[width] duration-200" style="width: 0%"></span>
+              </span>
+            </div>
+            <span hidden data-manual-copy-target="done"><%= render ChipComponent.new(label: "Guardado para leer sin conexión", tone: :green, icon: "cloud-check") %></span>
+          <% end %>
         <% end %>
         <% if uploader %>
           <div class="flex flex-wrap items-center gap-2 px-1">

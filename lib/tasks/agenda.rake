@@ -11,6 +11,8 @@ namespace :agenda do
          "Se borran las #{Activity.count} actividades de la agenda y se cargan las #{EventAgenda::DAYS.sum(&:size)} del manual.",
          "Los devocionales y lo especial quedan a cargo de la dirección y los coordinadores."
     puts "Ojo: #{linked} asignaciones apuntan a una actividad de ahora y se quedarían sin ella." if linked.positive?
+    notes = ActivityNote.where.not(body: "").count
+    puts "Ojo: se pierden #{notes} notas que el staff escribió en las actividades." if notes.positive?
     puts "Escribe AGENDA para continuar:"
 
     abort "Cancelado: no se cambió nada." unless $stdin.gets.to_s.strip == "AGENDA"

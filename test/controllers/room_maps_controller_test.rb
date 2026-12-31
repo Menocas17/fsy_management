@@ -30,6 +30,20 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-rooms-view=mapa][aria-current=page]"
   end
 
+  test "each room carries the symbol of who sleeps there, explained in the legend" do
+    @counselor.update!(room: "164")
+    Room.find_by!(number: "165").update!(purpose: :fuera_de_uso)
+    sign_in_as account(@counselor)
+
+    get room_map_path
+    assert_select "use[data-symbol-room='164'][data-room-symbol=shield-user]"
+    assert_select "use[data-symbol-room='020'][data-room-symbol=triangle-alert]", 1, "un joven solo se marca para revisar"
+    assert_select "use[data-symbol-room='165'][data-room-symbol=ban]"
+    assert_select "use[data-symbol-room='018']", 0, "un cuarto de jóvenes no lleva símbolo"
+    assert_select "[data-map-legend-symbol=shield-user]", text: "Consejeros"
+    assert_select "[data-map-legend-symbol=boxes]", 0
+  end
+
   test "the map shows only the plan, the search and the color legend" do
     sign_in_as account(@counselor)
 
@@ -69,7 +83,7 @@ class RoomMapsControllerTest < ActionDispatch::IntegrationTest
     assert_select "polygon[data-state=M], polygon[data-state=H], polygon[data-state=staff]", 0
     assert_select "[data-map-legend-state]", text: /Mujeres|Hombres|Staff/, count: 0
     assert_select "[data-map-plan-only]"
-    assert_select "[data-rooms-view]", 0, "Pasillos sigue cerrado: sin el selector"
+    assert_select "[data-rooms-view]", 0, "Resumen sigue cerrado: sin el selector"
     assert_select "[data-map-detail='018']", text: /4 camas/
     assert_select "[data-map-detail='018'] [data-map-plan-only-note]", text: /no tienes acceso/
     assert_select "[data-map-occupants], [data-map-occupant]", 0

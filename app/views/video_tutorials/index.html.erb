@@ -1,0 +1,37 @@
+<% content_for :title, "Tutoriales" %>
+<% content_for :eyebrow, "Evento" %>
+<% manager = Current.user.full_access? %>
+<%= render PageComponent.new(width: :page, data: { video_tutorials: true }) do |page| %>
+  <% page.with_intro { "Videos cortos para aprender a usar la app." } %>
+  <% if manager %>
+    <% page.with_actions do %>
+      <%= link_to new_video_tutorial_path, class: button_classes(:primary) do %>
+        <%= icon "upload", class: "w-4 h-4" %>
+        Subir tutorial
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if @can_switch %>
+    <%= render SegmentedToggleComponent.new(label: "Qué tutoriales ver", items: [
+          { text: "Para mí", href: video_tutorials_path, active: !@everything },
+          { text: "Todos los roles", href: video_tutorials_path(ver: "todos"), active: @everything } ]) %>
+  <% end %>
+
+  <% if @tutorials_by_category.any? %>
+    <% @tutorials_by_category.each do |category, tutorials| %>
+      <% icon_name, tone = VideoTutorialsHelper::CATEGORY_STYLES.fetch(category) %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-tutorial-category="<%= category %>">
+        <%= section_heading VideoTutorial::CATEGORY_LABELS.fetch(category), icon_name, tone: tone %>
+        <ul class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <% tutorials.each do |tutorial| %>
+            <li><%= render "video_tutorials/card", tutorial: tutorial, show_audience: @everything %></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  <% else %>
+    <%= render EmptyStateComponent.new(title: "Todavía no hay tutoriales", icon: "graduation-cap", name: "video-tutorials",
+          text: manager ? "Sube el primero con «Subir tutorial»." : "Cuando haya uno para ti, aparece aquí.") %>
+  <% end %>
+<% end %>

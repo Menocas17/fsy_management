@@ -62,5 +62,6 @@ class RoomMapsController < ApplicationController
 
       @detail_occupants = plan_only? ? [] : @detail_room.occupants.includes(:company).with_attached_avatar.order(:rol, :first_name, :last_name).to_a
       @detail_tile = helpers.room_tiles_from_occupants([ @detail_room ], { @detail_room.number => @detail_occupants }, **hidden_holds)[@detail_room.id]
+      @hold_staff = BedHold.candidates.to_a if can_manage_bed_holds? && @detail_tile.named.any? && !@detail_room.purpose_fuera_de_uso?
     end
 end

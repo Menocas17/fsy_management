@@ -138,6 +138,28 @@ class EventReadinessTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, other.full_name
   end
 
+  test "the jóvenes list filters by each document on its own" do
+    @juan.update_columns(identity_document: nil)
+    ana = Participant.create!(first_name: "Ana", last_name: "Mena", age: 15, stake: "las_americas", shirt_number: "m",
+                              gender: "M", rol: :joven, identity_document: "C123456")
+    file = { io: file_fixture("tiny.png").open, filename: "a.png", content_type: "image/png" }
+    @juan.signed_authorization.attach(file)
+    ana.signed_registration_form.attach(file.merge(io: file_fixture("tiny.png").open))
+    sign_in_as(users(:one))
+
+    { "sin_identificacion" => [ @juan ], "sin_formulario" => [ @juan ], "sin_autorizacion" => [ ana ],
+      "sin_documentos" => [ @juan, ana ] }.each do |key, expected|
+      get participants_path(pendiente: key)
+      [ @juan, ana ].each { |joven| assert_equal expected.include?(joven), response.body.include?(joven.full_name), "#{key}: #{joven.first_name}" }
+      assert_select "[data-active-filter='pendiente']", text: /#{Participant::JOVEN_PENDING_FILTERS[key]}/
+      assert_select "select[name='pendiente'] optgroup[label='Documentos y permisos'] option[selected][value='#{key}']"
+    end
+
+    @juan.identity_document_photo.attach(file.merge(io: file_fixture("tiny.png").open))
+    assert_not_includes Participant.by_pending("sin_identificacion"), @juan
+    assert_not_includes Participant.jovenes.where(id: ana).by_pending("sin_documentos"), @juan
+  end
+
   test "the staff list filters by account, only for who manages accounts" do
     User.create!(email_address: "maria@fsy.com", password: "Consejera1!", participant: @maria)
     lead = Participant.create!(first_name: "Pedro", last_name: "Solís", age: 30, stake: "las_americas", shirt_number: "m",

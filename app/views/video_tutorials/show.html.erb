@@ -1,0 +1,31 @@
+<% content_for :title, @tutorial.title %>
+<% content_for :eyebrow, @tutorial.category_label %>
+<% back_to "Tutoriales", video_tutorials_path %>
+<%= render PageComponent.new(width: :page, data: { tutorial: @tutorial.id }) do |page| %>
+  <% if Current.user.full_access? %>
+    <% page.with_actions do %>
+      <%= link_to edit_video_tutorial_path(@tutorial), class: button_classes(:secondary) do %>
+        <%= icon "pencil", class: "w-4 h-4" %>
+        Editar
+      <% end %>
+      <%= button_to video_tutorial_path(@tutorial), method: :delete, class: button_classes(:secondary, extra: "text-cat-rose-ink"),
+            form: { data: { turbo_confirm: "¿Quitar «#{@tutorial.title}»?", turbo_confirm_detail: "Nadie lo podrá ver y el archivo se borra.", turbo_confirm_button: "Sí, quitar" } } do %>
+        <%= icon "trash-2", class: "w-4 h-4" %>
+        Quitar
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <div class="<%= card_classes("overflow-hidden md:flex") %>">
+    <%= render "videos/player", video: @tutorial, extra: "w-full max-h-[70dvh] md:w-auto md:max-w-[60%] md:max-h-[75dvh] md:shrink-0" %>
+    <div class="min-w-0 flex-1 p-5 md:p-6 flex flex-col gap-4">
+      <% if @tutorial.description.present? %>
+        <p class="text-body text-ink-900 whitespace-pre-line"><%= @tutorial.description %></p>
+      <% end %>
+      <p class="text-label font-semibold text-ink-500"><%= [ @tutorial.duration_label, "Actualizado el #{@tutorial.updated_at.strftime("%d/%m/%Y")}" ].compact.join(" · ") %></p>
+      <% if Current.user.full_access? %>
+        <p class="text-label text-ink-500">Lo ve: <%= [ @tutorial.audience_label, @tutorial.permission_label ].compact.join(" · ") %></p>
+      <% end %>
+    </div>
+  </div>
+<% end %>

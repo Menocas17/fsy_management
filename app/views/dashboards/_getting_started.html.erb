@@ -1,0 +1,33 @@
+<%# locals: (getting_started:) -%>
+<section class="md:hidden <%= card_classes("p-5") %>" data-getting-started
+         data-controller="getting-started" data-getting-started-url-value="<%= getting_started_path %>"
+         data-getting-started-pending-value="<%= !getting_started.steps[:install] %>">
+  <%= section_heading "Primeros pasos", "rocket", tone: :amber do %>
+    <%= render ChipComponent.new(label: "#{getting_started.done_count} de #{getting_started.steps.size}", tone: :amber, data: { getting_started_target: "count" }) %>
+  <% end %>
+  <ol class="divide-y divide-line-soft -my-1">
+    <% getting_started.steps.each do |step, done| %>
+      <% title, hint = GettingStartedHelper::GETTING_STARTED_STEPS.fetch(step) %>
+      <li data-step="<%= step %>" data-done="<%= done %>">
+        <% if done %>
+          <div class="flex items-center gap-3 py-3">
+            <span class="size-9 shrink-0 rounded-full bg-cat-green/15 text-cat-green-ink flex items-center justify-center"><%= icon "check", class: "size-[18px] stroke-[2.6]" %></span>
+            <span class="min-w-0 flex-1 text-body font-semibold text-ink-500"><%= title %></span>
+            <span class="sr-only">Hecho</span>
+          </div>
+        <% else %>
+          <%= getting_started_action(step) do %>
+            <span class="size-9 shrink-0 rounded-full bg-cat-amber/15 text-cat-amber-ink flex items-center justify-center"><%= icon({ install: "smartphone", push: "bell-ring", video: "play" }[step], class: "size-[18px]") %></span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-body font-bold leading-tight text-ink-900"><%= title %></span>
+              <span class="block mt-0.5 text-label font-medium text-ink-500"><%= hint %></span>
+            </span>
+            <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+  <%= button_to "No mostrar más", getting_started_path(hidden: 1), method: :patch, form_class: "mt-3 -mb-2 text-center",
+        class: "h-11 px-4 text-label font-semibold text-ink-500 cursor-pointer" %>
+</section>

@@ -1,0 +1,64 @@
+<%# locals: (activity:, company:, frame: nil) -%>
+<%
+  row = HeadcountBoard.new(activity, [ company ]).rows.first
+  window = Headcount.window(activity)
+%>
+<% if row.nil? %>
+  <p class="text-label font-semibold text-ink-500">La compañía todavía no tiene jóvenes.</p>
+<% else %>
+  <% if row.count %>
+    <div class="mb-3 rounded-tile px-3.5 py-3 <%= Tones.tint(row.missing.any? ? :rose : :green) %>" data-headcount-status="<%= row.status %>">
+      <p class="flex items-center gap-2 text-body font-bold">
+        <%= icon row.missing.any? ? "user-x" : "circle-check", class: "size-[18px] shrink-0" %>
+        <%= row.missing.any? ? "#{row.missing.one? ? "Falta" : "Faltan"} #{row.missing.size} de #{row.total}" : "Completa · #{pluralize(row.total, "joven", plural: "jóvenes")}" %>
+      </p>
+      <% if row.missing.any? %><p class="mt-1 text-label font-semibold"><%= row.missing.map(&:full_name).to_sentence %></p><% end %>
+      <p class="mt-1 text-meta font-semibold"><%= row.count.taken_by_name %> · <%= SpanishDates.clock(row.count.taken_at) %></p>
+    </div>
+  <% end %>
+
+  <% if window == :por_venir %>
+    <p class="text-label font-semibold text-ink-500">Se abre a las <%= SpanishDates.clock(activity.starts_at - Headcount::OPENS_BEFORE) %>, media hora antes de empezar.</p>
+  <% elsif window == :cerrada %>
+    <p class="text-label font-semibold text-ink-500"><%= row.count ? "El recuento ya se cerró." : "Se cerró sin que nadie lo pasara." %></p>
+  <% else %>
+    <% if window == :prueba %>
+      <p class="mb-3 text-label font-semibold text-ink-500">Puedes probarlo desde ya: lo que envíes antes del FSY no cuenta ni avisa a nadie.</p>
+    <% end %>
+    <% in_infirmary = InfirmaryVisit.ongoing.where(participant_id: company.participants.select(:id)).pluck(:participant_id).to_set %>
+    <%= form_with url: headcount_company_path(activity, company), method: :post, class: "flex flex-col gap-2.5",
+          data: { controller: "headcount", action: "submit->headcount#submit turbo:submit-end->headcount#submitEnd", turbo_frame: frame || "_top",
+                  headcount_owner_value: Current.user.participant_id, headcount_label_value: "#{company.name} (#{activity.title})" } do %>
+      <% unless row.status == :completa %>
+        <button type="submit" name="completa" value="1" class="<%= button_classes(:primary, extra: "w-full disabled:opacity-50") %>" <%= "disabled" if Current.viewing_as? %>>
+          <%= icon "check", class: "w-4 h-4" %>
+          <%= row.count ? "Ya estamos completos" : "Estamos completos" %>
+        </button>
+      <% end %>
+      <details class="group rounded-tile border border-line" data-headcount-target="absent">
+        <summary class="flex items-center gap-2 px-3.5 h-11 cursor-pointer list-none text-body font-bold text-ink-900 [&::-webkit-details-marker]:hidden">
+          <%= icon "user-x", class: "w-4 h-4 text-ink-500" %>
+          <span class="flex-1"><%= row.missing.any? ? "Cambiar quién falta" : "Falta alguien" %></span>
+          <%= icon "chevron-down", class: "w-4 h-4 text-ink-500 transition-transform group-open:rotate-180" %>
+        </summary>
+        <div class="px-3.5 pb-3.5 border-t border-line-soft">
+          <p class="pt-3 pb-1 text-label font-semibold text-ink-500">Marca a quién no encuentras. Se avisa a su coordinador auxiliar.</p>
+          <ul class="flex flex-col">
+            <% company.participants.coming.order(:first_name, :last_name).each do |joven| %>
+              <li>
+                <label class="flex items-center gap-3 py-2 cursor-pointer">
+                  <%= check_box_tag "missing[]", joven.id, row.missing.include?(joven), id: nil, autocomplete: "off", class: "size-5 shrink-0 accent-primary-600 cursor-pointer",
+                        data: { headcount_target: "joven", action: "headcount#count" } %>
+                  <span class="min-w-0 flex-1 text-body font-semibold text-ink-900"><%= joven.full_name %></span>
+                  <% if in_infirmary.include?(joven.id) %><%= render ChipComponent.new(label: "Enfermería", tone: :rose) %><% end %>
+                </label>
+              </li>
+            <% end %>
+          </ul>
+          <button type="submit" class="<%= button_classes(:secondary, extra: "mt-2 w-full disabled:opacity-50") %>" data-headcount-target="send" <%= "disabled" if Current.viewing_as? %>>Avisar quién falta</button>
+        </div>
+      </details>
+      <p hidden class="rounded-tile bg-cat-amber/20 px-3.5 py-3 text-label font-bold text-cat-amber-ink" role="status" data-headcount-target="queued">Guardado en este teléfono. Se envía solo cuando vuelva la señal.</p>
+    <% end %>
+  <% end %>
+<% end %>

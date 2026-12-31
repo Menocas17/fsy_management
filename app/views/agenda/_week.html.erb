@@ -3,14 +3,14 @@
   layout = AgendaGridLayout.new(days.index_with { |day| activities_by_day.fetch(day, []) }, agenda_hours)
   columns = "grid-template-columns: 56px repeat(#{days.size}, minmax(0, 1fr));"
 %>
-<div class="<%= card_classes("overflow-hidden") %>">
-  <div class="overflow-x-auto">
-    <div class="<%= days.size > 2 ? "min-w-[680px]" : "" %>">
-      <div class="grid border-b border-line-soft" style="<%= columns %>">
+<div class="<%= card_classes("min-h-0 flex flex-col overflow-hidden") %>">
+  <div class="min-h-0 overflow-auto overscroll-contain" data-agenda-scroller data-agenda-sheet-target="scroller" data-action="scroll->agenda-sheet#place">
+    <div>
+      <div data-agenda-days class="sticky top-0 z-10 grid border-b border-line bg-surface" style="<%= columns %>">
         <div></div>
         <% days.each do |day| %>
           <%= link_to agenda_path(date: day, view: @view), data: { turbo_action: "replace" },
-                class: "px-2 py-2.5 text-center border-l border-line-soft #{"bg-primary-50 dark:bg-primary-700/20" if day == @selected_day}" do %>
+                class: "px-2 py-2 text-center border-l border-line-soft #{"bg-primary-50 dark:bg-primary-700/20" if day == @selected_day}" do %>
             <span class="block text-meta font-bold tracking-[.06em] uppercase <%= day == @selected_day ? "text-primary-600 dark:text-primary-300" : "text-ink-500" %>"><%= spanish_day_abbr(day) %></span>
             <span class="block text-display font-extrabold tabular-nums <%= day == @selected_day ? "text-primary-600 dark:text-primary-300" : "text-ink-900 dark:text-ink-900" %>"><%= day.day %></span>
           <% end %>
@@ -36,16 +36,16 @@
             <% activities_by_day.fetch(day, []).each do |activity| %>
               <% block = layout.block(activity) %>
               <% block_height = block.height %>
+              <% tall = block_height >= 46 %>
+              <% lines = tall ? [ (block_height - 28) / 17, 1 ].max : (block_height >= 40 ? 2 : 1) %>
               <%= link_to agenda_path(date: day, view: @view, activity_id: activity.id),
                     style: "top: #{block.top}px; height: #{block_height}px; left: calc(#{block.lane} * 100% / #{block.lanes} + 4px); width: calc(100% / #{block.lanes} - 8px);",
-                    class: "absolute flex flex-col justify-center gap-0.5 overflow-hidden rounded-control border-l-[3px] px-2.5 py-1.5 data-[agenda-past]:opacity-60 data-[agenda-now]:ring-2 data-[agenda-now]:ring-cat-amber-solid #{activity.styles[:block]} #{"ring-2 ring-primary-500" if @activity&.id == activity.id}",
-                    data: { activity_id: activity.id, turbo_action: "replace", agenda_now_target: "activity", starts_at: activity.starts_at.iso8601, ends_at: activity.ends_at.iso8601 } do %>
-                <span class="block text-label font-bold leading-tight truncate"><span hidden data-agenda-now-badge class="mr-1 text-cat-amber-ink uppercase">Ahora ·</span><% if activity.hotel_notes.present? && hotel_needs_visible? %><%= icon "concierge-bell", class: "mr-1 inline size-3.5 align-[-2px] text-cat-teal-ink", data: { hotel_mark: true } %><% end %><%= activity.title %></span>
-                <% if block_height >= 46 %>
-                  <span class="block text-meta font-semibold leading-tight tabular-nums truncate"><%= "#{activity.duration_label} · " if block_height < 62 %><%= SpanishDates.clock(activity.starts_at) %><%= " · #{activity.location}" if activity.location.present? %></span>
-                <% end %>
-                <% if block_height >= 62 %>
-                  <span class="block text-meta font-semibold leading-tight tabular-nums truncate"><%= activity.duration_label %></span>
+                    class: "absolute scroll-mt-20 flex flex-col #{"justify-center" unless tall} gap-0.5 overflow-hidden rounded-control border-l-[3px] px-2.5 py-1.5 data-[agenda-past]:opacity-60 data-[agenda-now]:ring-2 data-[agenda-now]:ring-cat-amber-solid #{activity.styles[:block]} data-selected:ring-2 data-selected:ring-primary-500 hover:brightness-95 dark:hover:brightness-110",
+                    data: { action: "agenda-sheet#open", agenda_sheet_target: "activity", activity_id: activity.id, title: activity.title,
+                            frame: dom_id(activity, :details), src: agenda_activity_path(activity), agenda_now_target: "activity", starts_at: activity.starts_at.iso8601, ends_at: activity.ends_at.iso8601 } do %>
+                <span class="<%= tall ? "text-body" : "text-label" %> font-bold leading-[1.25] line-clamp-1 <%= "break-all" if lines == 1 %>" style="-webkit-line-clamp: <%= lines %>"><span hidden data-agenda-now-badge class="mr-1 text-cat-amber-ink uppercase">Ahora ·</span><span hidden data-agenda-leads-target="badge" data-activity="<%= activity.id %>" class="mr-1 text-ink-900">Te toca ·</span><% if activity.hotel_notes.present? && hotel_needs_visible? %><%= icon "concierge-bell", class: "mr-1 inline size-3.5 align-[-2px] text-cat-teal-ink", data: { hotel_mark: true } %><% end %><%= activity.title %></span>
+                <% if tall %>
+                  <span class="shrink-0 block text-meta font-semibold leading-tight tabular-nums truncate"><%= SpanishDates.clock(activity.starts_at) %> · <%= activity.duration_label %><%= " · #{activity.location}" if activity.location.present? %></span>
                 <% end %>
               <% end %>
             <% end %>

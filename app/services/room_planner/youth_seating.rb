@@ -6,17 +6,20 @@ class RoomPlanner
     PAIR = 10**13
     LONE_MEMBER = 10**11
     MIXED = 10**9
-    AWAY = 10**6
+    WALK = 10**3
     ROOM = 10**4
+    HOMES_SWAPS = 24
+    HOMES_ROUNDS = 6
     BUDGET = 30_000
     MAX_SWAPS = 30
     UNREACHED = 1 << 62
 
-    def initialize(groups:, rooms:, positions:, homes:, random:)
+    def initialize(groups:, rooms:, positions:, homes:, distances:, random:)
       @groups = groups
       @rooms = rooms
       @positions = positions
       @homes = homes
+      @distances = distances
       @random = random
       @total = groups.sum(&:size)
       @largest = rooms.map(&:capacity).max.to_i
@@ -26,10 +29,13 @@ class RoomPlanner
     def call
       best = @groups
       cost, sizes = seat(best)
+      best, cost, sizes = rearrange(best, cost, sizes) if @homes.any?
+      tried = Set.new
       swaps.times do
-        break if cost < LONE_MEMBER
+        break if cost < LONE_MEMBER && @homes.empty?
 
-        one, other = Array.new(2) { @random.rand(best.size) }
+        one, other = @homes.any? ? nearer_swap(best, sizes, tried) : Array.new(2) { @random.rand(best.size) }
+        break if one.nil?
         next if one == other || (@homes.empty? && best[one].size == best[other].size)
 
         order = best.dup
@@ -42,28 +48,71 @@ class RoomPlanner
     end
 
     private
+      def rearrange(order, cost, sizes)
+        HOMES_ROUNDS.times do
+          middles = middles_of(order, sizes)
+          costs = order.map { |group| middles.map { |room| walk_cost(group, room) } }
+          candidate = Assignment.call(costs).sort_by(&:last).map { |index, _| order[index] }
+          new_cost, new_sizes = seat(candidate)
+          break if new_cost >= cost
+
+          order, cost, sizes = candidate, new_cost, new_sizes
+        end
+        [ order, cost, sizes ]
+      end
+
+      def middles_of(order, sizes)
+        seats = sizes.each_with_index.flat_map { |size, index| [ index ] * size }
+        from = 0
+        order.map { |group| seats[from + group.size / 2].tap { from += group.size } }
+      end
+
+      def walk_cost(group, room) = (walks[group.first.company_id]&.at(room) || 0) * group.size
+
+      def nearer_swap(order, sizes, tried)
+        middles = middles_of(order, sizes)
+        costs = order.map { |group| middles.map { |room| walk_cost(group, room) } }
+        pairs = (0...order.size).to_a.combination(2).filter_map do |one, other|
+          gain = costs[one][one] + costs[other][other] - costs[one][other] - costs[other][one]
+          companies = [ order[one], order[other] ].map { |group| group.first.company_id }.to_set
+          [ gain, one, other, companies ] if gain.positive? && tried.exclude?(companies)
+        end
+        _, one, other, companies = pairs.max_by(&:first)
+        tried << companies if companies
+        [ one, other ]
+      end
+
+      def walks
+        @walks ||= @homes.transform_values { |home| @rooms.map { |room| (@distances.between(home, room)**2).to_i * WALK } }
+      end
+
       def swaps
         return 0 if @groups.size < 2
+
+        return HOMES_SWAPS if @homes.any?
 
         slack = [ @left_after.first - @total, @total ].min
         (BUDGET / (@rooms.size * (slack + 1))).clamp(6, MAX_SWAPS)
       end
 
       def seat(order)
-        starts, homes, aways = [], [], {}
-        order.each { |group| group.each_index { |index| starts << index; homes << @homes[group.first.company_id] } }
+        starts, homes = [], []
+        order.each { |group| group.each_index { |index| starts << index; homes << walks[group.first.company_id] } }
         ends = order.flat_map { |group| group.size.downto(1).to_a }
         table = Array.new(@total) { |from| (0..[ @largest, @total - from ].min).map { |size| room_cost(ends, from, size) } }
         costs = Array.new(@total + 1, UNREACHED)
         costs[0] = 0
-        choices = @rooms.each_with_index.map { |room, index| costs, choice = pass(room, index, costs, starts, homes, table, aways); choice }
+        choices = @rooms.each_with_index.map { |room, index| costs, choice = pass(room, index, costs, starts, homes, table); choice }
         [ costs[@total], trace(choices) ]
       end
 
-      def pass(room, index, costs, starts, homes, table, aways)
+      def pass(room, index, costs, starts, homes, table)
         jump = index.positive? ? jump_cost(@rooms[index - 1], room) : 0
         needed = @total - @left_after[index + 1]
-        away = @homes.any? && (aways[room.hallway_id] ||= homes.reduce([ 0 ]) { |sums, home| sums << sums.last + (home && home != room.hallway_id ? AWAY : 0) })
+        if @homes.any?
+          sum = 0
+          away = [ 0 ] + homes.map { |row| row ? sum += row[index] : sum }
+        end
         after = Array.new(@total + 1, UNREACHED)
         choice = Array.new(@total + 1, 0)
         costs.each_with_index do |cost, from|

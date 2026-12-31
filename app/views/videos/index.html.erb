@@ -1,6 +1,6 @@
 <% content_for :title, "Videos" %>
 <% content_for :eyebrow, "Evento" %>
-<% manager = Current.user.full_access? %>
+<% manager = Current.user.content_manager? %>
 <%= render PageComponent.new(width: :page, data: { videos: true }) do |page| %>
   <% page.with_intro do %>
     Los bailes del FSY y los videos de la semana.

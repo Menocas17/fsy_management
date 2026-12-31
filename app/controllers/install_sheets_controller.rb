@@ -3,6 +3,7 @@ class InstallSheetsController < ApplicationController
   allow_unauthenticated_access
 
   def show
-    render partial: "shared/install_sheet_dialog"
+    videos = VideoTutorial.for_installing.with_attached_file.with_attached_poster.index_by(&:install_platform)
+    render partial: "shared/install_sheet_dialog", locals: { videos: videos }
   end
 end

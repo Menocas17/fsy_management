@@ -14,7 +14,31 @@ module ParticipantsHelper
     active << { key: "care", label: care_filters[params[:care]] } if !staff && care_filters.key?(params[:care])
     pending = pending_filters(staff: staff)
     active << { key: "pendiente", label: pending[params[:pendiente]] } if pending.key?(params[:pendiente])
+    active << { key: %w[agregados desde], label: added_filter_label } if !staff && added_since_filter
     active
+  end
+
+  def added_since_filter
+    Participant.added_since_date(params[:agregados], params[:desde])
+  end
+
+  def added_on_text(participant)
+    "Agregado el #{participant.created_at.strftime('%d/%m/%Y')}"
+  end
+
+  def added_filter_label
+    case params[:agregados]
+    when "hoy" then "Agregados hoy"
+    when "fecha" then "Agregados desde el #{added_since_filter.strftime('%d/%m/%Y')}"
+    else "Agregados en los últimos #{params[:agregados]} días"
+    end
+  end
+
+  def pending_filter_options(pending, selected)
+    documents, others = pending.partition { |key, _| Participant::DOCUMENT_PENDING_FILTERS.key?(key) }.map { |pairs| pairs.map { |key, label| [ label, key ] } }
+    return options_for_select(others, selected) if documents.empty?
+
+    grouped_options_for_select({ "Documentos y permisos" => documents, "Otros pendientes" => others }, selected)
   end
 
   def medical_note?(value)

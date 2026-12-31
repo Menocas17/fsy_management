@@ -16,9 +16,16 @@ class OfflineController < ApplicationController
   private
     def offline_pages
       me = Current.user.participant
-      pages = [ { key: "agenda", label: "Agenda de hoy", url: agenda_path } ]
+      pages = [ { key: "agenda", label: "Agenda de hoy", url: agenda_path, details_url: agenda_day_details_path } ]
       pages << { key: "qr", label: "Mi QR", url: participant_qr_path(me) } if me
-      pages + night_attendance_pages
+      pages << { key: "quien-dirige", label: "Quién dirige", url: activity_leads_path } if helpers.company_leads
+      pages + night_attendance_pages + manual_pages
+    end
+
+    def manual_pages
+      Manual.with_attached_file.where(kind: Manual.kinds_for(Current.user)).order(:kind).select(&:available?).map do |manual|
+        { key: "manual-#{manual.kind}", label: manual.title, url: read_manual_path(manual.kind), manual: helpers.manual_copy_data(manual) }
+      end
     end
 
     def night_attendance_pages
