@@ -13,23 +13,14 @@
       <%= section_heading "Comidas", "utensils", tone: :amber %>
       <% meals = @summary.meals_by_day %>
       <% if meals.any? %>
-        <p class="-mt-1 mb-4 text-label text-ink-500">Cuántas personas se esperan en cada una y cuántas tienen una dieta especial.</p>
+        <p class="-mt-1 mb-4 text-label text-ink-500">Platos que se esperan en cada una. Toca una para anotar los preparados y los sobrantes.</p>
         <div class="flex flex-col gap-5">
           <% meals.each do |day, day_meals| %>
             <div>
               <h3 class="mb-1 text-label font-bold text-ink-500"><%= spanish_date(day) %></h3>
               <ul class="divide-y divide-line-soft">
                 <% day_meals.each do |meal| %>
-                  <li class="flex items-center gap-3 py-2.5" data-meal="<%= meal.activity.id %>">
-                    <div class="min-w-0 flex-1">
-                      <p class="text-body font-bold text-ink-900"><%= meal.activity.title %></p>
-                      <p class="text-label font-semibold text-ink-500"><%= meal.activity.time_range %></p>
-                    </div>
-                    <div class="shrink-0 text-right">
-                      <p class="text-title font-extrabold tabular-nums text-ink-900"><%= meal.people %></p>
-                      <p class="text-label font-semibold text-ink-500"><%= meal.diets.zero? ? "Sin dietas especiales" : pluralize(meal.diets, "dieta especial", plural: "dietas especiales") %></p>
-                    </div>
-                  </li>
+                  <%= render "meals/row", meal: meal, href: hotel_meal_path(meal.activity) %>
                 <% end %>
               </ul>
             </div>

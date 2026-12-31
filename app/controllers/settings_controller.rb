@@ -2,7 +2,7 @@ class SettingsController < ApplicationController
   allow_jovenes only: %i[show simple_mode]
   before_action :require_scan_manager!, only: :scan_windows
   before_action :require_company_reveal_manager!, only: %i[company_reveal jovenes_reveal]
-  before_action :require_superadmin!, only: :view_as_access
+  before_action :require_superadmin!, only: %i[view_as_access meal_scanning]
   before_action :require_tv_screen_manager!, only: :tv_screen
   skip_before_action :block_writes_while_viewing_as, only: :simple_mode
 
@@ -91,6 +91,17 @@ class SettingsController < ApplicationController
     redirect_to settings_path(anchor: "settings-tv"), notice: notice
   end
 
+  def meal_scanning
+    enabled = params[:activar] == "1"
+    if enabled != MealScanning.enabled?
+      MealScanning.set!(enabled)
+      record_audit!(category: :comidas, action: "updated", target: nil,
+                    summary: enabled ? "Encendió los gafetes en las comidas" : "Apagó los gafetes en las comidas: los platos se anotan a mano")
+    end
+    notice = enabled ? "Gafetes encendidos: Alimentación ya puede escanear las comidas." : "Gafetes apagados: los platos entregados se anotan a mano."
+    redirect_to settings_path(anchor: "settings-meals"), notice: notice
+  end
+
   private
     def audit_arrival_change(previous, window, kind:, action:, who:)
       was = previous&.public_send(kind) || false
@@ -106,7 +117,7 @@ class SettingsController < ApplicationController
     end
 
     def require_superadmin!
-      redirect_to settings_path, alert: "Solo el superadmin presta «Ver como»." unless Current.user.superadmin?
+      redirect_to settings_path, alert: "Eso solo lo cambia el superadmin." unless Current.user.superadmin?
     end
 
     def require_company_reveal_manager!

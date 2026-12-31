@@ -92,6 +92,20 @@ Rails.application.routes.draw do
     resources :members, only: %i[create destroy], controller: "logistics_area_members", path: "miembros"
   end
 
+  get "comidas" => "meals#index", as: :meals
+  get "comidas/reporte" => "meals#report", as: :meals_report, constraints: { format: /pdf|xlsx/ }
+  get "comidas/dietas" => "meals#diets", as: :meal_diets
+  scope "comidas/:activity_id" do
+    get "/" => "meals#show", as: :meal
+    patch "/" => "meals#plan"
+    patch "entregados" => "meals#serve", as: :meal_served
+    patch "cierre" => "meals#close", as: :meal_closing
+    patch "repeticiones" => "meals#repeats", as: :meal_repeats
+    get "escaner" => "meal_scans#show", as: :meal_scanner
+    post "escaner" => "meal_scans#create"
+    get "padron" => "meal_scans#roster", as: :meal_roster
+    get "avance" => "meal_scans#progress", as: :meal_progress
+  end
   resources :inventories, only: %i[index show new create edit update destroy], path: "inventario" do
     collection do
       get :scan, path: "escanear"
@@ -215,6 +229,7 @@ Rails.application.routes.draw do
     patch :jovenes_reveal
     patch :view_as_access
     patch :tv_screen
+    patch :meal_scanning
   end
   # Las compañías y las auxiliares en español, con su número y nombre (Company#to_param, docs/enlaces_legibles.md).
   # Las direcciones de antes (/companies/<id>, /auxiliar_companies/<id>) llevan a las nuevas.
@@ -274,6 +289,15 @@ Rails.application.routes.draw do
     get "mapa/buscar" => "maps#search", as: :map_search
     get "mapa/:id" => "maps#room", as: :map_room
     resources :guests, only: :index, path: "jovenes"
+    resources :meals, only: %i[show update], path: "comidas" do
+      patch :close, on: :member, path: "cierre"
+    end
+    scope "comidas/:activity_id" do
+      get "escaner" => "meal_scans#show", as: :meal_scanner
+      post "escaner" => "meal_scans#create"
+      get "padron" => "meal_scans#roster", as: :meal_roster
+      get "avance" => "meal_scans#progress", as: :meal_progress
+    end
     resources :accounts, only: %i[index create update destroy], path: "cuentas"
   end
   resources :bed_holds, only: %i[create destroy], path: "cuartos/camas-apartadas" do

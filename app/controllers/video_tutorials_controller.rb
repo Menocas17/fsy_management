@@ -1,5 +1,6 @@
 class VideoTutorialsController < ApplicationController
   allow_jovenes only: %i[index show]
+  allow_hotel only: %i[index show]
   before_action :require_tutorials_manager!, except: %i[index show]
   before_action :set_tutorial, only: %i[edit update destroy]
 

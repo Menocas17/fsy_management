@@ -2,13 +2,13 @@ class AuditLog < ApplicationRecord
   belongs_to :actor, class_name: "Participant", optional: true
 
   enum :category, { logistica: 0, companias: 1, asignaciones: 2, alertas: 3, agenda: 4, finanzas: 5, cuentas: 6, registro: 7,
-                    participantes: 8, asistencia: 9, enfermeria: 10, cuartos: 11, manuales: 12, videos: 13, tutoriales: 14 }
+                    participantes: 8, asistencia: 9, enfermeria: 10, cuartos: 11, manuales: 12, videos: 13, tutoriales: 14, comidas: 15 }
 
   CATEGORY_LABELS = { "participantes" => "Participantes", "asignaciones" => "Asignaciones", "companias" => "Compañías",
                       "agenda" => "Agenda", "registro" => "Registro", "alertas" => "Alertas", "logistica" => "Logística",
                       "finanzas" => "Finanzas", "cuentas" => "Cuentas",
                       "asistencia" => "Conteo", "enfermeria" => "Enfermería", "cuartos" => "Cuartos", "manuales" => "Manuales", "videos" => "Videos",
-                      "tutoriales" => "Tutoriales" }.freeze
+                      "tutoriales" => "Tutoriales", "comidas" => "Comidas" }.freeze
 
   ACTION_KINDS = {
     "creo" => { label: "Creó", icon: "plus", tone: "bg-cat-green/15 text-cat-green-ink", actions: %w[created imported] },

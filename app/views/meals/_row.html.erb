@@ -1,0 +1,16 @@
+<%# locals: (meal:, href:) -%>
+<li data-meal="<%= meal.activity.id %>">
+  <%= link_to href, class: "flex items-center gap-3 py-3 -mx-2 px-2 rounded-tile hover:bg-muted transition-colors #{"opacity-60" if meal.over? && meal.closed?}" do %>
+    <span class="min-w-0 flex-1">
+      <span class="block text-body font-bold text-ink-900"><%= meal.activity.title %></span>
+      <span class="block text-label font-semibold text-ink-500"><%= meal.activity.time_range %> · <%= meal.audience %></span>
+      <span class="block text-label font-semibold text-ink-500"><%= meal_diets_label(meal.diets) %></span>
+      <span class="mt-1.5 flex"><%= meal_state_chip(meal) %></span>
+    </span>
+    <span class="shrink-0 text-right">
+      <span class="block text-title font-extrabold tabular-nums text-ink-900" data-meal-people><%= meal.expected %></span>
+      <span class="block text-label font-semibold text-ink-500">platos</span>
+    </span>
+    <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+  <% end %>
+</li>

@@ -1,0 +1,119 @@
+<% content_for :title, @activity.title %>
+<% content_for :eyebrow, "Comidas" %>
+<% back_to "Comidas", meals_path %>
+<%= turbo_stream_from @meal, :figures if @meal.persisted? %>
+<%= render PageComponent.new(width: :form) do |page| %>
+  <% page.with_intro do %>
+    <span class="font-semibold"><%= SpanishDates.long(@activity.day) %> · <%= @activity.time_range %> · <%= @meal.audience %></span>
+  <% end %>
+  <% if scannable?(@meal) %>
+    <% page.with_actions do %>
+      <%= link_to meal_scanner_path(@activity), class: button_classes(:primary, extra: "w-full sm:w-auto") do %>
+        <%= icon "scan-qr-code", class: "size-4" %>
+        Escanear
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>" data-meal-plan>
+    <%= section_heading "Platos esperados", "users", tone: :blue do %><%= meal_state_chip(@meal) %><% end %>
+    <p class="text-body text-ink-700">La app calcula <strong class="font-extrabold tabular-nums"><%= @meal.computed %></strong>. El número que guardes es el que ve el hotel.</p>
+    <% if @meal.arrived.positive? %>
+      <p class="mt-1 text-label font-semibold text-ink-500" data-meal-arrived>Han llegado <%= @meal.arrived %> de <%= @meal.computed %>.</p>
+    <% end %>
+    <% if @meal.outdated? %>
+      <p class="mt-3 rounded-tile px-3.5 py-2.5 text-body font-semibold <%= Tones.tint(:amber) %>" data-meal-outdated>
+        Cuando se confirmó, la app calculaba <%= @meal.confirmed_for %>; ahora calcula <%= @meal.computed %>. Revisa si hay que cambiarlo.
+      </p>
+    <% end %>
+    <%= form_with url: meal_path(@activity), method: :patch, class: "mt-4 flex flex-col gap-4" do %>
+      <div class="grid grid-cols-1 sm:grid-cols-[9rem_minmax(0,1fr)] gap-4">
+        <div>
+          <%= label_tag "planned", "Platos", class: field_label_classes %>
+          <%= meal_number_field "planned", @meal.expected, label: "Platos esperados" %>
+        </div>
+        <div>
+          <%= label_tag "planned_note", "Motivo del cambio (opcional)", class: field_label_classes %>
+          <%= text_field_tag :planned_note, @meal.planned_note, maxlength: 200, placeholder: "Ej. 6 matrimonios del área", autocomplete: "off", class: field_input_classes %>
+        </div>
+      </div>
+      <% if @meal.planned_at %>
+        <p class="text-label font-semibold text-ink-500">Último cambio: <%= @meal.planned_by_name %> · <%= SpanishDates.short_with_time(@meal.planned_at) %></p>
+      <% end %>
+      <div class="flex flex-col sm:flex-row sm:justify-end gap-2">
+        <% if @meal.planned && @meal.planned != @meal.computed %>
+          <%= button_tag "Usar el de la app", type: "submit", name: "restablecer", value: "1", class: button_classes(:ghost, extra: "max-sm:order-last") %>
+        <% end %>
+        <%= button_tag "Guardar sin confirmar", type: "submit", class: button_classes(:secondary) %>
+        <%= button_tag type: "submit", name: "confirmar", value: "1", class: button_classes(:primary, extra: "max-sm:order-first") do %>
+          <%= icon "circle-check-big", class: "size-4" %>
+          Confirmar al hotel
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="<%= card_classes("p-5 md:p-6") %>" id="cierre">
+    <%= section_heading "Cierre con el hotel", "clipboard-check", tone: :green %>
+    <%= render "meals/figures", meal: @meal %>
+    <p class="mt-3 text-label font-semibold text-ink-500">El hotel anota los preparados y los sobrantes desde su cuenta.</p>
+    <% if @meal.started? %>
+      <%= form_with url: meal_served_path(@activity), method: :patch, class: "mt-4 pt-4 border-t border-line-soft" do %>
+        <%= label_tag "served_by_hand", "Entregados, a mano", class: field_label_classes %>
+        <div class="flex gap-2">
+          <%= meal_number_field "served_by_hand", @meal.served_by_hand, label: "Platos entregados" %>
+          <%= button_tag "Guardar", type: "submit", class: button_classes(:secondary, extra: "shrink-0") %>
+        </div>
+        <p class="mt-1.5 text-label text-ink-500">
+          <% if @meal.scanned? %>El escáner lleva <%= @meal.scans[:both] %>. Lo que escribas aquí lo reemplaza; déjalo vacío para volver al escáner.<% else %>Escribe el total cuando se cuente con tickets o falle el escáner.<% end %>
+        </p>
+      <% end %>
+    <% end %>
+    <%= render "meals/closing", meal: @meal, side: :food, url: meal_closing_path(@activity) %>
+  </section>
+
+  <% if MealScanning.enabled? || @meal.scanned? %>
+    <section class="<%= card_classes("p-5 md:p-6") %>" data-meal-scans>
+      <%= section_heading "Gafetes escaneados", "scan-qr-code" do %>
+        <% if Meal.trial? && @meal.scanned? %><%= render ChipComponent.new(label: "Prueba", tone: :amber) %><% end %>
+      <% end %>
+      <% if MealScanning.enabled? %>
+        <div class="flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <p class="text-body font-semibold text-ink-900">Permitir repetir</p>
+            <p class="mt-0.5 text-label text-ink-500">Ábrelo cuando ya pasaron todos.</p>
+          </div>
+          <%= button_to meal_repeats_path(@activity), method: :patch, params: { abrir: @meal.repeats_open? ? "0" : "1" },
+                role: "switch", aria: { checked: @meal.repeats_open?, label: "Permitir repetir" },
+                class: "relative shrink-0 w-[42px] h-6 rounded-full cursor-pointer transition-colors #{@meal.repeats_open? ? "bg-primary-600" : "bg-line"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" do %>
+            <span class="absolute top-[2px] left-[2px] size-5 rounded-full bg-white shadow-sm <%= "translate-x-[18px]" if @meal.repeats_open? %>"></span>
+          <% end %>
+        </div>
+      <% end %>
+      <% if @meal.scanned? %>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <%= render ChipComponent.new(label: "Alimentación: #{@meal.scanned_by(:food)}", tone: :neutral) %>
+          <%= render ChipComponent.new(label: "Hotel: #{@meal.scanned_by(:hotel)}", tone: :neutral) %>
+        </div>
+        <% if @single_scans.any? %>
+          <details class="mt-3 group/singles" data-single-scan-people>
+            <summary class="flex items-center justify-between gap-3 min-h-11 cursor-pointer text-body font-bold text-ink-900">
+              En la fila o con un solo escaneo (<%= @single_scans.size %>)
+              <%= icon "chevron-down", class: "size-4 shrink-0 transition-transform group-open/singles:rotate-180" %>
+            </summary>
+            <ul class="divide-y divide-line-soft">
+              <% @single_scans.each do |person, station| %>
+                <li class="py-2.5">
+                  <span class="block text-body font-bold text-ink-900"><%= person.full_name %></span>
+                  <span class="block text-label font-semibold text-ink-500">Falta el escaneo <%= station == "food" ? "del hotel" : "de Alimentación" %></span>
+                </li>
+              <% end %>
+            </ul>
+          </details>
+        <% end %>
+      <% else %>
+        <p class="mt-4 text-body text-ink-500">Todavía no se ha escaneado ninguno.</p>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>

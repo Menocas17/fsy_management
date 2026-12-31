@@ -107,6 +107,8 @@ class EventAgenda
   STAFF_ONLY = [ STAFF_MEETING ].freeze
   STAFF_ROLES = %w[director coordinador auxiliar consejero consejero_asistente].freeze
 
+  BEFORE_JOVENES_ARRIVE = [ "Desayuno" ].freeze
+
   LIGHTS_OUT = [ "Lectura de El Libro de Mormón", BOOK_OF_MORMON ].freeze
 
   NOTES = {
@@ -383,6 +385,7 @@ class EventAgenda
                                 start_time: start_time, end_time: end_time,
                                 task_lines: PREPARATION.fetch(title, []).join("\n"),
                                 company_lead: COMPANY_LEADS.keys.find { |lead| COMPANY_LEADS[lead].include?(title) } || "nadie",
+                                staff_only_meal: BEFORE_JOVENES_ARRIVE.include?(title),
                                 headcount: HEADCOUNTS.include?(title), **notes, **audience)
       record.responsibles << @hosts if HOSTED.include?(category)
       record

@@ -31,6 +31,7 @@ class Activity < ApplicationRecord
   has_many :alerts, dependent: :nullify
   has_many :activity_notes, dependent: :delete_all
   has_many :headcounts, dependent: :delete_all
+  has_one :meal, dependent: :destroy
   has_many :leads, class_name: "ActivityLead", dependent: :delete_all
   has_many :tasks, class_name: "ActivityTask", inverse_of: :activity, dependent: :destroy
 
@@ -115,6 +116,14 @@ class Activity < ApplicationRecord
 
   def for_role?(role)
     audience_todos? || target_roles.include?(role.to_s)
+  end
+
+  def only_staff_eats?
+    staff_only_meal? || self.class.staff_day?(day)
+  end
+
+  def diner_roles
+    only_staff_eats? ? STAFF_ROLES : Participant.rols.keys
   end
 
   def task_lines

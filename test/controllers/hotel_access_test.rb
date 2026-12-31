@@ -32,7 +32,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
   test "every controller stays closed to the hotel unless it is listed here" do
     Rails.application.eager_load!
     open = ApplicationController.descendants.select { |controller| controller.hotel_actions == :all || controller.hotel_actions.any? }
-    assert_equal %w[ActivityNotesController AgendaController AgendaPlacesController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::SummariesController PageVisitsController SessionsController ViewAsController], open.map(&:name).sort
+    assert_equal %w[ActivityNotesController AgendaController AgendaPlacesController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::MealScansController Hotel::MealsController Hotel::SummariesController PageVisitsController SessionsController VideoTutorialsController ViewAsController], open.map(&:name).sort
   end
 
   test "the hotel sees the whole agenda in the app's own menu, with only its notes" do
@@ -44,7 +44,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     [ @lunch, @party, @class ].each { |shown| assert_select "[data-activity-id='#{shown.id}']" }
     assert_select "[data-hotel-mark]"
     assert_no_match(/Nota interna|Solo jóvenes|Rosa Encargada|Capacitaciones/, response.body)
-    assert_select "[data-bottom-nav] a", 4
+    assert_select "[data-bottom-nav] a", 5
     assert_select "a[href='#{settings_path}'], a[href='#{notifications_path}'], meta[name=push-subscription-url], [data-controller=offline]", 0
 
     @party.update!(description: "Texto del manual", headcount: true, company_lead: :consejeros)
@@ -109,9 +109,30 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     sign_in_as @hotel
     get hotel_summary_path
 
-    assert_select "[data-meal='#{@lunch.id}']", text: /#{Participant.coming.count}\s+1 dieta especial/
+    assert_select "[data-meal='#{@lunch.id}']", text: /1 dieta especial.*#{Participant.coming.count}\s+platos/m
     assert_select "[data-hall=A1]", text: /2 de 3\s+2 de 12\s+10/
     assert_no_match(/Zoraida|Celíaca|Visita Reservada/, response.body)
+  end
+
+  test "a meal counts whoever eats, not whom the activity alerts" do
+    everyone, staff = Participant.coming.count, Participant.coming.staff.count
+    @lunch.update!(audience: :por_roles, target_roles: %w[director])
+    sunday = activity("Cena", 17, category: :comida, day: Rails.configuration.x.staff_start_on, audience: :por_roles, target_roles: %w[director])
+    saturday = activity("Almuerzo final", 12, category: :comida, day: Rails.configuration.x.agenda_end_on)
+
+    sign_in_as users(:one)
+    assert_no_difference "Alert.count" do
+      patch activity_path(saturday), params: { activity: { staff_only_meal: "1" } }
+    end
+    assert_match "solo el staff", AuditLog.order(:created_at).last.summary
+
+    sign_in_as @hotel
+    get hotel_summary_path
+    assert_not_equal everyone, staff
+    { @lunch => everyone, sunday => staff, saturday => staff }.each do |meal, people|
+      assert_select "[data-meal='#{meal.id}'] [data-meal-people]", text: people.to_s
+    end
+    assert_select "[data-meal]", text: /Solo staff/, count: 2
   end
 
   test "the superadmin looks at the app as the hotel, and only looks" do
@@ -242,8 +263,8 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def activity(title, hour, **attributes)
-      starts = @day.in_time_zone.change(hour: hour)
+    def activity(title, hour, day: @day, **attributes)
+      starts = day.in_time_zone.change(hour: hour)
       Activity.create!(title: title, category: :actividad, starts_at: starts, ends_at: starts + 1.hour, **attributes)
     end
 end
