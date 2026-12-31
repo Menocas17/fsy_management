@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -449,6 +449,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_170000) do
     t.index ["kind"], name: "index_manuals_on_kind", unique: true
   end
 
+  create_table "meal_servings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "meal_id", null: false
+    t.uuid "participant_id"
+    t.uuid "recorded_by_id"
+    t.string "recorded_by_name", null: false
+    t.integer "kind", default: 0, null: false
+    t.integer "quantity", default: 1, null: false
+    t.string "note"
+    t.boolean "trial", default: false, null: false
+    t.string "client_token", null: false
+    t.datetime "recorded_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_token"], name: "index_meal_servings_on_client_token", unique: true
+    t.index ["meal_id", "participant_id", "trial"], name: "index_meal_servings_on_first_plate", unique: true, where: "(kind = ANY (ARRAY[0, 2]))"
+    t.index ["meal_id"], name: "index_meal_servings_on_meal_id"
+    t.index ["participant_id"], name: "index_meal_servings_on_participant_id"
+    t.index ["recorded_by_id"], name: "index_meal_servings_on_recorded_by_id"
+  end
+
+  create_table "meals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "activity_id", null: false
+    t.integer "planned"
+    t.string "planned_note"
+    t.string "planned_by_name"
+    t.datetime "planned_at"
+    t.integer "confirmed_for"
+    t.string "confirmed_by_name"
+    t.datetime "confirmed_at"
+    t.boolean "repeats_open", default: false, null: false
+    t.integer "prepared"
+    t.integer "leftover"
+    t.integer "served_by_hand"
+    t.string "closing_note"
+    t.string "hotel_closed_by_name"
+    t.datetime "hotel_closed_at"
+    t.string "food_closed_by_name"
+    t.datetime "food_closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_meals_on_activity_id", unique: true
+  end
+
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "associable_type", null: false
     t.uuid "associable_id", null: false
@@ -842,6 +885,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_170000) do
   add_foreign_key "inventory_movements", "inventory_items"
   add_foreign_key "inventory_movements", "participants", on_delete: :nullify
   add_foreign_key "login_attempts", "users", on_delete: :nullify
+  add_foreign_key "meal_servings", "meals", on_delete: :cascade
+  add_foreign_key "meal_servings", "participants", column: "recorded_by_id", on_delete: :nullify
+  add_foreign_key "meal_servings", "participants", on_delete: :nullify
+  add_foreign_key "meals", "activities", on_delete: :cascade
   add_foreign_key "memberships", "participants"
   add_foreign_key "night_attendance_marks", "night_attendances", on_delete: :cascade
   add_foreign_key "night_attendance_marks", "participants", on_delete: :cascade

@@ -25,8 +25,8 @@ export default class extends Controller {
 
   connect() {
     loadJsQR()
-    this.rosterKey = `fsy:checkin-roster:${this.modeValue}`
-    this.queueKey = `fsy:checkin-queue:${this.modeValue}`
+    this.rosterKey = this.storageKey("roster")
+    this.queueKey = this.storageKey("queue")
     this.roster = this.readStore(this.rosterKey) || {}
     this.queue = this.readStore(this.queueKey) || []
     this.paintPending()
@@ -49,6 +49,10 @@ export default class extends Controller {
     this.element.addEventListener("pointerdown", this.onFirstTouch, { once: true })
 
     this.resume()
+  }
+
+  storageKey(kind) {
+    return `fsy:checkin-${kind}:${this.modeValue}`
   }
 
   disconnect() {
@@ -226,13 +230,7 @@ export default class extends Controller {
   handle(payload, { force = false } = {}) {
     const id = this.resolveId(payload.trim().split("/").pop().split("?")[0])
     const now = Date.now()
-
-    if (!force && id === this.lastCode && now - this.lastAt < SAME_CODE_MS) {
-      this.lastAt = now
-      return
-    }
-    this.lastCode = id
-    this.lastAt = now
+    if (this.sameCode(id, now, force)) return
 
     const person = this.roster[id]
     if (!person) return this.show({ tone: "unknown", title: "Código no reconocido", detail: "No aparece en el padrón de este registro." }, [ 200 ])
@@ -259,6 +257,13 @@ export default class extends Controller {
       url: person.url,
       void: { token, participantId: id, name: person.name }
     }, [ 90 ])
+  }
+
+  sameCode(id, now, force) {
+    const again = !force && id === this.lastCode && now - this.lastAt < SAME_CODE_MS
+    this.lastCode = id
+    this.lastAt = now
+    return again
   }
 
   askVoid(event) {
@@ -309,7 +314,7 @@ export default class extends Controller {
     this.closeVoid()
   }
 
-  paintVoided(name) {
+  paintVoided(name, detail = "Vuelve a quedar como que no ha llegado") {
     if (!this.hasLastTarget) return
 
     const time = new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })
@@ -318,7 +323,7 @@ export default class extends Controller {
       <span class="min-w-0 flex-1">
         <span class="block text-meta font-bold text-ink-500">Último · ${time} · <span class="text-cat-rose-ink">Anulado</span></span>
         <span class="block text-body font-bold text-ink-900 truncate line-through decoration-ink-300">${this.escape(name)}</span>
-        <span class="block text-label font-semibold text-ink-500 truncate">Vuelve a quedar como que no ha llegado</span>
+        <span class="block text-label font-semibold text-ink-500 truncate">${this.escape(detail)}</span>
       </span>
     `
     this.lastTarget.hidden = false
@@ -375,7 +380,7 @@ export default class extends Controller {
       this.queue = this.queue.filter((scan) => !sent.has(scan.client_token))
       this.writeStore(this.queueKey, this.queue)
 
-      if (typeof body.arrived === "number") this.setArrived(body.arrived)
+      this.synced(body)
       this.reportRejected(sending, body.results || [])
     } catch (error) {
       if (problem) this.say(problem, true)
@@ -383,6 +388,10 @@ export default class extends Controller {
       this.sending = false
       this.paintPending()
     }
+  }
+
+  synced(body) {
+    if (typeof body.arrived === "number") this.setArrived(body.arrived)
   }
 
   reportRejected(sending, results) {
@@ -423,13 +432,7 @@ export default class extends Controller {
       if (!response.ok) return
 
       const body = await response.json()
-      const roster = {}
-      for (const person of body.people) roster[person.id] = person
-      for (const scan of this.queue) {
-        if (roster[scan.participant_id]) roster[scan.participant_id].arrived = scan.kind !== "void"
-      }
-
-      this.roster = roster
+      const roster = this.roster = this.buildRoster(body)
       this.writeStore(this.rosterKey, roster)
       this.warmPhotos(Object.values(roster))
       this.say(this.scanning ? "Apunta al código del gafete" : "Padrón actualizado")
@@ -438,21 +441,31 @@ export default class extends Controller {
     }
   }
 
+  buildRoster(body) {
+    const roster = {}
+    for (const person of body.people) roster[person.id] = person
+    for (const scan of this.queue) {
+      if (roster[scan.participant_id]) roster[scan.participant_id].arrived = scan.kind !== "void"
+    }
+    return roster
+  }
+
   show(result, vibration) {
     const tones = {
       ok: { label: "Registrado", bar: "border-l-cat-green", text: "text-cat-green-ink", corner: "border-cat-green", dot: "bg-cat-green" },
       already: { label: "Ya estaba registrado", bar: "border-l-cat-amber", text: "text-cat-amber-ink", corner: "border-cat-amber", dot: "bg-cat-amber" },
       unknown: { label: "No reconocido", bar: "border-l-cat-rose", text: "text-cat-rose-ink", corner: "border-cat-rose", dot: "bg-cat-rose" }
     }
-    const tone = tones[result.tone]
+    const tone = { ...tones[result.tone], ...(result.label && { label: result.label }) }
 
-    this.cardTarget.className = `absolute inset-x-3 bottom-3 z-10 h-[76px] flex items-center gap-3 rounded-tile border border-line border-l-4 ${tone.bar} bg-surface/95 px-3.5 shadow-lg transition-opacity duration-200`
+    this.cardTarget.className = `absolute inset-x-3 bottom-3 z-10 min-h-[76px] py-2 flex items-center gap-3 rounded-tile border border-line border-l-4 ${tone.bar} bg-surface/95 px-3.5 shadow-lg transition-opacity duration-200`
     this.cardTarget.innerHTML = `
       ${result.tone === "unknown" ? "" : this.photoTile(result)}
       <div class="min-w-0 flex-1 flex flex-col justify-center">
         <p class="text-meta font-bold uppercase tracking-[.07em] leading-tight ${tone.text}">${tone.label}</p>
         <p class="flex items-center gap-2 min-w-0"><span class="text-title font-extrabold leading-snug text-ink-900 truncate">${this.escape(result.title)}</span>${this.genderChip(result.gender)}</p>
         ${result.detail ? `<p class="text-label font-semibold leading-tight text-ink-700 truncate">${this.escape(result.detail)}</p>` : ""}
+        ${result.extra || ""}
       </div>
       ${result.void && this.fullscreen ? this.voidButton(result.void, "data-void-card") : ""}
     `
@@ -538,7 +551,7 @@ export default class extends Controller {
   }
 
   voidButton(target, marker) {
-    return `<button type="button" data-action="checkin-scanner#askVoid" data-token="${this.escape(target.token)}"
+    return `<button type="button" data-action="${this.identifier}#askVoid" data-token="${this.escape(target.token)}"
         data-participant-id="${this.escape(target.participantId)}" data-name="${this.escape(target.name)}" ${marker}
         class="shrink-0 inline-flex items-center min-h-11 md:min-h-0 text-label font-bold text-cat-rose-ink underline underline-offset-2 cursor-pointer">Anular</button>`
   }

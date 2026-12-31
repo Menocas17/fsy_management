@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { readQueue, flushQueue, showToast } from "lib/conteo_queue"
 import { flushNotes, forgetSentNotes } from "lib/activity_notes"
 import { flushChecks, forgetSentChecks } from "lib/task_checks"
+import { forgetMealRosters, sendPendingMealScans } from "lib/meal_scans"
 import { downloadManual, dropCopiesExcept, findAnyCopy, findCopy, storeCopy, KEPT_EVENT } from "lib/manual_copies"
 
 const WARM_EVERY = 20 * 60 * 1000
@@ -20,6 +21,7 @@ export default class extends Controller {
     this.warmNow = this.warmNow.bind(this)
     window.addEventListener(KEPT_EVENT, this.warmNow)
     this.update()
+    forgetMealRosters()
 
     if (!("serviceWorker" in navigator)) return
     navigator.serviceWorker.register("/service-worker", { scope: "/" }).catch(() => {})
@@ -27,6 +29,7 @@ export default class extends Controller {
     if (navigator.onLine) {
       flushNotes(this.ownerValue)
       flushChecks(this.ownerValue)
+      sendPendingMealScans().catch(() => {})
       this.flush()
       this.timer = setTimeout(() => this.warm(), 2000)
     }
@@ -46,6 +49,7 @@ export default class extends Controller {
     this.flush()
     flushNotes(this.ownerValue)
     flushChecks(this.ownerValue)
+    sendPendingMealScans().catch(() => {})
   }
 
   update() {
@@ -109,6 +113,7 @@ export default class extends Controller {
     localStorage.removeItem("fsy:offline-pages")
     forgetSentNotes()
     forgetSentChecks()
+    forgetMealRosters({ all: true })
     localStorage.setItem("fsy:offline-owner", this.ownerValue)
     await Promise.all([caches.delete("fsy-pages"), dropCopiesExcept([])])
   }

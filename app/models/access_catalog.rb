@@ -41,6 +41,8 @@ module AccessCatalog
              detail: "Ve los artículos y anota entradas y salidas."),
     Item.new(key: "inventarios", group: "logistica", name: "Crear inventarios", icon: "package-plus", check: :inventory_manager?, menu: %w[Inventario],
              detail: "Además de usarlos, crea, cambia y borra inventarios."),
+    Item.new(key: "comidas", group: "logistica", name: "Comidas", icon: "utensils", check: :meals_manager?, menu: %w[Comidas],
+             detail: "Decide cuántos platos se esperan, escanea las comidas y las cierra con el hotel."),
     Item.new(key: "finanzas", group: "logistica", name: "Ver finanzas", icon: "wallet", check: :finance_viewer?, menu: %w[Finanzas],
              detail: "Ve el presupuesto y los gastos, sin mover nada."),
     Item.new(key: "gastos", group: "logistica", name: "Presentar gastos", icon: "receipt", check: :finance_operator?, menu: %w[Finanzas],

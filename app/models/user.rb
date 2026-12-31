@@ -219,6 +219,10 @@ class User < ApplicationRecord
     participant&.logistica? && participant.logistics_area&.food? || false
   end
 
+  def meals_manager?
+    full_access? || participant&.director_logistica? || food_member? || granted?(:comidas)
+  end
+
   def nursing_member?
     participant&.logistica? && participant.logistics_area&.nursing? || false
   end
