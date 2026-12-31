@@ -1,0 +1,10 @@
+Hola, <%= @user.participant&.first_name || @user.email_address %>:
+
+<% @alerts.each do |alert| -%>
+<%= alert.title %>
+
+<%= alert.body %>
+
+Ver quiénes faltan: <%= URI.join(root_url, alert.link_path) %>
+
+<% end -%>
