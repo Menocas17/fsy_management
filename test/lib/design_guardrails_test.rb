@@ -60,4 +60,11 @@ class DesignGuardrailsTest < ActiveSupport::TestCase
     def report(offenders, rule)
       "#{rule}\n" + offenders.first(25).map { |path, line, match| "  #{path}:#{line}  #{match[0]}" }.join("\n")
     end
+
+  test "the pink theme keeps the category colors apart, only the red moves" do
+    css = Rails.root.join("app/assets/tailwind/application.css").read
+    recolored = css.scan(/^[^{}\n]*\.theme-rosa \{(.*?)^\}/m).flatten.join.scan(/--color-cat-(\w+)/).flatten.uniq
+
+    assert_equal %w[rose], recolored
+  end
 end

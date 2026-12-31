@@ -95,7 +95,7 @@
         </div>
       </details>
 
-      <% cache [ "agenda", 4, @agenda_version, @days.first, @view, @selected_day, can_manage_agenda?, hotel_needs_visible? ] do %>
+      <% cache [ "agenda", 5, @agenda_version, @days.first, @view, @selected_day, can_manage_agenda?, hotel_needs_visible? ] do %>
         <div class="hidden xl:flex min-h-0 flex-col"><%= render "agenda/week", days: @visible_days %></div>
         <div class="xl:hidden"><%= render "agenda/day_list", days: @visible_days %></div>
       <% end %>
