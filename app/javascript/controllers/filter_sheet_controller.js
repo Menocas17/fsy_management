@@ -23,7 +23,7 @@ export default class extends Controller {
   }
 
   recount() {
-    const active = [...this.sheetTarget.querySelectorAll('select, input')].filter((field) => field.value.trim() !== '').length;
+    const active = [...this.sheetTarget.querySelectorAll('select, input')].filter((field) => field.value.trim() !== '' && !field.closest('[data-filter-uncounted]')).length;
     this.countTarget.textContent = active;
     this.countTarget.hidden = active === 0;
   }
