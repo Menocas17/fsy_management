@@ -1,61 +1,29 @@
 - id: 2026-12-30-agenda-y-tutoriales
-  date: 2026-12-30
-  title: Una agenda que te ayuda, videos para aprender la app y más 🎬
+  date: 2026-12-31
+  title: Una agenda que te ayuda y videos para aprender la app 🎬
   summary: Prepara tus actividades, toma tus notas y lee los manuales sin señal. Y en Tutoriales, videos cortos te enseñan a usar la app. Ábrela para ver lo nuevo.
   changes:
     - "Tutoriales: videos cortos que te enseñan paso a paso lo que te toca hacer en la app. Están en «Evento › Tutoriales» o en «Más»."
-    - "Activa las notificaciones: si tu teléfono no las tiene, la app te ayuda a encenderlas, aunque las hayas bloqueado antes. Y si no la has instalado, te enseña cómo."
-    - "«Primeros pasos» en el inicio del teléfono: lo que te falta para tener la app lista."
-    - "Del horario al manual: si la actividad está enlazada, un toque te lleva a su página del manual."
-    - "Los manuales sin internet: toca «Guardar para leer sin conexión» y léelos aunque no haya señal. Los detalles de las actividades del día también quedan guardados."
+    - "Activa las notificaciones: si tu teléfono no las tiene, la app te ayuda a encenderlas, aunque las hayas bloqueado antes."
+    - "Los manuales sin internet: toca «Guardar para leer sin conexión» y léelos aunque no haya señal."
     - "«Mis notas»: escribe lo que quieras recordar de cada actividad. Solo tú las ves."
     - text: "«Preparación del día»: lo que hay que tener listo para cada actividad. Lo vas marcando y la noche anterior la app te avisa si falta algo."
       roles: [ auxiliar, consejero, consejero_asistente ]
-    - text: "Compartes esa lista con el otro consejero de tu compañía: lo que marca uno, lo ve el otro."
+    - text: "«Quién dirige»: repártanse las actividades entre los dos consejeros y elijan al joven que da cada devocional."
       roles: [ consejero ]
-    - text: "«Quién dirige»: repártanse las actividades entre los dos consejeros y elijan al joven que da cada devocional. En la agenda sale «Te toca»."
-      roles: [ consejero ]
-    - text: "Recuento rápido: en los almuerzos y en la reunión de testimonios, di en un toque si tu compañía está completa o quién falta."
-      roles: [ consejero ]
-    - text: "Recuento rápido: en los almuerzos y en la reunión de testimonios ves qué compañías ya están completas y a quién le falta alguien."
-      roles: [ director, coordinador, director_logistica, auxiliar, consejero_asistente ]
     - text: "«Correr horario»: si algo se atrasa, mueve el resto del día de una vez. A quienes les toca les llega una sola alerta con las horas nuevas."
       roles: [ director, coordinador ]
-    - text: "En la preparación, el recuento y quién dirige, tú decides qué lleva cada actividad: está en su formulario, al editarla."
+    - text: "«Avance por estaca» en Documentos: qué le falta a cada barrio, con los permisos firmados y quién asistirá. En Jóvenes también puedes filtrar por lo que falta."
       roles: [ director, coordinador ]
-    - "El mapa del hotel muestra con un símbolo quién duerme en cada cuarto, y con «Filtrar» resaltas los de una compañía o un rol."
-    - "«Tomar foto» y «Elegir foto»: al poner una foto desde el teléfono, eliges si abrir la cámara o buscarla en tu galería."
-    - text: "Si atiendes en Enfermería: la búsqueda responde mientras escribes, y ahora también puede ingresar alguien del staff."
-      roles: [ director, coordinador, logistica ]
-    - text: "Si atiendes en Enfermería: los medicamentos se eligen del inventario y se descuentan solos."
-      roles: [ director, coordinador, logistica ]
-    - text: "«Cambiar de cuarto»: mueve a una persona o intercámbiala con otra desde su ficha o desde el mapa. Si algo no cuadra, te avisa antes de guardar."
+    - text: "Cuartos: mueve o intercambia a una persona desde su ficha o desde el mapa, y al ordenar ves la propuesta en el mapa antes de aplicarla."
       roles: [ director, coordinador, director_logistica ]
-    - text: "«Ordenar cuartos» deja a cada compañía junta y cerca de sus consejeros, y ves la propuesta en el mapa antes de aplicarla."
-      roles: [ director, coordinador, director_logistica ]
-    - text: "En «Ordenar cuartos», con «Reglas» pones tus propias condiciones; por ejemplo, quiénes deben quedar en un pasillo y quiénes no."
-      roles: [ director, coordinador, director_logistica ]
-    - text: "Los cuartos también se descargan en Excel, con hojas para mujeres, hombres y especiales."
-      roles: [ director, coordinador ]
-    - text: "Los obispos ahora también confirman quién asistirá y mandan los permisos firmados: el formulario de inscripción y la autorización."
-      roles: [ director, coordinador ]
-    - text: "«Avance por estaca» en Documentos: cuánto lleva cada estaca y barrio, y a quién le falta algo. Puedes asignar a alguien para que le dé seguimiento a cada estaca."
-      roles: [ director, coordinador ]
-    - text: "Si te asignaron una estaca, la ves en tu inicio y en las dos semanas antes del FSY te llega un recordatorio a las 8:00 a. m. y a las 8:00 p. m. si le falta algo."
-      roles: [ auxiliar, logistica ]
-    - text: "En la lista de Jóvenes, el filtro «Pendientes» separa a quien le falta la identificación, el formulario o la autorización."
-      roles: [ director, coordinador, director_logistica, auxiliar, logistica ]
-    - text: "Quien responde «No asistirá» libera su compañía y su cuarto. Si cambia de opinión, vuelve a su compañía, y a su cuarto si la cama sigue libre."
-      roles: [ director, coordinador ]
-    - text: "Reserva: ahora puedes pasar a cualquier joven o miembro del staff, desde «Editar» en su ficha."
-      roles: [ director, coordinador ]
     - text: "«Repartir jóvenes» en Compañías: la app propone en qué compañía queda cada joven y tú decides si aplicarlo."
       roles: [ director, coordinador ]
     - text: "Pantalla para TV: un enlace que muestra la actividad de ahora y la que sigue en cualquier televisor. Se crea en Configuración."
-      roles: [ director, coordinador, director_logistica ]
+      roles: [ director, coordinador ]
   roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
 - id: 2026-12-30-jovenes-agenda-y-tutoriales
-  date: 2026-12-30
+  date: 2026-12-31
   title: Videos para aprender la app y tu manual sin internet 🎬
   summary: Hay videos cortos para aprender a usar la app, y tu manual se lee aunque no haya señal. Ábrela para ver lo nuevo.
   changes:

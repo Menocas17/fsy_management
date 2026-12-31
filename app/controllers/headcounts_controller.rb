@@ -1,4 +1,5 @@
 class HeadcountsController < ApplicationController
+  before_action :require_headcounts_enabled!
   before_action :require_jovenes_revealed!
   before_action :set_activity
   before_action :set_company, only: %i[edit update]
@@ -30,6 +31,11 @@ class HeadcountsController < ApplicationController
   end
 
   private
+    # Con un 404 el recuento guardado sin señal se quedaría en el teléfono y detendría el envío del Conteo.
+    def require_headcounts_enabled!
+      redirect_to agenda_path, alert: "El recuento está desactivado." unless Headcount.enabled?
+    end
+
     def set_activity
       @activity = Activity.where(headcount: true).find(params[:activity_id])
     end

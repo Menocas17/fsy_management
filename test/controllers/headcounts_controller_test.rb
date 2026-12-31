@@ -112,6 +112,24 @@ class HeadcountsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "turned off, nobody sees it nor sends it, and what each activity asked for stays" do
+    Rails.configuration.x.headcounts = false
+    sign_in_as account(@carla)
+    get agenda_activity_path(@lunch)
+    assert_select "[data-headcount]", false
+    assert_no_difference(-> { Headcount.count }) { send_count completa: 1 }
+    assert_redirected_to agenda_path
+    assert_equal "El recuento está desactivado.", flash[:alert]
+
+    sign_in_as users(:one)
+    get edit_activity_path(@lunch)
+    assert_select "input[name='activity[headcount]']", false
+    patch activity_path(@lunch), params: { activity: { title: "Almuerzo" } }
+    assert @lunch.reload.headcount?
+  ensure
+    Rails.configuration.x.headcounts = true
+  end
+
   private
     def send_count(company: @company, **params)
       post headcount_company_path(@lunch, company), params: params

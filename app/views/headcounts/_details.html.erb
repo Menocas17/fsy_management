@@ -1,5 +1,5 @@
 <%# locals: (activity:) -%>
-<% if activity.headcount? && !Current.user.jovenes_hidden? %>
+<% if Headcount.enabled? && activity.headcount? && !Current.user.jovenes_hidden? %>
   <% company = Current.user.participant&.consejero? && Current.user.participant.counselor_scope.first %>
   <% if company %>
     <div class="mt-4 pt-4 border-t border-line-soft" data-headcount>

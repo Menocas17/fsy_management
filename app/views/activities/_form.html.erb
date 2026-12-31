@@ -79,13 +79,15 @@
         <%= form.label :task_lines, "Qué deben tener listo los consejeros", class: field_label_classes %>
         <%= form.text_area :task_lines, rows: 4, placeholder: "Una cosa por línea. Ej.\nElegir los juegos del manual\nInvitar a un joven a orar", class: field_textarea_classes %>
         <p class="<%= hint %>">Los dos consejeros de cada compañía la marcan juntos, y la noche anterior se les avisa lo que falte. Cambiar solo esto no envía alerta.</p>
-        <label class="mt-5 flex items-start gap-3 px-4 py-3 rounded-tile border border-line cursor-pointer has-checked:border-primary-500 has-checked:bg-primary-50 dark:has-checked:bg-primary-700/20">
-          <%= form.check_box :headcount, class: "mt-0.5 size-5 shrink-0 accent-primary-600" %>
-          <span class="min-w-0">
-            <span class="block text-body font-bold text-ink-900">Pedir recuento</span>
-            <span class="block text-label font-medium text-ink-500">Cada consejero dice si su compañía está completa o quién falta.</span>
-          </span>
-        </label>
+        <% if Headcount.enabled? %>
+          <label class="mt-5 flex items-start gap-3 px-4 py-3 rounded-tile border border-line cursor-pointer has-checked:border-primary-500 has-checked:bg-primary-50 dark:has-checked:bg-primary-700/20">
+            <%= form.check_box :headcount, class: "mt-0.5 size-5 shrink-0 accent-primary-600" %>
+            <span class="min-w-0">
+              <span class="block text-body font-bold text-ink-900">Pedir recuento</span>
+              <span class="block text-label font-medium text-ink-500">Cada consejero dice si su compañía está completa o quién falta.</span>
+            </span>
+          </label>
+        <% end %>
       </section>
     </div>
 

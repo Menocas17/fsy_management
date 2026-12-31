@@ -7,6 +7,8 @@ class Headcount < ApplicationRecord
 
   after_commit -> { broadcast_refresh_later_to "headcounts" }
 
+  def self.enabled? = Rails.configuration.x.headcounts
+
   # Antes del FSY se puede probar; lo que se probó no cuenta el día de la actividad.
   def self.testing?
     Date.current < Activity.event_days.first
