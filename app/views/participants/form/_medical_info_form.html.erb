@@ -9,7 +9,7 @@
     </div>
     <div>
       <%= form.label :diet, "Dieta", class: field_label_classes %>
-      <%= form.text_area :diet, rows: 2, class: field_textarea_classes, placeholder: "Ej. vegetariana, sin gluten. Déjalo vacío si no tiene." %>
+      <%= form.text_area :diet, rows: 2, class: "#{field_textarea_classes} scroll-mt-28", placeholder: "Ej. vegetariana, sin gluten. Déjalo vacío si no tiene." %>
     </div>
     <% if can_read_emotional_information?(form.object) %>
       <div>

@@ -218,6 +218,36 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a diet opens the ficha, and whoever may edit it corrects it and comes back to the list" do
+    @joven.update_columns(medical_info: { diet: "Puede comer de todo", medical_information: "Asma" })
+    sign_in_as @cook
+    get meal_diets_path
+    ficha = participant_path(@joven, volver: meal_diets_path)
+    assert_select "[data-diet='#{@joven.id}'] a[href='#{ficha}']", text: @joven.full_name
+    assert_select "[data-diet] a[href*='/edit']", false
+    get ficha
+    assert_response :success
+    assert_select "a[href='#{meal_diets_path}']"
+
+    sign_in_as users(:one)
+    get meal_diets_path
+    assert_select "[data-diet='#{@joven.id}'] a[href='#{edit_participant_path(@joven, from: "dietas", volver: meal_diets_path, anchor: "participant_diet")}']"
+    patch participant_path(@joven), params: { from: "dietas", volver: meal_diets_path, participant: { diet: "" } }
+    assert_redirected_to meal_diets_path
+    assert_equal "Asma", @joven.reload.medical_information
+    follow_redirect!
+    assert_select "[data-diet='#{@joven.id}']", false
+  end
+
+  test "editing from the ficha keeps the way back to the diets" do
+    sign_in_as users(:one)
+    ficha = participant_path(@joven, volver: meal_diets_path)
+    get edit_participant_path(@joven, volver: ficha)
+    assert_select "input[name=volver][value='#{ficha}']", visible: false
+    patch participant_path(@joven), params: { volver: ficha, participant: { diet: "Vegetariana" } }
+    assert_redirected_to ficha
+  end
+
   test "the diets print for the kitchen" do
     @joven.update_columns(medical_info: { diet: "Celíaca" })
     sign_in_as @cook

@@ -55,7 +55,11 @@ class ParticipantsController < ApplicationController
 
     if @participant.save
       audit_participant_update
-      if params[:from] == "myprofile"
+      if params[:from] == "dietas" && Current.user.meals_manager?
+        redirect_to meal_diets_path, notice: "#{@participant.full_name}: actualizado."
+      elsif own_ficha_address?(helpers.safe_return_to(nil))
+        redirect_to helpers.safe_return_to(nil), notice: "Actualizado exitosamente."
+      elsif params[:from] == "myprofile"
         redirect_to myprofile_participants_path(from: params[:from]), notice: "Actualizado exitosamente."
       else
         target_return = case params[:from]
@@ -141,6 +145,10 @@ class ParticipantsController < ApplicationController
 
     record_audit!(category: :participantes, action: "updated", target: @participant,
                   summary: "Actualizó #{spanish_list(fields)} de #{@participant.full_name}")
+  end
+
+  def own_ficha_address?(address)
+    address.to_s.split("?").first == participant_path(@participant)
   end
 
   def set_participant

@@ -23,10 +23,22 @@
         <% end %>
         <ul class="divide-y divide-line-soft">
           <% rows.each do |row| %>
-            <li class="py-3">
-              <p class="text-body font-bold text-ink-900"><%= row.participant.full_name %></p>
-              <p class="text-label font-semibold text-ink-500"><%= row.group %></p>
-              <p class="mt-1 text-body font-semibold text-cat-amber-ink [overflow-wrap:anywhere]"><%= row.participant.diet %></p>
+            <li class="relative flex items-center gap-3 -mx-2 px-2 py-3 rounded-inner hover:bg-sunken/70 transition-colors" data-diet="<%= row.participant.id %>">
+              <div class="min-w-0 flex-1">
+                <%= link_to row.participant.full_name, participant_path(row.participant, volver: return_here),
+                      class: "block text-body font-bold text-ink-900 after:absolute after:inset-0 after:rounded-inner" %>
+                <p class="text-label font-semibold text-ink-500"><%= row.group %></p>
+                <p class="mt-1 text-body font-semibold text-cat-amber-ink [overflow-wrap:anywhere]"><%= row.participant.diet %></p>
+              </div>
+              <% if can_edit_participant?(row.participant) %>
+                <%= link_to edit_participant_path(row.participant, from: "dietas", volver: return_here, anchor: "participant_diet"),
+                      title: "Editar la dieta", aria: { label: "Editar la dieta de #{row.participant.full_name}" },
+                      class: "relative z-10 shrink-0 inline-flex size-11 items-center justify-center rounded-control border border-line bg-surface text-ink-700 hover:bg-muted transition-colors" do %>
+                  <%= icon "square-pen", class: "size-4" %>
+                <% end %>
+              <% else %>
+                <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+              <% end %>
             </li>
           <% end %>
         </ul>
