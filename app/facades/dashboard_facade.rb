@@ -115,6 +115,17 @@ class DashboardFacade
     end
   end
 
+  # Trae información emocional: solo para el consejero, que ya la lee en la ficha de sus jóvenes.
+  def special_needs
+    @special_needs ||= if @user&.participant&.consejero? && !@user.jovenes_hidden?
+      counselor_jovenes.coming.includes(Participant::AVATAR_PRELOAD).order(:first_name, :last_name)
+                       .filter_map { |joven| (needs = joven.care_needs).any? && [ joven, needs ] }
+                       .partition { |_, needs| needs != [ :dieta ] }
+    else
+      [ [], [] ]
+    end
+  end
+
   RECENT_NOTICES = 2
   NOTICES_WINDOW = 24.hours
 

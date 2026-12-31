@@ -84,6 +84,7 @@
   <%= tag.div class: only_full do %>
     <%= render "main_kpis", total_jovenes: @dashboard.total_jovenes, total_participants: @dashboard.total_participants, total_staff: @dashboard.total_staff %>
   <% end %>
+  <%= render "special_needs", priority: @dashboard.special_needs.first, diet_only: @dashboard.special_needs.last %>
   <% if @show_readiness %>
     <%= render "event_readiness", readiness: @dashboard.event_readiness %>
   <% end %>
