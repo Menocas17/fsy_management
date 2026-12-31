@@ -8,14 +8,18 @@ class MealsController < ApplicationController
   end
 
   def show
-    @servings = @meal.persisted? ? @meal.counted_servings.recent.includes(:participant).limit(10) : []
+    @single_scans = @meal.persisted? ? @meal.single_scan_people : []
   end
 
   def diets
-    @diets = MealDiets.new(jovenes: !jovenes_hidden_here?, companies: !company_hidden_here?)
+    @staff_only = jovenes_hidden_here?
+    @diets = MealDiets.new(jovenes: !@staff_only, companies: !company_hidden_here?)
     respond_to do |format|
       format.html
-      format.pdf { send_data(MealDietsReport.new(@diets).then { |report| @report = report }.render, filename: @report.filename, type: "application/pdf", disposition: "inline") }
+      format.pdf do
+        report = MealDietsReport.new(@diets)
+        send_data report.render, filename: report.filename, type: "application/pdf", disposition: "inline"
+      end
     end
   end
 

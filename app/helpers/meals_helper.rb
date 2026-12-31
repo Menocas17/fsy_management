@@ -27,7 +27,7 @@ module MealsHelper
 
   def meal_gap(meal)
     gap = meal.gap
-    if gap.nil? then [ :neutral, "circle-help", "Todavía faltan cifras para comparar." ]
+    if gap.nil? then [ :neutral, "info", "Todavía faltan cifras para comparar." ]
     elsif gap.zero? then [ :green, "circle-check-big", "Cuadra: preparados menos entregados da los sobrantes." ]
     elsif gap.positive? then [ :rose, "triangle-alert", "No cuadra: #{gap == 1 ? "hay 1 plato" : "hay #{gap} platos"} sin explicar." ]
     else [ :rose, "triangle-alert", "No cuadra: #{gap == -1 ? "sobra 1 plato" : "sobran #{-gap} platos"} de más." ]

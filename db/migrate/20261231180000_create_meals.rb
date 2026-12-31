@@ -26,6 +26,7 @@ class CreateMeals < ActiveRecord::Migration[8.1]
       t.references :participant, type: :uuid, foreign_key: { on_delete: :nullify }
       t.references :recorded_by, type: :uuid, foreign_key: { to_table: :participants, on_delete: :nullify }
       t.string :recorded_by_name, null: false
+      t.integer :station, null: false, default: 0
       t.integer :kind, null: false, default: 0
       t.integer :quantity, null: false, default: 1
       t.string :note
@@ -34,7 +35,7 @@ class CreateMeals < ActiveRecord::Migration[8.1]
       t.datetime :recorded_at, null: false
       t.timestamps
     end
-    add_index :meal_servings, %i[meal_id participant_id trial], unique: true, where: "kind IN (0, 2)", name: "index_meal_servings_on_first_plate"
+    add_index :meal_servings, %i[meal_id participant_id station trial], unique: true, where: "kind IN (0, 2)", name: "index_meal_servings_on_first_plate"
 
     reversible do |dir|
       dir.up { execute "UPDATE logistics_areas SET menu_button = 'comidas' WHERE food AND (menu_button IS NULL OR menu_button = 'dietas')" }

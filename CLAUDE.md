@@ -28,7 +28,7 @@ CI (`.github/workflows`) runs scan_ruby (brakeman, bundler-audit), scan_js (impo
 
 ## Architecture
 
-Module notes for Áreas de logística, Menú lateral, Notificaciones, Inventario, Registro, Conteo (asistencia nocturna) and Deploy live in `.claude/rules/` and load when touching those files.
+Module notes for Áreas de logística, Menú lateral, Notificaciones, Inventario, Comidas, Registro, Conteo (asistencia nocturna) and Deploy live in `.claude/rules/` and load when touching those files.
 
 **Multiple databases:** the app connects to a `primary` DB plus a separate `queue` DB for Solid Queue (`db/queue_schema.rb`, `config/database.yml`). In development, cache/cable stay in-memory but queue is real — the worker (`bin/dev`'s `worker` process, or `bin/rails solid_queue:start`) must be running for avatar thumbnail preprocessing and background emails to actually process. Production instead puts primary/cache/queue/cable in one database (see `.claude/rules/deploy.md`); Solid Queue runs in-process with Puma (`SOLID_QUEUE_IN_PUMA`), no separate worker.
 

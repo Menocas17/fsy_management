@@ -6,6 +6,11 @@
     <%= render StatTileComponent.new(value: meal.served || "—", label: "Entregados", icon: "hand-platter", tone: :green, size: :sm, value_data: { figure: "entregados" }) %>
     <%= render StatTileComponent.new(value: meal.leftover || "—", label: "Sobrantes", icon: "package-open", tone: :amber, size: :sm, value_data: { figure: "sobrantes" }) %>
   </div>
+  <% if meal.single_scans.positive? %>
+    <p class="mt-3 text-label font-semibold text-ink-700" data-single-scans>
+      Con un solo escaneo: <%= [ ("#{meal.scans[:food]} solo de Alimentación" if meal.scans[:food].positive?), ("#{meal.scans[:hotel]} solo del hotel" if meal.scans[:hotel].positive?) ].compact.to_sentence %>. No cuentan como entregados.
+    </p>
+  <% end %>
   <% tone, icon_name, text = meal_gap(meal) %>
   <p class="mt-3 flex items-start gap-2 rounded-tile px-3.5 py-2.5 text-body font-semibold <%= Tones.tint(tone) %>" data-meal-gap>
     <%= icon icon_name, class: "size-4 mt-0.5 shrink-0" %>

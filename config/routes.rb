@@ -291,6 +291,12 @@ Rails.application.routes.draw do
     resources :meals, only: %i[show update], path: "comidas" do
       patch :close, on: :member, path: "cierre"
     end
+    scope "comidas/:activity_id" do
+      get "escaner" => "meal_scans#show", as: :meal_scanner
+      post "escaner" => "meal_scans#create"
+      get "padron" => "meal_scans#roster", as: :meal_roster
+      get "avance" => "meal_scans#progress", as: :meal_progress
+    end
     resources :accounts, only: %i[index create update destroy], path: "cuentas"
   end
   resources :bed_holds, only: %i[create destroy], path: "cuartos/camas-apartadas" do

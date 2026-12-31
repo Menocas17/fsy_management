@@ -32,7 +32,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
   test "every controller stays closed to the hotel unless it is listed here" do
     Rails.application.eager_load!
     open = ApplicationController.descendants.select { |controller| controller.hotel_actions == :all || controller.hotel_actions.any? }
-    assert_equal %w[ActivityNotesController AgendaController AgendaPlacesController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::SummariesController PageVisitsController SessionsController ViewAsController], open.map(&:name).sort
+    assert_equal %w[ActivityNotesController AgendaController AgendaPlacesController Hotel::BaseController Hotel::GuestsController Hotel::MapsController Hotel::MealScansController Hotel::MealsController Hotel::SummariesController PageVisitsController SessionsController ViewAsController], open.map(&:name).sort
   end
 
   test "the hotel sees the whole agenda in the app's own menu, with only its notes" do
@@ -130,7 +130,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     get hotel_summary_path
     assert_not_equal everyone, staff
     { @lunch => everyone, sunday => staff, saturday => staff }.each do |meal, people|
-      assert_select "[data-meal='#{meal.id}'] p.tabular-nums", text: people.to_s
+      assert_select "[data-meal='#{meal.id}'] [data-meal-people]", text: people.to_s
     end
     assert_select "[data-meal]", text: /Solo staff/, count: 2
   end

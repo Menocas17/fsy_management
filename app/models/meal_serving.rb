@@ -1,11 +1,11 @@
 class MealServing < ApplicationRecord
   MAX_GUESTS = 100
-  KIND_LABELS = { "plate" => "Plato", "repeat" => "Repitió", "to_go" => "Para llevar", "guest" => "Sin ficha", "duplicate" => "Posible repetido" }.freeze
 
   belongs_to :meal
   belongs_to :participant, optional: true
   belongs_to :recorded_by, class_name: "Participant", optional: true
 
+  enum :station, { food: 0, hotel: 1 }, prefix: :by
   enum :kind, { plate: 0, repeat: 1, to_go: 2, guest: 3, duplicate: 4 }
 
   validates :quantity, numericality: { only_integer: true, in: 1..MAX_GUESTS }
@@ -15,11 +15,11 @@ class MealServing < ApplicationRecord
   scope :recent, -> { order(recorded_at: :desc, created_at: :desc) }
   scope :first_plates, -> { where(kind: %i[plate to_go]) }
 
-  def self.register(meal:, kind:, client_token:, recorded_at:, recorded_by:, recorded_by_name:, participant: nil, quantity: 1, note: nil)
+  def self.register(meal:, station:, kind:, client_token:, recorded_at:, recorded_by:, recorded_by_name:, participant: nil, quantity: 1, note: nil)
     existing = find_by(client_token: client_token)
     return existing if existing
 
-    serving = new(meal: meal, participant: participant, kind: kind, quantity: quantity, note: note, trial: Meal.trial?(recorded_at),
+    serving = new(meal: meal, station: station, participant: participant, kind: kind, quantity: quantity, note: note, trial: Meal.trial?(recorded_at),
                   client_token: client_token, recorded_at: recorded_at, recorded_by: recorded_by, recorded_by_name: recorded_by_name)
     serving.kind = :plate if serving.repeat? && !serving.had_first_plate?
     serving.save_once
@@ -48,5 +48,5 @@ class MealServing < ApplicationRecord
   def person_name = participant&.full_name || (guest? ? "Plato sin ficha" : "Ficha borrada")
 
   private
-    def siblings = self.class.where(meal_id: meal_id, participant_id: participant_id, trial: trial)
+    def siblings = self.class.where(meal_id: meal_id, participant_id: participant_id, station: station, trial: trial)
 end

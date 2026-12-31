@@ -11,11 +11,11 @@ const clock = (time) => new Date(time).toLocaleTimeString("es", { hour: "numeric
 
 export default class extends CheckinScannerController {
   static targets = ["hall", "diets", "query", "results", "guestDialog", "repeatsOn"]
-  static values = { meal: String, expires: Number, progressUrl: String, repeats: Boolean, halls: Object }
+  static values = { station: String, meal: String, expires: Number, progressUrl: String, repeats: Boolean, halls: Object }
 
   connect() {
     super.connect()
-    this.hallTarget.value = this.readStore(HALL_KEY) || ""
+    if (this.hasHallTarget) this.hallTarget.value = this.readStore(HALL_KEY) || ""
     this.paintRepeats()
     this.paintDiets()
     this.pulseTimer = setInterval(() => this.pull(), PULSE_MS)
@@ -27,7 +27,15 @@ export default class extends CheckinScannerController {
   }
 
   storageKey(kind) {
-    return kind === "roster" ? rosterKey(this.mealValue, this.expiresValue) : queueKey(this.mealValue)
+    return kind === "roster" ? rosterKey(this.stationValue, this.mealValue, this.expiresValue) : queueKey(this.stationValue, this.mealValue)
+  }
+
+  get hotel() {
+    return this.stationValue === "hotel"
+  }
+
+  get hall() {
+    return this.hasHallTarget ? this.hallTarget.value : ""
   }
 
   chooseHall() {
@@ -47,7 +55,7 @@ export default class extends CheckinScannerController {
 
   serve(person, { source = "manual", toGo = false } = {}) {
     if (person.arrived && !this.repeatsValue) {
-      return this.show({ tone: "already", label: "Ya comió", title: person.name, detail: `Pasó a las ${clock(person.arrived)}`,
+      return this.show({ tone: "already", label: this.hotel ? "Ya recibió su plato" : "Ya pasó", title: person.name, detail: `Pasó a las ${clock(person.arrived)}`,
                          photo: person.photo, extra: this.notes(person) }, [ 60, 50, 60 ])
     }
 
@@ -63,15 +71,17 @@ export default class extends CheckinScannerController {
     this.setArrived(this.arrivedValue + 1)
     this.paintDiets()
     this.show({
-      tone: "ok", label: { plate: "Plato entregado", to_go: "Para llevar", repeat: "Repite" }[kind], title: person.name, detail: person.company,
-      photo: person.photo, extra: this.notes(person), void: { token, participantId: person.id, name: person.name }
+      tone: "ok", label: { plate: this.hotel ? "Entregar plato" : "Pasa a la fila", to_go: "Para llevar", repeat: "Repite" }[kind], title: person.name, detail: person.company,
+      photo: person.photo, extra: this.notes(person, source === "manual"), void: { token, participantId: person.id, name: person.name }
     }, person.diet ? [ 90, 60, 90, 60, 90 ] : [ 90 ])
   }
 
-  notes(person) {
+  notes(person, withoutBadge = false) {
     const chip = (tone, text, marker) => `<p class="mt-1 rounded-inner px-2 py-1 text-label font-bold leading-tight ${tone}" ${marker}>${this.escape(text)}</p>`
-    const hall = this.hallTarget.value
+    const hall = this.hall
     return [
+      this.hotel && !this.passed?.has(person.id) && chip("bg-cat-rose/15 text-cat-rose-ink", "Todavía no aparece el escaneo de Alimentación", "data-scan-unpassed"),
+      !this.hotel && withoutBadge && person.code && chip("bg-primary-100 text-primary-700 dark:bg-primary-700/30 dark:text-primary-100", `Al final de la fila dice su código: ${person.code}`, "data-scan-code"),
       person.diet && chip("bg-cat-amber-solid text-white", `Dieta: ${person.diet}`, "data-scan-diet"),
       hall && person.hall && person.hall !== hall && chip("bg-cat-rose/15 text-cat-rose-ink", `Le toca ${this.hallsValue[person.hall]}`, "data-scan-hall")
     ].filter(Boolean).join("")
@@ -116,6 +126,7 @@ export default class extends CheckinScannerController {
 
   settle(roster, body) {
     if (!body.served) return
+    if (body.passed) this.passed = new Set(body.passed)
 
     const waiting = new Set(this.queue.map((scan) => scan.participant_id))
     for (const person of Object.values(roster)) {
@@ -152,7 +163,7 @@ export default class extends CheckinScannerController {
   }
 
   paintDiets() {
-    const hall = this.hallTarget.value
+    const hall = this.hall
     const missing = Object.values(this.roster).filter((person) => person.diet && !person.arrived && (!hall || !person.hall || person.hall === hall)).length
     this.dietsTargets.forEach((target) => {
       target.hidden = missing === 0
@@ -162,10 +173,16 @@ export default class extends CheckinScannerController {
 
   askCode() {
     super.askCode()
-    this.search()
+    if (!this.hotel) this.search()
+  }
+
+  photoTile(result) {
+    return this.hotel ? "" : super.photoTile(result)
   }
 
   search() {
+    if (this.hotel) return
+
     const query = plain(this.queryTarget.value.trim())
     const words = query.split(/\s+/).filter(Boolean)
     const people = Object.values(this.roster)
@@ -184,14 +201,14 @@ export default class extends CheckinScannerController {
       class="flex-1 h-11 px-3 rounded-control text-label font-bold cursor-pointer active:scale-[0.97] transition ${look}">${label}</button>`
     const primary = "bg-primary-700 text-white"
     const actions = !person.arrived
-      ? button("Dar plato", false, primary) + button("Para llevar", true, "border border-line bg-surface text-ink-700")
+      ? button("Pasar a la fila", false, primary) + button("Para llevar", true, "border border-line bg-surface text-ink-700")
       : (this.repeatsValue ? button("Repetir", false, primary) : "")
     return `<div class="py-3 border-t border-line-soft first:border-t-0" data-meal-result>
       <div class="flex items-center gap-3">${this.photoTile({ title: person.name, photo: person.photo })}
         <div class="min-w-0 flex-1">
           <p class="text-body font-bold text-ink-900">${this.escape(person.name)}</p>
           <p class="text-label font-semibold text-ink-500">${this.escape(person.company || "")}</p>
-          ${person.arrived ? `<p class="text-label font-bold text-cat-amber-ink">Ya comió · ${clock(person.arrived)}</p>` : ""}
+          ${person.arrived ? `<p class="text-label font-bold text-cat-amber-ink">Ya pasó · ${clock(person.arrived)}</p>` : ""}
           ${this.notes(person)}
         </div>
       </div>

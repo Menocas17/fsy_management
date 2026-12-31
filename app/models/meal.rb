@@ -67,9 +67,36 @@ class Meal < ApplicationRecord
   end
 
   def counted_servings = servings.where(trial: self.class.trial?)
-  def plates_by_kind = @plates_by_kind ||= counted_servings.group(:kind).sum(:quantity)
-  def scanned = plates_by_kind.values.sum
-  def served = served_by_hand || (scanned if scanned.positive?)
+  def scanned_by(station) = counted_servings.where(station: station).sum(:quantity)
+
+  # Entregado es lo que escanearon los dos; lo demás queda aparte con quién lo escaneó. Los platos sin ficha se comparan entre sí.
+  def scans
+    @scans ||= begin
+      per_person = counted_servings.group(:participant_id).select(
+        "SUM(quantity) FILTER (WHERE station = 0) AS food, SUM(quantity) FILTER (WHERE station = 1) AS hotel"
+      )
+      figures = MealServing.unscoped.from(per_person, :pairs).pick(
+        Arel.sql("COALESCE(SUM(LEAST(COALESCE(food, 0), COALESCE(hotel, 0))), 0)"),
+        Arel.sql("COALESCE(SUM(GREATEST(COALESCE(food, 0) - COALESCE(hotel, 0), 0)), 0)"),
+        Arel.sql("COALESCE(SUM(GREATEST(COALESCE(hotel, 0) - COALESCE(food, 0), 0)), 0)")
+      )
+      { both: figures[0].to_i, food: figures[1].to_i, hotel: figures[2].to_i }
+    end
+  end
+
+  def scanned? = scans.values.any?(&:positive?)
+  def single_scans = scans[:food] + scans[:hotel]
+
+  def single_scan_people
+    totals = counted_servings.where.not(participant_id: nil).group(:participant_id, :station).sum(:quantity)
+    lacking = totals.keys.map(&:first).uniq.filter_map do |id|
+      food, hotel = totals.fetch([ id, "food" ], 0), totals.fetch([ id, "hotel" ], 0)
+      [ id, food > hotel ? "food" : "hotel" ] if food != hotel
+    end.to_h
+    Participant.where(id: lacking.keys).order(:first_name, :last_name).map { |person| [ person, lacking[person.id] ] }
+  end
+
+  def served = served_by_hand || (scans[:both] if scanned?)
   def figures? = prepared.present? && leftover.present? && served.present?
   def expected_leftover = (prepared - served if prepared && served)
   def gap = (prepared - served - leftover if figures?)
@@ -95,7 +122,7 @@ class Meal < ApplicationRecord
   end
 
   def servings_changed!
-    @plates_by_kind = nil
+    @scans = nil
     return if served_by_hand
 
     clear_closing

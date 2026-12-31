@@ -42,7 +42,7 @@
       <% end %>
       <div class="flex flex-col sm:flex-row sm:justify-end gap-2">
         <% if @meal.planned && @meal.planned != @meal.computed %>
-          <%= button_tag "Usar el de la app", type: "submit", name: "restablecer", value: "1", class: button_classes(:ghost) %>
+          <%= button_tag "Usar el de la app", type: "submit", name: "restablecer", value: "1", class: button_classes(:ghost, extra: "max-sm:order-last") %>
         <% end %>
         <%= button_tag "Guardar sin confirmar", type: "submit", class: button_classes(:secondary) %>
         <%= button_tag type: "submit", name: "confirmar", value: "1", class: button_classes(:primary, extra: "max-sm:order-first") do %>
@@ -65,17 +65,17 @@
           <%= button_tag "Guardar", type: "submit", class: button_classes(:secondary, extra: "shrink-0") %>
         </div>
         <p class="mt-1.5 text-label text-ink-500">
-          <% if @meal.scanned.positive? %>El escáner lleva <%= @meal.scanned %>. Lo que escribas aquí lo reemplaza; déjalo vacío para volver al escáner.<% else %>Escribe el total cuando se cuente con tickets o falle el escáner.<% end %>
+          <% if @meal.scanned? %>El escáner lleva <%= @meal.scans[:both] %>. Lo que escribas aquí lo reemplaza; déjalo vacío para volver al escáner.<% else %>Escribe el total cuando se cuente con tickets o falle el escáner.<% end %>
         </p>
       <% end %>
     <% end %>
     <%= render "meals/closing", meal: @meal, side: :food, url: meal_closing_path(@activity) %>
   </section>
 
-  <% if MealScanning.enabled? || @servings.any? %>
+  <% if MealScanning.enabled? || @meal.scanned? %>
     <section class="<%= card_classes("p-5 md:p-6") %>" data-meal-scans>
       <%= section_heading "Gafetes escaneados", "scan-qr-code" do %>
-        <% if Meal.trial? && @servings.any? %><%= render ChipComponent.new(label: "Prueba", tone: :amber) %><% end %>
+        <% if Meal.trial? && @meal.scanned? %><%= render ChipComponent.new(label: "Prueba", tone: :amber) %><% end %>
       <% end %>
       <% if MealScanning.enabled? %>
         <div class="flex items-center justify-between gap-4">
@@ -90,23 +90,27 @@
           <% end %>
         </div>
       <% end %>
-      <% if @servings.any? %>
+      <% if @meal.scanned? %>
         <div class="mt-4 flex flex-wrap gap-2">
-          <% @meal.plates_by_kind.each do |kind, count| %>
-            <%= render ChipComponent.new(label: "#{MealServing::KIND_LABELS.fetch(kind)}: #{count}", tone: kind == "duplicate" ? :amber : :neutral) %>
-          <% end %>
+          <%= render ChipComponent.new(label: "Alimentación: #{@meal.scanned_by(:food)}", tone: :neutral) %>
+          <%= render ChipComponent.new(label: "Hotel: #{@meal.scanned_by(:hotel)}", tone: :neutral) %>
         </div>
-        <ul class="mt-3 divide-y divide-line-soft">
-          <% @servings.each do |serving| %>
-            <li class="flex items-center gap-3 py-2.5">
-              <span class="text-label font-bold tabular-nums text-ink-500"><%= SpanishDates.clock(serving.recorded_at) %></span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-body font-bold text-ink-900"><%= serving.guest? ? "#{plates(serving.quantity)} sin ficha" : serving.person_name %></span>
-                <span class="block truncate text-label font-semibold text-ink-500"><%= [ (serving.note || MealServing::KIND_LABELS.fetch(serving.kind)), serving.recorded_by_name ].join(" · ") %></span>
-              </span>
-            </li>
-          <% end %>
-        </ul>
+        <% if @single_scans.any? %>
+          <details class="mt-3 group/singles" data-single-scan-people>
+            <summary class="flex items-center justify-between gap-3 min-h-11 cursor-pointer text-body font-bold text-ink-900">
+              En la fila o con un solo escaneo (<%= @single_scans.size %>)
+              <%= icon "chevron-down", class: "size-4 shrink-0 transition-transform group-open/singles:rotate-180" %>
+            </summary>
+            <ul class="divide-y divide-line-soft">
+              <% @single_scans.each do |person, station| %>
+                <li class="py-2.5">
+                  <span class="block text-body font-bold text-ink-900"><%= person.full_name %></span>
+                  <span class="block text-label font-semibold text-ink-500">Falta el escaneo <%= station == "food" ? "del hotel" : "de Alimentación" %></span>
+                </li>
+              <% end %>
+            </ul>
+          </details>
+        <% end %>
       <% else %>
         <p class="mt-4 text-body text-ink-500">Todavía no se ha escaneado ninguno.</p>
       <% end %>

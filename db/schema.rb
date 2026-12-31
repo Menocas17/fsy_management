@@ -455,6 +455,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_190000) do
     t.uuid "participant_id"
     t.uuid "recorded_by_id"
     t.string "recorded_by_name", null: false
+    t.integer "station", default: 0, null: false
     t.integer "kind", default: 0, null: false
     t.integer "quantity", default: 1, null: false
     t.string "note"
@@ -464,7 +465,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_190000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["client_token"], name: "index_meal_servings_on_client_token", unique: true
-    t.index ["meal_id", "participant_id", "trial"], name: "index_meal_servings_on_first_plate", unique: true, where: "(kind = ANY (ARRAY[0, 2]))"
+    t.index ["meal_id", "participant_id", "station", "trial"], name: "index_meal_servings_on_first_plate", unique: true, where: "(kind = ANY (ARRAY[0, 2]))"
     t.index ["meal_id"], name: "index_meal_servings_on_meal_id"
     t.index ["participant_id"], name: "index_meal_servings_on_participant_id"
     t.index ["recorded_by_id"], name: "index_meal_servings_on_recorded_by_id"

@@ -84,7 +84,7 @@
           <div class="min-w-0">
             <p class="text-body font-semibold text-ink-900">Usar gafetes en las comidas</p>
             <p class="mt-0.5 text-label leading-relaxed text-ink-500">
-              Alimentación escanea el gafete al entregar cada plato. Apagado, se usan tickets y el total se anota a mano. Antes del <%= SpanishDates.long(Rails.configuration.x.staff_start_on, capitalize: false) %> lo escaneado es de prueba y no cuenta.
+              Alimentación escanea el gafete al comienzo de la fila y el hotel al final: el plato cuenta como entregado con los dos. Apagado, se usan tickets y el total se anota a mano. Antes del <%= SpanishDates.long(Rails.configuration.x.staff_start_on, capitalize: false) %> lo escaneado es de prueba y no cuenta.
             </p>
           </div>
           <%= button_to meal_scanning_settings_path, method: :patch, params: { activar: scanning ? "0" : "1" },

@@ -1,8 +1,10 @@
 const ROSTER = "fsy:meal-roster:"
 const QUEUE = "fsy:meal-queue:"
 
-export const rosterKey = (meal, expires) => `${ROSTER}${meal}:${expires}`
-export const queueKey = (meal) => `${QUEUE}${meal}`
+const PATHS = { food: "/comidas", hotel: "/hotel/comidas" }
+
+export const rosterKey = (station, meal, expires) => `${ROSTER}${station}:${meal}:${expires}`
+export const queueKey = (station, meal) => `${QUEUE}${station}:${meal}`
 
 const keys = (prefix) => Object.keys(localStorage).filter((key) => key.startsWith(prefix))
 
@@ -22,13 +24,14 @@ export async function sendPendingMealScans() {
       localStorage.removeItem(key)
       continue
     }
+    const [ station, meal ] = key.slice(QUEUE.length).split(":")
     const batch = scans.slice(0, 100)
-    const response = await fetch(`/comidas/${key.slice(QUEUE.length)}/escaner`, {
+    const response = await fetch(`${PATHS[station]}/${meal}/escaner`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content },
       body: JSON.stringify({ checkins: batch })
     })
-    if (response.redirected || !response.ok) return
+    if (response.redirected || !response.ok) continue
 
     const sent = new Set(batch.map((scan) => scan.client_token))
     localStorage.setItem(key, JSON.stringify((JSON.parse(localStorage.getItem(key)) || []).filter((scan) => !sent.has(scan.client_token))))
