@@ -1,9 +1,10 @@
 class TableComponent < ViewComponent::Base
   delegate :icon, to: :helpers
 
-  def initialize(participants:, is_staff: false)
+  def initialize(participants:, is_staff: false, show_added: false)
     @participants = participants
     @is_staff = is_staff
+    @show_added = show_added
   end
 
   def from_path

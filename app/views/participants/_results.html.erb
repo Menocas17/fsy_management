@@ -1,12 +1,13 @@
 <%# locals: (participants:, pagy:, is_staff:, empty_message:) -%>
 <% list_path = is_staff ? staff_participants_path : participants_path %>
 <% filters = request.query_parameters.except("page", "from", "volver", "return_to") %>
+<% show_added = !is_staff && added_since_filter.present? %>
 <% return_path = filters.any? ? "#{list_path}?#{filters.to_query}" : list_path %>
 <%= render "participants/active_filters", list_path: list_path, active: active_participant_filters(staff: is_staff), pagy: pagy %>
 <% if preload_thumbs(participants.load).any? %>
   <% if render_desktop_layout? %>
   <div class="hidden md:block">
-    <%= render(TableComponent.new(participants: participants, is_staff: is_staff)) %>
+    <%= render(TableComponent.new(participants: participants, is_staff: is_staff, show_added: show_added)) %>
     <div class="flex items-center justify-between gap-4 mt-4 px-1">
       <p class="text-label font-medium text-ink-500">
         Mostrando <%= pagy.from %>–<%= pagy.to %> de <%= pagy.count %>
@@ -21,7 +22,7 @@
   <div class="<%= layout_split("md:hidden") %>">
     <%= turbo_frame_tag "participants_page_#{pagy.page}" do %>
       <%= render partial: "participants/participant_card", collection: participants, as: :participant,
-                 locals: { is_staff: is_staff, list_path: return_path } %>
+                 locals: { is_staff: is_staff, list_path: return_path, show_added: show_added } %>
       <% if pagy.next %>
         <%= turbo_frame_tag "participants_page_#{pagy.next}", src: pagy.page_url(:next), loading: :lazy do %>
           <div class="flex items-center justify-center gap-2.5 py-3">
