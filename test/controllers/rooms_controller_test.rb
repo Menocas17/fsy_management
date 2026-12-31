@@ -31,6 +31,22 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-room-occupants] li", 3
   end
 
+  test "the summary lists each room with free beds, by who sleeps there" do
+    Room.find_by!(number: "019").purpose_fuera_de_uso!
+    Room.find_by!(number: "020").purpose_matrimonio_area!
+    Room.find_by!(number: "021").bed_holds.create!(name: "Sin Ficha", gender: "H")
+    Room.find_by!(number: "022").update!(capacity: 1)
+    @director.update!(room: "022")
+    sign_in_as account(@counselor)
+
+    get rooms_path
+    assert_select "[data-free-beds] h2", text: /Camas libres · 15/
+    assert_select "[data-free-beds-group='En cuartos de mujeres'] [data-free-room]", count: 1, text: /018.*1 cama libre de 4.*Pasillo A1 · Jóvenes/m
+    assert_select "[data-free-beds-group='En cuartos de hombres'] [data-free-room]", count: 1, text: /021.*2 camas libres de 4/m
+    assert_equal %w[017 023 024], css_select("[data-free-beds-group='Cuartos vacíos'] [data-free-room]").map { |row| row["data-free-room"] }
+    assert_select "[data-free-room='018'][href='#{room_map_path(cuarto: "018")}']"
+  end
+
   test "with everyone in a room and nothing to review the page says so" do
     @boy.update!(room: nil, event_attendance: "no_asistira")
     @counselor.update!(room: "017")

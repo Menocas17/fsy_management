@@ -14,7 +14,7 @@ export default class extends Controller {
     if (document.documentElement.hasAttribute('data-turbo-preview') || !this.possible) return;
 
     this.onTourEnd = () => this.open();
-    this.onInstallSettled = ({ detail }) => !detail?.shown && this.open();
+    this.onInstallSettled = ({ detail }) => (detail?.shown ? clearTimeout(this.timer) : this.open());
     this.onReturn = () => this.recheck();
     document.addEventListener('tour:finished', this.onTourEnd);
     document.addEventListener('install:settled', this.onInstallSettled);

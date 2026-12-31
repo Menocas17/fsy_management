@@ -3,6 +3,7 @@ module RoomsHelper
     def held? = room.purpose_matrimonio_area?
     def named = holds.to_a
     def taken = held? ? [ count, room.capacity ].max : count + named.size
+    def free = room.purpose_fuera_de_uso? ? 0 : [ room.capacity - taken, 0 ].max
   end
 
   KIND_LABELS = {
@@ -152,6 +153,29 @@ module RoomsHelper
   # Ancho de la píldora de una referencia: su nombre medido en 12 px de Onest.
   def map_place_chip_width(name)
     (30 + name.length * 6.7).round
+  end
+
+  def free_bed_groups(tiles)
+    groups = tiles.select { |tile| tile.free.positive? }.group_by do |tile|
+      if tile.taken.zero? then "Cuartos vacíos"
+      else { "M" => "En cuartos de mujeres", "H" => "En cuartos de hombres" }.fetch(tile.gender, "En otros cuartos")
+      end
+    end
+    groups.slice("En cuartos de mujeres", "En cuartos de hombres", "En otros cuartos", "Cuartos vacíos")
+  end
+
+  def free_room_detail(tile)
+    room = tile.room
+    who = if tile.kind then KIND_LABELS[tile.kind]
+    elsif tile.named.any? then "Con cama apartada"
+    elsif !room.purpose_auto? then "Apartado: #{room.purpose_label}"
+    elsif room.hallway.gender then Hallway::GENDER_LABELS[room.hallway.gender]
+    end
+    [ "Pasillo #{room.hallway.name}", who ].compact.join(" · ")
+  end
+
+  def bed_hold_candidates(staff)
+    staff.map { |person| [ [ person.full_name, person.role_label, ("Hoy en el #{person.room}" if person.room.present?) ].compact.join(" · "), person.id ] }
   end
 
   def hold_names(holds)
