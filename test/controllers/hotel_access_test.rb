@@ -109,7 +109,7 @@ class HotelAccessTest < ActionDispatch::IntegrationTest
     sign_in_as @hotel
     get hotel_summary_path
 
-    assert_select "[data-meal='#{@lunch.id}']", text: /#{Participant.coming.count}\s+1 dieta especial/
+    assert_select "[data-meal='#{@lunch.id}']", text: /1 dieta especial.*#{Participant.coming.count}\s+platos/m
     assert_select "[data-hall=A1]", text: /2 de 3\s+2 de 12\s+10/
     assert_no_match(/Zoraida|Celíaca|Visita Reservada/, response.body)
   end
