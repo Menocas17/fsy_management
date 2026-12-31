@@ -68,7 +68,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1000)
   end
 
-  teardown { emulate_motion("") }
+  # El navegador se comparte entre pruebas: la que emula un teléfono se lo dejaba a la siguiente.
+  teardown do
+    emulate_motion("")
+    stop_emulating_phone
+    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
+  end
 
   def sign_in_as(user, password: "password")
     visit new_session_path
