@@ -13,6 +13,8 @@ class BedHold < ApplicationRecord
 
   scope :ordered, -> { order(:created_at, :id) }
 
+  def self.candidates = Participant.where.not(rol: :joven).order(:first_name, :last_name)
+
   def self.by_room(rooms)
     where(room_id: rooms.map(&:id)).ordered.group_by(&:room_id)
   end

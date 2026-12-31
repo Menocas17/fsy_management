@@ -14,6 +14,7 @@ class RoomsController < ApplicationController
     @beds = rooms.reject(&:purpose_fuera_de_uso?).sum(&:capacity)
     @sleeping = @tiles.values.sum(&:taken)
     @without_room = Participant.coming.where(room: [ nil, "" ]).order(:first_name, :last_name).select(WITHOUT_ROOM_COLUMNS).to_a
+    @free_beds = helpers.free_bed_groups(@tiles.values)
     @issues = @tiles.values.select(&:issue).sort_by { |tile| [ tile.room.hallway.position, tile.room.position ] }
   end
 
@@ -21,7 +22,7 @@ class RoomsController < ApplicationController
     @room = Room.includes(:hallway).find_by!(number: params[:id])
     @occupants = @room.occupants.includes(:company).with_attached_avatar.order(:rol, :first_name, :last_name).to_a
     @tile = helpers.room_tiles_from_occupants([ @room ], { @room.number => @occupants })[@room.id]
-    @staff = Participant.where.not(rol: :joven).order(:first_name, :last_name).to_a if can_manage_bed_holds? && @tile.named.any?
+    @staff = BedHold.candidates.to_a if can_manage_bed_holds? && @tile.named.any?
     rooms = @room.hallway.rooms.to_a
     index = rooms.index(@room)
     @previous_room = rooms[index - 1] if index.positive?

@@ -1,0 +1,26 @@
+<%# locals: (groups:) -%>
+<section id="camas-libres" class="<%= card_classes("p-5 md:p-6 scroll-mt-24") %>" data-free-beds>
+  <%= section_heading "Camas libres · #{groups.values.flatten.sum(&:free)}", "bed-single", tone: :green %>
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none gap-5">
+    <% groups.each do |label, tiles| %>
+      <div data-free-beds-group="<%= label %>">
+        <p class="mb-2 text-label font-bold text-ink-700"><%= label %> · <%= pluralize(tiles.sum(&:free), "cama") %></p>
+        <ul class="max-h-96 overflow-y-auto overscroll-contain divide-y divide-line-soft rounded-tile border border-line-soft">
+          <% tiles.each do |tile| %>
+            <li>
+              <%= link_to HotelMap.current.include?(tile.room.number) ? room_map_path(cuarto: tile.room.number) : room_path(tile.room),
+                    class: "flex items-center gap-3 px-3 py-2 min-h-12 hover:bg-muted transition-colors", data: { free_room: tile.room.number } do %>
+                <span class="shrink-0 min-w-10 text-body font-extrabold text-ink-900 tabular-nums"><%= tile.room.number %></span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-body font-semibold text-ink-900"><%= tile.free == 1 ? "1 cama libre" : "#{tile.free} camas libres" %> de <%= tile.room.capacity %></span>
+                  <span class="block text-label font-medium text-ink-500"><%= free_room_detail(tile) %></span>
+                </span>
+                <%= icon "chevron-right", class: "size-4 shrink-0 text-ink-500" %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+</section>

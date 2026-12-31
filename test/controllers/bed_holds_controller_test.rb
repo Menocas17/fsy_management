@@ -54,6 +54,20 @@ class BedHoldsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "Sin Ficha", response.body
   end
 
+  test "a held bed is given from the map, which opens again on that room" do
+    hold = @room.bed_holds.create!(name: "Nadia S.")
+    get room_map_room_path(@room.number), headers: { "Turbo-Frame" => "room_map_detail" }
+    assert_select "[data-bed-hold='#{hold.id}'] form[action='#{assign_bed_hold_path(hold)}']" do
+      assert_select "option", text: /Nadia Simulada/, count: 1
+      assert_select "option", text: /#{participants(:juan).full_name}/, count: 0
+    end
+
+    patch assign_bed_hold_path(hold), params: { participant_id: @member.id, volver: room_map_path(cuarto: @room.number) }
+    assert_redirected_to room_map_path(cuarto: @room.number)
+    assert_equal @room.number, @member.reload.room
+    assert_not BedHold.exists?(hold.id)
+  end
+
   test "the rooms report lists the names" do
     @room.bed_holds.create!(name: "Sin Ficha")
     @area.bed_holds.create!(name: "Del Área")
@@ -72,6 +86,9 @@ class BedHoldsControllerTest < ActionDispatch::IntegrationTest
     get room_path(@room)
     assert_select "[data-bed-holds]", text: /Sin Ficha/
     assert_select "[data-manage-holds]", 0
+    get room_map_room_path(@room.number), headers: { "Turbo-Frame" => "room_map_detail" }
+    assert_select "[data-bed-holds]", text: /Sin Ficha/
+    assert_select "[data-bed-holds] form", 0
     hold_bed("Otro")
     assert_response :not_found
     patch assign_bed_hold_path(hold), params: { participant_id: @member.id }

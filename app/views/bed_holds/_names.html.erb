@@ -1,13 +1,29 @@
-<%# locals: (holds:) -%>
+<%# locals: (holds:, staff: nil, volver: nil) -%>
 <% if holds.any? %>
   <ul class="divide-y divide-line-soft border-t border-line-soft" data-bed-holds>
     <% holds.each do |hold| %>
-      <li class="flex items-center gap-3 py-2.5">
+      <% row = capture do %>
         <span class="shrink-0 size-10 rounded-avatar flex items-center justify-center <%= Tones.tint(:amber) %>" aria-hidden="true"><%= icon "bookmark", class: "size-4" %></span>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-body font-bold text-ink-900"><%= hold.name %></span>
-          <span class="block truncate text-label font-semibold text-ink-500"><%= [ hold.note, "No está en la app" ].compact.join(" · ") %></span>
+          <span class="block text-body font-bold text-ink-900 [overflow-wrap:anywhere]"><%= hold.name %></span>
+          <span class="block truncate text-label font-semibold text-ink-500"><%= staff && hold.note ? hold.note : [ hold.note, "No está en la app" ].compact.join(" · ") %></span>
         </span>
+      <% end %>
+      <li class="py-2.5" data-bed-hold="<%= hold.id %>">
+        <% if staff %>
+          <details class="group/hold scroll-mb-4" name="dar-cama" data-action="toggle->hotel-map#revealOpened">
+            <summary class="flex items-center gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Dar la cama de <%= hold.name %> a alguien con ficha">
+              <%= row %>
+              <span class="<%= button_classes(:secondary, size: :sm, extra: "shrink-0 whitespace-nowrap max-md:h-11") %>">
+                Dar cama
+                <%= icon "chevron-down", class: "size-4 transition-transform group-open/hold:rotate-180" %>
+              </span>
+            </summary>
+            <div class="mt-3"><%= render "bed_holds/give", hold: hold, staff: staff, volver: volver %></div>
+          </details>
+        <% else %>
+          <div class="flex items-center gap-3"><%= row %></div>
+        <% end %>
       </li>
     <% end %>
   </ul>
