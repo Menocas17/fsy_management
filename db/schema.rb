@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_180000) do
     t.integer "joven_manual_page"
     t.integer "company_lead", default: 0, null: false
     t.boolean "headcount", default: false, null: false
+    t.boolean "staff_only_meal", default: false, null: false
     t.index ["starts_at"], name: "index_activities_on_starts_at"
   end
 

@@ -118,6 +118,14 @@ class Activity < ApplicationRecord
     audience_todos? || target_roles.include?(role.to_s)
   end
 
+  def only_staff_eats?
+    staff_only_meal? || self.class.staff_day?(day)
+  end
+
+  def diner_roles
+    only_staff_eats? ? STAFF_ROLES : Participant.rols.keys
+  end
+
   def task_lines
     (@task_lines || tasks.map(&:text)).join("\n")
   end

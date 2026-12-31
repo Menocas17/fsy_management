@@ -1,0 +1,49 @@
+<% content_for :title, "Comidas" %>
+<% content_for :eyebrow, "Logística" %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { render "meals/tabs", active: :meals } %>
+  <% if @meals.empty? %>
+    <%= render EmptyStateComponent.new(title: "Todavía no hay comidas", text: "Aparecen aquí cuando la agenda tiene actividades de tipo Comida.", icon: "utensils", tone: :amber, name: "meals") %>
+  <% end %>
+  <% if @current %>
+    <section class="<%= card_classes("p-5 md:p-6") %>" data-current-meal>
+      <%= section_heading @current.started? ? "Ahora" : "La que sigue", "utensils", tone: :amber do %>
+        <%= meal_state_chip(@current) %>
+      <% end %>
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div class="min-w-0">
+          <p class="text-title font-bold text-ink-900"><%= @current.activity.title %></p>
+          <p class="text-body font-semibold text-ink-500"><%= SpanishDates.long(@current.activity.day) %> · <%= @current.activity.time_range %></p>
+          <p class="mt-2 flex items-baseline gap-2">
+            <span class="text-stat font-extrabold tabular-nums text-ink-900"><%= @current.expected %></span>
+            <span class="text-body font-semibold text-ink-700">platos · <%= meal_diets_label(@current.diets).downcase_first %></span>
+          </p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <%= link_to meal_path(@current.activity), class: button_classes(scannable?(@current) ? :secondary : :primary) do %>
+            <%= icon "pencil", class: "size-4" %>
+            <%= @current.started? ? "Ver y cerrar" : "Cambiar o confirmar" %>
+          <% end %>
+          <% if scannable?(@current) %>
+            <%= link_to meal_scanner_path(@current.activity), class: button_classes(:primary) do %>
+              <%= icon "scan-qr-code", class: "size-4" %>
+              Escanear
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+  <% if @meals.any? %>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start" data-meal-week>
+      <% @meals.group_by { |meal| meal.activity.day }.each do |day, meals| %>
+        <section class="<%= card_classes("p-5") %>">
+          <h2 class="text-title font-bold text-ink-900"><%= SpanishDates.long(day) %></h2>
+          <ul class="mt-1 divide-y divide-line-soft">
+            <% meals.each do |meal| %><%= render "meals/row", meal: meal, href: meal_path(meal.activity) %><% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

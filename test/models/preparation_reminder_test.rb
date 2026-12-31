@@ -59,6 +59,7 @@ class PreparationReminderTest < ActiveSupport::TestCase
     assert games.company_lead_consejeros?
     assert Activity.where(title: "Devocional matutino del participante").all?(&:company_lead_joven?)
     assert_empty EventAgenda::COMPANY_LEADS.values.flatten - Activity.pluck(:title)
+    assert_equal [ Rails.configuration.x.event_start_on ], Activity.where(staff_only_meal: true).map(&:day)
   end
 
   private

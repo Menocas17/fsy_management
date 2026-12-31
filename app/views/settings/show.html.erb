@@ -73,6 +73,29 @@
       </section>
     <% end %>
 
+    <% if Current.user.superadmin? %>
+      <% scanning = MealScanning.enabled? %>
+      <section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" id="settings-meals" aria-labelledby="settings-meals-title">
+        <h2 id="settings-meals-title" class="<%= card_heading %>">
+          <%= icon "utensils", class: "w-[17px] h-[17px]" %>
+          Comidas
+        </h2>
+        <div class="flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <p class="text-body font-semibold text-ink-900">Usar gafetes en las comidas</p>
+            <p class="mt-0.5 text-label leading-relaxed text-ink-500">
+              Alimentación escanea el gafete al entregar cada plato. Apagado, se usan tickets y el total se anota a mano. Antes del <%= SpanishDates.long(Rails.configuration.x.staff_start_on, capitalize: false) %> lo escaneado es de prueba y no cuenta.
+            </p>
+          </div>
+          <%= button_to meal_scanning_settings_path, method: :patch, params: { activar: scanning ? "0" : "1" },
+                role: "switch", aria: { checked: scanning, label: "Gafetes en las comidas: #{scanning ? "apagar" : "encender"}" },
+                class: "relative shrink-0 w-[42px] h-6 rounded-full cursor-pointer transition-colors #{scanning ? "bg-primary-600" : "bg-line"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" do %>
+            <span class="absolute top-[2px] left-[2px] size-5 rounded-full bg-white shadow-sm <%= "translate-x-[18px]" if scanning %>"></span>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+
     <section class="<%= card_classes("px-5 py-6 md:px-[26px]") %>" id="settings-simple" aria-labelledby="settings-simple-title">
       <h2 id="settings-simple-title" class="<%= card_heading %>">
         <%= icon "smartphone", class: "w-[17px] h-[17px]" %>

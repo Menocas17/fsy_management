@@ -34,7 +34,7 @@ class Meal < ApplicationRecord
   end
 
   def attendance = @attendance ||= MealAttendance.new
-  def with_jovenes? = attendance.with_jovenes?(activity)
+  def with_jovenes? = !activity.only_staff_eats?
   def computed = @computed ||= attendance.people(activity)
   def diets = @diets ||= attendance.diets(activity)
   def expected = planned || computed
@@ -81,7 +81,9 @@ class Meal < ApplicationRecord
   def close!(side, by:, note: nil)
     with_lock do
       self.closing_note = note if note
-      if !figures?
+      if !started?
+        errors.add(:base, "Se cierra cuando empiece la comida.")
+      elsif !figures?
         errors.add(:base, "Faltan cifras: preparados, entregados y sobrantes.")
       elsif !gap.zero? && closing_note.blank?
         errors.add(:base, "No cuadra: anota por qué antes de cerrar.")

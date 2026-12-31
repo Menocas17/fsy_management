@@ -1,0 +1,14 @@
+<%# locals: (meal:) -%>
+<div id="meal_figures" data-meal-figures>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+    <%= render StatTileComponent.new(value: meal.expected, label: "Esperados", icon: "users", tone: :blue, size: :sm, value_data: { figure: "esperados" }) %>
+    <%= render StatTileComponent.new(value: meal.prepared || "—", label: "Preparados", icon: "chef-hat", tone: :indigo, size: :sm, value_data: { figure: "preparados" }) %>
+    <%= render StatTileComponent.new(value: meal.served || "—", label: "Entregados", icon: "hand-platter", tone: :green, size: :sm, value_data: { figure: "entregados" }) %>
+    <%= render StatTileComponent.new(value: meal.leftover || "—", label: "Sobrantes", icon: "package-open", tone: :amber, size: :sm, value_data: { figure: "sobrantes" }) %>
+  </div>
+  <% tone, icon_name, text = meal_gap(meal) %>
+  <p class="mt-3 flex items-start gap-2 rounded-tile px-3.5 py-2.5 text-body font-semibold <%= Tones.tint(tone) %>" data-meal-gap>
+    <%= icon icon_name, class: "size-4 mt-0.5 shrink-0" %>
+    <span><%= text %><% if meal.gap.nil? && meal.expected_leftover %> Deberían sobrar <%= meal.expected_leftover %>.<% end %></span>
+  </p>
+</div>

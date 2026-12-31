@@ -1,0 +1,130 @@
+<% content_for :page_h1, true %>
+<% content_for :title, "Escáner · #{@activity.title}" %>
+<% content_for :eyebrow, "Comidas" %>
+<% back_to @activity.title, meal_path(@activity) %>
+<% expires = Meal.trial? ? Time.current.end_of_day : @meal.closes_at %>
+<%= render PageComponent.new(width: :form,
+      data: { controller: "meal-scanner", meal_scanner_meal_value: @activity.id, meal_scanner_expires_value: (expires.to_f * 1000).to_i,
+              meal_scanner_roster_url_value: meal_roster_path(@activity), meal_scanner_progress_url_value: meal_progress_path(@activity),
+              meal_scanner_sync_url_value: meal_scanner_path(@activity), meal_scanner_mode_value: "comida", meal_scanner_repeats_value: @meal.repeats_open?,
+              meal_scanner_halls_value: Company::DINING_HALL_LABELS.to_json,
+              meal_scanner_total_value: @meal.expected, meal_scanner_arrived_value: @meal.scanned }) do %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-display font-extrabold tracking-tight text-ink-900"><%= @activity.title %></h1>
+      <p class="text-label font-semibold text-ink-500">
+        <span class="text-ink-900 tabular-nums" data-meal-scanner-target="arrived" data-arrived><%= @meal.scanned %></span> de <%= @meal.expected %> platos entregados
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <% if Meal.trial? %><%= render ChipComponent.new(label: "Prueba: no cuenta", tone: :amber) %><% end %>
+      <span hidden data-meal-scanner-target="repeatsOn" class="inline-flex items-center h-6 px-2.5 rounded-full text-label font-bold <%= Tones.tint(:green) %>">Se puede repetir</span>
+      <span hidden data-meal-scanner-target="diets" data-missing-diets class="inline-flex items-center h-6 px-2.5 rounded-full text-label font-bold <%= Tones.tint(:amber) %>"></span>
+      <span hidden data-meal-scanner-target="pending" class="inline-flex items-center h-6 px-2.5 rounded-full text-label font-bold <%= Tones.tint(:amber) %>"></span>
+    </div>
+  </div>
+
+  <section class="<%= card_classes("overflow-hidden") %>">
+    <div class="px-5 py-4 border-b border-line-soft">
+      <label for="meal_hall" class="<%= field_label_classes %>">¿En qué salón estás?</label>
+      <%= select_tag :meal_hall, options_for_select(Company::DINING_HALL_LABELS.map { |key, name| [ name, key ] }), include_blank: "En los dos",
+            class: field_select_classes, data: { meal_scanner_target: "hall", action: "meal-scanner#chooseHall", blank: "En los dos" } %>
+      <p role="status" class="mt-2 text-label font-semibold text-ink-500" data-meal-scanner-target="status">Activa la cámara para empezar</p>
+    </div>
+    <div data-meal-scanner-target="viewer" data-no-pull-refresh
+         class="scan-viewer relative bg-primary-950 aspect-[3/4] sm:aspect-[4/3] max-h-[60dvh] w-full flex items-center justify-center">
+      <video data-meal-scanner-target="video" class="absolute inset-0 w-full h-full object-cover" muted playsinline></video>
+      <canvas data-meal-scanner-target="canvas" class="hidden"></canvas>
+      <div class="absolute inset-x-0 top-0 bottom-24 flex items-center justify-center pointer-events-none">
+        <div class="relative h-[min(15rem,85%)] aspect-square">
+          <% [ "top-0 left-0 border-r-0 border-b-0 rounded-tl-tile", "top-0 right-0 border-l-0 border-b-0 rounded-tr-tile",
+               "bottom-0 left-0 border-r-0 border-t-0 rounded-bl-tile", "bottom-0 right-0 border-l-0 border-t-0 rounded-br-tile" ].each do |corner| %>
+            <span data-meal-scanner-target="corner" class="absolute w-9 h-9 border-[3px] border-white/90 transition-colors duration-500 ease-out <%= corner %>"></span>
+          <% end %>
+        </div>
+      </div>
+      <button type="button" data-action="meal-scanner#start" data-meal-scanner-target="start"
+              class="absolute inline-flex items-center gap-2 h-11 px-5 rounded-control bg-white text-body font-bold text-primary-800 shadow-md hover:bg-primary-50 active:scale-[0.97] cursor-pointer transition">
+        <%= icon "scan-qr-code", class: "size-4" %>
+        Activar la cámara
+      </button>
+      <div hidden data-meal-scanner-target="card" role="status" aria-live="polite" aria-atomic="true" data-action="click->meal-scanner#dismissCard" class="absolute inset-x-3 bottom-3 z-10"></div>
+      <button type="button" hidden data-meal-scanner-target="expand" data-action="meal-scanner#expand" aria-label="Pantalla completa"
+              class="md:hidden absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-black/55 text-label font-bold text-white backdrop-blur-sm active:scale-[0.97] cursor-pointer transition">
+        <%= icon "maximize", class: "size-4" %>
+        Pantalla completa
+      </button>
+      <div data-fullscreen-only class="absolute inset-x-0 top-0 z-10 px-3 pb-6 pt-[max(env(safe-area-inset-top),12px)] bg-gradient-to-b from-black/60 to-transparent">
+        <div class="flex items-center gap-2">
+          <button type="button" data-action="meal-scanner#collapse" aria-label="Salir de pantalla completa"
+                  class="shrink-0 inline-flex items-center justify-center size-11 rounded-full bg-black/55 text-white backdrop-blur-sm active:scale-[0.95] cursor-pointer transition">
+            <%= icon "x", class: "size-5" %>
+          </button>
+          <p class="min-w-0 flex-1 text-center text-body font-extrabold leading-tight text-white">
+            <span class="tabular-nums" data-meal-scanner-target="arrived"><%= @meal.scanned %></span>
+            <span class="font-semibold text-white/80">de <%= @meal.expected %></span>
+          </p>
+          <button type="button" data-action="meal-scanner#askCode"
+                  class="shrink-0 inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-black/55 text-label font-bold text-white backdrop-blur-sm active:scale-[0.97] cursor-pointer transition">
+            <%= icon "user-search", class: "size-4" %>
+            Sin gafete
+          </button>
+        </div>
+        <div class="mt-2 flex flex-wrap justify-center gap-1.5">
+          <span hidden data-meal-scanner-target="repeatsOn" class="inline-flex items-center h-6 px-2.5 rounded-full text-label font-bold bg-surface text-cat-green-ink">Se puede repetir</span>
+          <span hidden data-meal-scanner-target="diets" class="inline-flex items-center h-6 px-2.5 rounded-full text-label font-bold bg-surface text-cat-amber-ink"></span>
+          <span hidden data-meal-scanner-target="pending" class="inline-flex items-center h-6 px-2.5 rounded-full text-label font-bold bg-surface text-cat-amber-ink"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-4 space-y-3">
+      <div hidden data-meal-scanner-target="last" data-last-scan class="flex items-center gap-3 rounded-tile bg-canvas px-3.5 py-2.5"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-action="meal-scanner#askCode" class="<%= button_classes(:secondary, size: :lg) %>">
+          <%= icon "user-search", class: "size-4" %>
+          Sin gafete
+        </button>
+        <button type="button" data-action="meal-scanner#askGuest" class="<%= button_classes(:secondary, size: :lg) %>">
+          <%= icon "user-plus", class: "size-4" %>
+          Sin ficha
+        </button>
+      </div>
+      <p class="text-label font-medium text-ink-500">Funciona sin señal: los platos se envían solos al volver el internet. La lista se borra del teléfono al terminar la comida.</p>
+    </div>
+
+    <dialog data-meal-scanner-target="codeDialog" data-code-dialog aria-labelledby="meal-search-title" data-action="click->meal-scanner#closeCodeOutside"
+            class="app-dialog p-0 mx-auto mt-[max(env(safe-area-inset-top),1.5rem)] w-[calc(100%-2rem)] max-w-md rounded-panel shadow-lg backdrop:bg-black/60 backdrop:backdrop-blur-sm">
+      <%= form_with url: "#", method: :get, data: { action: "submit->meal-scanner#typed" }, class: "p-5 bg-surface rounded-panel" do %>
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="meal-search-title" class="text-title font-bold text-ink-900">Buscar a la persona</h2>
+          <button type="button" data-action="meal-scanner#closeCode" aria-label="Cerrar" class="size-11 -m-2 inline-flex items-center justify-center rounded-control text-ink-500 hover:bg-muted cursor-pointer"><%= icon "x", class: "size-5" %></button>
+        </div>
+        <%= text_field_tag :code, nil, id: "meal_search", placeholder: "Nombre o código (ej. P-0421)", autocomplete: "off", aria: { label: "Nombre o código del gafete" },
+              class: "#{field_input_classes} mt-3", data: { meal_scanner_target: "query", action: "input->meal-scanner#search" } %>
+        <div class="mt-3 max-h-[50dvh] overflow-y-auto" data-meal-scanner-target="results"></div>
+      <% end %>
+    </dialog>
+
+    <dialog data-meal-scanner-target="guestDialog" data-guest-dialog aria-labelledby="meal-guest-title" data-action="click->meal-scanner#closeGuestOutside"
+            class="app-dialog p-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-panel shadow-lg backdrop:bg-black/60 backdrop:backdrop-blur-sm">
+      <form data-action="submit->meal-scanner#addGuest" class="p-5 bg-surface rounded-panel">
+        <h2 id="meal-guest-title" class="text-title font-bold text-ink-900">Platos para quien no tiene ficha</h2>
+        <div class="mt-4 grid grid-cols-[6rem_minmax(0,1fr)] gap-3">
+          <div>
+            <label for="guest_quantity" class="<%= field_label_classes %>">Platos</label>
+            <input type="number" id="guest_quantity" name="quantity" value="1" min="1" max="<%= MealServing::MAX_GUESTS %>" required inputmode="numeric" class="<%= field_input_classes %>">
+          </div>
+          <div>
+            <label for="guest_note" class="<%= field_label_classes %>">Para quién</label>
+            <input type="text" id="guest_note" name="note" required maxlength="200" autocomplete="off" placeholder="Ej. matrimonio del área" class="<%= field_input_classes %>">
+          </div>
+        </div>
+        <div class="mt-5 flex gap-2.5 justify-end">
+          <button type="button" data-action="meal-scanner#closeGuest" class="<%= button_classes(:secondary) %>">Cancelar</button>
+          <button type="submit" class="<%= button_classes(:primary) %>">Agregar</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+<% end %>

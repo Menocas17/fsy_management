@@ -1,0 +1,5 @@
+<%# locals: (active:) -%>
+<%= render SegmentedToggleComponent.new(label: "Comidas", items: [
+      { text: "Comidas", href: meals_path, icon: "utensils", active: active == :meals },
+      { text: "Dietas", href: meal_diets_path, icon: "salad", active: active == :diets }
+    ]) %>
