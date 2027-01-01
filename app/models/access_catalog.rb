@@ -1,6 +1,6 @@
 module AccessCatalog
-  Item = Data.define(:key, :group, :name, :detail, :icon, :check, :partial, :partial_note, :menu, :lendable) do
-    def initialize(partial: nil, partial_note: nil, menu: [], lendable: true, **rest) = super
+  Item = Data.define(:key, :group, :name, :detail, :icon, :check, :partial, :partial_note, :lendable) do
+    def initialize(partial: nil, partial_note: nil, lendable: true, **rest) = super
     def held_by?(user) = check.to_proc.call(user) ? true : false
     def partly_held_by?(user) = partial&.to_proc&.call(user) ? true : false
   end
@@ -19,52 +19,52 @@ module AccessCatalog
     Item.new(key: "abierto", group: "participantes", name: "Ver compañías y jóvenes antes de abrirlos", icon: "lock-keyhole-open", check: :early_viewer?,
              detail: "No le afecta que dirección los tenga cerrados en el Plan de apertura."),
     Item.new(key: "registro", group: "participantes", name: "Registro", icon: "scan-line", check: :checkin_committee?,
-             partial: :checkin_registrar?, partial_note: "Escanea llegadas", menu: %w[Registro Documentos Autorregistro],
+             partial: :checkin_registrar?, partial_note: "Escanea llegadas",
              detail: "Escanea llegadas y registra y edita jóvenes. Incluye los documentos de los obispos y el autorregistro."),
     Item.new(key: "documentos", group: "participantes", name: "Documentos de los obispos", icon: "file-user", check: :bishop_forms_manager?,
-             partial: :document_tracking_viewer?, partial_note: "Solo sus estacas", menu: %w[Documentos],
+             partial: :document_tracking_viewer?, partial_note: "Solo sus estacas",
              detail: "Crea los enlaces de los obispos, revisa lo que mandan y ve el avance de todas las estacas."),
     Item.new(key: "autorregistro", group: "participantes", name: "Autorregistro", icon: "clipboard-pen", check: :self_registrations_reviewer?,
-             partial: :registration_links_manager?, partial_note: "Solo enlaces de logística", menu: %w[Autorregistro],
+             partial: :registration_links_manager?, partial_note: "Solo enlaces de logística",
              detail: "Crea los enlaces de jóvenes y revisa y aprueba a quien se registra por su cuenta."),
-    Item.new(key: "cargar", group: "participantes", name: "Cargar jóvenes desde Excel", icon: "file-up", check: :participant_importer?, menu: %w[Reportes],
+    Item.new(key: "cargar", group: "participantes", name: "Cargar jóvenes desde Excel", icon: "file-up", check: :participant_importer?,
              detail: "Sube el Excel de jóvenes. Las compañías y el staff solo los carga el acceso total."),
     Item.new(key: "agenda", group: "evento", name: "Editar la agenda", icon: "calendar-days", check: :agenda_manager?,
              detail: "Crea, cambia y borra actividades y capacitaciones, y las enlaza al manual."),
-    Item.new(key: "alertas", group: "evento", name: "Enviar alertas", icon: "megaphone", check: :alert_manager?, menu: %w[Alertas],
+    Item.new(key: "alertas", group: "evento", name: "Enviar alertas", icon: "megaphone", check: :alert_manager?,
              detail: "Escribe avisos para todo el evento, por rol o a personas."),
     Item.new(key: "registros", group: "evento", name: "Abrir y cerrar registros", icon: "toggle-right", check: :scan_manager?,
              detail: "En Configuración enciende la llegada y las capacitaciones, y maneja la pantalla para TV."),
     Item.new(key: "contenido", group: "evento", name: "Subir manuales y videos", icon: "book-open", check: :content_manager?,
              detail: "Sube, cambia y quita los manuales y los videos."),
-    Item.new(key: "inventario", group: "logistica", name: "Usar el inventario", icon: "boxes", check: :inventory_member?, menu: %w[Inventario],
+    Item.new(key: "inventario", group: "logistica", name: "Usar el inventario", icon: "boxes", check: :inventory_member?,
              detail: "Ve los artículos y anota entradas y salidas."),
-    Item.new(key: "inventarios", group: "logistica", name: "Crear inventarios", icon: "package-plus", check: :inventory_manager?, menu: %w[Inventario],
+    Item.new(key: "inventarios", group: "logistica", name: "Crear inventarios", icon: "package-plus", check: :inventory_manager?,
              detail: "Además de usarlos, crea, cambia y borra inventarios."),
-    Item.new(key: "comidas", group: "logistica", name: "Comidas", icon: "utensils", check: :meals_manager?, menu: %w[Comidas],
+    Item.new(key: "comidas", group: "logistica", name: "Comidas", icon: "utensils", check: :meals_manager?,
              detail: "Decide cuántos platos se esperan, escanea las comidas y las cierra con el hotel."),
-    Item.new(key: "finanzas", group: "logistica", name: "Ver finanzas", icon: "wallet", check: :finance_viewer?, menu: %w[Finanzas],
+    Item.new(key: "finanzas", group: "logistica", name: "Ver finanzas", icon: "wallet", check: :finance_viewer?,
              detail: "Ve el presupuesto y los gastos, sin mover nada."),
-    Item.new(key: "gastos", group: "logistica", name: "Presentar gastos", icon: "receipt", check: :finance_operator?, menu: %w[Finanzas],
+    Item.new(key: "gastos", group: "logistica", name: "Presentar gastos", icon: "receipt", check: :finance_operator?,
              detail: "Presenta gastos y los consolida con su factura. Aprobarlos nunca se presta."),
-    Item.new(key: "cuartos", group: "logistica", name: "Ordenar cuartos", icon: "bed-double", check: :rooms_manager?, menu: %w[Cuartos],
+    Item.new(key: "cuartos", group: "logistica", name: "Ordenar cuartos", icon: "bed-double", check: :rooms_manager?,
              detail: "Configura el hotel, ordena los cuartos y cambia a las personas de cuarto."),
-    Item.new(key: "areas", group: "logistica", name: "Áreas de logística", icon: "layout-grid", check: :logistics_areas_manager?, menu: %w[Áreas],
+    Item.new(key: "areas", group: "logistica", name: "Áreas de logística", icon: "layout-grid", check: :logistics_areas_manager?,
              detail: "Arma los comités y decide qué puede hacer cada área."),
     Item.new(key: "conteo", group: "seguimiento", name: "Conteo general", icon: "moon-star", check: :general_night_attendance_viewer?,
-             partial: ->(user) { user.night_attendance_viewer? || user.participant&.consejero? }, partial_note: "Solo sus compañías", menu: %w[Conteo],
+             partial: ->(user) { user.night_attendance_viewer? || user.participant&.consejero? }, partial_note: "Solo sus compañías",
              detail: "Ve el conteo de todas las compañías. Solo mira: no le da listas que pasar."),
     Item.new(key: "asignaciones", group: "seguimiento", name: "Delegar asignaciones", icon: "clipboard-check", check: :general_assignment_delegator?,
-             partial: :assignment_delegator?, partial_note: "Solo a los suyos", menu: %w[Asignaciones],
+             partial: :assignment_delegator?, partial_note: "Solo a los suyos",
              detail: "Asigna tareas a cualquiera, menos a dirección, coordinación y directores de logística."),
     Item.new(key: "reportes", group: "seguimiento", name: "Reportes", icon: "file-text", check: :participant_reports_viewer?,
-             partial: :reports_viewer?, partial_note: "Solo inventario", menu: %w[Reportes],
+             partial: :reports_viewer?, partial_note: "Solo inventario",
              detail: "Descarga todos los reportes del evento, gafetes incluidos."),
-    Item.new(key: "historial", group: "seguimiento", name: "Historial", icon: "clipboard-clock", check: :audit_log_viewer?, menu: %w[Historial],
+    Item.new(key: "historial", group: "seguimiento", name: "Historial", icon: "clipboard-clock", check: :audit_log_viewer?,
              detail: "Ve quién hizo cada cambio en la app."),
     Item.new(key: "preparacion", group: "seguimiento", name: "Preparación del evento", icon: "list-checks", check: :event_readiness_viewer?,
              detail: "Ve en su inicio lo que falta antes del evento y a quiénes les falta."),
-    Item.new(key: "cuentas", group: "seguimiento", name: "Cuentas del staff y jóvenes", icon: "key-round", check: :account_manager?, menu: [ "Acceso del hotel" ],
+    Item.new(key: "cuentas", group: "seguimiento", name: "Cuentas del staff y jóvenes", icon: "key-round", check: :account_manager?,
              detail: "Crea cuentas y restablece contraseñas, menos las de dirección, coordinación y de quien tenga accesos a dedo."),
     Item.new(key: "enfermeria", group: "seguimiento", name: "Atender en enfermería", icon: "heart-pulse", check: :infirmary_operator?, lendable: false,
              detail: "Ingresa, da de alta y lee las notas clínicas. Viene del área de Enfermería o del acceso total."),
@@ -83,10 +83,6 @@ module AccessCatalog
   def self.fetch(key) = BY_KEY.fetch(key.to_s)
 
   def self.names(keys) = KEYS.intersection(keys).map { |key| fetch(key).name }
-
-  def self.menu_for(user)
-    KEYS.select { |key| user.granted?(key) }.flat_map { |key| fetch(key).menu }.uniq
-  end
 
   def self.states_for(user)
     probe = user.dup
