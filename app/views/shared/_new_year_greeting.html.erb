@@ -1,0 +1,24 @@
+<%# locals: () -%>
+<dialog aria-labelledby="new-year-title" aria-describedby="new-year-text"
+        data-controller="new-year" data-action="click->new-year#close close->new-year#stop"
+        data-new-year-owner-value="<%= Current.user.id %>" data-new-year-until-value="<%= new_year_greeting_until.iso8601 %>"
+        class="app-dialog new-year m-0 p-0 w-full h-dvh max-w-none max-h-none overflow-hidden bg-hero text-white">
+  <canvas data-new-year-target="canvas" aria-hidden="true" class="absolute inset-0 size-full pointer-events-none"></canvas>
+  <div class="relative flex h-full flex-col items-center justify-center px-6 text-center">
+    <h2 id="new-year-title">
+      <span class="new-year-rise block text-[30px] md:text-[44px] font-extrabold leading-none tracking-tight">¡Feliz<span class="sr-only"> 2027!</span></span>
+      <span class="mt-3 flex justify-center text-[clamp(88px,29vw,220px)] font-extrabold leading-none tracking-tight text-sun tabular-nums" aria-hidden="true">
+        <% "2027!".each_char.with_index do |char, index| %>
+          <span class="new-year-digit" style="--at: <%= 150 + index * 110 %>ms"><%= char %></span>
+        <% end %>
+      </span>
+    </h2>
+    <p id="new-year-text" class="new-year-rise mt-6 max-w-sm text-base md:text-lg font-medium text-white/85 text-balance" style="--at: 800ms">
+      Que este año venga lleno de bendiciones para ti y los tuyos.
+    </p>
+    <button type="button" autofocus style="--at: 1000ms"
+            class="new-year-rise mt-8 h-11 px-7 rounded-control border border-white/25 bg-white/15 text-body font-semibold text-white hover:bg-white/25 transition cursor-pointer">
+      Continuar
+    </button>
+  </div>
+</dialog>
