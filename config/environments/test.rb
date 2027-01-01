@@ -20,6 +20,7 @@ Rails.application.configure do
 
   config.x.password_reset_emails = true
   config.x.tutorial_autostart = false
+  config.x.new_year_greeting = false
   config.x.headcounts = true
 
   config.active_support.deprecation = :stderr

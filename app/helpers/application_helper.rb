@@ -3,9 +3,19 @@ module ApplicationHelper
 
   ICON_CACHE = Concurrent::Map.new
   ICON_CACHE_LIMIT = 2_000
+  NEW_YEAR_ON = Date.new(2027, 1, 1)
 
   def event_dates_label(year: true)
     SpanishDates.span(Rails.configuration.x.event_start_on, Rails.configuration.x.event_end_on, year: year)
+  end
+
+  def new_year_greeting?
+    Rails.configuration.x.new_year_greeting && Current.user&.persisted? && !Current.viewing_as? &&
+      Time.zone.today == NEW_YEAR_ON && !Current.user.theme_greeting_pending?
+  end
+
+  def new_year_greeting_until
+    NEW_YEAR_ON.end_of_day
   end
 
   # rails_icons lee y parsea el SVG en cada llamada; con los mismos argumentos sale idéntico, se memoiza por proceso.

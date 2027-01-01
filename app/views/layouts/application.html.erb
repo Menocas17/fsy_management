@@ -106,6 +106,7 @@
     <%= render "shared/select_sheet" %>
     <%= render "shared/locked_access_dialog" if Current.user&.jovenes_hidden? %>
     <%= render "shared/theme_greeting" if Current.user&.theme_greeting_pending? && !Current.viewing_as? %>
+    <%= render "shared/new_year_greeting" if new_year_greeting? %>
     <%= render "shared/install_sheet" unless Current.user&.hotel? %>
     <%= render "shared/push_prompt" if Current.user&.persisted? && !Current.viewing_as? && !Current.user.hotel? %>
     <% if Tutorial.available_to?(Current.user) %>

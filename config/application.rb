@@ -19,6 +19,7 @@ module FsyManagement
 
     config.x.password_reset_emails = false
     config.x.tutorial_autostart = true
+    config.x.new_year_greeting = true
     config.x.headcounts = false
   end
 end

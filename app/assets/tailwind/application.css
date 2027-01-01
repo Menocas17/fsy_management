@@ -618,6 +618,18 @@ html.text-lg-mode { --type-scale: 1.12; }
   }
 }
 
+.new-year[open] .new-year-rise {
+  animation: entrance-rise 500ms var(--ease-arrive) var(--at, 0ms) both;
+}
+.new-year[open] .new-year-digit {
+  animation: new-year-drop 700ms var(--ease-arrive) var(--at) both;
+}
+@keyframes new-year-drop {
+  from { opacity: 0; transform: translateY(-60%) rotate(-12deg) scale(0.6); }
+  60% { opacity: 1; transform: translateY(6%) rotate(3deg) scale(1.06); }
+  to { transform: none; }
+}
+
 form[aria-busy='true'] [type='submit'],
 [type='submit'][form]:disabled {
   opacity: 0.6;
