@@ -19,7 +19,8 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
       assert_select "a[data-bottom-nav-item='Agenda'][href='#{agenda_path}']"
       assert_select "[data-bottom-nav-item='Buscar']", false
     end
-    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Manuales", "Videos", "Tutoriales", "Cuartos", "Mapa del hotel" ],
+    assert_equal [ "Escanear gafete", "Conteo", "Asignaciones", "Enfermería", "Jóvenes", "Staff", "Compañías", "Organigrama", "Manuales", "Videos", "Tutoriales", "Cuartos", "Mapa del hotel",
+                   "Mi perfil", "Configuración", "Novedades" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_select "button[aria-label='Abrir menú']", false
     assert_select "#mobile-menu", false
@@ -73,10 +74,30 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     assert_select "a[data-bottom-nav-item='Compañías'][href='#{companies_path}']"
     assert_select "[data-bottom-nav-item='Mi QR']", false
     assert_select "dialog[data-dialog-name='mas'] button[data-dialog-name='qr']", text: /Mi QR/
-    assert_equal [ "Mi QR", "Escanear gafete", "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos", "Alertas", "Manuales", "Videos", "Tutoriales", "Cuartos", "Mapa del hotel", "Comidas", "Acceso del hotel" ],
+    assert_equal [ "Mi QR", "Escanear gafete", "Reportes", "Conteo", "Asignaciones", "Enfermería", "Historial", "Jóvenes", "Staff", "Organigrama", "Reserva", "Documentos", "Autorregistro",
+                   "Manuales", "Videos", "Tutoriales", "Registro", "Alertas", "Áreas", "Inventario", "Comidas", "Finanzas", "Cuartos", "Mapa del hotel", "Acceso del hotel",
+                   "Mi perfil", "Configuración", "Novedades" ],
                  css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }
     assert_select "[data-simple-kpi='Jóvenes']"
     assert_select "[data-simple-kpi='Staff']"
+  end
+
+  test "between the bar and Más every role reaches each module of its side menu" do
+    CompanyReveal.open!
+    CompanyReveal.open_jovenes!
+    Participant::ROLE_LABELS.each_key do |rol|
+      person = participants(:maria).dup
+      person.update!(rol: rol, first_name: "Persona", last_name: rol)
+      user = User.create!(email_address: "#{rol}@fsy.com", password: "Persona123!", participant: person)
+      sign_in_as(user)
+      get dashboard_path
+      reached = css_select("nav[data-bottom-nav] a, [data-more-items] a").map { |link| link["href"] }
+      user.update!(simple_mode: false)
+      get dashboard_path
+      modules = css_select("#mobile-menu nav a").map { |link| link["href"] }
+      assert_operator modules.size, :>, 3, rol
+      assert_empty modules - reached, rol
+    end
   end
 
   test "Registro's committee gets Registro in the center, Documentos beside it, and Inventario and its QR inside Más" do
@@ -102,7 +123,7 @@ class SimpleModeTest < ActionDispatch::IntegrationTest
     member = participants(:maria).dup
     member.update!(rol: :logistica, first_name: "Rita", logistics_area: area)
     sign_in_as(User.create!(email_address: "rita@fsy.com", password: "Registro1!", participant: member))
-    everything = [ "Compañías", "Cuartos", "Enfermería", "Escanear gafete", "Inventario", "Jóvenes", "Manuales", "Mapa del hotel", "Organigrama", "Staff", "Tutoriales", "Videos" ]
+    everything = [ "Compañías", "Configuración", "Cuartos", "Enfermería", "Escanear gafete", "Inventario", "Jóvenes", "Manuales", "Mapa del hotel", "Mi perfil", "Novedades", "Organigrama", "Staff", "Tutoriales", "Videos" ]
     more = -> { css_select("dialog[data-dialog-name='mas'] [data-more-items] [data-more-item]").map { |item| item.text.squish }.sort }
 
     get dashboard_path

@@ -180,29 +180,25 @@ module NavigationHelper
     end
   end
 
-  FULL_ACCESS_MORE_ITEMS = [ "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos",
-                             "Alertas", "Manuales", "Videos", "Tutoriales", "Cuartos", "Comidas", "Acceso del hotel" ].freeze
-  COUNSELOR_MORE_ITEMS = [ "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Documentos",
-                          "Manuales", "Videos", "Tutoriales", "Cuartos" ].freeze
-
   def simple_more_items
     return joven_more_items if Current.user.participant&.joven?
 
     in_bar = simple_bar_items.pluck(:url)
     in_bar << checkins_path if simple_center == :checkin
-    section_of = nav_sections.flat_map { |section| section[:items].map { |item| [ item[:text], section[:id] ] } }.to_h
-    items = nav_items.reject { |item| in_bar.include?(item[:url]) }
-                     .map { |item| { text: item[:text], url: item[:url], icon: item[:lucide_icon], locked: item[:locked], group: section_of[item[:text]] } }
-    only = if Current.user.full_access? then FULL_ACCESS_MORE_ITEMS
-    elsif Current.user.participant&.consejero? then COUNSELOR_MORE_ITEMS
+    modules = nav_sections.flat_map do |section|
+      section[:items].map { |item| { text: item[:text], url: item[:url], icon: item[:lucide_icon], locked: item[:locked], group: section[:id] } }
     end
-    only = (only | AccessCatalog.menu_for(Current.user)) if only
-    items = only.filter_map { |text| items.find { |item| item[:text] == text } } if only
-    items.reject! { |item| item[:text] == "Mapa del hotel" }
-    if in_bar.exclude?(room_map_path) && (rooms = items.index { |item| item[:text] == "Cuartos" })
-      items.insert(rooms + 1, items[rooms].merge(text: "Mapa del hotel", url: room_map_path, icon: "map", locked: nil))
-    end
-    [ { text: "Escanear gafete", url: scan_path, icon: "scan-qr-code", locked: nav_lock_for("Escanear gafete"), group: "atajos" }, *items ]
+    scanner = { text: "Escanear gafete", url: scan_path, icon: "scan-qr-code", locked: nav_lock_for("Escanear gafete"), group: "atajos" }
+    [ scanner, *modules, *account_more_items ].reject { |item| in_bar.include?(item[:url]) }
+  end
+
+  def account_more_items
+    [
+      { text: "Mi perfil", url: myprofile_participants_path, icon: "id-card" },
+      { text: "Configuración", url: settings_path, icon: "settings" },
+      { text: "Novedades", url: changelog_path, icon: "sparkles" },
+      ({ text: "Accesos", url: access_permissions_path, icon: "shield-check" } if Current.user.superadmin?)
+    ].compact.map { |item| item.merge(group: "cuenta") }
   end
 
   MORE_GROUPS = {
@@ -210,7 +206,8 @@ module NavigationHelper
     "seguimiento" => [ "Seguimiento", :rose ],
     "participantes" => [ "Participantes", :green ],
     "evento" => [ "Evento", :indigo ],
-    "logistica" => [ "Logística", :teal ]
+    "logistica" => [ "Logística", :teal ],
+    "cuenta" => [ "Mi cuenta", :blue ]
   }.freeze
 
   def simple_more_groups

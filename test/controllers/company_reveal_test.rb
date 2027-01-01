@@ -227,7 +227,7 @@ class CompanyRevealTest < ActionDispatch::IntegrationTest
     get dashboard_path
 
     locked = css_select("dialog[data-dialog-name='mas'] [data-nav-locked]").map { |item| item["data-nav-locked"] }
-    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Compañías", "Jóvenes", "Staff", "Cuartos" ], locked
+    assert_equal [ "Escanear gafete", "Conteo", "Enfermería", "Jóvenes", "Staff", "Compañías", "Cuartos" ], locked
     assert_select "nav[aria-label='Navegación principal'] button[data-nav-locked='Staff']"
     assert_select "nav[aria-label='Navegación principal'] button[data-nav-locked='Jóvenes']"
     assert_select "dialog#locked-access-dialog", text: /Dirección abrirá las compañías/

@@ -1,3 +1,37 @@
+- id: 2026-12-30-agenda-y-tutoriales
+  date: 2026-12-31
+  title: Una agenda que te ayuda y videos para aprender la app 🎬
+  summary: Prepara tus actividades, toma tus notas y lee los manuales sin señal. Y en Tutoriales, videos cortos te enseñan a usar la app. Ábrela para ver lo nuevo.
+  changes:
+    - "Tutoriales: videos cortos que te enseñan paso a paso lo que te toca hacer en la app. Están en «Evento › Tutoriales» o en «Más»."
+    - "Activa las notificaciones: si tu teléfono no las tiene, la app te ayuda a encenderlas, aunque las hayas bloqueado antes."
+    - "Los manuales sin internet: toca «Guardar para leer sin conexión» y léelos aunque no haya señal."
+    - "«Mis notas»: escribe lo que quieras recordar de cada actividad. Solo tú las ves."
+    - text: "«Preparación del día»: lo que hay que tener listo para cada actividad. Lo vas marcando y la noche anterior la app te avisa si falta algo."
+      roles: [ auxiliar, consejero, consejero_asistente ]
+    - text: "«Quién dirige»: repártanse las actividades entre los dos consejeros y elijan al joven que da cada devocional."
+      roles: [ consejero ]
+    - text: "«Correr horario»: si algo se atrasa, mueve el resto del día de una vez. A quienes les toca les llega una sola alerta con las horas nuevas."
+      roles: [ director, coordinador ]
+    - text: "«Avance por estaca» en Documentos: qué le falta a cada barrio, con los permisos firmados y quién asistirá. En Jóvenes también puedes filtrar por lo que falta."
+      roles: [ director, coordinador ]
+    - text: "Cuartos: mueve o intercambia a una persona desde su ficha o desde el mapa, y al ordenar ves la propuesta en el mapa antes de aplicarla."
+      roles: [ director, coordinador, director_logistica ]
+    - text: "«Repartir jóvenes» en Compañías: la app propone en qué compañía queda cada joven y tú decides si aplicarlo."
+      roles: [ director, coordinador ]
+    - text: "Pantalla para TV: un enlace que muestra la actividad de ahora y la que sigue en cualquier televisor. Se crea en Configuración."
+      roles: [ director, coordinador ]
+  roles: [ director, coordinador, auxiliar, consejero, logistica, director_logistica, consejero_asistente ]
+- id: 2026-12-30-jovenes-agenda-y-tutoriales
+  date: 2026-12-31
+  title: Videos para aprender la app y tu manual sin internet 🎬
+  summary: Hay videos cortos para aprender a usar la app, y tu manual se lee aunque no haya señal. Ábrela para ver lo nuevo.
+  changes:
+    - "Tutoriales: videos cortos que te enseñan a usar la app. Están en «Más»."
+    - "Tu manual sin internet: toca «Guardar para leer sin conexión» y léelo aunque no haya señal."
+    - "Si tus consejeros te eligen para dar un devocional, en tu agenda sale «Te toca» y la noche anterior te llega un aviso."
+    - "Activa las notificaciones: si tu teléfono no las tiene, la app te ayuda a encenderlas."
+  roles: [ joven ]
 - id: 2026-12-29-agenda-y-manuales
   date: 2026-12-29
   title: Nueva vista de la agenda y enlaces al manual 📖
