@@ -433,6 +433,14 @@ class Participant < ApplicationRecord
     self.class.critical_medical_labels(medical_information, diet)
   end
 
+  def care_needs
+    needs = []
+    needs << :emocional unless CareNote.nothing_to_attend?(emotional_information)
+    needs << :salud if critical_medical_labels.any? || !CareNote.nothing_to_attend?(medical_information)
+    needs << :dieta unless CareNote.nothing_to_attend?(diet)
+    needs
+  end
+
   def staff_member?
     !joven?
   end

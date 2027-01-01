@@ -1,4 +1,5 @@
 class ActivityNotesController < ApplicationController
+  allow_hotel
   before_action :require_note_writer!
 
   def update

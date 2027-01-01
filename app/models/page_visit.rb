@@ -25,7 +25,7 @@ class PageVisit < ApplicationRecord
   }
 
   def self.record(request:, user:, path:, title:, participant: nil)
-    attributes = { user_id: user.id, actor_name: user.participant&.full_name || user.email_address,
+    attributes = { user_id: user.id, actor_name: user.participant&.full_name || user.hotel_name || user.email_address,
                    participant_id: participant&.id, title: title.to_s.squish.first(200).presence,
                    path: path.first(500), ip_address: request.remote_ip,
                    user_agent: request.user_agent.to_s.first(500), created_at: Time.current }

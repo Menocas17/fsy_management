@@ -1,0 +1,19 @@
+<%# locals: () -%>
+<%= turbo_frame_tag "room_map_results" do %>
+  <% if @rooms.any? %>
+    <ul class="py-1" data-map-results>
+      <% @rooms.each do |room| %>
+        <li>
+          <button type="button" data-action="hotel-map#pick" data-room="<%= room.number %>"
+                  class="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-muted focus-visible:bg-muted cursor-pointer transition-colors">
+            <%= icon "door-open", class: "size-4 shrink-0 text-ink-500" %>
+            <span class="min-w-0 flex-1 truncate text-body font-bold text-ink-900">Cuarto <%= room.number %></span>
+            <span class="shrink-0 text-label font-semibold text-ink-500">Pasillo <%= room.hallway.name %></span>
+          </button>
+        </li>
+      <% end %>
+    </ul>
+  <% elsif @query.present? %>
+    <p class="px-4 py-3 text-body text-ink-500" data-map-results-empty>Ningún cuarto coincide con «<%= @query %>».</p>
+  <% end %>
+<% end %>

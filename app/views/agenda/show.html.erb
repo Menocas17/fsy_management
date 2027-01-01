@@ -29,7 +29,7 @@
         <%= render SegmentedToggleComponent.new(label: "Vista de la agenda", items: [
               { text: "Semana", icon: "calendar-days", href: agenda_path(date: @selected_day, view: "semana"), active: @view == "semana", data: { agenda_view: "semana" } },
               { text: "Día", icon: "list", href: agenda_path(date: @selected_day, view: "dia"), active: @view == "dia", data: { agenda_view: "dia" } },
-              ({ text: "Capacitaciones", icon: "graduation-cap", href: agenda_trainings_path, data: { agenda_view: "capacitaciones" } } unless Current.user.participant&.joven? || Current.user.counselor_company_hidden?)
+              ({ text: "Capacitaciones", icon: "graduation-cap", href: agenda_trainings_path, data: { agenda_view: "capacitaciones" } } unless Current.user.participant&.joven? || Current.user.hotel? || Current.user.counselor_company_hidden?)
             ].compact) %>
         <% if company_leads %>
           <%= link_to activity_leads_path, class: button_classes(:secondary) do %>
@@ -95,7 +95,7 @@
         </div>
       </details>
 
-      <% cache [ "agenda", 3, @agenda_version, @days.first, @view, @selected_day, can_manage_agenda? ] do %>
+      <% cache [ "agenda", 5, @agenda_version, @days.first, @view, @selected_day, can_manage_agenda?, hotel_needs_visible? ] do %>
         <div class="hidden xl:flex min-h-0 flex-col"><%= render "agenda/week", days: @visible_days %></div>
         <div class="xl:hidden"><%= render "agenda/day_list", days: @visible_days %></div>
       <% end %>

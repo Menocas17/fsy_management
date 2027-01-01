@@ -170,24 +170,10 @@
     radial-gradient(120% 160% at 10% 0%, oklch(72% 0.12 348) 0%, transparent 55%),
     linear-gradient(155deg, oklch(66% 0.135 349), oklch(57% 0.15 354));
 
-  --color-cat-blue: oklch(66% 0.14 350);
-  --color-cat-indigo: oklch(64% 0.13 328);
-  --color-cat-green: oklch(68% 0.12 8);
-  --color-cat-amber: oklch(74% 0.11 28);
-  --color-cat-rose: oklch(60% 0.17 0);
-  --color-cat-teal: oklch(70% 0.1 340);
-  --color-cat-blue-solid: oklch(56% 0.16 354);
-  --color-cat-indigo-solid: oklch(54% 0.15 330);
-  --color-cat-green-solid: oklch(56% 0.14 6);
-  --color-cat-amber-solid: oklch(58% 0.13 24);
-  --color-cat-rose-solid: oklch(52% 0.18 0);
-  --color-cat-teal-solid: oklch(55% 0.12 342);
-  --color-cat-blue-ink: oklch(46% 0.15 356);
-  --color-cat-indigo-ink: oklch(45% 0.14 330);
-  --color-cat-green-ink: oklch(47% 0.13 8);
-  --color-cat-amber-ink: oklch(49% 0.12 26);
-  --color-cat-rose-ink: oklch(45% 0.16 0);
-  --color-cat-teal-ink: oklch(46% 0.12 342);
+  /* Las categorías conservan su color: en rosa, «Listo» y «Falta» se veían igual. Solo el rojo se aleja del rosa. */
+  --color-cat-rose: oklch(62% 0.19 28);
+  --color-cat-rose-solid: oklch(54% 0.18 28);
+  --color-cat-rose-ink: oklch(48% 0.16 28);
   --color-sun: oklch(80% 0.1 350);
   --color-sun-ink: oklch(46% 0.15 356);
 
@@ -203,12 +189,7 @@ html:not(.dark) .theme-rosa {
   --color-ink-900: oklch(26% 0.04 355);
 }
 .dark .theme-rosa {
-  --color-cat-blue-ink: oklch(from var(--color-cat-blue) 0.74 c h);
-  --color-cat-indigo-ink: oklch(from var(--color-cat-indigo) 0.74 c h);
-  --color-cat-green-ink: oklch(from var(--color-cat-green) 0.74 c h);
-  --color-cat-amber-ink: oklch(from var(--color-cat-amber) 0.76 c h);
-  --color-cat-rose-ink: oklch(from var(--color-cat-rose) 0.74 c h);
-  --color-cat-teal-ink: oklch(from var(--color-cat-teal) 0.74 c h);
+  --color-cat-rose-ink: oklch(74% 0.14 28);
   --color-sun-ink: var(--color-sun);
 }
 .theme-rosa .bg-hero {

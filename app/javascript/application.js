@@ -1,5 +1,6 @@
 import '@hotwired/turbo-rails';
 import 'controllers';
+import { forgetMealRosters, sendPendingMealScans } from "lib/meal_scans"
 import { watchKeyboard } from 'lib/keyboard_state';
 
 watchKeyboard();
@@ -126,3 +127,10 @@ const syncPushSubscription = async () => {
   }
 };
 document.addEventListener('turbo:load', () => setTimeout(syncPushSubscription, 3000), { once: true });
+
+const tendMealScans = () => {
+  forgetMealRosters()
+  sendPendingMealScans().catch(() => {})
+}
+document.addEventListener("turbo:load", tendMealScans)
+window.addEventListener("online", tendMealScans)

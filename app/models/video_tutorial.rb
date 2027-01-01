@@ -17,12 +17,15 @@ class VideoTutorial < ApplicationRecord
     "inventario" => [ "Inventario", :inventory_member? ],
     "finanzas" => [ "Finanzas", :finance_viewer? ],
     "asignaciones" => [ "Asignaciones", :assignment_delegator? ],
-    "alertas" => [ "Enviar alertas", :alert_manager? ]
+    "alertas" => [ "Enviar alertas", :alert_manager? ],
+    "comidas" => [ "Comidas", :meals_manager? ]
   }.freeze
+
+  AUDIENCE_LABELS = Participant::ROLE_LABELS.merge("hotel" => "Personal del hotel").freeze
 
   INSTALL_PLATFORMS = { "android" => "Android", "ios" => "iPhone" }.freeze
 
-  normalizes :roles, with: ->(roles) { Participant::ROLE_LABELS.keys & roles }
+  normalizes :roles, with: ->(roles) { AUDIENCE_LABELS.keys & roles }
   normalizes :permission, with: ->(permission) { permission.presence }
 
   validates :roles, presence: { message: "Elige al menos un rol." }
@@ -36,6 +39,8 @@ class VideoTutorial < ApplicationRecord
   scope :in_order, -> { order(:category, created_at: :desc, id: :desc) }
 
   def self.for_user(user)
+    return where("'hotel' = ANY(video_tutorials.roles)") if user&.hotel?
+
     participant = user&.participant
     return none unless participant
 
@@ -56,9 +61,9 @@ class VideoTutorial < ApplicationRecord
   end
 
   def audience_label
-    return "Todos" if roles.size == Participant::ROLE_LABELS.size
+    return "Todos" if (Participant::ROLE_LABELS.keys - roles).empty?
     return "Todo el staff" if roles.sort == (Participant::ROLE_LABELS.keys - [ "joven" ]).sort
 
-    roles.map { |rol| Participant::ROLE_LABELS.fetch(rol) }.to_sentence(two_words_connector: " y ", last_word_connector: " y ")
+    roles.map { |rol| AUDIENCE_LABELS.fetch(rol) }.to_sentence(two_words_connector: " y ", last_word_connector: " y ")
   end
 end

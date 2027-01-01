@@ -6,6 +6,7 @@ class ApplicationController < ActionController::Base
   include ViewAsReadOnly
   include CompanyRevealGate
   include JovenAccess
+  include HotelAccess
   include Pagy::Method
   include PageVisitTracking
   # :modern pide Safari 17.2; los enlaces públicos los abren obispos y jóvenes con iPhones más viejos.
@@ -28,7 +29,7 @@ class ApplicationController < ActionController::Base
     end
 
     def allow_offline_copy
-      response.set_header("X-Fsy-Offline", "1") if Current.user&.persisted? && !Current.viewing_as?
+      response.set_header("X-Fsy-Offline", "1") if Current.user&.persisted? && !Current.viewing_as? && !Current.user.hotel?
     end
 
     def redirect_to_canonical(record, key = :id)

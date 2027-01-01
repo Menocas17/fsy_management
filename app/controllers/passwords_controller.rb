@@ -35,7 +35,7 @@ class PasswordsController < ApplicationController
       @user.errors.add(:password, :blank)
     elsif @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all
-      record_audit!(category: :cuentas, action: "reset", target: @user.participant, actor: @user.participant,
+      record_audit!(category: :cuentas, action: "reset", target: @user.participant, actor: @user.participant, actor_name: @user.hotel_name,
                     summary: "Cambió su contraseña desde un enlace de correo y se cerraron sus sesiones")
       return redirect_to new_session_path, notice: "La contraseña ha sido restablecida."
     end

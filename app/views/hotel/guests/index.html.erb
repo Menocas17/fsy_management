@@ -1,0 +1,17 @@
+<% content_for :title, "Jóvenes" %>
+<% content_for :eyebrow, "Hotel" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { "#{pluralize(@total, "joven", plural: "jóvenes")}#{" · #{@without_number} sin número de documento todavía" if @without_number.positive?}" } %>
+  <%= form_with url: hotel_guests_path, method: :get, data: { controller: "auto-submit", turbo_frame: "hotel_guests", turbo_action: "advance" } do |form| %>
+    <div class="relative lg:max-w-80">
+      <%= icon "search", class: "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
+      <%= form.search_field :q, value: @query, id: "hotel-guest-search", autocomplete: "off", placeholder: "Nombre, cuarto o documento",
+            aria: { label: "Buscar por nombre, cuarto o número de documento" }, class: "#{field_input_classes} pl-10",
+            data: { action: "input->auto-submit#typed" } %>
+    </div>
+  <% end %>
+  <%= turbo_frame_tag "hotel_guests" do %>
+    <%= render "hotel/guests/results", guests: @guests, pagy: @pagy %>
+  <% end %>
+<% end %>

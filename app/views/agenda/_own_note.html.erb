@@ -1,15 +1,17 @@
 <%# locals: (activity:) -%>
 <% note = activity.activity_notes.find_by(participant_id: Current.user.participant_id) %>
+<% hotel = Current.user.hotel? %>
+<% readers = hotel ? "solo el hotel las ve" : "solo tú las ves" %>
 <% field = "activity-note-#{activity.id}" %>
 <%= tag.div class: "mt-4 pt-4 border-t border-line-soft", data: {
       controller: "activity-note", own_note: true, activity_note_url_value: activity_note_path(activity),
-      activity_note_owner_value: Current.user.participant_id, activity_note_version_value: note&.version.to_s } do %>
+      activity_note_owner_value: Current.user.participant_id || "hotel", activity_note_readers_value: readers, activity_note_version_value: note&.version.to_s } do %>
   <div class="flex items-center justify-between gap-3">
     <label for="<%= field %>" class="shrink-0 flex items-center gap-1.5 text-meta font-bold tracking-[.07em] uppercase text-ink-500">
       <%= icon "notebook-pen", class: "w-3.5 h-3.5" %>
-      Mis notas
+      <%= hotel ? "Nuestras notas" : "Mis notas" %>
     </label>
-    <span data-activity-note-target="status" role="status" class="text-right text-meta font-semibold text-ink-500">Solo tú las ves</span>
+    <span data-activity-note-target="status" role="status" class="text-right text-meta font-semibold text-ink-500"><%= readers.upcase_first %></span>
   </div>
   <textarea id="<%= field %>" rows="3" maxlength="<%= ActivityNote::MAX_LENGTH %>" placeholder="Apuntes para esta actividad…"
             class="<%= field_textarea_classes %> mt-2 field-sizing-content max-h-64" data-activity-note-target="text"

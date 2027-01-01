@@ -1,0 +1,44 @@
+<% content_for :title, "Dietas" %>
+<% content_for :eyebrow, "Comidas" %>
+<%= render PageComponent.new(width: :page) do |page| %>
+  <% page.with_intro { render "meals/tabs", active: :diets } %>
+  <% if @diets.rows.any? %>
+    <% page.with_actions do %>
+      <%= link_to meal_diets_path(format: :pdf), target: "_blank", rel: "noopener", class: button_classes(:secondary, extra: "w-full sm:w-auto") do %>
+        <%= icon "printer", class: "size-4" %>
+        Imprimir para la cocina
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= render EmptyStateComponent.new(title: "Nadie tiene una dieta especial", text: "Aparecen aquí quienes la anotaron en su ficha.", icon: "salad", tone: :green, name: "diets") %>
+  <% end %>
+  <% if @staff_only %>
+    <p class="rounded-tile px-3.5 py-2.5 text-body font-semibold <%= Tones.tint(:amber) %>">Solo sale el staff: dirección todavía no abre los jóvenes.</p>
+  <% end %>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+    <% @diets.by_hall.each do |hall, rows| %>
+      <section class="<%= card_classes("p-5 md:p-6") %>" data-diet-hall>
+        <%= section_heading hall || "Sin salón asignado", "utensils", tone: :amber do %>
+          <%= render ChipComponent.new(label: rows.size, tone: :neutral) %>
+        <% end %>
+        <ul class="divide-y divide-line-soft">
+          <% rows.each do |row| %>
+            <li class="relative flex items-center gap-3 -mx-2 px-2 py-3 rounded-inner hover:bg-sunken/70 transition-colors" data-diet="<%= row.participant.id %>">
+              <div class="min-w-0 flex-1">
+                <%= link_to row.participant.full_name, participant_path(row.participant, volver: return_here),
+                      class: "block text-body font-bold text-ink-900 after:absolute after:inset-0 after:rounded-inner" %>
+                <p class="text-label font-semibold text-ink-500"><%= row.group %></p>
+                <p class="mt-1 text-body font-semibold text-cat-amber-ink [overflow-wrap:anywhere]"><%= row.participant.diet %></p>
+              </div>
+              <%= link_to meal_diet_path(row.participant, volver: return_here),
+                    title: "Corregir la dieta", aria: { label: "Corregir la dieta de #{row.participant.full_name}" },
+                    class: "relative z-10 shrink-0 inline-flex size-11 items-center justify-center rounded-control border border-line bg-surface text-ink-700 hover:bg-muted transition-colors" do %>
+                <%= icon "square-pen", class: "size-4" %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+<% end %>

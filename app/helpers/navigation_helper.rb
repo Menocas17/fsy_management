@@ -8,7 +8,10 @@ module NavigationHelper
   end
 
   def build_nav_sections
-    sections = Current.user&.participant&.joven? ? joven_nav_sections : staff_nav_sections
+    sections = if Current.user&.hotel? then hotel_nav_sections
+    elsif Current.user&.participant&.joven? then joven_nav_sections
+    else staff_nav_sections
+    end
     sections.filter_map do |section|
       items = section[:items].compact.map { |item| item.merge(is_nav: true, locked: nav_lock_for(item[:text])) }
       section.merge(items: items, active: items.any? { |item| nav_item_active?(**item) }) if items.any?
@@ -24,7 +27,7 @@ module NavigationHelper
 
   def nav_lock_for(text)
     user = Current.user
-    return unless user
+    return if user.nil? || user.hotel?
 
     key = case text
     when "Compañías" then :companies if user.company_hidden?
@@ -34,6 +37,18 @@ module NavigationHelper
     when "Enfermería" then :jovenes if user.jovenes_hidden? && !user.infirmary_operator?
     end
     key && (user.company_hidden? ? NAV_LOCKS[:companies] : NAV_LOCKS.fetch(key))
+  end
+
+  def hotel_nav_sections
+    [
+      { id: nil, label: nil, items: [
+        { text: "Agenda", url: agenda_path, lucide_icon: "calendar-days", active_paths: [ agenda_path ] },
+        { text: "Mapa", url: hotel_map_path, lucide_icon: "map", active_paths: [ hotel_map_path ] },
+        { text: "Jóvenes", url: hotel_guests_path, lucide_icon: "users", active_paths: [ hotel_guests_path ] },
+        { text: "Resumen", url: hotel_summary_path, lucide_icon: "chart-column", active_paths: [ hotel_summary_path ] },
+        { text: "Tutoriales", url: video_tutorials_path, lucide_icon: "graduation-cap", active_paths: [ video_tutorials_path ] }
+      ] }
+    ]
   end
 
   def joven_nav_sections
@@ -83,9 +98,11 @@ module NavigationHelper
         ({ text: "Áreas", url: logistics_areas_path, lucide_icon: "layout-grid", active_paths: [ logistics_areas_path ] } if Current.user&.logistics_areas_manager?),
         ({ text: "Inventario", url: inventories_path, lucide_icon: "boxes",
            active_paths: [ inventories_path, "/articulos" ] } if Current.user&.inventory_member?),
+        ({ text: "Comidas", url: meals_path, lucide_icon: "utensils", active_paths: [ meals_path ] } if Current.user&.meals_manager?),
         ({ text: "Finanzas", url: finances_path, lucide_icon: "wallet", active_paths: [ finances_path ] } if Current.user&.finance_viewer?),
         ({ text: "Cuartos", url: rooms_path, lucide_icon: "bed-double", active_paths: [ rooms_path ], except_paths: [ room_map_path ] } if Current.user&.rooms_viewer?),
-        ({ text: "Mapa del hotel", url: room_map_path, lucide_icon: "map", active_paths: [ room_map_path ] } if Current.user&.rooms_viewer?)
+        ({ text: "Mapa del hotel", url: room_map_path, lucide_icon: "map", active_paths: [ room_map_path ] } if Current.user&.rooms_viewer?),
+        ({ text: "Acceso del hotel", url: hotel_accounts_path, lucide_icon: "concierge-bell", active_paths: [ hotel_accounts_path ] } if Current.user&.account_manager?)
       ] },
       { id: "seguimiento", label: "Seguimiento", items: [
         ({ text: "Reportes", url: reports_path, lucide_icon: "file-text",
@@ -149,6 +166,7 @@ module NavigationHelper
     when "inventario" then { text: "Inventario", url: inventories_path, icon: "boxes", active_paths: [ inventories_path, "/articulos" ] }
     when "companias" then { text: "Compañías", url: companies_path, icon: "building-2", active_paths: [ companies_path, auxiliar_companies_path ], locked: nav_lock_for("Compañías") }
     when "jovenes" then { text: "Jóvenes", url: participants_path, icon: "users", locked: nav_lock_for("Jóvenes") }
+    when "comidas" then { text: "Comidas", url: meals_path, icon: "utensils", active_paths: [ meals_path ] }
     when "dietas" then { text: "Dietas", url: participants_path(care: "diet"), icon: "utensils", locked: nav_lock_for("Jóvenes") }
     when "videos" then { text: "Videos", url: videos_path, icon: "clapperboard", active_paths: [ videos_path ] }
     when "mapa" then { text: "Mapa", url: room_map_path, icon: "map", active_paths: [ room_map_path ] }
@@ -163,7 +181,7 @@ module NavigationHelper
   end
 
   FULL_ACCESS_MORE_ITEMS = [ "Enfermería", "Conteo", "Asignaciones", "Historial", "Jóvenes", "Staff", "Organigrama", "Documentos",
-                             "Alertas", "Manuales", "Videos", "Tutoriales", "Cuartos" ].freeze
+                             "Alertas", "Manuales", "Videos", "Tutoriales", "Cuartos", "Comidas", "Acceso del hotel" ].freeze
   COUNSELOR_MORE_ITEMS = [ "Conteo", "Enfermería", "Asignaciones", "Organigrama", "Compañías", "Jóvenes", "Staff", "Documentos",
                           "Manuales", "Videos", "Tutoriales", "Cuartos" ].freeze
 

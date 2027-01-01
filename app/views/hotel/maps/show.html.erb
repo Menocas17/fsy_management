@@ -1,0 +1,89 @@
+<% content_for :title, "Mapa del hotel" %>
+<% content_for :eyebrow, "Hotel" %>
+<% states = @map.rooms.to_h { |shape| [ shape.number, @occupancy.state(shape.number) ] } %>
+<% focus = @focus && @map.room(@focus) %>
+<%= render PageComponent.new(width: :page) do %>
+  <div class="min-w-0"
+       data-controller="hotel-map"
+       data-hotel-map-full-value="<%= @map.view_box.to_json %>"
+       data-hotel-map-rooms-value="<%= @map.rooms_box.to_json %>"
+       data-hotel-map-focus-value="<%= @focus %>"
+       data-hotel-map-room-url-value="<%= hotel_map_room_path("__ID__") %>"
+       data-hotel-map-search-url-value="<%= hotel_map_search_path %>"
+       data-action="keydown.esc@window->hotel-map#escape click@window->hotel-map#clickOutside">
+    <section class="hotel-map-stage relative min-w-0 overflow-hidden bg-surface border-line-soft max-lg:-mx-4 max-lg:border-y md:max-lg:-mx-8 lg:rounded-card lg:border lg:shadow-sm"
+             aria-label="Mapa del hotel" data-hotel-map data-hotel-map-target="stage" data-no-pull-refresh>
+      <div class="hotel-map relative h-[calc(100svh-15rem)] min-h-[26rem] lg:h-[calc(100dvh-10rem)] lg:min-h-[34rem] lg:max-h-[56rem] scroll-mt-20 touch-none select-none cursor-grab"
+           data-hotel-map-target="viewport" data-zoom="far">
+        <svg viewBox="<%= @map.rooms_box.join(" ") %>" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 size-full"
+             role="group" aria-label="Plano del <%= @map.name %>" data-hotel-map-target="svg">
+          <% cache [ "hotel-map-base", @map.version, 2 ] do %>
+            <%= render "room_maps/base", map: @map %>
+          <% end %>
+          <g data-hotel-map-rooms>
+            <% @map.rooms.each do |shape| %>
+              <%= tag.polygon(points: shape.points, tabindex: 0, role: "button", class: "hotel-map-room#{" is-selected" if @focus == shape.number}",
+                    aria: { label: @occupancy.title(shape.number) },
+                    data: { room: shape.number, state: states[shape.number], hallway: @occupancy.room(shape.number)&.hallway&.name, x: shape.x, y: shape.y,
+                            action: "click->hotel-map#selectRoom keydown->hotel-map#roomKey" }) do %>
+                <title><%= @occupancy.title(shape.number) %></title>
+              <% end %>
+            <% end %>
+          </g>
+          <g class="hotel-map-numbers" aria-hidden="true">
+            <% @map.rooms.each do |shape| %>
+              <text x="<%= shape.x %>" y="<%= shape.y + 3.5 %>" data-state="<%= states[shape.number] %>"><%= shape.number %></text>
+            <% end %>
+          </g>
+          <% cache [ "hotel-map-markers", @map.version, 2 ] do %>
+            <%= render "room_maps/markers", map: @map %>
+          <% end %>
+          <%= tag.g(class: "hotel-map-pin", hidden: focus.nil?, transform: ("translate(#{focus.x} #{focus.y})" if focus),
+                    data: { hotel_map_target: "pin", marker: "", x: focus&.x, y: focus&.y }) do %>
+            <circle class="hotel-map-pin-ring" r="9" />
+            <path class="hotel-map-pin-drop" d="M0 0C-3-6.5-11-11.5-11-21.5a11 11 0 1 1 22 0C11-11.5 3-6.5 0 0Z" />
+            <circle class="hotel-map-pin-eye" cy="-21.5" r="4.2" />
+          <% end %>
+        </svg>
+      </div>
+
+      <div class="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-start gap-2" data-map-top>
+        <button type="button" data-fullscreen-only data-action="hotel-map#collapse" aria-label="Salir de pantalla completa"
+                class="pointer-events-auto shrink-0 size-11 grid place-items-center rounded-full bg-surface border border-line-soft shadow-md text-ink-900 cursor-pointer">
+          <%= icon "x", class: "size-5" %>
+        </button>
+        <div class="pointer-events-auto relative grow basis-60 lg:grow-0 lg:w-[23rem]" data-hotel-map-target="searchBox">
+          <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-500" %>
+          <input type="search" inputmode="numeric" autocomplete="off" enterkeyhint="search" placeholder="Buscar un cuarto" aria-label="Buscar un número de cuarto"
+                 class="<%= field_input_classes %> pl-9 shadow-md" data-hotel-map-target="search"
+                 data-action="input->hotel-map#search focus->hotel-map#showResults keydown.enter->hotel-map#pickFirst">
+          <%= turbo_frame_tag "room_map_results", data: { hotel_map_target: "results" }, hidden: true,
+                class: "absolute inset-x-0 top-full mt-1.5 z-30 max-h-80 overflow-y-auto rounded-card bg-surface border border-line-soft shadow-lg p-1.5" %>
+        </div>
+      </div>
+
+      <div class="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[calc(100%-4.5rem)]" data-map-legend>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-tile bg-surface/95 border border-line-soft shadow-md px-3 py-2 text-label font-bold text-ink-900">
+          <% HotelOccupancy::STATE_LABELS.slice(*states.values.uniq).each do |state, label| %>
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap" data-map-legend-state="<%= state %>">
+              <svg class="hotel-map-swatch" viewBox="0 0 14 14" aria-hidden="true"><rect class="hotel-map-room" data-state="<%= state %>" x="1" y="1" width="12" height="12" rx="3" /></svg>
+              <%= label %>
+            </span>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="absolute right-3 bottom-3 z-10 flex flex-col gap-1.5" data-hotel-map-controls>
+        <% [ [ "maximize", "Pantalla completa", "expand", "lg:hidden" ], [ "plus", "Acercar", "zoomIn", "max-lg:hidden" ],
+             [ "minus", "Alejar", "zoomOut", "max-lg:hidden" ], [ "locate-fixed", "Ver todos los cuartos", "fit", "" ] ].each do |glyph, label, action, extra| %>
+          <%= tag.button(type: "button", title: label, aria: { label: label }, data: { action: "hotel-map##{action}", map_expand: ("" if action == "expand") },
+                class: "#{extra} size-11 grid place-items-center rounded-control bg-surface/95 border border-line-soft shadow-md text-ink-700 hover:bg-muted cursor-pointer transition") do %>
+            <%= icon glyph, class: "size-[18px]" %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <%= render "room_maps/panel", focus: @focus, detail: "hotel/maps/detail" %>
+    </section>
+  </div>
+<% end %>

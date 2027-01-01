@@ -1,0 +1,2 @@
+class HotelGuestsTableComponent < TableComponent
+end

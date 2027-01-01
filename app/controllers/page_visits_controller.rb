@@ -1,5 +1,6 @@
 class PageVisitsController < ApplicationController
   allow_jovenes only: %i[create]
+  allow_hotel only: %i[create]
   before_action :require_superadmin!, except: :create
   skip_after_action :record_page_visit
   skip_before_action :block_writes_while_viewing_as, only: :create

@@ -71,6 +71,28 @@ class VideoTutorialsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-tutorial-card='#{hidden.id}']", 1
   end
 
+  test "the hotel watches only what is made for it, and whoever handles the meals theirs" do
+    theirs = create_tutorial(title: "Escanear al entregar", category: :logistica, roles: %w[hotel])
+    meals = create_tutorial(title: "Las comidas", category: :logistica, roles: %w[consejero logistica], permission: "comidas")
+    sign_in_as(User.create!(hotel_name: "Cocina", email_address: "cocina@hotel.test", password: User.random_password))
+    get video_tutorials_path
+    assert_equal [ theirs.id ], css_select("[data-tutorial-card]").map { |card| card["data-tutorial-card"] }
+    get video_tutorial_path(theirs)
+    assert_response :success
+    get video_tutorial_path(meals)
+    assert_redirected_to video_tutorials_path
+    get new_video_tutorial_path
+    assert_redirected_to agenda_path
+
+    sign_in_as(@counselor)
+    get video_tutorials_path
+    assert_select "[data-tutorial-card]", 0
+    @counselor.update!(access_grants: %w[comidas])
+    get video_tutorials_path
+    assert_select "[data-tutorial-card]", 1
+    assert_select "[data-tutorial-card='#{meals.id}']"
+  end
+
   test "full access starts with their own and can switch to every role" do
     other = create_tutorial(roles: %w[joven])
     @counselor.update!(access_grants: %w[total])

@@ -19,7 +19,7 @@ module AccessesHelper
   end
 
   def account_label(user)
-    user.participant ? "#{user.participant.full_name} · #{user.role_label}" : user.role_label
+    user.participant || user.hotel? ? "#{user.full_name} · #{user.role_label}" : user.role_label
   end
 
   ACCESS_ROLES = %w[director coordinador director_logistica auxiliar consejero_asistente consejero logistica].freeze

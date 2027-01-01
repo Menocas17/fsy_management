@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { readQueue, flushQueue, showToast } from "lib/conteo_queue"
 import { flushNotes, forgetSentNotes } from "lib/activity_notes"
 import { flushChecks, forgetSentChecks } from "lib/task_checks"
+import { forgetMealRosters } from "lib/meal_scans"
 import { downloadManual, dropCopiesExcept, findAnyCopy, findCopy, storeCopy, KEPT_EVENT } from "lib/manual_copies"
 
 const WARM_EVERY = 20 * 60 * 1000
@@ -109,6 +110,7 @@ export default class extends Controller {
     localStorage.removeItem("fsy:offline-pages")
     forgetSentNotes()
     forgetSentChecks()
+    forgetMealRosters({ all: true })
     localStorage.setItem("fsy:offline-owner", this.ownerValue)
     await Promise.all([caches.delete("fsy-pages"), dropCopiesExcept([])])
   }

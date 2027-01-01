@@ -9,7 +9,10 @@
   <% end %>
   <div>
     <%= info_row "Información médica", "stethoscope", participant.medical_information %>
-    <%= info_row "Dieta", "leaf", participant.diet %>
+    <% correct_diet = if can_edit_diet?(participant) && !can_edit_participant?(participant)
+         link_to "Corregir", meal_diet_path(participant, volver: request.fullpath), class: button_classes(:secondary, size: :sm), data: { correct_diet: true }
+       end %>
+    <%= info_row "Dieta", "leaf", participant.diet, action: correct_diet %>
   </div>
 
   <% if can_read_emotional_information?(participant) %>

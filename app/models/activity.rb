@@ -16,7 +16,8 @@ class Activity < ApplicationRecord
   ROLE_NOTES = {
     logistics_notes: { label: "Logística", roles: %w[logistica director_logistica], icon: "truck" },
     counselors_notes: { label: "Consejeros y coordinadores auxiliares", roles: %w[consejero auxiliar consejero_asistente], icon: "user-check" },
-    youth_notes: { label: "Jóvenes", roles: %w[joven], icon: "users" }
+    youth_notes: { label: "Jóvenes", roles: %w[joven], icon: "users" },
+    hotel_notes: { label: "Hotel", roles: Participant.rols.keys - %w[joven], icon: "concierge-bell" }
   }.freeze
 
   MANUAL_PAGE_COLUMNS = { "lideres" => "lideres_manual_page", "joven" => "joven_manual_page" }.freeze
@@ -30,6 +31,7 @@ class Activity < ApplicationRecord
   has_many :alerts, dependent: :nullify
   has_many :activity_notes, dependent: :delete_all
   has_many :headcounts, dependent: :delete_all
+  has_one :meal, dependent: :destroy
   has_many :leads, class_name: "ActivityLead", dependent: :delete_all
   has_many :tasks, class_name: "ActivityTask", inverse_of: :activity, dependent: :destroy
 
@@ -81,6 +83,11 @@ class Activity < ApplicationRecord
     ((ends_at - starts_at) / 60).round
   end
 
+  def duration_label
+    hours, minutes = duration_minutes.divmod(60)
+    [ ("#{hours} h" if hours.positive?), ("#{minutes} min" if minutes.positive?) ].compact.join(" ").tr(" ", "\u00A0")
+  end
+
   def time_range
     "#{SpanishDates.clock(starts_at)} – #{SpanishDates.clock(ends_at)}"
   end
@@ -111,6 +118,14 @@ class Activity < ApplicationRecord
     audience_todos? || target_roles.include?(role.to_s)
   end
 
+  def only_staff_eats?
+    staff_only_meal? || self.class.staff_day?(day)
+  end
+
+  def diner_roles
+    only_staff_eats? ? STAFF_ROLES : Participant.rols.keys
+  end
+
   def task_lines
     (@task_lines || tasks.map(&:text)).join("\n")
   end
@@ -123,8 +138,9 @@ class Activity < ApplicationRecord
     @tasks_replaced || false
   end
 
-  def notes_for(participant)
-    ROLE_NOTES.filter_map do |field, meta|
+  def notes_for(participant, hotel: false)
+    notes = hotel ? ROLE_NOTES.slice(:hotel_notes) : ROLE_NOTES
+    notes.filter_map do |field, meta|
       text = public_send(field)
       next if text.blank?
       next unless participant.nil? || meta[:roles].include?(participant.rol.to_s) || manager_role?(participant)

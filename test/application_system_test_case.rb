@@ -30,6 +30,33 @@ module DetachedNodeIsStale
 end
 Selenium::WebDriver::Remote::Bridge.prepend(DetachedNodeIsStale)
 
+# Chrome calcula dónde hacer clic y lo hace después: si la hoja crece en medio (llega su detalle), el clic cae en otro lado.
+module ClickOnceStill
+  STILL = <<~JS.freeze
+    const element = arguments[0], done = arguments[arguments.length - 1], deadline = performance.now() + 1000;
+    let last = null;
+    const look = () => {
+      if (!element.isConnected || performance.now() > deadline) return done();
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const place = [x, y, width, height].join();
+      const loading = element.closest('dialog')?.querySelector('turbo-frame[busy]');
+      if (!loading && place === last) return done();
+      last = loading ? null : place;
+      requestAnimationFrame(look);
+    };
+    look();
+  JS
+
+  def click(...)
+    begin
+      driver.browser.execute_async_script(STILL, native)
+    rescue Selenium::WebDriver::Error::WebDriverError
+    end
+    super
+  end
+end
+Capybara::Selenium::ChromeNode.prepend(ClickOnceStill)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |options|
     options.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
@@ -41,7 +68,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1000)
   end
 
-  teardown { emulate_motion("") }
+  # El navegador se comparte entre pruebas: la que emula un teléfono se lo dejaba a la siguiente.
+  teardown do
+    emulate_motion("")
+    stop_emulating_phone
+    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
+  end
 
   def sign_in_as(user, password: "password")
     visit new_session_path
