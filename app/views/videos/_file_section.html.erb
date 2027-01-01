@@ -15,11 +15,22 @@
         <span class="text-label font-semibold text-ink-500">Actual: <%= video.file.filename %><%= " · #{video.duration_label}" if video.duration_label %></span>
       <% end %>
     </div>
-    <div hidden data-video-upload-target="status" class="flex flex-col gap-1.5" role="status" aria-live="polite">
-      <p data-video-upload-target="message" class="text-label font-semibold text-ink-700"></p>
-      <span data-video-upload-target="bar" class="group block h-1.5 rounded-full bg-sunken overflow-hidden">
+    <div hidden data-video-upload-target="status" class="flex flex-col gap-2 rounded-tile border border-line bg-sunken px-4 py-3" role="status">
+      <p data-video-upload-target="file" class="text-label font-medium text-ink-500 break-words"></p>
+      <p data-video-upload-target="message" class="text-body font-bold text-ink-900"></p>
+      <span data-video-upload-target="bar" class="group block h-2.5 rounded-full bg-line overflow-hidden">
         <span data-video-upload-target="fill" class="block h-full rounded-full bg-primary-600 transition-[width] duration-200 group-data-[indeterminate=true]:animate-pulse" style="width: 0%"></span>
       </span>
+    </div>
+    <div hidden data-video-upload-target="failure" class="flex flex-col items-start gap-3 rounded-tile border border-cat-rose/30 bg-cat-rose/10 px-4 py-3" role="alert">
+      <div class="flex gap-2.5 text-cat-rose-ink">
+        <%= icon "triangle-alert", class: "size-5 shrink-0" %>
+        <p data-video-upload-target="reason" class="text-body font-semibold"></p>
+      </div>
+      <button type="button" data-video-upload-target="retry" data-action="video-upload#retry" class="<%= button_classes(:secondary) %>">
+        <%= icon "rotate-cw", class: "w-4 h-4" %>
+        Intentar otra vez
+      </button>
     </div>
     <p class="mt-1.5 text-label font-medium text-ink-500">MP4, MOV o WebM, hasta <%= Video::MAX_BYTES / 1.gigabyte %> GB. El MP4 se ve en todos los teléfonos; no cierres la página mientras sube.</p>
   </div>
